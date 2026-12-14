@@ -136,27 +136,23 @@ def main():
    camera=f"zoompan=z='min(zoom+0.00055,1.07)':x='iw/2-(iw/zoom/2)+10*sin(on/70)':y='ih/2-(ih/zoom/2)-5*cos(on/90)':d=1:s={W}x{H}:fps={FPS}"
   else:
    camera=f"zoompan=z='max(1.07-on*0.00055,1.0)':x='iw/2-(iw/zoom/2)-10*sin(on/70)':y='ih/2-(ih/zoom/2)+5*cos(on/90)':d=1:s={W}x{H}:fps={FPS}"
-  # Build short, readable subtitle cues rather than leaving a full sentence on screen for an entire scene.
+  # Build short, readable subtitle cues; burn them in after all scenes are assembled.
   words=phrase.split()
   chunk_size=5
   chunks=[" ".join(words[k:k+chunk_size]) for k in range(0,len(words),chunk_size)]
-  local=[]; elapsed=0.0
+  elapsed=0.0
   for chunk in chunks:
    share=dur*len(chunk.split())/max(len(words),1)
-   local.extend([str(len(local)//4+1),f"{stamp(elapsed)} --> {stamp(min(dur,elapsed+share))}",chunk,""])
    subs.extend([str(len(subs)//4+1),f"{stamp(cursor+elapsed)} --> {stamp(cursor+min(dur,elapsed+share))}",chunk,""])
    elapsed+=share
-  srt=work/f"captions-{i:03d}.srt"; srt.write_text("\\n".join(local),encoding="utf-8")
-  # Captions are burned into the video with a high-contrast lower-third treatment.
-  srt_filter=str(srt).replace("\\\\","/").replace(":","\\\\:")
-  vf=camera+",format=yuv420p,subtitles=filename='"+srt_filter+"':force_style='FontName=DejaVu Sans,FontSize=22,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=260'"
+  camera=camera+",format=yuv420p"
   run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",vf,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur
  concat=work/"concat.txt"; concat.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
  final=OUT/"clipo-video.mp4"
  # Broadcast-style voice mastering: remove rumble, tame harshness, compress peaks and normalize loudness.
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=240:t=q:w=1:g=-1.8,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=0.10:ratio=2.4:attack=18:release=160:makeup=2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=10"
- run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-c:v","libx264","-preset","veryfast","-crf","19","-af",audio,"-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
+ run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-vf",f"subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=22,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=260'","-c:v","libx264","-preset","veryfast","-crf","19","-af",audio,"-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
  (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":len(words),"style":style,"visuals":"animated layered editorial motion graphics, per-scene layouts, progress rail, data motifs, slow camera drift","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
