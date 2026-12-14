@@ -8,3 +8,5 @@ Subtitle timing test 2026-12-14
 Final-mux subtitle burn-in validation
 
 Content-aware charts and caption mux test
+
+Final visual renderer test
