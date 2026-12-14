@@ -1,6 +1,9 @@
 name: Clipo batch production
 
 on:
+  push:
+    paths:
+      - 'tests/batch-smoke.json'
   workflow_dispatch:
     inputs:
       batch_json:
@@ -47,7 +50,11 @@ jobs:
       - name: Render batch
         env:
           BATCH_JSON: ${{ inputs.batch_json }}
-        run: python scripts/render_batch.py
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            export BATCH_JSON="$(cat tests/batch-smoke.json)"
+          fi
+          python scripts/render_batch.py
 
       - name: Upload batch outputs
         uses: actions/upload-artifact@v4
