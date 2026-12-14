@@ -66,6 +66,9 @@ module.exports = async function handler(req, res) {
       if (error) return send(res, 400, { error });
       const batchJson = JSON.stringify(items);
       if (batchJson.length > 60000) return send(res, 413, { error: "Lot trop volumineux." });
+      const activeData = await github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=20");
+      const activeRuns = (activeData.workflow_runs || []).filter(x => ["queued", "in_progress", "waiting", "requested"].includes(x.status));
+      if (activeRuns.length >= 2) return send(res, 429, { error: "Capacité maximale atteinte : deux lots sont déjà en cours. Attends qu’un lot se termine avant d’en lancer un autre.", active_runs: activeRuns.length });
       await github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
