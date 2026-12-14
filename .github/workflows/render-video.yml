@@ -1,0 +1,93 @@
+name: Render Clipo video
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Titre de la vidéo"
+        required: true
+        type: string
+      hook:
+        description: "Accroche d'ouverture"
+        required: true
+        type: string
+      script:
+        description: "Script complet en français (120 mots minimum)"
+        required: true
+        type: string
+      cta:
+        description: "Appel à l'action final"
+        required: true
+        type: string
+        default: "Abonne-toi pour comprendre l'argent."
+      style:
+        description: "Style visuel"
+        required: true
+        type: choice
+        options:
+          - navy-gold
+          - editorial
+          - terminal
+        default: navy-gold
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clipo-render-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Generate narrated 9:16 MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          ffmpeg -version | head -n 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install free French voice engine
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          mkdir -p models output
+          curl -L --fail --retry 3             "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx"             -o models/fr_FR-siwis-medium.onnx
+          curl -L --fail --retry 3             "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json"             -o models/fr_FR-siwis-medium.onnx.json
+
+      - name: Render video
+        env:
+          VIDEO_TITLE: ${{ inputs.title }}
+          VIDEO_HOOK: ${{ inputs.hook }}
+          VIDEO_SCRIPT: ${{ inputs.script }}
+          VIDEO_CTA: ${{ inputs.cta }}
+          VIDEO_STYLE: ${{ inputs.style }}
+        run: python render.py
+
+      - name: Upload MP4 and subtitles
+        uses: actions/upload-artifact@v4
+        with:
+          name: clipo-video-${{ github.run_number }}
+          path: |
+            output/clipo-video.mp4
+            output/subtitles.srt
+            output/metadata.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Report output
+        run: |
+          echo "## Clipo — rendu terminé" >> "$GITHUB_STEP_SUMMARY"
+          echo "Le MP4 vertical et les sous-titres SRT sont disponibles dans les artefacts de ce run." >> "$GITHUB_STEP_SUMMARY"
+          ls -lh output/ >> "$GITHUB_STEP_SUMMARY"
