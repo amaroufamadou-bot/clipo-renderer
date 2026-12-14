@@ -76,19 +76,26 @@ def make_card(path,text,index,total,title,style,kind):
   col=accent if j==0 and kind=="HOOK" else fg
   d.text((176,ty),line,font=font(57,True),fill=(*col,255),stroke_width=1,stroke_fill=(0,0,0,70))
   ty+=line_h
- # Bottom analytical motif, different per scene.
+ # Content-aware finance visual: highlight a real number from the narration.
+ metrics=re.findall(r"(?<!\\w)(?:\\d+(?:[.,]\\d+)?\\s?(?:%|€|\\$|k|M|milliards?|millions?)|\\d+(?:[.,]\\d+)?%?)",text,re.I)
  base=1510
- if kind=="HOOK":
+ if metrics and kind!="CTA":
+  metric=metrics[0]
+  d.rounded_rectangle((110,base-12,970,base+205),radius=30,fill=(255,255,255,12),outline=(*accent,150),width=2)
+  d.text((150,base+18),"CHIFFRE CLÉ",font=font(23,True),fill=(*accent,255))
+  mf=font(78,True)
+  while d.textbbox((0,0),metric,font=mf)[2]>760 and mf.size>42: mf=font(mf.size-4,True)
+  d.text((150,base+62),metric,font=mf,fill=(*fg,255))
+  d.text((150,base+160),"À RETENIR",font=font(19,True),fill=(*accent,220))
+ elif kind=="HOOK":
   d.text((110,base),"UNE IDÉE À RETENIR",font=font(24,True),fill=(*accent,255))
-  for j,h in enumerate([48,85,125,175,235]):
+  for j,h in enumerate([55,90,135,180,235]):
    x=115+j*92
    d.rounded_rectangle((x,base+150-h,x+42,base+150),radius=12,fill=(*accent,170-j*18))
  elif kind=="CTA":
   d.rounded_rectangle((108,base+28,970,base+178),radius=32,outline=(*accent,210),width=3)
   d.text((151,base+77),"PASSE À L'ACTION  →",font=font(34,True),fill=(*accent,255))
  else:
-  d.text((110,base),"À COMPRENDRE",font=font(23,True),fill=(*accent,255))
-  # A clean data-flow motif, animated by the camera movement.
   for j,label in enumerate(["IDÉE","MÉCANISME","IMPACT"]):
    x=112+j*292
    d.rounded_rectangle((x,base+65,x+245,base+155),radius=20,fill=(255,255,255,13),outline=(*accent,105),width=2)
@@ -146,14 +153,14 @@ def main():
    subs.extend([str(len(subs)//4+1),f"{stamp(cursor+elapsed)} --> {stamp(cursor+min(dur,elapsed+share))}",chunk,""])
    elapsed+=share
   camera=camera+",format=yuv420p"
-  run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",vf,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+  run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur
  concat=work/"concat.txt"; concat.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
  final=OUT/"clipo-video.mp4"
+ (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  # Broadcast-style voice mastering: remove rumble, tame harshness, compress peaks and normalize loudness.
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=240:t=q:w=1:g=-1.8,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=0.10:ratio=2.4:attack=18:release=160:makeup=2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=10"
  run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-vf",f"subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=22,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=260'","-c:v","libx264","-preset","veryfast","-crf","19","-af",audio,"-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":len(words),"style":style,"visuals":"animated layered editorial motion graphics, per-scene layouts, progress rail, data motifs, slow camera drift","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  print(json.dumps(meta,ensure_ascii=False,indent=2))
