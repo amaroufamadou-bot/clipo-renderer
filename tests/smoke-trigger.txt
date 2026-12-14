@@ -4,3 +4,5 @@ Rerun after duration correction.
 Quality upgrade validation 2026-12-14T20:36:30.474Z
 
 Subtitle timing test 2026-12-14
+
+Final-mux subtitle burn-in validation
