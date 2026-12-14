@@ -28,7 +28,7 @@ Cloud-only renderer for vertical French finance videos. It uses GitHub Actions, 
 - The public repository contains generic renderer code only. Do not commit private scripts, credentials or personal assets.
 - GitHub Actions availability and quotas are governed by GitHub's current plan and policies. The workflow does not configure a payment method or deliberately invoke paid services.
 
-## Current limitation
+## Voice attribution\n\nThe French `fr_FR-siwis-medium` voice is provided under CC BY 4.0. Credit: SIWIS French Speech Synthesis Database, J. Yamagishi, P.-E. Honnet, P. N. Garner and A. Lazaridis, University of Edinburgh / CSTR (2017), https://doi.org/10.7488/ds/1705. The same attribution is included in `metadata.json` with each render.\n\n## Current limitation
 
 This first version is manually started from the GitHub Actions tab. Clipo's website does not yet submit jobs or retrieve finished artifacts automatically. That integration requires a securely stored GitHub token and a small job-status bridge; never paste a token into source code or into a chat message.
 
