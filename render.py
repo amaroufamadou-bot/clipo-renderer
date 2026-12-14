@@ -1,213 +1,150 @@
 #!/usr/bin/env python3
-"""Clipo cloud renderer: French Piper narration + motion-designed 9:16 MP4."""
+"""Clipo cloud renderer: polished French narration + animated editorial motion design."""
 from __future__ import annotations
-
-import json
-import os
-import re
-import subprocess
-import sys
-import wave
+import json, os, re, subprocess, sys, wave, math
 from pathlib import Path
 from textwrap import wrap
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-from PIL import Image, ImageDraw, ImageFont
-
-ROOT = Path(__file__).parent
-OUT = ROOT / "output"
-MODEL = ROOT / "models" / "fr_FR-siwis-medium.onnx"
-WIDTH, HEIGHT, FPS = 1080, 1920, 30
-
-PALETTES = {
-    "navy-gold": ((5, 13, 28), (13, 31, 54), (224, 181, 91), (244, 241, 232)),
-    "editorial": ((17, 18, 22), (40, 40, 44), (232, 224, 204), (250, 248, 242)),
-    "terminal": ((3, 18, 18), (8, 39, 34), (82, 225, 168), (224, 247, 237)),
+ROOT=Path(__file__).parent
+OUT=ROOT/"output"
+MODEL=ROOT/"models"/"fr_FR-siwis-medium.onnx"
+W,H,FPS=1080,1920,30
+PALETTES={
+ "navy-gold":((5,12,27),(13,30,52),(226,184,100),(247,244,235)),
+ "editorial":((15,17,23),(38,40,47),(238,224,198),(250,248,242)),
+ "terminal":((3,17,17),(7,37,33),(92,230,174),(230,249,241)),
 }
-
-
-def run(args: list[str], *, input_text: str | None = None) -> None:
-    subprocess.run(args, input=input_text, text=True, check=True)
-
-
-def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
-    return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}", size)
-
-
-def clean_text(value: str) -> str:
-    return re.sub(r"\s+", " ", value or "").strip()
-
-
-def split_script(script: str) -> list[str]:
-    blocks = [clean_text(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])", script) if clean_text(x)]
-    # Keep phrases short enough to be legible and to align subtitles with speech.
-    result: list[str] = []
-    for block in blocks:
-        if len(block) <= 210:
-            result.append(block)
-        else:
-            sentences = re.split(r"(?<=[.!?])\s+", block)
-            result.extend(clean_text(x) for x in sentences if clean_text(x))
-    return result
-
-
-def make_card(path: Path, text: str, index: int, total: int, title: str, style: str) -> None:
-    top, bottom, accent, foreground = PALETTES.get(style, PALETTES["navy-gold"])
-    image = Image.new("RGB", (WIDTH, HEIGHT), top)
-    # Draw one horizontal line per row: same gradient, far less Python work.
-    draw = ImageDraw.Draw(image, "RGBA")
-    for y in range(HEIGHT):
-        t = y / HEIGHT
-        color = tuple(int(top[c] * (1 - t) + bottom[c] * t) for c in range(3))
-        draw.line((0, y, WIDTH, y), fill=color)
-    draw.ellipse((650, 140, 1320, 810), outline=(*accent, 55), width=3)
-    draw.ellipse((740, 230, 1230, 720), outline=(*accent, 35), width=2)
-    draw.rounded_rectangle((76, 82, 1004, 178), radius=30, fill=(*accent, 25), outline=(*accent, 90), width=2)
-    draw.text((112, 111), "CLIPO  /  FINANCE EXPLAINED", font=font(30, True), fill=(*accent, 255))
-    draw.text((82, 250), f"{index:02d}  /  {total:02d}", font=font(30, True), fill=(*accent, 255))
-    # Title stays small and consistent; narration is the main visual.
-    title_lines = wrap(title.upper(), width=31)[:2]
-    y = 330
-    for line in title_lines:
-        draw.text((82, y), line, font=font(36, True), fill=(*foreground, 210))
-        y += 52
-    draw.rounded_rectangle((78, 650, 1002, 1460), radius=38, fill=(0, 0, 0, 78), outline=(*accent, 70), width=2)
-    lines = wrap(text, width=29)
-    # Keep on-screen subtitles readable and avoid overflow.
-    if len(lines) > 9:
-        lines = lines[:8] + ["…"]
-    text_font = font(54, True)
-    line_height = 78
-    total_h = len(lines) * line_height
-    y = 1055 - total_h // 2
-    for line in lines:
-        box = draw.textbbox((0, 0), line, font=text_font)
-        x = (WIDTH - (box[2] - box[0])) // 2
-        draw.text((x, y), line, font=text_font, fill=(*foreground, 255), stroke_width=1, stroke_fill=(0, 0, 0, 100))
-        y += line_height
-    draw.rounded_rectangle((78, 1665, 1002, 1675), radius=5, fill=(*accent, 230))
-    draw.text((82, 1730), "APPRENDS  •  COMPRENDS  •  AGIS", font=font(27, True), fill=(*foreground, 180))
-    image.save(path, quality=94)
-
-
-def synthesize(text: str, target: Path) -> float:
-    run(
-        ["piper", "--model", str(MODEL), "--output_file", str(target)],
-        input_text=text,
-    )
-    with wave.open(str(target), "rb") as wav:
-        return wav.getnframes() / float(wav.getframerate())
-
-
-def main() -> None:
-    title = clean_text(os.environ.get("VIDEO_TITLE", "Finance"))
-    hook = clean_text(os.environ.get("VIDEO_HOOK", ""))
-    script = os.environ.get("VIDEO_SCRIPT", "").strip()
-    cta = clean_text(os.environ.get("VIDEO_CTA", "Abonne-toi pour la suite."))
-    style = os.environ.get("VIDEO_STYLE", "navy-gold")
-
-    if not MODEL.exists() or not Path(str(MODEL) + ".json").exists():
-        raise SystemExit("Voix française Piper absente : téléchargement du modèle incomplet.")
-    if not hook or not script or not cta:
-        raise SystemExit("Le titre, l'accroche, le script et le CTA sont obligatoires.")
-
-    words = re.findall(r"\b[\wÀ-ÿ'-]+\b", hook + " " + script + " " + cta)
-    if len(words) < 110:
-        raise SystemExit(f"Script trop court ({len(words)} mots). Fournis au moins 110 mots pour viser une vidéo de 60 secondes.")
-
-    OUT.mkdir(exist_ok=True)
-    work = OUT / "work"
-    work.mkdir(exist_ok=True)
-    segments = [("HOOK", hook)] + [("SCRIPT", x) for x in split_script(script)] + [("CTA", cta)]
-    if len(segments) < 3:
-        raise SystemExit("Le script doit contenir plusieurs phrases.")
-
-    durations: list[float] = []
-    wavs: list[Path] = []
-    images: list[Path] = []
-    total = len(segments)
-    for i, (kind, text) in enumerate(segments, start=1):
-        wav_path = work / f"voice-{i:03d}.wav"
-        image_path = work / f"scene-{i:03d}.jpg"
-        duration = synthesize(text, wav_path)
-        make_card(image_path, text, i, total, title, style)
-        durations.append(duration)
-        wavs.append(wav_path)
-        images.append(image_path)
-
-    raw_total = sum(durations)
-    if raw_total < 52:
-        raise SystemExit(
-            f"Voix trop courte ({raw_total:.1f} s). Ajoute du contenu : vise 130 à 160 mots parlés pour une vidéo d'au moins 60 secondes."
-        )
-    if raw_total < 61.5:
-        # Aim for a reliable TikTok-safe duration above 60 seconds after muxing.
-        factor = raw_total / 61.5
-        for i, wav_path in enumerate(wavs):
-            adjusted = work / f"slow-{i:03d}.wav"
-            run(["ffmpeg", "-y", "-i", str(wav_path), "-filter:a", f"atempo={factor:.4f}", str(adjusted)])
-            wavs[i] = adjusted
-            with wave.open(str(adjusted), "rb") as wav:
-                durations[i] = wav.getnframes() / float(wav.getframerate())
-
-    if sum(durations) < 61.0:
-        raise SystemExit("La narration générée reste sous 61 secondes. Allonge légèrement le script puis relance.")
-
-    clips: list[Path] = []
-    subtitles: list[str] = []
-    cursor = 0.0
-    for i, ((kind, text), wav_path, image_path, duration) in enumerate(zip(segments, wavs, images, durations), start=1):
-        clip = work / f"clip-{i:03d}.mp4"
-        frames = max(1, round(duration * FPS))
-        # A gentle zoom provides motion without stock footage or external paid APIs.
-        vf = f"zoompan=z='min(zoom+0.00035,1.045)':d=1:s={WIDTH}x{HEIGHT}:fps={FPS},format=yuv420p"
-        run([
-            "ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", str(image_path),
-            "-i", str(wav_path), "-t", f"{duration:.3f}", "-vf", vf,
-            "-frames:v", str(frames), "-c:v", "libx264", "-preset", "veryfast",
-            "-crf", "21", "-c:a", "aac", "-b:a", "160k", "-shortest", str(clip)
-        ])
-        clips.append(clip)
-        start = cursor
-        end = cursor + duration
-        def stamp(seconds: float) -> str:
-            ms = round(seconds * 1000)
-            h, ms = divmod(ms, 3_600_000)
-            m, ms = divmod(ms, 60_000)
-            s, ms = divmod(ms, 1000)
-            return f"{h:02}:{m:02}:{s:02},{ms:03}"
-        subtitles.extend([str(len(subtitles) + 1), f"{stamp(start)} --> {stamp(end)}", text, ""])
-        cursor = end
-
-    concat_file = work / "concat.txt"
-    concat_file.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips), encoding="utf-8")
-    final = OUT / "clipo-video.mp4"
-    run([
-        "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(final)
-    ])
-    (OUT / "subtitles.srt").write_text("\n".join(subtitles), encoding="utf-8")
-    metadata = {
-        "title": title,
-        "duration_seconds": round(cursor, 2),
-        "resolution": "1080x1920",
-        "fps": FPS,
-        "format": "MP4 / H.264 + AAC",
-        "voice": "Piper fr_FR-siwis-medium (CC BY 4.0)",
-        "voice_attribution": "SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705",
-        "scenes": len(segments),
-        "word_count": len(words),
-        "style": style,
-        "subtitles": "phrase-level SRT + burned-in scene captions",
-    }
-    (OUT / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(metadata, ensure_ascii=False, indent=2))
-
-
-if __name__ == "__main__":
-    try:
-        main()
-    except subprocess.CalledProcessError as exc:
-        print(f"Erreur moteur vidéo : {exc}", file=sys.stderr)
-        raise
+def run(args, input_text=None):
+ subprocess.run(args,input=input_text,text=True,check=True)
+def font(size,bold=False):
+ name="DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+ return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}",size)
+def clean(s): return re.sub(r"\\s+"," ",s or "").strip()
+def split_script(script):
+ parts=[clean(x) for x in re.split(r"\\n+|(?<=[.!?])\\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
+ out=[]
+ for p in parts:
+  if len(p)<=155: out.append(p)
+  else: out.extend(clean(x) for x in re.split(r"(?<=[.!?])\\s+",p) if clean(x))
+ return out
+def fit_lines(draw,text,fnt,max_width):
+ words=text.split(); lines=[]; line=""
+ for word in words:
+  candidate=(line+" "+word).strip()
+  if draw.textbbox((0,0),candidate,font=fnt)[2]<=max_width: line=candidate
+  else:
+   if line: lines.append(line)
+   line=word
+ if line: lines.append(line)
+ return lines
+def make_card(path,text,index,total,title,style,kind):
+ top,bottom,accent,fg=PALETTES.get(style,PALETTES["navy-gold"])
+ im=Image.new("RGB",(W,H)); px=im.load()
+ for y in range(H):
+  t=y/(H-1); c=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
+  for x in range(W): px[x,y]=c
+ d=ImageDraw.Draw(im,"RGBA")
+ # Soft technical grid and oversized orbital geometry.
+ for x in range(40,W,80): d.line((x,0,x,H),fill=(*accent,9),width=1)
+ for y in range(40,H,80): d.line((0,y,W,y),fill=(*accent,8),width=1)
+ d.ellipse((650,120,1320,790),outline=(*accent,38),width=3)
+ d.ellipse((735,205,1235,705),outline=(*accent,24),width=2)
+ d.ellipse((830,300,1140,610),outline=(*accent,17),width=2)
+ # Top brand bar.
+ d.rounded_rectangle((64,72,1016,158),radius=28,fill=(255,255,255,12),outline=(*accent,100),width=2)
+ d.ellipse((91,101,119,129),fill=(*accent,255))
+ d.text((140,96),"CLIPO",font=font(31,True),fill=(*fg,255))
+ d.text((790,101),"FINANCE / FR",font=font(22,True),fill=(*accent,255))
+ # Progress rail.
+ d.rounded_rectangle((70,205,82,1580),radius=6,fill=(255,255,255,28))
+ d.rounded_rectangle((70,205,82,205+int(1375*index/max(total,1))),radius=6,fill=(*accent,230))
+ d.text((112,225),f"{kind}  /  {index:02d}",font=font(25,True),fill=(*accent,255))
+ title_lines=fit_lines(d,title.upper(),font(31,True),850)[:2]
+ yy=285
+ for line in title_lines:
+  d.text((110,yy),line,font=font(31,True),fill=(*fg,180)); yy+=44
+ # Main statement: clear left-aligned typographic hierarchy.
+ panel_top=max(430,yy+70)
+ d.rounded_rectangle((104,panel_top,976,1430),radius=42,fill=(1,5,14,100),outline=(*accent,75),width=2)
+ d.rounded_rectangle((142,panel_top+44,154,panel_top+164),radius=6,fill=(*accent,255))
+ lines=fit_lines(d,text,font(57,True),735)
+ if len(lines)>9: lines=lines[:8]+["…"]
+ line_h=86; block_h=len(lines)*line_h
+ ty=panel_top+190+max(0,(690-block_h)//2)
+ for j,line in enumerate(lines):
+  col=accent if j==0 and kind=="HOOK" else fg
+  d.text((176,ty),line,font=font(57,True),fill=(*col,255),stroke_width=1,stroke_fill=(0,0,0,70))
+  ty+=line_h
+ # Bottom analytical motif, different per scene.
+ base=1510
+ if kind=="HOOK":
+  d.text((110,base),"UNE IDÉE À RETENIR",font=font(24,True),fill=(*accent,255))
+  for j,h in enumerate([48,85,125,175,235]):
+   x=115+j*92
+   d.rounded_rectangle((x,base+150-h,x+42,base+150),radius=12,fill=(*accent,170-j*18))
+ elif kind=="CTA":
+  d.rounded_rectangle((108,base+28,970,base+178),radius=32,outline=(*accent,210),width=3)
+  d.text((151,base+77),"PASSE À L'ACTION  →",font=font(34,True),fill=(*accent,255))
+ else:
+  d.text((110,base),"À COMPRENDRE",font=font(23,True),fill=(*accent,255))
+  # A clean data-flow motif, animated by the camera movement.
+  for j,label in enumerate(["IDÉE","MÉCANISME","IMPACT"]):
+   x=112+j*292
+   d.rounded_rectangle((x,base+65,x+245,base+155),radius=20,fill=(255,255,255,13),outline=(*accent,105),width=2)
+   d.text((x+18,base+94),label,font=font(20,True),fill=(*fg,230))
+   if j<2: d.line((x+250,base+110,x+282,base+110),fill=(*accent,210),width=4)
+ d.text((110,1780),"APPRENDS  •  COMPRENDS  •  AGIS",font=font(24,True),fill=(*fg,160))
+ d.text((890,1780),f"{index:02d}/{total:02d}",font=font(23,True),fill=(*accent,220))
+ im=im.filter(ImageFilter.GaussianBlur(0.12))
+ im.save(path,quality=95,optimize=True)
+def synthesize(text,target):
+ run(["piper","--model",str(MODEL),"--output_file",str(target)],input_text=text)
+ with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
+def stamp(sec):
+ ms=round(sec*1000); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000)
+ return f"{h:02}:{m:02}:{s:02},{ms:03}"
+def main():
+ title=clean(os.environ.get("VIDEO_TITLE","Finance"))
+ hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
+ cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","navy-gold")
+ if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit("Voix française Piper absente.")
+ if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
+ words=re.findall(r"\\b[\\wÀ-ÿ'-]+\\b",hook+" "+script+" "+cta)
+ if len(words)<110: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 110.")
+ OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
+ segments=[("HOOK",hook)]+[("EXPLICATION",x) for x in split_script(script)]+[("CTA",cta)]
+ durations=[]; wavs=[]; images=[]; total=len(segments)
+ for i,(kind,phrase) in enumerate(segments,1):
+  wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
+  durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
+  make_card(ip,phrase,i,total,title,style,kind)
+ raw=sum(durations)
+ if raw<52: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser 60–90s.")
+ if raw<61.5:
+  factor=raw/61.5
+  for i,p in enumerate(wavs):
+   adj=work/f"slow-{i:03d}.wav"
+   run(["ffmpeg","-y","-i",str(p),"-filter:a",f"atempo={factor:.4f}",str(adj)])
+   wavs[i]=adj
+   with wave.open(str(adj),"rb") as w: durations[i]=w.getnframes()/w.getframerate()
+ clips=[]; subs=[]; cursor=0.0
+ for i,((kind,phrase),wp,ip,dur) in enumerate(zip(segments,wavs,images,durations),1):
+  clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
+  # Continuous slow push-in with a subtle horizontal drift for camera-like movement.
+  vf=f"zoompan=z='min(zoom+0.00042,1.055)':x='iw/2-(iw/zoom/2)+8*sin(on/85)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},format=yuv420p"
+  run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",vf,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+  clips.append(clip); subs.extend([str(len(subs)//4+1),f"{stamp(cursor)} --> {stamp(cursor+dur)}",phrase,""]); cursor+=dur
+ concat=work/"concat.txt"; concat.write_text("".join(f"file '{p.as_posix()}'\\n" for p in clips),encoding="utf-8")
+ final=OUT/"clipo-video.mp4"
+ # Broadcast-style voice mastering: remove rumble, tame harshness, compress peaks and normalize loudness.
+ audio="highpass=f=75,lowpass=f=14500,equalizer=f=240:t=q:w=1:g=-1.8,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=0.10:ratio=2.4:attack=18:release=160:makeup=2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=10"
+ run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-c:v","libx264","-preset","veryfast","-crf","19","-af",audio,"-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
+ (OUT/"subtitles.srt").write_text("\\n".join(subs),encoding="utf-8")
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":len(words),"style":style,"visuals":"animated layered editorial motion graphics, per-scene layouts, progress rail, data motifs, slow camera drift","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
+ (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
+ print(json.dumps(meta,ensure_ascii=False,indent=2))
+if __name__=="__main__":
+ try: main()
+ except subprocess.CalledProcessError as e:
+  print(f"Erreur moteur vidéo : {e}",file=sys.stderr); raise
