@@ -52,6 +52,23 @@ def main():
                 raise SystemExit(f"Vidéo {idx}: fichier manquant {name}.")
             shutil.copy2(source, target / name)
         meta = json.loads((target / "metadata.json").read_text(encoding="utf-8"))
+        if int(meta.get("word_count", 0)) < 110:
+            raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, script trop court.")
+        probe = json.loads(subprocess.check_output([
+            "ffprobe", "-v", "error", "-show_entries",
+            "format=duration:stream=codec_name,width,height,r_frame_rate,sample_rate",
+            "-of", "json", str(target / "clipo-video.mp4")
+        ], text=True))
+        streams = probe.get("streams", [])
+        video = next((s for s in streams if s.get("codec_name") == "h264"), None)
+        audio = next((s for s in streams if s.get("codec_name") == "aac"), None)
+        duration = float(probe.get("format", {}).get("duration", 0))
+        if not video or video.get("width") != 1080 or video.get("height") != 1920 or video.get("r_frame_rate") != "30/1":
+            raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, format vidéo incorrect.")
+        if not audio or audio.get("sample_rate") != "48000" or duration < 52:
+            raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, audio ou durée incorrects.")
+        if (target / "subtitles.srt").stat().st_size < 20:
+            raise SystemExit(f"Vidéo {idx}: sous-titres absents.")
         results.append({"index": idx, "title": title, "folder": target.name, **meta})
         print(f"VALIDÉ: {target / 'clipo-video.mp4'} ({meta.get('duration_seconds')} s)", flush=True)
     (DEST / "index.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
