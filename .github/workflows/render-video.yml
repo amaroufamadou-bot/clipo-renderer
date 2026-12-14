@@ -1,6 +1,9 @@
 name: Render Clipo video
 
 on:
+  push:
+    paths:
+      - 'tests/smoke-trigger.txt'
   workflow_dispatch:
     inputs:
       title:
@@ -66,13 +69,39 @@ jobs:
           curl -L --fail --retry 3             "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx"             -o models/fr_FR-siwis-medium.onnx
           curl -L --fail --retry 3             "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json"             -o models/fr_FR-siwis-medium.onnx.json
 
-      - name: Render video
+      - name: Prepare render inputs
         env:
-          VIDEO_TITLE: ${{ inputs.title }}
-          VIDEO_HOOK: ${{ inputs.hook }}
-          VIDEO_SCRIPT: ${{ inputs.script }}
-          VIDEO_CTA: ${{ inputs.cta }}
-          VIDEO_STYLE: ${{ inputs.style }}
+          INPUT_TITLE: ${{ inputs.title }}
+          INPUT_HOOK: ${{ inputs.hook }}
+          INPUT_SCRIPT: ${{ inputs.script }}
+          INPUT_CTA: ${{ inputs.cta }}
+          INPUT_STYLE: ${{ inputs.style }}
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            INPUT_TITLE="Clipo — comprendre les intérêts composés"
+            INPUT_HOOK="Et si ton argent pouvait travailler pendant que tu dors ?"
+            INPUT_SCRIPT="$(cat tests/smoke-script.txt)"
+            INPUT_CTA="Abonne-toi pour apprendre à mieux gérer ton argent."
+            INPUT_STYLE="navy-gold"
+          fi
+          {
+            echo "VIDEO_TITLE<<CLIPO_EOF"
+            printf '%s\n' "$INPUT_TITLE"
+            echo "CLIPO_EOF"
+            echo "VIDEO_HOOK<<CLIPO_EOF"
+            printf '%s\n' "$INPUT_HOOK"
+            echo "CLIPO_EOF"
+            echo "VIDEO_SCRIPT<<CLIPO_EOF"
+            printf '%s\n' "$INPUT_SCRIPT"
+            echo "CLIPO_EOF"
+            echo "VIDEO_CTA<<CLIPO_EOF"
+            printf '%s\n' "$INPUT_CTA"
+            echo "CLIPO_EOF"
+            echo "VIDEO_STYLE=$INPUT_STYLE"
+          } >> "$GITHUB_ENV"
+
+      - name: Render video
         run: python render.py
 
       - name: Upload MP4 and subtitles
