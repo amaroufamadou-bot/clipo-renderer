@@ -14,10 +14,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: clipo-batch-production
-  cancel-in-progress: false
-
 jobs:
   render-batch:
     name: Render bounded video batch
