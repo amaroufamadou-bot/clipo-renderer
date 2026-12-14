@@ -10,10 +10,12 @@ on:
         description: "Titre de la vidéo"
         required: true
         type: string
+        default: "Les intérêts composés"
       hook:
         description: "Accroche d'ouverture"
         required: true
         type: string
+        default: "Et si ton argent pouvait travailler pendant que tu dors ?"
       script:
         description: "Script complet en français (120 mots minimum)"
         required: true
