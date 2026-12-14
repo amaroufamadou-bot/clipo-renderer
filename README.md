@@ -7,7 +7,8 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 - Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
 - French neural narration using Piper `fr_FR-siwis-medium`
 - Layered editorial motion graphics, scene progress rail, data motifs and slow camera drift
-- Phrase-level SRT captions plus on-screen scene text
+- Word-group timed SRT captions, burned-in lower-third subtitles and on-screen scene text
+- Alternating push-in / pull-out camera motion to vary scene rhythm
 - Voice mastering: rumble removal, EQ, compression, peak limiting and loudness normalization
 - JSON metadata and downloadable Actions artifact (1-day retention)
 
