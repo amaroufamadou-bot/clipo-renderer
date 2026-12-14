@@ -20,6 +20,17 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 4. Choose a visual palette and start the workflow.
 5. Download the `clipo-video-*` artifact when the run finishes.
 
+## Batch production and website automation
+
+- The batch workflow accepts 1–5 videos per run and renders them sequentially on one standard GitHub runner.
+- Each video must contain at least 110 words. The batch gate verifies H.264, 1080×1920, 30 fps, AAC/48 kHz, duration and subtitle-file presence before uploading.
+- The Vercel website calls the private `/api/queue` serverless endpoint. The browser never receives the GitHub token.
+- Configure these **Production** environment variables in the Vercel project:
+  - `CLIPO_GITHUB_TOKEN`: a GitHub fine-grained token restricted to this repository, with **Actions: Read and write** and repository **Metadata: Read-only**.
+  - `CLIPO_ACCESS_KEY`: a private bearer key for the Clipo website. Do not publish it.
+- The API accepts a maximum of two active batch runs and rejects additional launches until capacity is available. Each batch is limited to five videos. This is a bounded free-tier production lane, not unlimited industrial infrastructure.
+- Workflow artifacts are retained for one day to limit storage use. Download the ZIP after completion.
+
 ## Zero-spend safeguards
 
 - Only GitHub-hosted standard runners are used.
@@ -34,7 +45,7 @@ The French `fr_FR-siwis-medium` voice is provided under CC BY 4.0. Credit: SIWIS
 
 ## Honest limitations
 
-This is a substantial motion-design upgrade, not cinematic AI footage. The narration remains a free open-source neural voice, not a premium voice actor. Clipo's public website still cannot securely submit jobs or retrieve artifacts automatically: that requires a private server-side GitHub credential and a status/download bridge. Never put a GitHub token in frontend code or in a chat.
+This is a substantial motion-design upgrade, not cinematic AI footage. The narration remains a free open-source neural voice, not a premium voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
 
 ## Local development
 
