@@ -10,3 +10,5 @@ Final-mux subtitle burn-in validation
 Content-aware charts and caption mux test
 
 Final visual renderer test
+
+render-fix-2026-12-14
