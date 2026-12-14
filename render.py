@@ -140,9 +140,9 @@ def main() -> None:
         raise SystemExit(
             f"Voix trop courte ({raw_total:.1f} s). Ajoute du contenu : vise 130 à 160 mots parlés pour une vidéo d'au moins 60 secondes."
         )
-    if raw_total < 60:
-        # A modest tempo adjustment (at most ~13%) avoids padding the video with silence.
-        factor = raw_total / 60.0
+    if raw_total < 61.5:
+        # Aim for a reliable TikTok-safe duration above 60 seconds after muxing.
+        factor = raw_total / 61.5
         for i, wav_path in enumerate(wavs):
             adjusted = work / f"slow-{i:03d}.wav"
             run(["ffmpeg", "-y", "-i", str(wav_path), "-filter:a", f"atempo={factor:.4f}", str(adjusted)])
@@ -150,8 +150,8 @@ def main() -> None:
             with wave.open(str(adjusted), "rb") as wav:
                 durations[i] = wav.getnframes() / float(wav.getframerate())
 
-    if sum(durations) < 59.5:
-        raise SystemExit("La narration générée reste sous 60 secondes. Allonge légèrement le script puis relance.")
+    if sum(durations) < 61.0:
+        raise SystemExit("La narration générée reste sous 61 secondes. Allonge légèrement le script puis relance.")
 
     clips: list[Path] = []
     subtitles: list[str] = []
