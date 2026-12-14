@@ -54,14 +54,12 @@ def split_script(script: str) -> list[str]:
 def make_card(path: Path, text: str, index: int, total: int, title: str, style: str) -> None:
     top, bottom, accent, foreground = PALETTES.get(style, PALETTES["navy-gold"])
     image = Image.new("RGB", (WIDTH, HEIGHT), top)
-    pixels = image.load()
-    # Smooth vertical gradient, generated once per scene.
+    # Draw one horizontal line per row: same gradient, far less Python work.
+    draw = ImageDraw.Draw(image, "RGBA")
     for y in range(HEIGHT):
         t = y / HEIGHT
         color = tuple(int(top[c] * (1 - t) + bottom[c] * t) for c in range(3))
-        for x in range(WIDTH):
-            pixels[x, y] = color
-    draw = ImageDraw.Draw(image, "RGBA")
+        draw.line((0, y, WIDTH, y), fill=color)
     draw.ellipse((650, 140, 1320, 810), outline=(*accent, 55), width=3)
     draw.ellipse((740, 230, 1230, 720), outline=(*accent, 35), width=2)
     draw.rounded_rectangle((76, 82, 1004, 178), radius=30, fill=(*accent, 25), outline=(*accent, 90), width=2)
@@ -132,25 +130,28 @@ def main() -> None:
         wav_path = work / f"voice-{i:03d}.wav"
         image_path = work / f"scene-{i:03d}.jpg"
         duration = synthesize(text, wav_path)
-        # Slow down very short scripts slightly while keeping speech natural.
-        if duration < 1.2:
-            duration = 1.2
         make_card(image_path, text, i, total, title, style)
         durations.append(duration)
         wavs.append(wav_path)
         images.append(image_path)
 
     raw_total = sum(durations)
+    if raw_total < 52:
+        raise SystemExit(
+            f"Voix trop courte ({raw_total:.1f} s). Ajoute du contenu : vise 130 à 160 mots parlés pour une vidéo d'au moins 60 secondes."
+        )
     if raw_total < 60:
-        # Stretch speech by at most 18%; never fill the runtime with silence.
-        factor = max(0.82, raw_total / 60.0)
-        if factor < 0.999:
-            for i, wav_path in enumerate(wavs):
-                adjusted = work / f"slow-{i:03d}.wav"
-                run(["ffmpeg", "-y", "-i", str(wav_path), "-filter:a", f"atempo={factor:.4f}", str(adjusted)])
-                wavs[i] = adjusted
-                with wave.open(str(adjusted), "rb") as wav:
-                    durations[i] = wav.getnframes() / float(wav.getframerate())
+        # A modest tempo adjustment (at most ~13%) avoids padding the video with silence.
+        factor = raw_total / 60.0
+        for i, wav_path in enumerate(wavs):
+            adjusted = work / f"slow-{i:03d}.wav"
+            run(["ffmpeg", "-y", "-i", str(wav_path), "-filter:a", f"atempo={factor:.4f}", str(adjusted)])
+            wavs[i] = adjusted
+            with wave.open(str(adjusted), "rb") as wav:
+                durations[i] = wav.getnframes() / float(wav.getframerate())
+
+    if sum(durations) < 59.5:
+        raise SystemExit("La narration générée reste sous 60 secondes. Allonge légèrement le script puis relance.")
 
     clips: list[Path] = []
     subtitles: list[str] = []
