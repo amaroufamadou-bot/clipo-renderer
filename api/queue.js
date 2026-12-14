@@ -49,7 +49,7 @@ function validateBatch(items) {
   }
   return null;
 }
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   const origin = req.headers.origin || "";
   if (origin && origin !== ALLOWED_ORIGIN) return send(res, 403, { error: "Origine non autorisée." });
   res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
