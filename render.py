@@ -20,13 +20,13 @@ def run(args, input_text=None):
 def font(size,bold=False):
  name="DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
  return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}",size)
-def clean(s): return re.sub(r"\\s+"," ",s or "").strip()
+def clean(s): return re.sub(r"\s+"," ",s or "").strip()
 def split_script(script):
- parts=[clean(x) for x in re.split(r"\\n+|(?<=[.!?])\\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
+ parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
  for p in parts:
   if len(p)<=155: out.append(p)
-  else: out.extend(clean(x) for x in re.split(r"(?<=[.!?])\\s+",p) if clean(x))
+  else: out.extend(clean(x) for x in re.split(r"(?<=[.!?])\s+",p) if clean(x))
  return out
 def fit_lines(draw,text,fnt,max_width):
  words=text.split(); lines=[]; line=""
@@ -110,7 +110,7 @@ def main():
  cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","navy-gold")
  if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit("Voix française Piper absente.")
  if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
- words=re.findall(r"\\b[\\wÀ-ÿ'-]+\\b",hook+" "+script+" "+cta)
+ words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  if len(words)<110: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 110.")
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
  segments=[("HOOK",hook)]+[("EXPLICATION",x) for x in split_script(script)]+[("CTA",cta)]
@@ -135,12 +135,12 @@ def main():
   vf=f"zoompan=z='min(zoom+0.00042,1.055)':x='iw/2-(iw/zoom/2)+8*sin(on/85)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},format=yuv420p"
   run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",vf,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); subs.extend([str(len(subs)//4+1),f"{stamp(cursor)} --> {stamp(cursor+dur)}",phrase,""]); cursor+=dur
- concat=work/"concat.txt"; concat.write_text("".join(f"file '{p.as_posix()}'\\n" for p in clips),encoding="utf-8")
+ concat=work/"concat.txt"; concat.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
  final=OUT/"clipo-video.mp4"
  # Broadcast-style voice mastering: remove rumble, tame harshness, compress peaks and normalize loudness.
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=240:t=q:w=1:g=-1.8,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=0.10:ratio=2.4:attack=18:release=160:makeup=2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=10"
  run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-c:v","libx264","-preset","veryfast","-crf","19","-af",audio,"-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- (OUT/"subtitles.srt").write_text("\\n".join(subs),encoding="utf-8")
+ (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":len(words),"style":style,"visuals":"animated layered editorial motion graphics, per-scene layouts, progress rail, data motifs, slow camera drift","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  print(json.dumps(meta,ensure_ascii=False,indent=2))
