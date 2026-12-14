@@ -153,9 +153,9 @@ def main():
    subs.extend([str(len(subs)//4+1),f"{stamp(cursor+elapsed)} --> {stamp(cursor+min(dur,elapsed+share))}",chunk,""])
    elapsed+=share
   # Explanatory scenes get a growing chart bar, animated by FFmpeg at render time.
+  metrics=re.findall(r"(?<!\w)(?:\d+(?:[.,]\d+)?\s?(?:%|€|\$|k|M|milliards?|millions?)|\d+(?:[.,]\d+)?%?)",phrase,re.I)
   if kind=="EXPLICATION" and not metrics:
    camera+=",drawbox=x=130:y=1685:w='min(720,max(0,(t-0.15)*150))':h=24:color=0xE2B864@0.95:t=fill"
-  metrics=re.findall(r"(?<!\w)(?:\d+(?:[.,]\d+)?\s?(?:%|€|\$|k|M|milliards?|millions?)|\d+(?:[.,]\d+)?%?)",phrase,re.I)
   camera=camera+",format=yuv420p"
   run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur
