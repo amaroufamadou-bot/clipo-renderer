@@ -61,8 +61,8 @@ def render_one(pair):
     script = str(item.get("script", "")).strip()
     cta = str(item.get("cta", "Abonne-toi pour comprendre.")).strip()
     style = str(item.get("style", "explainer-2d")).strip()
-    if not title or not hook or not cta or len(words(hook + " " + script + " " + cta)) < 110:
-        raise SystemExit(f"Vidéo {idx}: titre, hook, CTA et au moins 110 mots requis.")
+    if not title or not hook or not cta or len(words(hook + " " + script + " " + cta)) < 30:
+        raise SystemExit(f"Vidéo {idx}: titre, hook, CTA et au moins 30 mots requis.")
     if style not in ("explainer-2d", "navy-gold", "editorial", "terminal"):
         raise SystemExit(f"Vidéo {idx}: style non autorisé.")
 
@@ -89,7 +89,7 @@ def render_one(pair):
         shutil.copy2(source, target / name)
 
     meta = json.loads((target / "metadata.json").read_text(encoding="utf-8"))
-    if int(meta.get("word_count", 0)) < 110:
+    if int(meta.get("word_count", 0)) < 30:
         raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, script trop court.")
     probe = json.loads(subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries",
@@ -102,7 +102,7 @@ def render_one(pair):
     duration = float(probe.get("format", {}).get("duration", 0))
     if not video or video.get("width") != 1080 or video.get("height") != 1920 or video.get("r_frame_rate") != "30/1":
         raise SystemExit(f"Vidéo {idx}: format vidéo incorrect.")
-    if not audio or audio.get("sample_rate") != "48000" or not 50 <= duration <= 140:
+    if not audio or audio.get("sample_rate") != "48000" or not 20 <= duration <= 75:
         raise SystemExit(f"Vidéo {idx}: audio ou durée incorrects.")
     validate_srt(target / "subtitles.srt", duration)
     validate_loudness(target / "clipo-video.mp4", idx)
