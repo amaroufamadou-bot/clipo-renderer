@@ -77,19 +77,47 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind):
         scene=index%5
         if category=="shopping" or (category=="general" and scene==0):
             d.rectangle((0,640,SW,SH),fill=(239,233,218))
-            d.rectangle((24,220,516,650),fill=(255,255,255),outline=INK,width=4)
-            for x in (65,190,315,440):
-                d.rectangle((x,265,x+82,580),fill=(238,242,231),outline=(190,197,185),width=2)
-                for yy in range(290,550,58): d.rectangle((x+10,yy,x+70,yy+28),fill=[MINT,(250,220,171),(227,174,165)][(yy//58)%3])
-            # Shopping trolley rolls in; basket and price tags bounce.
-            tx=260+int(22*math.sin(t*2))
-            d.line((tx-75,560,tx-55,635,tx+75,635,tx+95,560),fill=INK,width=6)
-            d.line((tx-75,560,tx+95,560),fill=INK,width=6)
-            for k in range(3):
-                xx=tx-48+k*48; yy=520-int((p*65+k*7)%65)
-                d.ellipse((xx,yy,xx+35,yy+42),fill=[RED,GREEN,ORANGE][k],outline=INK,width=2)
-            d.ellipse((tx-48,632,tx-20,660),fill=INK); d.ellipse((tx+55,632,tx+83,660),fill=INK)
-            label(d,"+ PRIX",315,360,t,RED); coin(d,440,230,25,t)
+            variant=index%4
+            if variant==0:
+                d.rectangle((24,220,516,650),fill=(255,255,255),outline=INK,width=4)
+                for x in (65,190,315,440):
+                    d.rectangle((x,265,x+82,580),fill=(238,242,231),outline=(190,197,185),width=2)
+                    for yy in range(290,550,58): d.rectangle((x+10,yy,x+70,yy+28),fill=[MINT,(250,220,171),(227,174,165)][(yy//58)%3])
+                tx=260+int(22*math.sin(t*2))
+                d.line((tx-75,560,tx-55,635,tx+75,635,tx+95,560),fill=INK,width=6)
+                d.line((tx-75,560,tx+95,560),fill=INK,width=6)
+                for k in range(3):
+                    xx=tx-48+k*48; yy=520-int((p*65+k*7)%65)
+                    d.ellipse((xx,yy,xx+35,yy+42),fill=[RED,GREEN,ORANGE][k],outline=INK,width=2)
+                d.ellipse((tx-48,632,tx-20,660),fill=INK); d.ellipse((tx+55,632,tx+83,660),fill=INK)
+                label(d,"+ PRIX",315,360,t,RED)
+            elif variant==1:
+                d.rectangle((45,420,495,575),fill=(185,145,105),outline=INK,width=4)
+                d.rectangle((305,300,485,415),fill=(255,255,255),outline=INK,width=4)
+                d.text((330,325),"CAISSE",font=ft(24,True),fill=INK)
+                d.rectangle((85,470,250,535),fill=(232,238,230),outline=INK,width=3)
+                for k in range(4):
+                    xx=100+k*38; yy=450-int((p*55+k*11)%55)
+                    d.rectangle((xx,yy,xx+25,yy+42),fill=[RED,GREEN,ORANGE,BLUE][k],outline=INK,width=2)
+                d.line((330,420,350,505,475,505),fill=INK,width=5)
+                label(d,"TICKET",330,535,t,RED)
+            elif variant==2:
+                d.ellipse((50,315,490,630),fill=(221,194,158),outline=INK,width=5)
+                d.rectangle((80,465,460,585),fill=(255,255,255),outline=INK,width=4)
+                for k in range(5):
+                    xx=105+k*72; yy=400-int((p*40+k*9)%40)
+                    d.ellipse((xx,yy,xx+48,yy+58),fill=[RED,GREEN,ORANGE,BLUE,MINT][k],outline=INK,width=2)
+                d.text((120,330),"BUDGET DU MOIS",font=ft(25,True),fill=INK)
+                label(d,"DÉPENSES",315,250,t,RED)
+            else:
+                d.polygon([(35,385),(270,230),(505,385)],fill=ORANGE,outline=INK)
+                d.rectangle((45,385,495,610),fill=(255,255,255),outline=INK,width=4)
+                for k in range(6):
+                    xx=75+k*70
+                    d.ellipse((xx,430,xx+48,485),fill=[RED,GREEN,ORANGE,BLUE,MINT,RED][k],outline=INK,width=2)
+                    d.rectangle((xx,490,xx+48,570),fill=[GREEN,RED,BLUE,ORANGE,MINT,GREEN][k],outline=INK,width=2)
+                label(d,"MARCHÉ",315,270,t,RED)
+            coin(d,440,230,25,t)
             person(d,115,600,t,.82,index)
         elif category in ("growth","bank") or (category=="general" and scene==1):
             d.rectangle((0,650,SW,SH),fill=(229,238,232))
