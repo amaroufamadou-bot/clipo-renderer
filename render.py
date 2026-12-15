@@ -30,15 +30,15 @@ def split_script(script):
  parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
  for p in parts:
-  if len(p)<=36:
+  if len(p)<=54:
    out.append(p); continue
   clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",p) if clean(x)]
   for clause in clauses:
-   if len(clause)<=36: out.append(clause); continue
+   if len(clause)<=54: out.append(clause); continue
    words=clause.split(); chunk=""
    for word in words:
     candidate=(chunk+" "+word).strip()
-    if len(candidate)>33 and chunk:
+    if len(candidate)>50 and chunk:
      out.append(chunk); chunk=word
     else: chunk=candidate
    if chunk: out.append(chunk)
