@@ -104,8 +104,13 @@ jobs:
           echo "## Clipo — lot terminé" >> "$GITHUB_STEP_SUMMARY"
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
+          from pathlib import Path
           d=json.load(open("batch-output/index.json"))
-          print(f"Vidéos générées : {len(d)}")
+          failures=json.load(open("batch-output/failures.json")) if Path("batch-output/failures.json").exists() else []
+          print(f"Vidéos validées : {len(d)}")
           for x in d:
               print(f"- {x['index']}. {x['title']} — {x['duration_seconds']} s")
+          print(f"Échecs : {len(failures)}")
+          for x in failures:
+              print(f"- {x['index']}. {x['title']} — {x['error']}")
           PY
