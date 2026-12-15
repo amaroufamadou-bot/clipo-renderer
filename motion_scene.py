@@ -13,7 +13,7 @@ def text(d,s,xy,n=24,color=INK,b=True):
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
 def person(d,x,y,t,scale=1,pose=0,color=BLUE):
-    s=scale; bob=math.sin(t*7+pose)*5; x=float(x)+math.sin(t*1.15+pose)*22*s; y=float(y+bob)
+    s=scale*1.22; bob=math.sin(t*7+pose)*5; x=float(x)+math.sin(t*1.15+pose)*22*s; y=float(y+bob)
     dark=(31,38,43); head=24*s
     # feet and legs cycle independently to imply walking
     stride=math.sin(t*8+pose)*13*s
@@ -62,9 +62,9 @@ def semantic(phrase):
     if any(k in s for k in ("risque","perte","crise","baisse","danger","chute")): return "risk"
     if any(k in s for k in ("état","service public","impôt","taxe","administration","mairie","collectivité")): return "public"
     return "general"
-def render_motion_scene(output,audio,phrase,index,total,duration,kind):
+def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
-    category=semantic(phrase); low=phrase.lower()
+    category=semantic(phrase)\n    if category=="general" and context:\n        category=semantic(context+" "+phrase)\n    low=phrase.lower()
     labels={"shopping":"LE PRIX EN ACTION","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index + sum(ord(c) for c in phrase[:8]))%6
