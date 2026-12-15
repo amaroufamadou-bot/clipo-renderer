@@ -621,6 +621,16 @@ def main():
  if raw>75: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : limite du format court fixée à 75 secondes.")
  
  clips=[]; subs=[]; cursor=0.0; transition=0.0
+ motion_only = style=="explainer-2d" and not any(footage)
+ motion_video=work/"motion-scenes-silent.mp4"
+ motion_proc=None
+ if motion_only:
+  from motion_scene import SW, SH, DRAW_SCALE, RATE
+  total_frames=sum(max(1,int(math.ceil(d*RATE))) for d in durations)
+  motion_proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-",
+   "-vf",f"zoompan=z='1.006+0.026*on/{total_frames}+0.0025*sin(on/30*0.85)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.12*sin(on/30*0.52)':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.06*cos(on/30*0.46)':d=1:s={W}x{H}:fps={FPS},format=yuv420p",
+   "-an","-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-crf","18","-maxrate","8M","-bufsize","16M","-pix_fmt","yuv420p",str(motion_video)],
+   stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
@@ -657,9 +667,9 @@ def main():
     cue_end=cue_start+0.03
    subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
-  if style=="explainer-2d" and not video_path:
+  if motion_only:
    from motion_scene import render_motion_scene
-   render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script)
+   render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script,writer=motion_proc)
    clips.append(clip); cursor+=dur-transition
    continue
   # Explanatory scenes get a growing chart bar, animated by FFmpeg at render time.
@@ -693,6 +703,11 @@ def main():
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur-(transition if i>1 else 0)
  final=OUT/"clipo-video.mp4"
+ if motion_only and motion_proc is not None:
+  motion_proc.stdin.close()
+  code=motion_proc.wait()
+  if code or not motion_video.exists() or motion_video.stat().st_size==0:
+   raise RuntimeError(f"Continuous FFmpeg motion render failed (exit {code}).")
  (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  # Clean hard cuts between fully composed scenes. Short xfade dissolves produced
  # visible double-exposure/ghosting on the mascot and on text-heavy cards.
@@ -700,14 +715,25 @@ def main():
  graph=f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
  vprev="vout"; aprev="aout"
  audio="highpass=f=75,lowpass=f=9500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
- all_inputs=sum((["-i",str(p)] for p in clips),[])
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
- filtergraph=graph+f";[{vprev}]ass=filename={ass_file},format=yuv420p[vsub];[{aprev}]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.18[music_raw];[music_raw][voice]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
- run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
+ if motion_only:
+  # One continuous scene encoder replaces one H.264 encode per scene.
+  # The final pass burns captions and mixes narration/music; video is decoded once
+  # and encoded once for the publishable master, regardless of scene count.
+  audio_inputs=sum((["-i",str(p)] for p in wavs),[])
+  voice_labels="".join(f"[{j+1}:a]" for j in range(len(wavs)))
+  voice_graph=f"{voice_labels}concat=n={len(wavs)}:v=0:a=1[voice_raw];[voice_raw]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(wavs)+1}:a]volume=0.18[music_raw];[music_raw][voice]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+  run(["ffmpeg","-y","-i",str(motion_video),*audio_inputs,*music_input,"-filter_complex",f"[0:v]ass=filename={ass_file},format=yuv420p[vsub];{voice_graph}","-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
+ else:
+  all_inputs=sum((["-i",str(p)] for p in clips),[])
+  concat_inputs="".join(f"[{j}:v][{j}:a]" for j in range(len(clips)))
+  graph=f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
+  filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.18[music_raw];[music_raw][voice]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"3–5-word phrase captions, 48px text, 3px outline, 180px bottom safe margin, minimum 0.55s cue target","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Hard cuts between complete scenes; no crossfade or audio overlap"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
