@@ -40,6 +40,9 @@ jobs:
           python-version: "3.11"
           cache: pip
 
+      - name: Validate Python syntax
+        run: python -m compileall -q render.py motion_scene.py scripts tests
+
       - name: Cache English male voice model
         uses: actions/cache@v4
         with:
