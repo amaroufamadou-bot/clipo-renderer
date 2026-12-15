@@ -22,11 +22,22 @@ def font(size,bold=False):
  return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}",size)
 def clean(s): return re.sub(r"\s+"," ",s or "").strip()
 def split_script(script):
+ # Shorter visual beats create more frequent scene changes without chopping words.
  parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
  for p in parts:
-  if len(p)<=118: out.append(p)
-  else: out.extend(clean(x) for x in re.split(r"(?<=[.!?])\s+",p) if clean(x))
+  if len(p)<=82:
+   out.append(p); continue
+  clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",p) if clean(x)]
+  for clause in clauses:
+   if len(clause)<=82: out.append(clause); continue
+   words=clause.split(); chunk=""
+   for word in words:
+    candidate=(chunk+" "+word).strip()
+    if len(candidate)>78 and chunk:
+     out.append(chunk); chunk=word
+    else: chunk=candidate
+   if chunk: out.append(chunk)
  return out
 def fit_lines(draw,text,fnt,max_width):
  words=text.split(); lines=[]; line=""
@@ -39,19 +50,48 @@ def fit_lines(draw,text,fnt,max_width):
  if line: lines.append(line)
  return lines
 def draw_person(d,cx,cy,scale,accent,pose=0):
- skin=(235,183,145);shirt=(65,132,178);rad=int(58*scale)
- d.ellipse((cx-rad,cy-rad,cx+rad,cy+rad),fill=skin,outline=(255,255,255,180),width=max(2,int(4*scale)))
- d.pieslice((cx-rad-3,cy-rad-12,cx+rad+3,cy+rad//2),180,355,fill=(38,31,34))
- eye=max(4,int(8*scale));d.ellipse((cx-22*scale,cy-5*scale,cx-22*scale+eye,cy+4*scale),fill=(34,35,43));d.ellipse((cx+14*scale,cy-5*scale,cx+14*scale+eye,cy+4*scale),fill=(34,35,43))
- d.arc((cx-18*scale,cy+4*scale,cx+20*scale,cy+31*scale),10,165,fill=(126,62,58),width=max(2,int(4*scale)))
- top=cy+rad+int(10*scale);bottom=top+int(235*scale);half=int(94*scale)
- d.rounded_rectangle((cx-half,top,cx+half,bottom),radius=int(38*scale),fill=shirt,outline=(255,255,255,150),width=max(2,int(4*scale)))
- arm=max(12,int(27*scale))
+ # Character illustration with layered silhouette, clothing, expressive face and grounded shadow.
+ skin=(238,185,148);skin_shadow=(194,126,101);hair=(38,30,35)
+ shirt=(63,126,165) if pose%3 else (112,91,157)
+ dark=(27,35,52);white=(250,247,239)
+ head=int(63*scale);body_top=cy+head+int(16*scale);body_bottom=body_top+int(250*scale)
+ # soft ground shadow
+ d.ellipse((cx-150*scale,body_bottom+105*scale,cx+150*scale,body_bottom+145*scale),fill=(0,0,0,65))
+ # neck and ears
+ d.rounded_rectangle((cx-23*scale,cy+head-4*scale,cx+23*scale,cy+head+45*scale),radius=int(14*scale),fill=skin)
+ d.ellipse((cx-head-7*scale,cy-7*scale,cx-head+22*scale,cy+38*scale),fill=skin_shadow)
+ d.ellipse((cx+head-22*scale,cy-7*scale,cx+head+7*scale,cy+38*scale),fill=skin_shadow)
+ # face
+ d.ellipse((cx-head,cy-head,cx+head,cy+head),fill=skin,outline=(255,238,222,255),width=max(2,int(4*scale)))
+ # hair cap and side locks
+ d.pieslice((cx-head-5*scale,cy-head-12*scale,cx+head+5*scale,cy+head+24*scale),180,360,fill=hair)
+ d.polygon([(cx-head,cy-10*scale),(cx-head+8*scale,cy-head*.58),(cx-18*scale,cy-head*.75),(cx+8*scale,cy-head*.95),(cx+36*scale,cy-head*.65),(cx+head,cy-5*scale),(cx+head,cy+25*scale),(cx+head*.7,cy+4*scale),(cx-head*.72,cy+18*scale)],fill=hair)
+ eye=max(4,int(7*scale))
+ d.ellipse((cx-27*scale,cy-5*scale,cx-27*scale+eye,cy+4*scale),fill=dark)
+ d.ellipse((cx+18*scale,cy-5*scale,cx+18*scale+eye,cy+4*scale),fill=dark)
+ d.arc((cx-19*scale,cy+9*scale,cx+20*scale,cy+34*scale),8,168,fill=(139,66,65),width=max(2,int(4*scale)))
+ # torso, jacket panels and collar
+ half=int(104*scale)
+ d.rounded_rectangle((cx-half,body_top,cx+half,body_bottom),radius=int(36*scale),fill=shirt,outline=(255,255,255,210),width=max(2,int(4*scale)))
+ d.polygon([(cx-27*scale,body_top+5*scale),(cx,body_top+66*scale),(cx-7*scale,body_top+135*scale),(cx-65*scale,body_top+38*scale)],fill=(239,233,218,245))
+ d.polygon([(cx+27*scale,body_top+5*scale),(cx,body_top+66*scale),(cx+7*scale,body_top+135*scale),(cx+65*scale,body_top+38*scale)],fill=(225,217,198,245))
+ d.line((cx,body_top+70*scale,cx,body_bottom-15*scale),fill=(255,255,255,90),width=max(2,int(3*scale)))
+ # arms and hands; alternate expressive gestures
+ arm=max(13,int(31*scale))
  if pose%2==0:
-  d.line((cx-half,top+45*scale,cx-half-75*scale,top-55*scale),fill=skin,width=arm);d.line((cx+half,top+45*scale,cx+half+75*scale,top+145*scale),fill=skin,width=arm)
+  d.line((cx-half+5*scale,body_top+55*scale,cx-half-68*scale,body_top-30*scale),fill=skin,width=arm)
+  d.line((cx+half-5*scale,body_top+55*scale,cx+half+75*scale,body_top+155*scale),fill=skin,width=arm)
+  d.ellipse((cx-half-82*scale,body_top-48*scale,cx-half-48*scale,body_top-12*scale),fill=skin)
  else:
-  d.line((cx-half,top+45*scale,cx-half-85*scale,top+145*scale),fill=skin,width=arm);d.line((cx+half,top+45*scale,cx+half+60*scale,top-75*scale),fill=skin,width=arm)
- d.line((cx-42*scale,bottom,cx-58*scale,bottom+125*scale),fill=(35,42,58),width=max(16,int(34*scale)));d.line((cx+42*scale,bottom,cx+58*scale,bottom+125*scale),fill=(35,42,58),width=max(16,int(34*scale)))
+  d.line((cx-half+5*scale,body_top+55*scale,cx-half-82*scale,body_top+150*scale),fill=skin,width=arm)
+  d.line((cx+half-5*scale,body_top+55*scale,cx+half+65*scale,body_top-90*scale),fill=skin,width=arm)
+  d.ellipse((cx+half+47*scale,body_top-110*scale,cx+half+83*scale,body_top-74*scale),fill=skin)
+ # legs and shoes
+ leg=max(18,int(39*scale))
+ d.line((cx-45*scale,body_bottom-5*scale,cx-58*scale,body_bottom+105*scale),fill=dark,width=leg)
+ d.line((cx+45*scale,body_bottom-5*scale,cx+58*scale,body_bottom+105*scale),fill=dark,width=leg)
+ d.rounded_rectangle((cx-92*scale,body_bottom+88*scale,cx-35*scale,body_bottom+125*scale),radius=int(15*scale),fill=(23,27,38))
+ d.rounded_rectangle((cx+32*scale,body_bottom+88*scale,cx+92*scale,body_bottom+125*scale),radius=int(15*scale),fill=(23,27,38))
 def draw_coin(d,x,y,r,accent):
  d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
  f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"€",font=f,fill=(40,35,28))
@@ -152,10 +192,13 @@ def main():
  for i,((kind,phrase),wp,ip,dur) in enumerate(zip(segments,wavs,images,durations),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
-  if i % 2:
-   camera=f"zoompan=z='min(zoom+0.00115,1.12)':x='iw/2-(iw/zoom/2)+10*sin(on/70)':y='ih/2-(ih/zoom/2)-5*cos(on/90)':d=1:s={W}x{H}:fps={FPS}"
+  # Punchier camera language: faster push/pull, lateral drift and alternating direction.
+  if i % 3 == 1:
+   camera=f"zoompan=z='min(zoom+0.0020,1.18)':x='iw/2-(iw/zoom/2)+24*sin(on/34)':y='ih/2-(ih/zoom/2)-15*cos(on/43)':d=1:s={W}x{H}:fps={FPS}"
+  elif i % 3 == 2:
+   camera=f"zoompan=z='max(1.16-on*0.0018,1.0)':x='iw/2-(iw/zoom/2)-26*sin(on/38)':y='ih/2-(ih/zoom/2)+14*cos(on/45)':d=1:s={W}x{H}:fps={FPS}"
   else:
-   camera=f"zoompan=z='max(1.12-on*0.0010,1.0)':x='iw/2-(iw/zoom/2)-10*sin(on/70)':y='ih/2-(ih/zoom/2)+5*cos(on/90)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='min(zoom+0.0017,1.14)':x='iw/2-(iw/zoom/2)+30*sin(on/29)':y='ih/2-(ih/zoom/2)+18*sin(on/37)':d=1:s={W}x{H}:fps={FPS}"
   # Build short, readable subtitle cues; burn them in after all scenes are assembled.
   words=phrase.split()
   chunk_size=4
@@ -178,7 +221,7 @@ def main():
  # Broadcast-style voice mastering: remove rumble, tame harshness, compress peaks and normalize loudness.
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=240:t=q:w=1:g=-1.8,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=0.10:ratio=2.4:attack=18:release=160:makeup=2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=10"
  run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-vf",f"subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=9,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'","-c:v","libx264","-preset","veryfast","-crf","19","-af",audio,"-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"original illustrated characters, semantic visual metaphors, varied scene layouts, faster camera push/pull and punchy captions","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"redesigned illustrated characters with expressive gestures, semantic visual metaphors, faster 3-beat scene pacing, dynamic camera push/pull and punchy captions","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__":
