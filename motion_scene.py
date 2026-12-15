@@ -64,7 +64,9 @@ def semantic(phrase):
     return "general"
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
-    category=semantic(phrase)\n    if category=="general" and context:\n        category=semantic(context+" "+phrase)\n    low=phrase.lower()
+    category=semantic(phrase)
+    if category=="general" and context:
+        category=semantic(context+" "+phrase)\n    low=phrase.lower()
     labels={"shopping":"LE PRIX EN ACTION","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index + sum(ord(c) for c in phrase[:8]))%6
