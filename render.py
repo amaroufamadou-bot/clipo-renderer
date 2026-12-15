@@ -30,15 +30,15 @@ def split_script(script):
  parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
  for p in parts:
-  if len(p)<=54:
+  if len(p)<=38:
    out.append(p); continue
   clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",p) if clean(x)]
   for clause in clauses:
-   if len(clause)<=54: out.append(clause); continue
+   if len(clause)<=38: out.append(clause); continue
    words=clause.split(); chunk=""
    for word in words:
     candidate=(chunk+" "+word).strip()
-    if len(candidate)>50 and chunk:
+    if len(candidate)>36 and chunk:
      out.append(chunk); chunk=word
     else: chunk=candidate
    if chunk: out.append(chunk)
@@ -124,6 +124,18 @@ def fetch_licensed_photo(phrase,folder,index):
   query="bank finance building"; relevant=("bank","financial","finance","credit","money","loan","cash")
  elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget","emploi"]):
   query="office workplace business"; relevant=("office","work","workplace","business","employee","meeting","company","factory")
+ elif any(k in t for k in ["shoah","génocide","déport","juif","persécution","extermination","camp de concentration"]):
+  query="Holocaust Jewish deportation World War II archival photograph"; relevant=("holocaust","shoah","jewish","deport","concentration","auschwitz","ghetto","nazi")
+ elif any(k in t for k in ["résistance","résistant","maquis","sabotage","réseau clandestin"]):
+  query="French Resistance World War II maquis archival photograph"; relevant=("resistance","résistant","maquis","france","français","clandestine","sabotage","1944")
+ elif any(k in t for k in ["libération","libéré","paris 1944","débarquement","défaite allemande"]):
+  query="Liberation of France Paris 1944 World War II photograph"; relevant=("liberation","libération","paris","1944","allied","allies","france","débarquement")
+ elif any(k in t for k in ["pologne","polon","invasion","1939"]):
+  query="Invasion of Poland 1939 World War II photograph"; relevant=("poland","pologne","1939","invasion","wehrmacht","german","allemand")
+ elif any(k in t for k in ["occupation","vichy","pénurie","rationnement","collabore","collaboration","france 1940"]):
+  query="France German occupation Vichy 1940 World War II archival photograph"; relevant=("france","french","vichy","occupation","1940","ration","rationnement","collaboration")
+ elif any(k in t for k in ["guerre","naz","allemagne","armée","front","bombard","1945","reconstruction"]):
+  query="World War II Europe 1939 1945 archival photograph"; relevant=("world war","wwii","1939","1940","1941","1942","1943","1944","1945","war","germany","allemagne","france","europe","military")
  elif any(k in t for k in ["énergie","transport","matières premières","pétrole"]):
   query="energy oil transport"; relevant=("energy","oil","gas","power","transport","refinery","electricity")
  elif any(k in t for k in ["risque","perte","baisse","crise"]):
@@ -140,8 +152,11 @@ def fetch_licensed_photo(phrase,folder,index):
    valid=[]
    for page in (data.get("query",{}).get("pages",{}) or {}).values():
     title=page.get("title","").lower()
-    if not any(term in title for term in relevant): continue
     info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+    description=html.unescape(re.sub("<[^>]+>"," ",meta.get("ImageDescription",{}).get("value",""))).lower()
+    object_name=html.unescape(re.sub("<[^>]+>"," ",meta.get("ObjectName",{}).get("value",""))).lower()
+    haystack=title+" "+description+" "+object_name
+    if not any(term in haystack for term in relevant): continue
     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
     url=info.get("thumburl") or info.get("url")
     if re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I) and url and re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)",url,re.I):
@@ -164,6 +179,12 @@ def fetch_licensed_video(phrase,folder,index):
  if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]): query="stock market trading"
  elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): query="bank finance"
+ elif any(k in t for k in ["shoah","génocide","déport","juif","persécution","extermination","camp de concentration"]): query="Holocaust Jewish deportation World War II"
+ elif any(k in t for k in ["résistance","résistant","maquis","sabotage"]): query="French Resistance World War II"
+ elif any(k in t for k in ["libération","libéré","paris 1944","débarquement"]): query="Liberation of France Paris 1944"
+ elif any(k in t for k in ["pologne","polon","invasion","1939"]): query="Invasion of Poland 1939 World War II"
+ elif any(k in t for k in ["occupation","vichy","pénurie","rationnement","collaboration","1940"]): query="France German occupation Vichy 1940"
+ elif any(k in t for k in ["guerre","naz","allemagne","armée","front","bombard","1945","reconstruction"]): query="World War II Europe 1939 1945"
  elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): query="office workplace"
  else: query="city economy business"
  target=folder/f"footage-{index:03d}"
@@ -549,7 +570,7 @@ def main():
  music_path=write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 1.00, pitch-preserving 1.48x time stretch), 70 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level SRT, compact lower-third captions (8pt ASS design size), thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.16s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Rapid documentary montage with short phrase-level scenes, topic-matched public-domain/Creative Commons photographs or footage, cinematic crops, editorial overlays and varied xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 1.00, pitch-preserving 1.48x time stretch), 70 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level SRT, compact lower-third captions (8pt ASS design size), thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.16s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
