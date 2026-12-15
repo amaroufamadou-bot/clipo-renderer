@@ -306,8 +306,9 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  shade=Image.new("RGBA",(W,H),(5,12,22,72))
  im=Image.alpha_composite(im,shade); d=ImageDraw.Draw(im,"RGBA")
  accent=(226,184,100,255); white=(250,248,241,255)
+ is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
  d.rounded_rectangle((54,58,570,126),radius=22,fill=(5,12,22,190),outline=accent,width=2)
- d.text((82,78),"WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=white)
+ d.text((82,78),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=white)
  # A compact editorial headline leaves the documentary image dominant.
  headline=" ".join(text.split()[:9]).upper()
  f=font(54,True)
@@ -316,8 +317,8 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  d.text((92,1370),headline,font=f,fill=white)
  d.rounded_rectangle((92,1510,420,1522),radius=6,fill=(255,255,255,75))
  d.rounded_rectangle((92,1510,92+int(328*index/max(total,1)),1522),radius=6,fill=accent)
- # A small animated-explainer mascot is layered into the documentary shot.
- draw_person(d,850,1220,.38,(226,184,100),index)
+ # Keep historical footage clean; the mascot belongs to finance/explainer formats only.
+ if not is_history: draw_person(d,850,1220,.38,(226,184,100),index)
  im.convert("RGB").save(path,quality=95,optimize=True)
 
 def make_card(path,text,index,total,title,style,kind,photo_path=None):
@@ -353,7 +354,9 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  d.rounded_rectangle((62,164,62+int(956*index/max(total,1)),174),radius=5,fill=(*accent,255))
  # Semantic shot selection from the actual narration.
  t=text.lower()
- if any(k in t for k in ["inflation","prix","panier","courses","pouvoir d'achat","coût","cher"]): motif="basket"
+ is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
+ if is_history: motif="history"
+ elif any(k in t for k in ["inflation","prix","panier","courses","pouvoir d'achat","coût","cher"]): motif="basket"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","composé"]): motif="growth"
  elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): motif="bank"
  elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): motif="work"
@@ -367,6 +370,13 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,105),outline=(*accent,65),width=2)
  if photo_path and Path(photo_path).exists():
   pass
+ elif motif=="history":
+  # Quiet archival fallback: restrained timeline, no financial icons or mascot.
+  d.line((180,790,900,790),fill=(*accent,235),width=10)
+  for x,label in [(220,"1939"),(430,"1940"),(650,"1944"),(860,"1945")]:
+   d.ellipse((x-22,768,x+22,812),fill=(*accent,255))
+   d.text((x-52,850),label,font=font(42,True),fill=(*fg,255))
+  d.text((190,570),"EUROPE • 1939–1945",font=font(52,True),fill=(*fg,245))
  elif motif=="basket":
   d.line((230,760,310,960,760,960,835,760),fill=(*fg,245),width=24);d.line((275,820,790,820),fill=(*accent,210),width=12)
   for x,h in [(350,150),(475,215),(610,175),(720,240)]:
@@ -397,9 +407,9 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   while d.textbbox((0,0),value,font=mf)[2]>420 and mf.size>50:mf=font(mf.size-5,True)
   d.text((475,565),value,font=mf,fill=(*accent,255));d.text((480,730),"LE CHIFFRE CLÉ",font=font(26,True),fill=(*fg,235))
  d.rounded_rectangle((115,1080,965,1165),radius=25,fill=(255,255,255,16),outline=(*accent,100),width=2)
- d.text((150,1107),["DÉCRYPTAGE VISUEL","EXEMPLE CONCRET","À COMPRENDRE"][index%3],font=font(25,True),fill=(*accent,245))
+ d.text((150,1107),"REPÈRES HISTORIQUES" if is_history else ["DÉCRYPTAGE VISUEL","EXEMPLE CONCRET","À COMPRENDRE"][index%3],font=font(25,True),fill=(*accent,245))
  # Subtitles are burned once at the final editing stage to avoid duplicate captions.
- d.text((105,1690),"FINANCE • ÉCONOMIE • DÉCRYPTAGE",font=font(22,True),fill=(*fg,175))
+ d.text((105,1690),"HISTOIRE • ARCHIVES • 1939–1945" if is_history else "FINANCE • ÉCONOMIE • DÉCRYPTAGE",font=font(22,True),fill=(*fg,175))
  d.arc((760,1430,1050,1720),190,345,fill=(*accent,130),width=5)
  im=im.filter(ImageFilter.GaussianBlur(.15));im.save(path,quality=94,optimize=True)
 
@@ -556,7 +566,7 @@ def main():
   camera+=(","+",".join(overlays) if overlays else "")+",format=yuv420p"
   live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0008,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=-0.16:saturation=1.18,"+",".join(overlays)+",format=yuv420p"
   if video_path and Path(video_path).exists():
-   if kind=="EXPLICATION" and i%2==0:
+   if is_finance_topic and kind=="EXPLICATION" and i%2==0:
     graph_input=str(curve_dir/"curve-%03d.png")
     graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=330:y=930:shortest=1,format=yuv420p[v]"
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
