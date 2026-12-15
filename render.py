@@ -128,6 +128,46 @@ def fetch_licensed_photo(phrase,folder,index):
    return {"path":str(target),**credit}
  except Exception as exc: print(f"Photo Commons indisponible scène {index}: {exc}",flush=True)
  return None
+\ndef fetch_licensed_video(phrase,folder,index):
+ # Optional short documentary footage from Wikimedia Commons; only verified free licences are accepted.
+ import urllib.request, urllib.parse, html
+ if index%3!=0: return None
+ folder.mkdir(parents=True,exist_ok=True)
+ t=phrase.lower()
+ if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
+ elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]): query="stock market trading"
+ elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): query="bank finance"
+ elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): query="office workplace"
+ else: query="city economy business"
+ target=folder/f"footage-{index:03d}"
+ try:
+  params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:video "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata","format":"json"})
+  req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
+  with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
+  valid=[]
+  for page in (data.get("query",{}).get("pages",{}) or {}).values():
+   info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+   license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
+   if not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
+   url=info.get("url","")
+   match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
+   if not match: continue
+   ext=match.group(1).lower()
+   path=target.with_suffix("."+ext)
+   with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=30) as response: raw=response.read(30_000_001)
+   if len(raw)>30_000_000 or len(raw)<100_000: continue
+   path.write_bytes(raw)
+   try:
+    seconds=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(path)],text=True,timeout=12).strip())
+   except Exception: path.unlink(missing_ok=True); continue
+   if seconds<4: path.unlink(missing_ok=True); continue
+   credit={"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
+   valid.append((path,credit))
+  if valid:
+   path,credit=valid[(index//3-1)%len(valid)]
+   return {"path":str(path),**credit}
+ except Exception as exc: print(f"Vidéo Commons indisponible scène {index}: {exc}",flush=True)
+ return None
 \ndef make_card(path,text,index,total,title,style,kind,photo_path=None):
  top,bottom,accent,fg=PALETTES.get(style,PALETTES["navy-gold"])
  im=Image.new("RGB",(W,H));px=im.load()
@@ -250,16 +290,16 @@ def main():
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
  curve_dir=work/"curve"; make_curve_sequence(curve_dir,seed=len(script))
  segments=[("HOOK",hook)]+[("EXPLICATION",x) for x in split_script(script)]+[("CTA",cta)]
- durations=[]; wavs=[]; images=[]; photos=[]; photo_credits=[]; photo_dir=work/"photos"; total=len(segments)
+ durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
-  photo=fetch_licensed_photo(phrase,photo_dir,i)\n  if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})\n  photos.append(photo.get("path") if photo else None)\n  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
+  video=fetch_licensed_video(phrase,video_dir,i)\n  if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})\n  footage.append(video.get("path") if video else None)\n  photo=fetch_licensed_photo(phrase,photo_dir,i)\n  if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})\n  photos.append(photo.get("path") if photo else None)\n  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser 55–80s.")
  
  clips=[]; subs=[]; cursor=0.0; transition=0.24
- for i,((kind,phrase),wp,ip,dur,photo) in enumerate(zip(segments,wavs,images,durations,photos),1):
+ for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
   # Punchier camera language: faster push/pull, lateral drift and alternating direction.
@@ -293,7 +333,15 @@ def main():
    "drawbox=x='930-abs(70*sin(t*1.9))':y='220+90*abs(cos(t*1.3))':w=9:h=210:color=0x65CFA8@0.78:t=fill"
   )
   camera+=","+",".join(overlays)+",format=yuv420p"
-  if kind=="EXPLICATION" and i%2==0:
+  live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0008,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=-0.16:saturation=1.18,"+",".join(overlays)+",format=yuv420p"
+  if video_path and Path(video_path).exists():
+   if kind=="EXPLICATION" and i%2==0:
+    graph_input=str(curve_dir/"curve-%03d.png")
+    graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
+    run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+   else:
+    run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+  elif kind=="EXPLICATION" and i%2==0:
    graph_input=str(curve_dir/"curve-%03d.png")
    graph_filter=f"[0:v]{camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
@@ -316,7 +364,7 @@ def main():
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=9,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'[vsub];[{aprev}]{audio}[aout]"
  run(["ffmpeg","-y",*all_inputs,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"multi-character illustrated scenes, animated transparent chart layer with axes/grid/progressive curve reveal, floating financial symbols, moving data graphics, faster cuts and dynamic camera choreography","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"transitions":"0.24s xfade video transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"multi-character illustrated scenes, animated transparent chart layer with axes/grid/progressive curve reveal, floating financial symbols, moving data graphics, faster cuts and dynamic camera choreography","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s xfade video transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__":
