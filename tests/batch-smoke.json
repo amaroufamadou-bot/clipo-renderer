@@ -1,11 +1,11 @@
 [
   {
-    "title": "Comment les banques créent de l'argent avec un crédit",
-    "hook": "Quand une banque te prête 10 000 euros, elle ne prend pas forcément 10 000 euros dans le compte d'un autre client.",
-    "script": "Imagine que tu demandes un crédit de dix mille euros à ta banque pour financer une voiture. On pourrait croire que la banque prend simplement l'argent déjà déposé par un autre client et te le transfère. En réalité, lorsqu'une banque accorde un prêt, elle inscrit généralement deux opérations dans ses comptes : elle crée un dépôt de dix mille euros sur ton compte et inscrit en même temps une créance de dix mille euros à ton nom. C'est ce mécanisme qui permet aux banques commerciales de créer de la monnaie scripturale. Mais attention : elles ne peuvent pas créer de l'argent sans limite. Elles doivent respecter des exigences de fonds propres, gérer leurs liquidités, trouver des financements et évaluer le risque que tu ne rembourses pas. Et lorsque tu rembourses le capital de ton crédit, la monnaie correspondante est progressivement détruite dans le système bancaire. Les banques ne fabriquent donc pas des billets à volonté : elles créent principalement de la monnaie sur les comptes, à travers le crédit, dans un cadre réglementé. C'est pour cela que le crédit joue un rôle majeur dans l'économie : il finance les achats, les entreprises et les investissements, mais il peut aussi amplifier l'endettement. Comprendre ce mécanisme aide à comprendre comment circule l'argent.",
-    "cta": "Abonne-toi à Wealth Factory : ici, on rend l'économie concrète.",
+    "title": "TEST AUDIO — nouvelle vitesse de narration",
+    "hook": "Voici le test de la nouvelle vitesse de narration de Wealth Factory.",
+    "script": "Dans cette vidéo de contrôle, nous vérifions que la voix reste naturelle et facile à comprendre. Le rythme doit être régulier, sans donner l'impression que les mots sont précipités. Chaque phrase doit disposer d'un espace suffisant pour être comprise. Les pauses doivent rester courtes, mais perceptibles. Les sous-titres doivent apparaître au même moment que les mots prononcés et disparaître avant la phrase suivante. Les animations doivent accompagner les explications sans accélérer artificiellement. Une transition peut être dynamique, mais elle ne doit pas perturber l'écoute. Nous vérifions aussi que la durée de la voix correspond à la durée des scènes. Si une phrase est longue, l'image doit rester suffisamment longtemps à l'écran pour que le spectateur comprenne l'information. Si une phrase est courte, le montage peut changer plus rapidement, tout en conservant une cadence cohérente. L'objectif est de trouver un équilibre entre une voix claire, des sous-titres synchronisés et des animations vivantes. Ce test permettra de contrôler la nouvelle configuration avant de l'utiliser sur les prochaines vidéos de la bibliothèque.",
+    "cta": "Wealth Factory : comprendre, décrypter et agir.",
     "style": "explainer-2d",
-    "visual_revision": 23,
-    "voice_revision": 4
+    "visual_revision": 24,
+    "voice_revision": 5
   }
 ]
