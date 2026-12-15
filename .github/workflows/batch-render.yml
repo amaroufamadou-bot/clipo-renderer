@@ -41,7 +41,8 @@ jobs:
           path: |
             models/fr_FR-mls-medium.onnx
             models/fr_FR-mls-medium.onnx.json
-          key: piper-fr-FR-mls-medium-v1
+            .cache/clipo-music-bed-140s.wav
+          key: clipo-assets-fr-FR-mls-v2
 
       - name: Install free French voice engine
         run: |

@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "batch-output"
+CACHE = ROOT / ".cache"
+MUSIC_BED = CACHE / "clipo-music-bed-140s.wav"
 MAX_BATCH = 5
 MAX_WORKERS = 3
 
@@ -74,6 +76,7 @@ def render_one(pair):
         "VIDEO_TITLE": title, "VIDEO_HOOK": hook, "VIDEO_SCRIPT": script,
         "VIDEO_CTA": cta, "VIDEO_STYLE": style,
         "CLIPO_OUTPUT_DIR": str(isolated_out),
+        "CLIPO_MUSIC_BED": str(MUSIC_BED),
     })
     print(f"\n=== CLIPO {idx}/{len(BATCH)}: {title} ===", flush=True)
     subprocess.run([sys.executable, str(ROOT / "render.py")], cwd=ROOT, env=env, check=True)
@@ -116,6 +119,13 @@ def main():
     if not isinstance(BATCH, list) or not 1 <= len(BATCH) <= MAX_BATCH:
         raise SystemExit(f"Le lot doit contenir entre 1 et {MAX_BATCH} vidéos.")
     DEST.mkdir(exist_ok=True)
+    CACHE.mkdir(exist_ok=True)
+    # One deterministic 140-second music bed is shared by all parallel renders.
+    # This avoids generating the same PCM waveform independently in each worker.
+    if not MUSIC_BED.is_file() or MUSIC_BED.stat().st_size == 0:
+        sys.path.insert(0, str(ROOT))
+        from render import write_music_bed
+        write_music_bed(MUSIC_BED, 140.0)
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = [pool.submit(render_one, (idx, item)) for idx, item in enumerate(BATCH, 1)]
