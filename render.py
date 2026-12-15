@@ -684,9 +684,9 @@ def main():
  graph=";".join(filters)
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
-  ass_file=OUT/'subtitles.ass'
-  write_ass_subtitles(subs,ass_file)
-  filtergraph=graph+f";[{vprev}]ass=filename={ass_file},format=yuv420p[vsub];[{aprev}]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+ ass_file=OUT/'subtitles.ass'
+ write_ass_subtitles(subs,ass_file)
+ filtergraph=graph+f";[{vprev}]ass=filename={ass_file},format=yuv420p[vsub];[{aprev}]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
