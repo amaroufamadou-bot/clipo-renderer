@@ -4,12 +4,44 @@ import math, re, subprocess
 from functools import lru_cache
 from pathlib import Path
 
-SW, SH, RATE = 540, 960, 30
+SW, SH, RATE = 1080, 1920, 30
+DRAW_SCALE = 2
+
+class HiResDraw:
+    def __init__(self, image): self.draw = ImageDraw.Draw(image)
+    def _xy(self, xy):
+        if isinstance(xy, (tuple, list)) and xy and isinstance(xy[0], (tuple, list)):
+            return [(round(v*DRAW_SCALE) for v in p) for p in xy]
+        return tuple(round(v*DRAW_SCALE) for v in xy)
+    def rectangle(self, xy, **kw):
+        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
+        self.draw.rectangle(self._xy(xy), **kw)
+    def rounded_rectangle(self, xy, radius=0, **kw):
+        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
+        self.draw.rounded_rectangle(self._xy(xy), radius=round(radius*DRAW_SCALE), **kw)
+    def ellipse(self, xy, **kw):
+        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
+        self.draw.ellipse(self._xy(xy), **kw)
+    def line(self, xy, **kw):
+        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
+        self.draw.line(self._xy(xy), **kw)
+    def polygon(self, xy, **kw):
+        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
+        self.draw.polygon(self._xy(xy), **kw)
+    def pieslice(self, xy, start, end, **kw):
+        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
+        self.draw.pieslice(self._xy(xy), start, end, **kw)
+    def arc(self, xy, start, end, **kw):
+        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
+        self.draw.arc(self._xy(xy), start, end, **kw)
+    def text(self, xy, value, **kw): self.draw.text(self._xy(xy), value, **kw)
+    def textbbox(self, xy, value, **kw):
+        return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
 INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
 ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
 @lru_cache(maxsize=64)
 def font(n,b=False):
-    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans"+("-Bold" if b else "")+".ttf",n)
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans"+("-Bold" if b else "")+".ttf",n*DRAW_SCALE)
 def text(d,s,xy,n=24,color=INK,b=True):
     d.text(xy,s,font=font(n,b),fill=color)
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
@@ -103,12 +135,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     shot=(index*7 + sum(ord(c) for c in phrase[:12]) + len(kind)*3)%12
     frames=max(1,int(math.ceil(duration*RATE)))
     proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW}x{SH}","-r",str(RATE),"-i","-","-i",str(audio),
-      "-vf","scale=1080:1920:flags=lanczos,format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
+      "-vf","format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
       "-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","20","-maxrate","6M","-bufsize","12M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
     for n in range(frames):
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
-        im=Image.new("RGB",(SW,SH),BG); d=ImageDraw.Draw(im)
+        im=Image.new("RGB",(SW,SH),BG); d=HiResDraw(im)
         # Six distinct environments replace the repeated city skyline.
         shift=int(38*math.sin(t*3.1))
         scenes=[
