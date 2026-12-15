@@ -1,11 +1,11 @@
 [
   {
-    "title": "TEST 56 — documentaire animé, voix naturelle et musique originale",
-    "hook": "Voici la nouvelle version du moteur Wealth Factory.",
-    "script": "Dans une banque, un crédit ne fonctionne pas comme une simple réserve de billets. Lorsqu'une banque accorde un prêt, elle inscrit un dépôt sur le compte du client. Cet argent circule ensuite dans l'économie. Mais le crédit a un coût : le taux d'intérêt. Prenons un exemple concret avec un ménage qui finance un achat important. Chaque mensualité rembourse une partie du capital et des intérêts. En parallèle, une entreprise doit financer ses salaires, ses équipements et ses investissements. Ces décisions ont des conséquences sur le budget, l'épargne et la consommation. Pour rendre ces mécanismes plus faciles à comprendre, les scènes alternent désormais illustrations animées, photographies documentaires et séquences vidéo sous licence. Les images doivent correspondre au sujet raconté, et non répéter un décor générique. Les titres restent courts, les sous-titres occupent moins d'espace et les transitions accompagnent les changements d'idée. La voix française retrouve un débit plus naturel, avec des pauses mieux marquées. Une musique originale rythmée soutient le montage sans couvrir la narration. Le contrôle final vérifie la résolution, les trente images par seconde, la durée, la piste audio et la synchronisation.",
+    "title": "TEST 57 — rythme naturel, images documentaires et musique originale",
+    "hook": "Voici les améliorations visuelles et sonores de Wealth Factory.",
+    "script": "Quand une banque accorde un crédit, elle inscrit un dépôt sur le compte de son client. Cet argent peut ensuite circuler dans l'économie. En échange, l'emprunteur rembourse le capital et les intérêts. Prenons un exemple : un ménage finance un achat, tandis qu'une entreprise emprunte pour investir, acheter du matériel ou payer ses salariés. Le taux d'intérêt influence le coût du crédit et les décisions de consommation. Pour mieux expliquer ces mécanismes, le montage alterne des illustrations animées et des images documentaires réellement liées au sujet. Les plans changent au rythme des idées, avec des mouvements de caméra discrets, des graphiques progressifs et des titres courts. Les sous-titres restent dans une zone basse dégagée pour ne pas masquer les personnages ni les objets. La voix française conserve un débit plus posé, avec des respirations entre les phrases. Une musique originale rythmée accompagne la narration sans prendre le dessus. Le rendu final est contrôlé en format vertical, en trente images par seconde, avec une piste audio stéréo.",
     "cta": "Wealth Factory : comprendre, décrypter et agir.",
     "style": "explainer-2d",
-    "visual_revision": 31,
-    "voice_revision": 12
+    "visual_revision": 32,
+    "voice_revision": 13
   }
 ]
