@@ -540,6 +540,36 @@ def write_music_bed(target,duration):
 def stamp(sec):
  ms=round(sec*1000); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000)
  return f"{h:02}:{m:02}:{s:02},{ms:03}"
+def ass_stamp(value):
+ h, m, rest = value.split(":")
+ sec, ms = rest.split(",")
+ return f"{int(h)}:{m}:{sec}.{int(ms)//10:02d}"
+
+def write_ass_subtitles(srt_lines, target):
+ header = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,54,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,70,70,330,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+ events = []
+ for i in range(0, len(srt_lines), 4):
+  block = srt_lines[i:i+4]
+  if len(block) < 3 or "-->" not in block[1]:
+   continue
+  start, end = [part.strip() for part in block[1].split("-->")]
+  caption = " ".join(block[2:]).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
+  events.append("Dialogue: 0,{},{},Default,,0,0,0,,{}".format(ass_stamp(start), ass_stamp(end), caption))
+ Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
+
 def main():
  title=clean(os.environ.get("VIDEO_TITLE","Finance"))
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
@@ -654,12 +684,14 @@ def main():
  graph=";".join(filters)
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
- filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:original_size=1080x1920:force_style='FontName=DejaVu Sans,FontSize=44,Bold=1,PrimaryColour=&H00F8F7F1,OutlineColour=&H00101010,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=250,Spacing=0.2,WrapStyle=2',format=yuv420p[vsub];[{aprev}]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+ ass_file=OUT/'subtitles.ass'
+ write_ass_subtitles(subs,ass_file)
+ filtergraph=graph+f";[{vprev}]ass=filename={ass_file},format=yuv420p[vsub];[{aprev}]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Rapid documentary montage with short phrase-level scenes, topic-matched public-domain/Creative Commons photographs or footage, cinematic crops, editorial overlays and varied xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 0.95, Piper native length_scale 0.65, no post-generation time stretch), 120 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level SRT, rendered at native 1080x1920 scale with 44px lower-third text, dark outline, safe-area margin and no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Rapid documentary montage with short phrase-level scenes, topic-matched public-domain/Creative Commons photographs or footage, cinematic crops, editorial overlays and varied xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 0.95, Piper native length_scale 0.65, no post-generation time stretch), 120 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
