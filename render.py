@@ -7,7 +7,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 ROOT=Path(__file__).parent
-OUT=ROOT/"output"
+OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
 MODEL=ROOT/"models"/"fr_FR-mls-medium.onnx"
 VOICE_SPEAKER=0  # MLS speaker 1840; male French voice
 W,H,FPS=1080,1920,30
