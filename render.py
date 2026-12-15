@@ -42,6 +42,19 @@ def split_script(script):
     else: chunk=candidate
    if chunk: out.append(chunk)
  return out
+def story_role(phrase, index, total):
+ # Build an intentional explanatory arc instead of treating every sentence as an equal scene.
+ s=phrase.lower()
+ if re.search(r"\b(imagine|prenons|exemple|supposons|concrètement|par exemple)\b",s): return "EXEMPLE"
+ if re.search(r"\b(donc|résultat|conséquence|cela signifie|au final|en réalité)\b",s): return "CONSÉQUENCE"
+ if re.search(r"\b(définition|correspond à|désigne|signifie|on appelle|c'est)\b",s): return "CONCEPT"
+ if re.search(r"\b(parce que|car|vient de|provoqu|entraîne|mécanisme|lorsque)\b",s): return "MÉCANISME"
+ p=index/max(total-1,1)
+ if p<.18: return "CONTEXTE"
+ if p<.38: return "CONCEPT"
+ if p<.70: return "EXPLICATION"
+ if p<.88: return "CONSÉQUENCE"
+ return "À RETENIR"
 def fit_lines(draw,text,fnt,max_width):
  words=text.split(); lines=[]; line=""
  for word in words:
@@ -371,7 +384,8 @@ def main():
  if len(words)<110: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 110.")
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
  curve_dir=work/"curve"; make_curve_sequence(curve_dir,seed=len(script))
- segments=[("HOOK",hook)]+[("EXPLICATION",x) for x in split_script(script)]+[("CTA",cta)]
+ beats=split_script(script)
+ segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
  durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
