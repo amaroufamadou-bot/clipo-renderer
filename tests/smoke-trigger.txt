@@ -14,3 +14,5 @@ Final visual renderer test
 render-fix-2026-12-14
 
 metric-init-fix
+
+Anime explainer renderer smoke test
