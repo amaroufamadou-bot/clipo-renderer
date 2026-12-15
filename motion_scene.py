@@ -115,6 +115,9 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
                (head_x+12*s,head_y-34*s),(head_x+head+1*s,head_y-13*s),
                (head_x+head-3*s,head_y-3*s),(head_x+10*s,head_y-10*s),
                (head_x-5*s,head_y-7*s)],fill=hair)
+    # Permanent orange accent lock: the mascot remains recognizable in every shot.
+    d.polygon([(head_x-4*s,head_y-28*s),(head_x+5*s,head_y-33*s),
+               (head_x+12*s,head_y-22*s),(head_x+4*s,head_y-17*s)],fill=orange)
     for k in range(5):
         hx=head_x+(-15+k*7)*s
         d.arc((hx-5*s,head_y-30*s,hx+9*s,head_y-9*s),195,285,fill=(91,66,59),width=max(1,int(.9*s)))
@@ -134,6 +137,12 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
             d.ellipse((ex-2.7*s,iris_y-3*s,ex+2.7*s,iris_y+3*s),fill=(103,73,55))
             d.ellipse((ex-1.6*s,iris_y-2.2*s,ex+1.6*s,iris_y+2.3*s),fill=(38,35,33))
             d.ellipse((ex-1.2*s,iris_y-2*s,ex-.1*s,iris_y-.8*s),fill=(255,250,238))
+    # Three subtle cheek freckles are part of the locked Wealth Factory design.
+    for side in (-1, 1):
+        for k in range(3):
+            fx=head_x+side*(17+k*2)*s
+            fy=head_y+12*s+(k%2)*3*s
+            d.ellipse((fx-0.8*s,fy-0.8*s,fx+0.8*s,fy+0.8*s),fill=(156,94,77))
     brow_color=(62,45,40)
     if worried:
         d.line((head_x-16*s,eye_y-8*s,head_x-5*s,eye_y-5*s),fill=brow_color,width=max(2,int(2*s)))
@@ -199,6 +208,7 @@ def tag(d,s,x,y,t,color=GREEN):
 def semantic(phrase):
     s=phrase.lower()
     if any(k in s for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket")): return "shopping"
+    if any(k in s for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client")): return "business"
     if any(k in s for k in ("banque","crédit","prêt","taux","dette","intérêt","emprunt")): return "bank"
     if any(k in s for k in ("invest","épargne","capital","rendement","bourse","placement","action")): return "growth"
     if any(k in s for k in ("salaire","emploi","travail","entreprise","revenu","production","salari")): return "work"
@@ -291,7 +301,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         contextual=semantic(context)
         if contextual!="general": category=contextual
     low=phrase.lower()
-    labels={"shopping":"LE PRIX EN ACTION","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
+    labels={"shopping":"LE PRIX EN ACTION","business":"DU PROSPECT AU CLIENT","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
@@ -303,8 +313,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
         draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context)
-        proc.stdin.write(im.tobytes())
-        continue
+        # Continue into the full animated scene compositor; the old early exit
+        # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
         shift=int(38*math.sin(t*3.1))
         scenes=[
@@ -504,6 +514,46 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 rounded(d,(355,365,510,590),(255,255,255),INK,15,4)
                 text(d,"TAUX",(385,405),22); text(d,"%",(390,470),70,GREEN)
                 person(d,420,600,t,.82,index,BLUE)
+        elif category=="business":
+            if shot%3==0:
+                # A local storefront: the hero spots an opportunity and approaches it.
+                d.rectangle((35,255,505,610),fill=(244,232,210),outline=INK,width=4)
+                d.rectangle((55,285,485,365),fill=(126,43,53),outline=INK,width=3)
+                text(d,"COMMERCE",(145,302),27,(255,255,255))
+                d.rectangle((75,385,465,595),fill=(220,235,229),outline=INK,width=3)
+                d.rectangle((105,410,245,565),fill=(173,205,204),outline=INK,width=3)
+                d.rectangle((280,410,435,565),fill=(248,247,241),outline=INK,width=3)
+                for k in range(3):
+                    d.rectangle((300,430+k*39,410,438+k*39),fill=(180,193,181))
+                person(d,115,625,t,.88,index,BLUE)
+                tag(d,"OPPORTUNITÉ LOCALE",245,665,t,GREEN)
+            elif shot%3==1:
+                # A responsive website mock-up, with elements animating into place.
+                rounded(d,(80,265,470,555),(34,43,53),INK,22,4)
+                rounded(d,(98,285,452,525),(250,249,242),INK,10,2)
+                d.rectangle((98,285,452,330),fill=(33,48,68))
+                for k in range(3): d.ellipse((112+k*18,300,120+k*18,308),fill=[RED,ORANGE,GREEN][k])
+                d.rounded_rectangle((125,355,425,405),radius=10,fill=(229,237,226))
+                d.rectangle((130,370,310,380),fill=GREEN)
+                d.rectangle((130,390,260,397),fill=(180,190,181))
+                for k in range(3):
+                    xx=130+k*96
+                    d.rounded_rectangle((xx,425,xx+78,485),radius=8,fill=[(224,236,227),(245,228,207),(225,232,240)][k],outline=(190,198,188),width=1)
+                progress=int(190*(.25+.75*abs(math.sin(t*1.1))))
+                d.rounded_rectangle((130,500,130+progress,510),radius=5,fill=ORANGE)
+                person(d,270,625,t,.82,index,BLUE)
+                tag(d,"SITE VITRINE",180,675,t,BLUE)
+            else:
+                # A client presentation: two people, a proposal and a clear agreement.
+                rounded(d,(95,285,445,505),(255,255,255),INK,18,3)
+                text(d,"PROPOSITION",(135,310),24,GREEN)
+                for k in range(3):
+                    d.line((140,365+k*35,395-(k%2)*65,365+k*35),fill=(170,181,173),width=4)
+                rounded(d,(190,520,350,600),(246,231,201),ORANGE,12,3)
+                text(d,"DEVIS",(220,543),21,INK)
+                person(d,100,650,t,.76,index,BLUE)
+                person(d,440,650,t,.76,index+1,GREEN)
+                tag(d,"ACCORD",195,710,t,GREEN)
         elif category=="work":
             if shot%3==0:
                 # Conveyor belt: packages move continuously across a factory.
