@@ -4,7 +4,7 @@ import math, re, subprocess
 from functools import lru_cache
 from pathlib import Path
 
-SW, SH, RATE = 1080, 1920, 30
+SW, SH, RATE = 540, 960, 30
 DRAW_SCALE = 2
 
 class HiResDraw:
@@ -134,13 +134,13 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*7 + sum(ord(c) for c in phrase[:12]) + len(kind)*3)%12
     frames=max(1,int(math.ceil(duration*RATE)))
-    proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW}x{SH}","-r",str(RATE),"-i","-","-i",str(audio),
+    proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
       "-vf","format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
       "-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
     for n in range(frames):
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
-        im=Image.new("RGB",(SW,SH),BG); d=HiResDraw(im)
+        im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
         # Six distinct environments replace the repeated city skyline.
         shift=int(38*math.sin(t*3.1))
         scenes=[
