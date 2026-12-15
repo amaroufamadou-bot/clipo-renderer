@@ -8,8 +8,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 ROOT=Path(__file__).parent
 OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
-MODEL=ROOT/"models"/"fr_FR-mls-medium.onnx"
-VOICE_SPEAKER=0  # MLS speaker 1840; male French voice
+MODEL=ROOT/"models"/os.environ.get("CLIPO_VOICE_MODEL","fr_FR-mls-medium.onnx")
+VOICE_SPEAKER=int(os.environ.get("CLIPO_VOICE_SPEAKER","0"))
 W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
@@ -45,18 +45,18 @@ def split_script(script):
    if chunk: out.append(chunk)
  return out
 def story_role(phrase, index, total):
- # Build an intentional explanatory arc instead of treating every sentence as an equal scene.
+ # English narrative beats for Wealth Factory shorts.
  s=phrase.lower()
- if re.search(r"\b(imagine|prenons|exemple|supposons|concrètement|par exemple)\b",s): return "EXEMPLE"
- if re.search(r"\b(donc|résultat|conséquence|cela signifie|au final|en réalité)\b",s): return "CONSÉQUENCE"
- if re.search(r"\b(définition|correspond à|désigne|signifie|on appelle|c'est)\b",s): return "CONCEPT"
- if re.search(r"\b(parce que|car|vient de|provoqu|entraîne|mécanisme|lorsque)\b",s): return "MÉCANISME"
+ if re.search(r"\b(imagine|example|suppose|for instance)\b",s): return "EXAMPLE"
+ if re.search(r"\b(therefore|result|consequence|this means|in reality|as a result)\b",s): return "CONSEQUENCE"
+ if re.search(r"\b(definition|means|called|is when)\b",s): return "CONCEPT"
+ if re.search(r"\b(because|causes|leads to|mechanism|when)\b",s): return "MECHANISM"
  p=index/max(total-1,1)
- if p<.18: return "CONTEXTE"
+ if p<.18: return "CONTEXT"
  if p<.38: return "CONCEPT"
- if p<.70: return "EXPLICATION"
- if p<.88: return "CONSÉQUENCE"
- return "À RETENIR"
+ if p<.70: return "EXPLANATION"
+ if p<.88: return "CONSEQUENCE"
+ return "KEY TAKEAWAY"
 def fit_lines(draw,text,fnt,max_width):
  words=text.split(); lines=[]; line=""
  for word in words:
@@ -112,7 +112,7 @@ def draw_person(d,cx,cy,scale,accent,pose=0):
  d.rounded_rectangle((cx+32*scale,body_bottom+88*scale,cx+92*scale,body_bottom+125*scale),radius=int(15*scale),fill=(23,27,38))
 def draw_coin(d,x,y,r,accent):
  d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
- f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"€",font=f,fill=(40,35,28))
+ f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"$",font=f,fill=(40,35,28))
 def fetch_licensed_photo(phrase,folder,index,context=""):
  import urllib.request, urllib.parse, html
  folder.mkdir(parents=True,exist_ok=True)
@@ -576,7 +576,7 @@ def main():
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
  cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
  is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
- if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit("Voix française Piper absente.")
+ if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit(f"Voice model missing: {MODEL}")
  if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  total_word_count=len(words)
@@ -588,7 +588,7 @@ def main():
  # The animated chart is only used for finance explainers; don't build 120 PNGs for other subjects.
  if is_finance_topic and style!="explainer-2d": make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
- segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
+ segments=[("HOOK",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("CALL TO ACTION",cta)]
  durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
@@ -692,7 +692,7 @@ def main():
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":"Piper fr_FR-mls-medium at native length_scale 0.90 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 240 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Piper {MODEL.name}, speaker {VOICE_SPEAKER}","voice_attribution":"Piper open-source English neural voice model; see model card for voice and license details.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":"Piper English voice at native length_scale 0.90 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 240 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
