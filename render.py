@@ -296,7 +296,7 @@ def make_explainer_card(path,text,index,total,title,kind):
    xx=650+j*88; d.rounded_rectangle((xx,1030-hh,xx+58,1030),radius=12,fill=(91,165,117,255),outline=ink,width=3)
   d.line((640,960,980,690),fill=green,width=12)
  mascot(270,1315,1.05)
- m=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|€|ans?|euros?)?",text,re.I)
+ m=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|$|ans?|dollars?)?",text,re.I)
  label=m.group() if m else ("À RETENIR" if kind!="HOOK" else "LE SAVAIS-TU ?")
  d.rounded_rectangle((600,390,970,505),radius=26,fill="white",outline=green,width=5)
  d.text((635,420),label.upper(),font=font(42,True),fill=green)
@@ -453,7 +453,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   for x,y in [(820,400),(340,1020),(880,1040)]:draw_coin(d,x,y,38,accent)
  else:
   draw_person(d,230,620,.72,accent,1);draw_person(d,865,800,.46,accent,0);d.rounded_rectangle((420,460,900,850),radius=42,fill=(255,255,255,20),outline=(*accent,230),width=4)
-  metric=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|€|euros?)?",text,re.I);value=metric.group(0) if metric else "× 2"
+  metric=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|$|dollars?)?",text,re.I);value=metric.group(0) if metric else "× 2"
   mf=font(110,True)
   while d.textbbox((0,0),value,font=mf)[2]>420 and mf.size>50:mf=font(mf.size-5,True)
   d.text((475,565),value,font=mf,fill=(*accent,255));d.text((480,730),"LE CHIFFRE CLÉ",font=font(26,True),fill=(*fg,235))
@@ -641,7 +641,7 @@ def main():
    clips.append(clip); cursor+=dur-transition
    continue
   # Explanatory scenes get a growing chart bar, animated by FFmpeg at render time.
-  metrics=re.findall(r"(?<!\w)(?:\d+(?:[.,]\d+)?\s?(?:%|€|\$|k|M|milliards?|millions?)|\d+(?:[.,]\d+)?%?)",phrase,re.I)
+  metrics=re.findall(r"(?<!\w)(?:\d+(?:[.,]\d+)?\s?(?:%|$|\$|k|M|milliards?|millions?)|\d+(?:[.,]\d+)?%?)",phrase,re.I)
   if is_finance_topic and kind=="EXPLICATION" and not metrics:
    camera+=",drawbox=x=130:y=1685:w='min(720,max(0,(t-0.15)*150))':h=24:color=0xE2B864@0.95:t=fill"
   # Animated foreground graphics: floating currency symbols, pulsing markers and a moving ticker.
