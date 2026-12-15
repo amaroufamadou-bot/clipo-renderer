@@ -261,9 +261,37 @@ def make_explainer_card(path,text,index,total,title,kind):
  d.ellipse((125,1305,420,1345),fill=(0,0,0,22))
  im.save(path,quality=95,optimize=True)
 
+def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path):
+ photo=Image.open(photo_path).convert("RGB")
+ photo=ImageOps.fit(photo,(W,H),method=Image.Resampling.LANCZOS,centering=(.5,.48))
+ photo=ImageEnhance.Color(photo).enhance(1.12)
+ photo=ImageEnhance.Contrast(photo).enhance(1.08)
+ photo=ImageEnhance.Brightness(photo).enhance(.58)
+ im=photo.convert("RGBA")
+ shade=Image.new("RGBA",(W,H),(5,12,22,72))
+ im=Image.alpha_composite(im,shade); d=ImageDraw.Draw(im,"RGBA")
+ accent=(226,184,100,255); white=(250,248,241,255)
+ d.rounded_rectangle((54,58,570,126),radius=22,fill=(5,12,22,190),outline=accent,width=2)
+ d.text((82,78),"WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=white)
+ # A compact editorial headline leaves the documentary image dominant.
+ headline=" ".join(text.split()[:9]).upper()
+ f=font(54,True)
+ while d.textbbox((0,0),headline,font=f)[2]>920 and f.size>34: f=font(f.size-3,True)
+ d.rounded_rectangle((52,1320,1028,1740),radius=34,fill=(5,12,22,208),outline=(226,184,100,180),width=2)
+ d.text((92,1370),headline,font=f,fill=white)
+ d.rounded_rectangle((92,1510,420,1522),radius=6,fill=(255,255,255,75))
+ d.rounded_rectangle((92,1510,92+int(328*index/max(total,1)),1522),radius=6,fill=accent)
+ # A small animated-explainer mascot is layered into the documentary shot.
+ draw_person(d,850,1220,.38,(226,184,100),index)
+ im.convert("RGB").save(path,quality=95,optimize=True)
+
 def make_card(path,text,index,total,title,style,kind,photo_path=None):
  if style=="explainer-2d":
-  make_explainer_card(path,text,index,total,title,kind); return
+  if photo_path and Path(photo_path).exists():
+   make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
+  else:
+   make_explainer_card(path,text,index,total,title,kind)
+  return
  top,bottom,accent,fg=PALETTES.get(style,PALETTES["navy-gold"])
  im=Image.new("RGB",(W,H));px=im.load()
  for y in range(H):
@@ -372,10 +400,10 @@ def synthesize(text,target):
  # Generate clean speech, then accelerate it with pitch-preserving time-stretch.
  # This avoids the excessively slow 58-words/minute output measured in QA run 38.
  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
-      "--length_scale","0.90","--noise_scale","0.68","--noise_w","0.78",
-      "--sentence_silence","0.08","--output_file",str(target)],input_text=text)
+      "--length_scale","1.00","--noise_scale","0.62","--noise_w","0.72",
+      "--sentence_silence","0.14","--output_file",str(target)],input_text=text)
  fast=target.with_name(target.stem+"-fast.wav")
- run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.40","-ar","22050",str(fast)])
+ run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.12","-ar","22050",str(fast)])
  fast.replace(target)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def stamp(sec):
@@ -398,10 +426,11 @@ def main():
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
-  video=None if style=="explainer-2d" else fetch_licensed_video(phrase,video_dir,i)
+  # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
+  video=fetch_licensed_video(phrase,video_dir,i) if style=="explainer-2d" else None
   if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
   footage.append(video.get("path") if video else None)
-  photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i)
+  photo=None if video else fetch_licensed_photo(phrase,photo_dir,i)
   if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})
   photos.append(photo.get("path") if photo else None)
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
@@ -439,7 +468,7 @@ def main():
    if cue_end-cue_start>=0.45:
     subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
-  if style=="explainer-2d":
+  if style=="explainer-2d" and not video_path:
    from motion_scene import render_motion_scene
    render_motion_scene(clip,wp,phrase,i,total,dur,kind,title)
    clips.append(clip); cursor+=dur-transition
@@ -451,7 +480,7 @@ def main():
   # Animated foreground graphics: floating currency symbols, pulsing markers and a moving ticker.
   # These overlays move independently from the camera, so the scene is no longer a static card with a zoom.
   gold="0xE2B864"
-  overlays=() if style=="explainer-2d" else (
+  overlays=(
    f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='€':fontsize=104:fontcolor={gold}@0.96:shadowcolor=black@0.55:shadowx=4:shadowy=5:x='760+95*sin(t*2.2)':y='300+85*cos(t*1.7)'",
    f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='%':fontsize=76:fontcolor=0x65CFA8@0.94:shadowcolor=black@0.5:shadowx=3:shadowy=4:x='120+65*cos(t*1.8)':y='720+75*sin(t*2.1)'",
    f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='+':fontsize=90:fontcolor=0xF7F4EB@0.86:x='850+45*sin(t*2.7)':y='900+55*cos(t*2.0)'",
