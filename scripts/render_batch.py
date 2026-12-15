@@ -9,7 +9,7 @@ DEST = ROOT / "batch-output"
 CACHE = ROOT / ".cache"
 MUSIC_BED = CACHE / "clipo-music-bed-v2-140s.wav"
 MAX_BATCH = 5
-MAX_WORKERS = 3
+MAX_WORKERS = 1  # One render process at a time: Kokoro + 1080x1920 animation are CPU-heavy.
 
 def words(text):
     return re.findall(r"\b[\wÀ-ÿ'-]+\b", text or "")
