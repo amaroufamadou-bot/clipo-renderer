@@ -18,3 +18,5 @@ metric-init-fix
 Anime explainer renderer smoke test
 
 subtitle-scale-check
+
+native-ass-subtitle-check
