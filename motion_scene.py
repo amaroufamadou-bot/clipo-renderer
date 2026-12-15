@@ -98,7 +98,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     low=phrase.lower()
     labels={"shopping":"LE PRIX EN ACTION","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
-    shot=(index + sum(ord(c) for c in phrase[:8]))%6
+    shot=(index*3 + sum(ord(c) for c in phrase[:8]) + len(kind)*2)%6
     frames=max(1,int(math.ceil(duration*RATE)))
     proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW}x{SH}","-r",str(RATE),"-i","-","-i",str(audio),
       "-vf","scale=1080:1920:flags=lanczos,fps=30,format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames*2),
@@ -108,7 +108,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW,SH),BG); d=ImageDraw.Draw(im)
         # Six distinct environments replace the repeated city skyline.
-        shift=int(18*math.sin(t*2.4))
+        shift=int(26*math.sin(t*2.8))
         scenes=[
             ((247,246,239),(232,238,230),(218,229,218)),
             ((239,244,247),(220,232,240),(205,220,232)),
@@ -119,16 +119,21 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ]
         wall,floor,accent_bg=scenes[shot%6]
         d.rectangle((0,0,SW,SH),fill=wall)
+        # Subtle moving foreground particles create depth without cluttering captions.
+        for k in range(4):
+            px=(k*173+int(t*34+index*19))%(SW+36)-18
+            py=205+k*92+int(7*math.sin(t*2.5+k))
+            d.ellipse((px,py,px+9,py+9),fill=(255,255,255,115))
         # Background motifs vary by shot: store windows, office panels, home interior,
         # abstract studio, factory windows or civic columns.
         if shot%6==0:
             d.rectangle((0,185,SW,610),fill=(248,250,245),outline=(205,216,205),width=3)
-            for x in (35,205,375):
+            for x in (35+shift,205+shift,375+shift):
                 d.rectangle((x,215,x+125,590),fill=(230,238,228),outline=(192,207,193),width=3)
                 for yy in (255,355,455):
                     d.line((x+12,yy,x+112,yy),fill=(205,217,204),width=2)
         elif shot%6==1:
-            for x in range(25,SW,105):
+            for x in range(25+shift,SW,105):
                 d.rounded_rectangle((x,100,x+78,570),radius=12,fill=(229,238,244),outline=(197,213,224),width=3)
                 d.line((x+39,110,x+39,560),fill=(197,213,224),width=2)
         elif shot%6==2:
@@ -139,7 +144,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             for rr in (95,165,235):
                 d.arc((270-rr,260-rr,270+rr,260+rr),190,350,fill=accent_bg,width=5)
         elif shot%6==4:
-            for x in (55,190,325,460):
+            for x in (55+shift,190+shift,325+shift,460+shift):
                 d.rectangle((x,155,x+55,590),fill=(224,218,214),outline=(201,188,181),width=2)
                 d.rectangle((x+12,185,x+43,275),fill=(248,244,239))
         else:
