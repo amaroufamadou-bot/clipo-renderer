@@ -44,7 +44,7 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 
 ## Voice attribution
 
-The renderer downloads the Kokoro-82M quantized ONNX model and its voice pack from the upstream Kokoro ONNX release. The default narration voice is `am_michael` (American male). The speed is set to 0.94 to improve intelligibility and leave room for pauses. Retain the upstream model and voice-pack licensing information when redistributing.
+The renderer uses slower, scene-specific camera movement, distinct money-management illustrations, and readability-gated captions. It downloads the Kokoro-82M quantized ONNX model and its voice pack from the upstream Kokoro ONNX release. The default narration voice is `am_michael` (American male). The speed is set to 0.94 to improve intelligibility and leave room for pauses. Retain the upstream model and voice-pack licensing information when redistributing.
 
 ## Honest limitations
 
