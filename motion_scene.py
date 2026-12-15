@@ -227,7 +227,10 @@ def semantic(phrase):
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     global ACTIVE_EMOTION
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
-    emotional_text=(phrase+" "+context).lower()
+    # Read the emotion from the spoken beat only; the full script is context, not dialogue.
+    emotional_text=phrase.lower()
+    full_context=(phrase+" "+context).lower()
+    is_history=any(k in full_context for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance","occupation nazie"))
     # Historical narration: emotion follows the meaning of each beat.
     if any(k in emotional_text for k in ("shoah","génocide","déport","persécution","massacre","camps de concentration","extermination","victimes civiles")):
         ACTIVE_EMOTION="sad"
@@ -243,7 +246,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_EMOTION="hopeful"
     else:
         ACTIVE_EMOTION="warm"
-    category=semantic(phrase)
+    category="history" if is_history else semantic(phrase)
     # Use the narration first; when a sentence is only a connector, inherit the topic motif.
     if category=="general":
         contextual=semantic(context)
@@ -280,7 +283,20 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.ellipse((px,py,px+9,py+9),fill=(255,255,255,115))
         # Background motifs vary by shot: store windows, office panels, home interior,
         # abstract studio, factory windows or civic columns.
-        if shot%6==0:
+        if is_history:
+            # Respectful anime-documentary setting: archival paper, distant rooftops and soft searchlight.
+            d.rectangle((0,185,SW,610),fill=(225,218,202),outline=(173,159,139),width=3)
+            d.ellipse((355,235,485,365),fill=(245,224,177),outline=(191,158,112),width=2)
+            for bx,by,bw in [(0,420,115),(105,365,110),(215,445,100),(315,390,125),(440,430,100)]:
+                d.rectangle((bx,by,bx+bw,650),fill=(87,91,100),outline=(46,51,62),width=3)
+                d.polygon([(bx-5,by+10),(bx+bw*.48,by-45),(bx+bw+5,by+8)],fill=(69,75,85),outline=(46,51,62))
+                for wx in range(int(bx+18),int(bx+bw-10),30):
+                    d.rectangle((wx,by+45,wx+12,by+70),fill=(225,190,132))
+            d.polygon([(0,590),(90,550),(175,590),(260,540),(355,585),(450,535),(540,585),(540,690),(0,690)],fill=(55,62,73))
+            # Delicate film-frame marks, like a hand-painted historical anime background.
+            for yy in (220,580):
+                d.line((25,yy,515,yy),fill=(148,117,87),width=2)
+        elif shot%6==0:
             d.rectangle((0,185,SW,610),fill=(248,250,245),outline=(205,216,205),width=3)
             for x in (35+shift,205+shift,375+shift):
                 d.rectangle((x,215,x+125,590),fill=(230,238,228),outline=(192,207,193),width=3)
@@ -337,6 +353,44 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             rounded(d,(55,710,485,835),(255,255,255),GREEN,24,4)
             text(d,"WEALTH FACTORY",(91,742),31,GREEN)
             text(d,"COMPRENDRE • DÉCRYPTER • AGIR",(75,790),16,INK)
+        elif category=="history":
+            # Historical beats use illustrated archival objects rather than finance metaphors.
+            variant=shot%4
+            if variant==0:
+                rounded(d,(65,255,475,555),(245,235,211),(83,71,65),16,4)
+                text(d,"CHRONIQUE",(105,285),24,(91,65,56))
+                text(d,"1939—1945",(100,350),49,(55,57,67))
+                d.line((105,430,435,430),fill=(145,105,82),width=3)
+                for k in range(3): d.line((105,465+k*22,420-(k%2)*35,465+k*22),fill=(133,119,104),width=2)
+                person(d,270,650,t,1.05,index,BLUE)
+            elif variant==1:
+                rounded(d,(85,250,455,575),(244,235,210),(83,71,65),14,4)
+                text(d,"TÉMOIGNAGES",(125,285),26,(91,65,56))
+                for k in range(5): d.line((125,360+k*34,415-(k%2)*40,360+k*34),fill=(135,116,97),width=3)
+                d.ellipse((365,475,410,520),outline=(178,104,91),width=3)
+                person(d,105,635,t,.92,index,BLUE)
+            elif variant==2:
+                # A radio and a printed leaflet evoke information and resistance without depicting violence.
+                rounded(d,(70,330,300,520),(54,64,78),(31,38,51),22,4)
+                d.rounded_rectangle((95,355,275,445),radius=10,fill=(178,190,185),outline=(25,32,39),width=3)
+                for k in range(5): d.line((110,375+k*13,255,375+k*13),fill=(92,111,112),width=2)
+                d.ellipse((125,455,180,510),outline=(226,184,100),width=5)
+                rounded(d,(325,280,485,570),(244,235,210),(83,71,65),10,3)
+                text(d,"PRESSE",(350,315),21,(91,65,56))
+                for k in range(6): d.line((350,370+k*25,460-(k%2)*22,370+k*25),fill=(135,116,97),width=2)
+                person(d,270,660,t,.9,index,GREEN)
+            else:
+                # Liberation and rebuilding: a hopeful, non-graphic street scene.
+                d.rectangle((0,500,SW,690),fill=(193,174,151))
+                for k in range(4):
+                    x=35+k*125
+                    d.rectangle((x,370-(k%2)*45,x+90,590),fill=(113,111,108),outline=(48,51,59),width=3)
+                    for wx in (x+18,x+53):
+                        d.rectangle((wx,405,wx+17,445),fill=(247,213,154))
+                person(d,270,635,t,1.12,index,GREEN)
+                for k in range(5):
+                    x=70+k*95+int(5*math.sin(t*2+k))
+                    d.ellipse((x,260+(k%2)*32,x+13,273+(k%2)*32),fill=(255,247,224))
         elif category=="shopping":
             shot_type=shot%12
             if shot_type==0:
