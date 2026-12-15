@@ -1,11 +1,11 @@
 # Clipo Renderer
 
-Cloud-only renderer for original French finance videos. It uses GitHub Actions, FFmpeg, Pillow and the open-source Piper French voice model. No local rendering, paid generation API, API key or secret is required.
+Cloud-only renderer for original English finance and entrepreneurship videos. It uses GitHub Actions, FFmpeg, Pillow and the open-source Piper English voice model. No local rendering, paid generation API, API key or secret is required.
 
 ## Output
 
 - Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
-- French neural narration using Piper `fr_FR-mls-medium` (speaker 1840 / speaker_id 0), tuned for concise short-form pacing
+- French neural narration using Piper `en_US-lessac-medium` (speaker 1840 / speaker_id 0), tuned for concise short-form pacing
 - Anime-inspired 2D character animation with a consistent recurring mascot, expressive facial acting and topic-specific animated scenes
 - Business-story scenes for local storefronts, responsive websites, client presentations and proposals
 - Faster visual beats, varied layouts, stronger camera push/pull and lateral movement
@@ -44,7 +44,7 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 
 ## Voice attribution
 
-The renderer currently downloads Piper `fr_FR-mls-medium` from the Piper voices repository and selects speaker ID 0 (mapped to speaker 1840 in the model metadata). Check the model card and its bundled license before redistribution.
+The renderer currently downloads Piper `en_US-lessac-medium` from the Piper voices repository and selects speaker ID 0 (mapped to speaker 1840 in the model metadata). Check the model card and its bundled license before redistribution.
 
 ## Honest limitations
 
