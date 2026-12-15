@@ -49,7 +49,7 @@ jobs:
           path: |
             models/kokoro-v1.0.int8.onnx
             models/voices-v1.0.bin
-            .cache/clipo-music-bed-140s.wav
+            .cache/clipo-music-bed-v2-140s.wav
           key: clipo-assets-kokoro-am-michael-v1
 
       - name: Install free English voice engine
