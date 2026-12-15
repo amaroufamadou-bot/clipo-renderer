@@ -369,11 +369,14 @@ def make_curve_sequence(folder, seed=1):
   d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
- # Use the male French MLS speaker with a measured pace and natural phrase spacing.
- # Slightly calmer timing improves articulation; sentence pauses prevent rushed narration.
+ # Generate clean speech, then accelerate it with pitch-preserving time-stretch.
+ # This avoids the excessively slow 58-words/minute output measured in QA run 38.
  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
-      "--length_scale","1.01","--noise_scale","0.68","--noise_w","0.78",
-      "--sentence_silence","0.18","--output_file",str(target)],input_text=text)
+      "--length_scale","0.92","--noise_scale","0.68","--noise_w","0.78",
+      "--sentence_silence","0.12","--output_file",str(target)],input_text=text)
+ fast=target.with_name(target.stem+"-fast.wav")
+ run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.50","-ar","22050",str(fast)])
+ fast.replace(target)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def stamp(sec):
  ms=round(sec*1000); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000)
@@ -403,7 +406,8 @@ def main():
   photos.append(photo.get("path") if photo else None)
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
- if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser 55–80s.")
+ if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
+ if raw>150: raise SystemExit(f"Voix trop longue ({raw:.1f}s) après accélération : raccourcis le script ou augmente le débit.")
  
  clips=[]; subs=[]; cursor=0.0; transition=0.14
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
@@ -419,7 +423,7 @@ def main():
   # Build short, readable subtitle cues; burn them in after all scenes are assembled.
   words=phrase.split()
   # Keep subtitle cards readable: 5-word beats, merge tiny trailing fragments.
-  chunk_size=5
+  chunk_size=4
   chunks=[" ".join(words[k:k+chunk_size]) for k in range(0,len(words),chunk_size)]
   if len(chunks)>1 and len(chunks[-1].split())<=2:
    chunks[-2]+=" "+chunks[-1]
@@ -487,7 +491,7 @@ def main():
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=22,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&HCC111820,BorderStyle=3,Outline=2,Shadow=1,Alignment=2,MarginV=225'[vsub];[{aprev}]{audio}[aout]"
  run(["ffmpeg","-y",*all_inputs,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"coherent 2D explainer scenes with recurring mascot, semantic flat-vector props, kinetic typography, animated camera moves and xfade transitions","audio_mastering":"warmth and presence EQ, gentler compression, peak limiting, -16 LUFS loudness normalization; measured 1.01 length scale and 180 ms sentence pauses","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.14s xfade video transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"coherent 2D explainer scenes with recurring mascot, semantic flat-vector props, kinetic typography, animated camera moves and xfade transitions","audio_mastering":"pitch-preserving 1.50x time stretch, Piper length_scale 0.92, 120 ms sentence pauses, presence EQ, compression, peak limiting and -16 LUFS target","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.14s xfade video transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
