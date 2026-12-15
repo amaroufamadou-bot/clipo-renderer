@@ -10,7 +10,7 @@ MAX_BATCH = 5
 MAX_WORKERS = 3
 
 def words(text):
-    return re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", text or "")
+    return re.findall(r"\b[\wÀ-ÿ'-]+\b", text or "")
 
 def srt_seconds(value):
     h, m, rest = value.split(":")
@@ -19,7 +19,7 @@ def srt_seconds(value):
 
 def validate_srt(path, duration):
     raw = path.read_text(encoding="utf-8").strip()
-    blocks = re.split(r"\\n\\s*\\n", raw)
+    blocks = re.split(r"\n\s*\n", raw)
     previous_end = -1.0
     count = 0
     for block in blocks:
@@ -42,7 +42,7 @@ def validate_loudness(video_path, idx):
         ["ffmpeg", "-hide_banner", "-i", str(video_path), "-af", "ebur128=framelog=verbose", "-f", "null", "-"],
         text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True
     ).stdout
-    integrated = re.findall(r"\\bI:\\s*(-?\\d+(?:\\.\\d+)?)\\s*LUFS", report)
+    integrated = re.findall(r"\bI:\s*(-?\d+(?:\.\d+)?)\s*LUFS", report)
     if not integrated:
         raise SystemExit(f"Vidéo {idx}: mesure LUFS indisponible.")
     lufs = float(integrated[-1])
