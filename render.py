@@ -420,7 +420,7 @@ def main():
    "drawbox=x='70+abs(95*sin(t*1.6))':y=1840:w='260+180*abs(sin(t*1.4))':h=12:color=0xE2B864@0.82:t=fill",
    "drawbox=x='930-abs(70*sin(t*1.9))':y='220+90*abs(cos(t*1.3))':w=9:h=210:color=0x65CFA8@0.78:t=fill"
   )
-  camera+=","+",".join(overlays)+",format=yuv420p"
+  camera+=(","+",".join(overlays) if overlays else "")+",format=yuv420p"
   live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0008,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=-0.16:saturation=1.18,"+",".join(overlays)+",format=yuv420p"
   if video_path and Path(video_path).exists():
    if kind=="EXPLICATION" and i%2==0:
