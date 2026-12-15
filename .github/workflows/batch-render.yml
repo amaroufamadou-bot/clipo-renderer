@@ -68,7 +68,7 @@ jobs:
         env:
           BATCH_JSON: ${{ inputs.batch_json }}
           CLIPO_VOICE_ID: am_michael
-          CLIPO_VOICE_SPEED: '0.94'
+          CLIPO_VOICE_SPEED: '0.90'
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
             export BATCH_JSON="$(cat tests/batch-smoke.json)"
