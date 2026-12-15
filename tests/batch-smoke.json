@@ -4,6 +4,7 @@
     "hook": "Tu as toujours 100 euros… mais peux-tu acheter autant qu'avant ?",
     "script": "Imagine que tu gardes cent euros dans ton portefeuille pendant un an. Le montant affiché ne change pas : tu possèdes toujours cent euros. Pourtant, leur pouvoir d'achat peut diminuer. Pourquoi ? À cause de l'inflation, c'est-à-dire la hausse générale et durable des prix. Prenons un exemple concret. Aujourd'hui, ton panier de courses coûte cent euros. Si les prix augmentent de quatre pour cent, le même panier coûtera cent quatre euros. Avec tes cent euros, tu devras donc renoncer à certains produits ou compléter avec ton propre argent. Attention : cela ne signifie pas que tous les prix augmentent exactement de quatre pour cent. L'indice des prix mesure une évolution moyenne, construite à partir de nombreux biens et services. L'inflation peut notamment être liée à l'énergie, aux matières premières, aux coûts de production ou à une demande très forte. Pour comprendre ton budget, ne regarde donc pas seulement le montant sur ton compte : regarde aussi ce qu'il permet réellement d'acheter. C'est ça, le pouvoir d'achat.",
     "cta": "Abonne-toi à Wealth Factory pour comprendre l'argent et l'économie.",
-    "style": "navy-gold"
+    "style": "navy-gold",
+    "archive_validation": true
   }
 ]
