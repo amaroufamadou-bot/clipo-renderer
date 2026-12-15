@@ -489,13 +489,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             person(d,270,565,t,1.35,index,BLUE)
             tag(d,"THE BIG QUESTION",145,720,t,ORANGE)
         elif kind=="CALL TO ACTION":
-            # A clean end card with a strong focal point and a clear brand signature.
-            for rr in (190,150,110):
-                d.ellipse((270-rr,430-rr,270+rr,430+rr),outline=(GREEN if rr!=150 else ORANGE),width=5)
-            person(d,270,510,t,1.35,index,GREEN)
-            rounded(d,(55,710,485,835),(255,255,255),GREEN,24,4)
-            text(d,"WEALTH FACTORY",(91,742),31,GREEN)
-            text(d,"LEARN • BUILD • GROW",(75,790),16,INK)
+            # Clean branded end card: one focal point, no decorative rings or overlapping text.
+            rounded(d,(42,230,498,600),(255,253,247),GREEN,26,4)
+            text(d,"WEALTH FACTORY",(78,280),34,GREEN)
+            text(d,"LEARN. EARN. GROW.",(78,345),25,INK)
+            person(d,270,515,t,.90,index,GREEN)
+            tag(d,"FOLLOW FOR PRACTICAL MONEY TIPS",72,735,t,ORANGE)
 
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
@@ -559,7 +558,17 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             person(d,130,650,t,.72,index,BLUE)
             tag(d,"ONE REAL CUSTOMER",255,650,t,GREEN)
         elif specific_visual == "money":
-            draw_money_scene(d,t,index,phrase)
+            p=phrase.lower()
+            if "record" in p or "date" in p: visual_index=3
+            elif "cost" in p or "software" in p or "materials" in p or "transport" in p: visual_index=4
+            elif "separate" in p or "personal spending" in p: visual_index=6
+            elif "set aside" in p or "obligations" in p or "tax" in p: visual_index=7
+            elif "reinvest" in p: visual_index=8
+            elif "pay yourself" in p: visual_index=9
+            elif "review" in p or "habit" in p: visual_index=10
+            elif "profit" in p or "what remains" in p: visual_index=5
+            else: visual_index=2
+            draw_money_scene(d,t,visual_index,phrase)
         elif category=="shopping":
             shot_type=shot%12
             if shot_type==0:
