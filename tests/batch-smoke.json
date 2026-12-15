@@ -1,11 +1,11 @@
 [
   {
-    "title": "TEST FLUIDITÉ — cadence 30 images/seconde",
-    "hook": "Ce test vérifie la fluidité réelle de chaque mouvement à l’écran.",
-    "script": "Le moteur produit maintenant trente images distinctes chaque seconde. Cette cadence évite les répétitions d’images qui pouvaient donner une impression de saccade. Le personnage marche, bouge les bras et interagit avec des objets animés. Les graphiques évoluent pendant la narration et les décors changent selon le sujet. L’encodage H.264 est réglé pour une lecture plus légère sur téléphone. Nous contrôlons aussi la résolution verticale, la cadence vidéo, le son et les sous-titres. Chaque transition doit rester régulière, sans image figée ni accélération soudaine. Ce rendu court sert à mesurer la fluidité avant de relancer les vidéos complètes.",
+    "title": "TEST RYTHME — voix naturelle et montage dynamique",
+    "hook": "Voici le test du nouveau rythme de Wealth Factory.",
+    "script": "La narration doit rester claire et naturelle, sans donner l'impression de courir. Le moteur réduit légèrement l'accélération de la voix et ajoute des pauses mieux réparties entre les phrases. En parallèle, le montage devient plus vivant. Les plans changent au fil des idées, les mouvements de caméra sont plus visibles et les transitions sont plus courtes. Les sous-titres apparaissent par groupes de trois mots pour rester faciles à lire. Le personnage et les objets continuent de bouger pendant l'explication. Les graphiques se construisent progressivement et les décors suivent le sujet présenté. Le contrôle vérifie la durée, la cadence de trente images par seconde, la synchronisation du son, les sous-titres et la qualité du fichier final. Le but est un rythme énergique, mais confortable à regarder, sans accélération étrange ni scène qui semble figée.",
     "cta": "Wealth Factory : comprendre, décrypter et agir.",
     "style": "explainer-2d",
-    "visual_revision": 27,
-    "voice_revision": 5
+    "visual_revision": 28,
+    "voice_revision": 6
   }
 ]
