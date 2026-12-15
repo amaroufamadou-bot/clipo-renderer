@@ -348,6 +348,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  for y in range(H):
   t=y/(H-1);c=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
   for x in range(W):px[x,y]=c
+ is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
  if photo_path and Path(photo_path).exists():
   try:
    photo=Image.open(photo_path).convert("RGB")
@@ -358,7 +359,6 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
    im=photo
   except Exception as exc: print(f"Photo plein écran ignorée: {exc}",flush=True); photo_path=None
  d=ImageDraw.Draw(im,"RGBA")
- is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
  # Atmospheric glow and particle field, not a static text slide.
  d.ellipse((520,-180,1320,620),fill=(*accent,24));d.ellipse((-380,980,520,1880),fill=(65,132,180,25))
  rng=__import__("random").Random(index*31+len(text))
