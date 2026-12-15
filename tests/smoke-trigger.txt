@@ -26,3 +26,5 @@ Per-beat emotion and FFmpeg pipe-deadlock fix validation 2026-12-15
 Contextual scene-classification and natural-voice validation 2026-12-15
 
 Waveform-synchronized mouth animation and pixel-art scene validation
+
+Validate voice activity envelope unit test
