@@ -112,10 +112,12 @@ def draw_person(d,cx,cy,scale,accent,pose=0):
 def draw_coin(d,x,y,r,accent):
  d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
  f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"€",font=f,fill=(40,35,28))
-def fetch_licensed_photo(phrase,folder,index):
+def fetch_licensed_photo(phrase,folder,index,context=""):
  import urllib.request, urllib.parse, html
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
+ context_text=(context or "").lower()
+ is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
   query="supermarket shopping groceries"; relevant=("supermarket","grocery","groceries","shopping","market","food","retail","store","shop")
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]):
@@ -140,8 +142,11 @@ def fetch_licensed_photo(phrase,folder,index):
   query="energy oil transport"; relevant=("energy","oil","gas","power","transport","refinery","electricity")
  elif any(k in t for k in ["risque","perte","baisse","crise"]):
   query="stock market finance"; relevant=("stock","market","crash","finance","exchange","trading","graph")
+ elif is_wwii:
+  query="World War II Europe 1939 1945 archival photograph soldiers civilians liberation"
+  relevant=("world war","wwii","1939","1940","1941","1942","1943","1944","1945","war","germany","allemagne","france","europe","military","soldier","occupation","liberation")
  else:
-  query="financial district city skyline"; relevant=("city","skyline","financial","district","business","building","street")
+  return None
  target=folder/f"photo-{index:03d}.jpg"
  try:
   valid=PHOTO_CACHE.get(query)
@@ -156,7 +161,9 @@ def fetch_licensed_photo(phrase,folder,index):
     description=html.unescape(re.sub("<[^>]+>"," ",meta.get("ImageDescription",{}).get("value",""))).lower()
     object_name=html.unescape(re.sub("<[^>]+>"," ",meta.get("ObjectName",{}).get("value",""))).lower()
     haystack=title+" "+description+" "+object_name
-    if not any(term in haystack for term in relevant): continue
+    matches=sum(1 for term in relevant if term in haystack)
+    if matches < (2 if is_wwii else 1): continue
+    if any(bad in haystack for bad in ("financial district","manhattan skyline","city of london","stock market","trading floor")): continue
     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
     url=info.get("thumburl") or info.get("url")
     if re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I) and url and re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)",url,re.I):
@@ -171,9 +178,11 @@ def fetch_licensed_photo(phrase,folder,index):
  except Exception as exc: print(f"Photo Commons indisponible scène {index}: {exc}",flush=True)
  return None
 
-def fetch_licensed_video(phrase,folder,index):
+def fetch_licensed_video(phrase,folder,index,context=""):
  import urllib.request, urllib.parse, html
  if index%3!=0: return None
+ context_text=(context or "").lower()
+ is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
  if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
@@ -186,7 +195,8 @@ def fetch_licensed_video(phrase,folder,index):
  elif any(k in t for k in ["occupation","vichy","pénurie","rationnement","collaboration","1940"]): query="France German occupation Vichy 1940"
  elif any(k in t for k in ["guerre","naz","allemagne","armée","front","bombard","1945","reconstruction"]): query="World War II Europe 1939 1945"
  elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): query="office workplace"
- else: query="city economy business"
+ elif is_wwii: query="World War II Europe archival newsreel 1939 1945"
+ else: return None
  target=folder/f"footage-{index:03d}"
  try:
   valid=VIDEO_CACHE.get(query)
@@ -476,10 +486,11 @@ def main():
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
-  video=fetch_licensed_video(phrase,video_dir,i) if style!="explainer-2d" else None
+  visual_context=title+" "+hook+" "+script
+  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" else None
   if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
   footage.append(video.get("path") if video else None)
-  photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i)
+  photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
   if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})
   photos.append(photo.get("path") if photo else None)
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
@@ -524,7 +535,8 @@ def main():
    continue
   # Explanatory scenes get a growing chart bar, animated by FFmpeg at render time.
   metrics=re.findall(r"(?<!\w)(?:\d+(?:[.,]\d+)?\s?(?:%|€|\$|k|M|milliards?|millions?)|\d+(?:[.,]\d+)?%?)",phrase,re.I)
-  if kind=="EXPLICATION" and not metrics:
+  is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","bourse","investissement","épargne","trading","économie","argent","marché"))
+  if is_finance_topic and kind=="EXPLICATION" and not metrics:
    camera+=",drawbox=x=130:y=1685:w='min(720,max(0,(t-0.15)*150))':h=24:color=0xE2B864@0.95:t=fill"
   # Animated foreground graphics: floating currency symbols, pulsing markers and a moving ticker.
   # These overlays move independently from the camera, so the scene is no longer a static card with a zoom.
@@ -532,9 +544,9 @@ def main():
   overlays=(
    f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='€':fontsize=104:fontcolor={gold}@0.96:shadowcolor=black@0.55:shadowx=4:shadowy=5:x='760+95*sin(t*2.2)':y='300+85*cos(t*1.7)'",
    f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='%':fontsize=76:fontcolor=0x65CFA8@0.94:shadowcolor=black@0.5:shadowx=3:shadowy=4:x='120+65*cos(t*1.8)':y='720+75*sin(t*2.1)'",
-   f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='+':fontsize=90:fontcolor=0xF7F4EB@0.86:x='850+45*sin(t*2.7)':y='900+55*cos(t*2.0)'",
-   "drawbox=x='70+abs(95*sin(t*1.6))':y=1840:w='260+180*abs(sin(t*1.4))':h=12:color=0xE2B864@0.82:t=fill",
-   "drawbox=x='930-abs(70*sin(t*1.9))':y='220+90*abs(cos(t*1.3))':w=9:h=210:color=0x65CFA8@0.78:t=fill"
+   "drawbox=x='70+abs(95*sin(t*1.6))':y=1840:w='260+180*abs(sin(t*1.4))':h=12:color=0xE2B864@0.82:t=fill"
+  ) if is_finance_topic else (
+   "drawbox=x='70+abs(55*sin(t*1.4))':y=1840:w='180+120*abs(sin(t*1.1))':h=7:color=0xE2B864@0.62:t=fill",
   )
   camera+=(","+",".join(overlays) if overlays else "")+",format=yuv420p"
   live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0008,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=-0.16:saturation=1.18,"+",".join(overlays)+",format=yuv420p"
