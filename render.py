@@ -368,7 +368,8 @@ def make_curve_sequence(folder, seed=1):
   d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
- run(["piper","--model",str(MODEL),"--output_file",str(target)],input_text=text)
+ # Slightly faster delivery with a touch more prosodic variation; keep intelligibility first.
+ run(["piper","--model",str(MODEL),"--length_scale","0.96","--noise_scale","0.72","--noise_w","0.82","--sentence_silence","0.10","--output_file",str(target)],input_text=text)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def stamp(sec):
  ms=round(sec*1000); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000)
@@ -478,11 +479,11 @@ def main():
   filters.append(f"[{aprev}][{anext}]acrossfade=d={transition}:c1=tri:c2=tri[{aout}]")
   vprev=vout; aprev=aout; elapsed+=durations[j]-transition
  graph=";".join(filters)
- audio="highpass=f=75,lowpass=f=14500,equalizer=f=240:t=q:w=1:g=-1.8,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=0.10:ratio=2.4:attack=18:release=160:makeup=2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=10"
+ audio="highpass=f=85,lowpass=f=15000,equalizer=f=220:t=q:w=1:g=-1.4,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.085:ratio=2.8:attack=12:release=135:makeup=2.2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=9"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=12,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&HCC111820,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=145'[vsub];[{aprev}]{audio}[aout]"
  run(["ffmpeg","-y",*all_inputs,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"coherent 2D explainer scenes with recurring mascot, semantic flat-vector props, kinetic typography, animated camera moves and xfade transitions","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s xfade video transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"coherent 2D explainer scenes with recurring mascot, semantic flat-vector props, kinetic typography, animated camera moves and xfade transitions","audio_mastering":"presence EQ, controlled compression, peak limiting, -16 LUFS loudness normalization; Piper slightly faster with added prosodic variation","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s xfade video transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
