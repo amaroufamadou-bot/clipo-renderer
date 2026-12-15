@@ -64,6 +64,10 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     hair=(48,35,34); sole=(232,126,55)
     head=22.5*s
     hip_y=y+91*s; foot_y=y+150*s
+    # Anime acting: stronger silhouette, crisp ink contours and expressive posing.
+    bounce*=1.22
+    if hopeful: bounce+=abs(math.sin(t*3.1+pose))*2.2
+
     # Grounded soft shadow.
     d.ellipse((x-34*s,y+151*s,x+34*s,y+160*s),fill=(205,202,192))
     # Signature high-top trainers: cream uppers, orange heel tab and thick sole.
@@ -111,29 +115,39 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     # Hairline and textured dark hair; no oversized graphic spikes.
     d.pieslice((head_x-head-2*s,head_y-head-7*s,head_x+head+2*s,head_y+head*.48),180,360,fill=hair)
     d.polygon([(head_x-head+2*s,head_y-5*s),(head_x-head+4*s,head_y-23*s),
-               (head_x-10*s,head_y-31*s),(head_x+1*s,head_y-27*s),
-               (head_x+12*s,head_y-34*s),(head_x+head+1*s,head_y-13*s),
+               (head_x-21*s,head_y-37*s),(head_x-11*s,head_y-32*s),
+               (head_x-3*s,head_y-45*s),(head_x+5*s,head_y-31*s),
+               (head_x+20*s,head_y-40*s),(head_x+head+1*s,head_y-13*s),
                (head_x+head-3*s,head_y-3*s),(head_x+10*s,head_y-10*s),
-               (head_x-5*s,head_y-7*s)],fill=hair)
+               (head_x-5*s,head_y-7*s)],fill=hair,outline=ink)
+    # Sharp anime fringe locks and rim highlights make the mascot instantly recognisable.
+    d.polygon([(head_x-18*s,head_y-22*s),(head_x-7*s,head_y-5*s),
+               (head_x-2*s,head_y-25*s)],fill=hair)
+    d.polygon([(head_x+1*s,head_y-27*s),(head_x+8*s,head_y-7*s),
+               (head_x+17*s,head_y-23*s)],fill=hair)
+    d.arc((head_x-head+3*s,head_y-head-4*s,head_x+head-3*s,head_y+head*.55),
+          195,330,fill=(113,88,84),width=max(1,int(1.2*s)))
     for k in range(5):
         hx=head_x+(-15+k*7)*s
         d.arc((hx-5*s,head_y-30*s,hx+9*s,head_y-9*s),195,285,fill=(91,66,59),width=max(1,int(.9*s)))
     # Natural eye proportions, visible eyelids and small catchlights.
     blink=abs(math.sin(t*2.5+pose))>.982
     eye_y=head_y+1*s
-    eye_w=5.8*s
-    eye_h=5.1*s
+    eye_w=7.1*s
+    eye_h=7.4*s
     for side in (-1,1):
         ex=head_x+side*9*s
         d.arc((ex-eye_w-1*s,eye_y-5*s,ex+eye_w+1*s,eye_y+5*s),185,355,fill=(91,61,54),width=max(1,int(1.2*s)))
         if blink:
             d.arc((ex-eye_w,eye_y-2*s,ex+eye_w,eye_y+4*s),5,175,fill=(91,61,54),width=max(1,int(1.5*s)))
         else:
-            d.ellipse((ex-eye_w,eye_y-eye_h/2,ex+eye_w,eye_y+eye_h),fill=(247,239,222),outline=(105,75,64),width=1)
+            d.ellipse((ex-eye_w,eye_y-eye_h/2,ex+eye_w,eye_y+eye_h),fill=(255,250,238),outline=(54,43,48),width=max(1,int(1.3*s)))
             iris_y=eye_y+(1.2*s if worried else .3*s)
-            d.ellipse((ex-2.7*s,iris_y-3*s,ex+2.7*s,iris_y+3*s),fill=(103,73,55))
-            d.ellipse((ex-1.6*s,iris_y-2.2*s,ex+1.6*s,iris_y+2.3*s),fill=(38,35,33))
-            d.ellipse((ex-1.2*s,iris_y-2*s,ex-.1*s,iris_y-.8*s),fill=(255,250,238))
+            iris=(75,115,145) if hopeful else (112,75,56)
+            d.ellipse((ex-3.5*s,iris_y-4.1*s,ex+3.5*s,iris_y+4.3*s),fill=iris,outline=(45,42,49),width=1)
+            d.ellipse((ex-2.2*s,iris_y-3.1*s,ex+2.2*s,iris_y+3.4*s),fill=(28,34,48))
+            d.ellipse((ex-2.0*s,iris_y-3.2*s,ex-.2*s,iris_y-1.3*s),fill=(255,255,255))
+            d.ellipse((ex+1.0*s,iris_y+1.2*s,ex+2.1*s,iris_y+2.8*s),fill=(205,231,247))
     brow_color=(62,45,40)
     if worried:
         d.line((head_x-16*s,eye_y-8*s,head_x-5*s,eye_y-5*s),fill=brow_color,width=max(2,int(2*s)))
@@ -155,8 +169,13 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
         d.arc((head_x-7*s,head_y+12*s,head_x+7*s,head_y+23*s),8,172,fill=(125,65,58),width=max(2,int(1.8*s)))
     else:
         d.line((head_x-4*s,head_y+18*s,head_x+4*s,head_y+18*s),fill=(133,76,68),width=max(1,int(1.3*s)))
+    # Anime blush hatching and bright cheek highlights add warmth without childish proportions.
+    for side in (-1,1):
+        cx=head_x+side*14*s
+        d.line((cx-3*s,head_y+13*s,cx-1*s,head_y+16*s),fill=(213,116,112),width=max(1,int(1.1*s)))
+        d.line((cx+1*s,head_y+12*s,cx+3*s,head_y+15*s),fill=(213,116,112),width=max(1,int(1.1*s)))
     # Fine facial detail: lower-lip highlight and a restrained cheek light.
-    d.line((head_x-3*s,head_y+21*s,head_x+2*s,head_y+21*s),fill=(244,198,168),width=max(1,int(.8*s)))
+    d.line((head_x-3*s,head_y+21*s,head_x+2*s,head_y+21*s),fill=(255,218,195),width=max(1,int(1.1*s)))
     # Expressive arms: contrasting sleeves, orange cuffs and clear hand poses.
     arm_cycle=math.sin(phase+math.pi); gesture=math.sin(t*3.4+pose)
     if worried: arm_cycle*=.55; gesture*=.45
@@ -243,13 +262,14 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
         # Six distinct environments replace the repeated city skyline.
         shift=int(38*math.sin(t*3.1))
+        # Japanese animation background palette: luminous skies, warm bounce light and saturated cel colours.
         scenes=[
-            ((247,246,239),(232,238,230),(218,229,218)),
-            ((239,244,247),(220,232,240),(205,220,232)),
-            ((250,242,229),(239,224,202),(225,207,181)),
-            ((239,239,246),(224,224,239),(208,211,230)),
-            ((244,239,235),(232,220,211),(215,198,187)),
-            ((235,245,239),(214,233,222),(195,219,207))
+            ((255,239,225),(245,211,191),(231,178,154)),
+            ((222,241,255),(174,216,245),(119,180,224)),
+            ((255,245,205),(246,218,145),(231,183,105)),
+            ((235,229,255),(207,194,244),(165,156,221)),
+            ((255,226,233),(242,185,203),(220,144,176)),
+            ((221,249,232),(175,225,199),(122,194,163))
         ]
         wall,floor,accent_bg=scenes[shot%6]
         d.rectangle((0,0,SW,SH),fill=wall)
@@ -287,6 +307,22 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.rounded_rectangle((x,205,x+95,560),radius=18,fill=(224,238,228),outline=(194,216,199),width=3)
         d.rectangle((0,690,SW,SH),fill=floor)
         d.rectangle((0,760,SW,SH),fill=wall)
+        # Anime background staging: radial light, distant atmosphere and moving speed accents.
+        horizon=585+int(9*math.sin(t*.7+index))
+        d.line((0,horizon,SW,horizon),fill=accent_bg,width=2)
+        for k in range(13):
+            ang=(k/13)*math.tau+t*.035
+            inner=120+(k%3)*26
+            outer=420+(k%4)*28
+            x1=270+math.cos(ang)*inner; y1=410+math.sin(ang)*inner
+            x2=270+math.cos(ang)*outer; y2=410+math.sin(ang)*outer
+            d.line((x1,y1,x2,y2),fill=(255,255,255),width=2 if k%3 else 4)
+        # Distant stylised cloud streaks create a hand-painted anime-sky impression.
+        for k in range(3):
+            cx=(k*225+int(t*18+index*31))%(SW+160)-80
+            cy=175+k*82
+            d.arc((cx-50,cy-12,cx+55,cy+18),190,345,fill=(255,255,255),width=3)
+            d.arc((cx-25,cy-24,cx+75,cy+10),195,330,fill=(255,255,255),width=2)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
         if kind=="ACCROCHE":
             d.ellipse((145,225,395,475),fill=(255,255,255),outline=ORANGE,width=8)
@@ -570,6 +606,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         gx=int((SW*.22)+(SW*.56)*(0.5+0.5*math.sin(t*.42+index)))
         gd.ellipse((gx-250,120,gx+250,650),fill=(255,255,255,18))
         im=Image.alpha_composite(im.convert("RGBA"),glow).convert("RGB"); d=HiResDraw(im)
+        # Anime action accents: fast diagonal speed lines on hooks and emphatic beats.
+        if kind in ("ACCROCHE","CONSÉQUENCE","APPEL À L'ACTION") or ACTIVE_EMOTION in ("worried","hopeful"):
+            for k in range(9):
+                yy=205+k*48+int(12*math.sin(t*4+k))
+                d.line((0,yy,92+int(18*math.sin(t*3+k)),yy-34),fill=(255,255,255),width=3)
+                d.line((SW-75,yy+22,SW,yy-12),fill=(255,255,255),width=2)
         # A foreground kinetic object sweeps across the shot to create depth and motion.
         if shot in (1,4):
             x=int((t*125+index*47)%(SW+90))-45
