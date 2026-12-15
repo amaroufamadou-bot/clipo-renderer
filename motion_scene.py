@@ -156,16 +156,27 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     # Nose bridge, soft nostril shadow and shaped mouth convey emotion without caricature.
     d.line((head_x,head_y+3*s,head_x-1.5*s,head_y+12*s),fill=(178,119,99),width=max(1,int(1.1*s)))
     d.arc((head_x-4*s,head_y+9*s,head_x+4*s,head_y+15*s),5,165,fill=(161,104,89),width=max(1,int(1.2*s)))
-    if worried:
-        d.arc((head_x-5*s,head_y+15*s,head_x+5*s,head_y+24*s),195,345,fill=(112,61,58),width=max(2,int(1.8*s)))
-        if int(t*1.4+pose)%4==0:
-            d.ellipse((head_x+13*s,eye_y+5*s,head_x+15*s,eye_y+12*s),fill=(125,177,190))
+    # Speech-cycle mouth animation: the mascot visibly articulates while each narration beat plays.
+    speaking = math.sin(t*13.2 + pose*1.7) > 0.28
+    if speaking:
+        mouth_top=head_y+15*s
+        mouth_bottom=head_y+(23 if hopeful else 22)*s
+        d.ellipse((head_x-3.8*s,mouth_top,head_x+3.8*s,mouth_bottom),
+                  fill=(105,48,48),outline=(133,76,68),width=max(1,int(1.2*s)))
+        d.line((head_x-2*s,mouth_top+1.4*s,head_x+2*s,mouth_top+1.4*s),
+               fill=(250,229,208),width=max(1,int(.9*s)))
+    elif worried:
+        d.arc((head_x-5*s,head_y+15*s,head_x+5*s,head_y+24*s),195,345,
+              fill=(112,61,58),width=max(2,int(1.8*s)))
     elif hopeful:
-        d.arc((head_x-7*s,head_y+12*s,head_x+7*s,head_y+23*s),8,172,fill=(125,65,58),width=max(2,int(1.8*s)))
+        d.arc((head_x-7*s,head_y+12*s,head_x+7*s,head_y+23*s),8,172,
+              fill=(125,65,58),width=max(2,int(1.8*s)))
     else:
-        d.line((head_x-4*s,head_y+18*s,head_x+4*s,head_y+18*s),fill=(133,76,68),width=max(1,int(1.3*s)))
+        d.line((head_x-4*s,head_y+18*s,head_x+4*s,head_y+18*s),
+               fill=(133,76,68),width=max(1,int(1.3*s)))
     # Fine facial detail: lower-lip highlight and a restrained cheek light.
-    d.line((head_x-3*s,head_y+21*s,head_x+2*s,head_y+21*s),fill=(244,198,168),width=max(1,int(.8*s)))
+    d.line((head_x-3*s,head_y+24*s,head_x+2*s,head_y+24*s),
+           fill=(244,198,168),width=max(1,int(.8*s)))
     # Expressive arms: contrasting sleeves, orange cuffs and clear hand poses.
     arm_cycle=math.sin(phase+math.pi); gesture=math.sin(t*3.4+pose)
     if worried: arm_cycle*=.55; gesture*=.45
@@ -279,7 +290,9 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     global ACTIVE_EMOTION
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
-    emotional_text=(phrase+" "+context).lower()
+    # Emotion is derived from the current spoken beat, never the entire script.
+    # This prevents one negative word elsewhere in the video from making every scene worried.
+    emotional_text=phrase.lower()
     # Historical narration: emotion follows the meaning of each beat.
     if any(k in emotional_text for k in ("shoah","génocide","déport","persécution","massacre","camps de concentration","extermination","victimes civiles")):
         ACTIVE_EMOTION="sad"
