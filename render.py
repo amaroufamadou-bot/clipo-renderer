@@ -506,7 +506,7 @@ def synthesize(text,target):
  # introduced metallic consonants and unstable syllables. Use a natural speaking
  # rate at the source, with short sentence pauses; clarity takes priority over speed.
  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
-      "--length_scale","0.65","--noise_scale","0.667","--noise_w","0.8",
+      "--length_scale","0.90","--noise_scale","0.667","--noise_w","0.8",
       "--sentence_silence","0.18","--output_file",str(target)],input_text=text)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def write_music_bed(target,duration):
