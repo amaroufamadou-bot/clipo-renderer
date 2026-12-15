@@ -399,16 +399,22 @@ def main():
    camera=f"zoompan=z='min(zoom+0.0017,1.14)':x='iw/2-(iw/zoom/2)+30*sin(on/29)':y='ih/2-(ih/zoom/2)+18*sin(on/37)':d=1:s={W}x{H}:fps={FPS}"
   # Build short, readable subtitle cues; burn them in after all scenes are assembled.
   words=phrase.split()
-  chunk_size=4
+  # Keep subtitle cards readable: 5-word beats, merge tiny trailing fragments.
+  chunk_size=5
   chunks=[" ".join(words[k:k+chunk_size]) for k in range(0,len(words),chunk_size)]
+  if len(chunks)>1 and len(chunks[-1].split())<=2:
+   chunks[-2]+=" "+chunks[-1]
+   chunks.pop()
   elapsed=0.0
-  for chunk in chunks:
+  for ci,chunk in enumerate(chunks):
    share=dur*len(chunk.split())/max(len(words),1)
    cue_start=cursor+elapsed
    cue_end=cursor+min(dur,elapsed+share)
-   # Reserve the crossfade overlap for the incoming scene so captions never stack.
+   # End the outgoing caption before the visual/audio crossfade; never leave a tiny orphan cue.
    if i<total: cue_end=min(cue_end,cursor+dur-transition)
-   if cue_end>cue_start:
+   if ci==len(chunks)-1 and i<total and cue_end-cue_start<0.55:
+    cue_start=max(cursor,cursor+dur-transition-0.72)
+   if cue_end-cue_start>=0.45:
     subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
   if style=="explainer-2d":
