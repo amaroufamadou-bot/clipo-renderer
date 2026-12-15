@@ -6,7 +6,8 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 
 - Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
 - French neural narration using Piper `fr_FR-mls-medium` (speaker 1840 / speaker_id 0)
-- Rich illustrated characters with expressive poses, semantic visual metaphors and layered editorial scenes
+- Anime-inspired 2D character animation with a consistent recurring mascot, expressive facial acting and topic-specific animated scenes
+- Business-story scenes for local storefronts, responsive websites, client presentations and proposals
 - Faster visual beats, varied layouts, stronger camera push/pull and lateral movement
 - Animated subtitle timing and scene-by-scene visual pacing
 - Three-word timed SRT captions, transparent lower-third subtitles and on-screen scene text
@@ -19,7 +20,7 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 1. Open the **Actions** tab.
 2. Select **Render Clipo video** and click **Run workflow**.
 3. Enter a title, hook, script and CTA. Use at least 110 words total; 130–170 spoken words is a better target for a 60–90 second TikTok.
-4. Choose a visual palette and start the workflow.
+4. Choose `explainer-2d` for the animated anime-inspired scenes (now the default), or select another visual palette.
 5. Download the `clipo-video-*` artifact when the run finishes.
 
 ## Batch production and website automation
@@ -47,7 +48,7 @@ The renderer currently downloads Piper `fr_FR-mls-medium` from the Piper voices 
 
 ## Honest limitations
 
-This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws vector scenes locally on the GitHub runner; its 20 unique animation frames per second are converted to a 30 fps delivery file. The narration remains a free open-source neural voice, not a premium voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
+This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. It is anime-inspired motion design, not generative cinematic footage; character consistency and scene choreography are produced procedurally. The narration remains a free open-source neural voice, not a premium voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
 
 ## Local development
 
