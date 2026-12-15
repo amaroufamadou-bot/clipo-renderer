@@ -26,15 +26,15 @@ def split_script(script):
  parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
  for p in parts:
-  if len(p)<=82:
+  if len(p)<=62:
    out.append(p); continue
   clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",p) if clean(x)]
   for clause in clauses:
-   if len(clause)<=82: out.append(clause); continue
+   if len(clause)<=62: out.append(clause); continue
    words=clause.split(); chunk=""
    for word in words:
     candidate=(chunk+" "+word).strip()
-    if len(candidate)>78 and chunk:
+    if len(candidate)>58 and chunk:
      out.append(chunk); chunk=word
     else: chunk=candidate
    if chunk: out.append(chunk)
@@ -125,27 +125,27 @@ def make_card(path,text,index,total,title,style,kind):
   d.line((230,760,310,960,760,960,835,760),fill=(*fg,245),width=24);d.line((275,820,790,820),fill=(*accent,210),width=12)
   for x,h in [(350,150),(475,215),(610,175),(720,240)]:
    d.rounded_rectangle((x,760-h,x+82,760),radius=18,fill=(90,164,133,255),outline=(*fg,130),width=3);d.ellipse((x+15,760-h-32,x+68,760-h+20),fill=(224,100,98,255))
-  draw_coin(d,760,490,105,accent);draw_person(d,250,475,.66,accent,index)
+  draw_coin(d,760,490,105,accent);draw_person(d,250,475,.66,accent,index);draw_person(d,835,620,.48,accent,index+1)
   d.rounded_rectangle((480,315,845,420),radius=28,fill=(255,255,255,20),outline=(*accent,190),width=3);d.text((520,343),"MÊME PANIER",font=font(29,True),fill=(*fg,255))
  elif motif=="growth":
   for j,h in enumerate([150,260,390,540]):
    x=245+j*150;y=1030-h;d.rounded_rectangle((x,y,x+130,1030),radius=18,fill=(52+j*12,105+j*15,126+j*14,245),outline=(*accent,190),width=3)
    for k in range(j+1):draw_coin(d,x+28+k*35,y-30,18,accent)
-  draw_person(d,180,690,.58,accent,1);d.line((260,850,860,340),fill=(*accent,245),width=15);d.polygon([(860,340),(785,358),(842,420)],fill=(*accent,255))
+  draw_person(d,180,690,.58,accent,1);draw_person(d,900,760,.43,accent,0);d.line((260,850,860,340),fill=(*accent,245),width=15);d.polygon([(860,340),(785,358),(842,420)],fill=(*accent,255))
  elif motif=="bank":
   d.rounded_rectangle((430,480,870,960),radius=35,fill=(27,48,70,255),outline=(*accent,230),width=5);d.polygon([(390,500),(650,320),(910,500)],fill=(*accent,245))
   for x in [500,630,760]:d.rounded_rectangle((x,555,x+70,900),radius=18,fill=(207,216,218,230))
-  d.ellipse((575,660,735,820),outline=(*accent,255),width=20);draw_person(d,220,610,.65,accent,0)
+  d.ellipse((575,660,735,820),outline=(*accent,255),width=20);draw_person(d,220,610,.65,accent,0);draw_person(d,905,820,.42,accent,1)
   for x,y in [(350,420),(880,640),(360,930)]:draw_coin(d,x,y,45,accent)
  elif motif=="work":
-  draw_person(d,300,480,.68,accent,1);d.rounded_rectangle((420,760,870,970),radius=24,fill=(38,62,81,255),outline=(*accent,190),width=4)
+  draw_person(d,300,480,.68,accent,1);draw_person(d,865,740,.46,accent,0);d.rounded_rectangle((420,760,870,970),radius=24,fill=(38,62,81,255),outline=(*accent,190),width=4)
   d.rounded_rectangle((520,660,800,820),radius=20,fill=(18,28,44,255),outline=(*fg,190),width=4);d.line((545,775,770,700),fill=(*accent,255),width=12)
   d.rounded_rectangle((670,410,900,555),radius=22,fill=(255,255,255,22),outline=(*accent,200),width=3);d.text((710,452),"+ €",font=font(55,True),fill=(*accent,255))
  elif motif=="risk":
-  d.polygon([(570,320),(900,900),(240,900)],fill=(180,73,75,210),outline=(*accent,255));d.text((500,520),"!",font=font(210,True),fill=(255,247,230,255));draw_person(d,220,620,.62,accent,0)
+  d.polygon([(570,320),(900,900),(240,900)],fill=(180,73,75,210),outline=(*accent,255));d.text((500,520),"!",font=font(210,True),fill=(255,247,230,255));draw_person(d,220,620,.62,accent,0);draw_person(d,865,760,.45,accent,1)
   for x,y in [(820,400),(340,1020),(880,1040)]:draw_coin(d,x,y,38,accent)
  else:
-  draw_person(d,230,620,.72,accent,1);d.rounded_rectangle((420,460,900,850),radius=42,fill=(255,255,255,20),outline=(*accent,230),width=4)
+  draw_person(d,230,620,.72,accent,1);draw_person(d,865,800,.46,accent,0);d.rounded_rectangle((420,460,900,850),radius=42,fill=(255,255,255,20),outline=(*accent,230),width=4)
   metric=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|€|euros?)?",text,re.I);value=metric.group(0) if metric else "× 2"
   mf=font(110,True)
   while d.textbbox((0,0),value,font=mf)[2]>420 and mf.size>50:mf=font(mf.size-5,True)
@@ -212,7 +212,17 @@ def main():
   metrics=re.findall(r"(?<!\w)(?:\d+(?:[.,]\d+)?\s?(?:%|€|\$|k|M|milliards?|millions?)|\d+(?:[.,]\d+)?%?)",phrase,re.I)
   if kind=="EXPLICATION" and not metrics:
    camera+=",drawbox=x=130:y=1685:w='min(720,max(0,(t-0.15)*150))':h=24:color=0xE2B864@0.95:t=fill"
-  camera=camera+",format=yuv420p"
+  # Animated foreground graphics: floating currency symbols, pulsing markers and a moving ticker.
+  # These overlays move independently from the camera, so the scene is no longer a static card with a zoom.
+  gold="0xE2B864"
+  overlays=(
+   f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='€':fontsize=104:fontcolor={gold}@0.96:shadowcolor=black@0.55:shadowx=4:shadowy=5:x='760+95*sin(t*2.2)':y='300+85*cos(t*1.7)'",
+   f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='%':fontsize=76:fontcolor=0x65CFA8@0.94:shadowcolor=black@0.5:shadowx=3:shadowy=4:x='120+65*cos(t*1.8)':y='720+75*sin(t*2.1)'",
+   f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='+':fontsize=90:fontcolor=0xF7F4EB@0.86:x='850+45*sin(t*2.7)':y='900+55*cos(t*2.0)'",
+   "drawbox=x='70+abs(95*sin(t*1.6))':y=1840:w='260+180*abs(sin(t*1.4))':h=12:color=0xE2B864@0.82:t=fill",
+   "drawbox=x='930-abs(70*sin(t*1.9))':y='220+90*abs(cos(t*1.3))':w=9:h=210:color=0x65CFA8@0.78:t=fill"
+  )
+  camera+=","+",".join(overlays)+",format=yuv420p"
   run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur
  concat=work/"concat.txt"; concat.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
@@ -221,7 +231,7 @@ def main():
  # Broadcast-style voice mastering: remove rumble, tame harshness, compress peaks and normalize loudness.
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=240:t=q:w=1:g=-1.8,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=0.10:ratio=2.4:attack=18:release=160:makeup=2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=10"
  run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-vf",f"subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=9,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'","-c:v","libx264","-preset","veryfast","-crf","19","-af",audio,"-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"redesigned illustrated characters with expressive gestures, semantic visual metaphors, faster 3-beat scene pacing, dynamic camera push/pull and punchy captions","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"multi-character illustrated scenes, semantic visual metaphors, animated floating financial symbols, moving data graphics, faster cuts and dynamic camera choreography","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__":
