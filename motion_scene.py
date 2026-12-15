@@ -1,11 +1,13 @@
 """Dynamic 2D explainer scene renderer with animated staging and semantic visual beats."""
 from PIL import Image, ImageDraw, ImageFont
 import math, re, subprocess
+from functools import lru_cache
 from pathlib import Path
 
-SW, SH, RATE = 540, 960, 24
+SW, SH, RATE = 540, 960, 30
 INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
 ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
+@lru_cache(maxsize=64)
 def font(n,b=False):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans"+("-Bold" if b else "")+".ttf",n)
 def text(d,s,xy,n=24,color=INK,b=True):
@@ -101,8 +103,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     shot=(index*7 + sum(ord(c) for c in phrase[:12]) + len(kind)*3)%12
     frames=max(1,int(math.ceil(duration*RATE)))
     proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW}x{SH}","-r",str(RATE),"-i","-","-i",str(audio),
-      "-vf","scale=1080:1920:flags=lanczos,fps=30,format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames*2),
-      "-c:v","libx264","-preset","veryfast","-crf","18","-c:a","aac","-b:a","160k","-shortest",str(out)],
+      "-vf","scale=1080:1920:flags=lanczos,format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
+      "-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","20","-maxrate","6M","-bufsize","12M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
     for n in range(frames):
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
