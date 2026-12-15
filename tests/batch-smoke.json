@@ -1,11 +1,11 @@
 [
   {
-    "title": "TEST AUDIO — nouvelle vitesse de narration",
-    "hook": "Voici le test de la nouvelle vitesse de narration de Wealth Factory.",
-    "script": "Dans cette vidéo de contrôle, nous vérifions que la voix reste naturelle et facile à comprendre. Le rythme doit être régulier, sans donner l'impression que les mots sont précipités. Chaque phrase doit disposer d'un espace suffisant pour être comprise. Les pauses doivent rester courtes, mais perceptibles. Les sous-titres doivent apparaître au même moment que les mots prononcés et disparaître avant la phrase suivante. Les animations doivent accompagner les explications sans accélérer artificiellement. Une transition peut être dynamique, mais elle ne doit pas perturber l'écoute. Nous vérifions aussi que la durée de la voix correspond à la durée des scènes. Si une phrase est longue, l'image doit rester suffisamment longtemps à l'écran pour que le spectateur comprenne l'information. Si une phrase est courte, le montage peut changer plus rapidement, tout en conservant une cadence cohérente. L'objectif est de trouver un équilibre entre une voix claire, des sous-titres synchronisés et des animations vivantes. Ce test permettra de contrôler la nouvelle configuration avant de l'utiliser sur les prochaines vidéos de la bibliothèque.",
+    "title": "TEST FLUIDITÉ — animation 30 images/seconde",
+    "hook": "Voici le contrôle de fluidité du nouveau moteur Wealth Factory.",
+    "script": "Pour éviter les saccades, le moteur vidéo doit produire trente images différentes chaque seconde. Avant, l'animation dessinait vingt-quatre images puis les convertissait en trente images. Cette conversion répétait certaines images et pouvait créer une impression de mouvement irrégulier. Nous corrigeons donc la cadence à la source. Le personnage, les objets et les graphiques évoluent désormais sur une base de trente images par seconde. Nous optimisons également l'encodage pour faciliter la lecture sur téléphone. Le fichier final conserve le format vertical Full HD, les sous-titres synchronisés et la narration française. Le contrôle vérifiera la cadence réelle, la fluidité des transitions, la synchronisation audio et la compatibilité du fichier. L'objectif est une lecture régulière, sans ralentissements ni à-coups.",
     "cta": "Wealth Factory : comprendre, décrypter et agir.",
     "style": "explainer-2d",
-    "visual_revision": 24,
+    "visual_revision": 25,
     "voice_revision": 5
   }
 ]
