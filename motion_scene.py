@@ -302,7 +302,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     for n in range(frames):
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
-        draw_reference_layout(d,phrase,index,total,kind,category,t,title,context)
+        draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context)
         proc.stdin.write(im.tobytes())
         continue
         # Six distinct environments replace the repeated city skyline.
