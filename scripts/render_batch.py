@@ -127,13 +127,24 @@ def main():
         from render import write_music_bed
         write_music_bed(MUSIC_BED, 140.0)
     results = []
+    failures = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        futures = [pool.submit(render_one, (idx, item)) for idx, item in enumerate(BATCH, 1)]
+        futures = {pool.submit(render_one, (idx, item)): (idx, item) for idx, item in enumerate(BATCH, 1)}
         for future in concurrent.futures.as_completed(futures):
-            results.append(future.result())
+            idx, item = futures[future]
+            try:
+                results.append(future.result())
+            except BaseException as exc:
+                message = f"{type(exc).__name__}: {exc}"
+                failures.append({"index": idx, "title": str(item.get("title", "")), "error": message})
+                print(f"\nÉCHEC VIDÉO {idx}: {message}", flush=True)
     results.sort(key=lambda x: x["index"])
+    failures.sort(key=lambda x: x["index"])
     (DEST / "index.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\nLOT TERMINÉ: {len(results)} vidéo(s), jusqu'à {MAX_WORKERS} rendues simultanément.", flush=True)
+    (DEST / "failures.json").write_text(json.dumps(failures, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\nLOT TERMINÉ: {len(results)}/{len(BATCH)} vidéo(s) validée(s), {len(failures)} échec(s).", flush=True)
+    if not results:
+        raise SystemExit("Aucune vidéo validée : lot refusé.")
 
 if __name__ == "__main__":
     main()
