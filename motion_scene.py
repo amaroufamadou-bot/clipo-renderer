@@ -294,15 +294,14 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         rounded(d,(82,260,310,440),(239,235,222),mustard,18,3)
         d.ellipse((145,292,245,392),fill=(255,225,143),outline=mustard,width=5)
         text(d,"IDÉE",(166,325),24,burgundy)
-    # Keep the lower third clean for the recurring foreground presenter.
-    rounded(d,(25,625,195,682),(255,253,247),green,16,2)
-    text(d,kind.upper()[:18],(39,644),12,green)
-    # Large waist-up presenter is the visual anchor, as in the supplied pixel-art reference.
-    person(d,270,620,t,1.25,index,BLUE)
-    # Small supporting figures provide depth without duplicating the hero at equal scale.
-    person(d,58,760,t,.48,index+1,BLUE)
-    person(d,482,760,t,.48,index+2,BLUE)
-
+    rounded(d,(25,755,350,905),(255,253,247),muted,20,2)
+    text(d,kind.upper()[:22],(45,778),13,green)
+    caption=" ".join(words[6:13]) if len(words)>6 else phrase
+    if len(caption)>29: caption=caption[:26].rsplit(" ",1)[0]+"…"
+    text(d,caption,(45,814),15,ink,True)
+    d.rectangle((45,875,325,882),fill=(232,226,211))
+    d.rectangle((45,875,45+int(280*index/max(total,1)),882),fill=burgundy)
+    person(d,425,660,t,.78,index,BLUE)
 def _speech_activity(audio_path, frame_count):
     """Return one voice-activity flag per animation frame from the actual WAV."""
     try:
@@ -780,8 +779,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Intentional 8-bit treatment: reduce the vector frame to a compact pixel grid,
         # quantize the palette, then enlarge with nearest-neighbour interpolation.
         # This reproduces the blocky illustrated language of the user's reference clip.
-        pixel=im.resize((135,240),Image.Resampling.BILINEAR)
-        pixel=pixel.quantize(colors=48,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert("RGB")
+        pixel=im.resize((270,480),Image.Resampling.BILINEAR)
+        pixel=pixel.quantize(colors=64,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert("RGB")
         im=pixel.resize((SW*DRAW_SCALE,SH*DRAW_SCALE),Image.Resampling.NEAREST)
         proc.stdin.write(im.tobytes())
     proc.stdin.close(); code=proc.wait()
