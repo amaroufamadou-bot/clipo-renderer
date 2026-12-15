@@ -34,3 +34,5 @@ Revision 65: larger pixel-art presenter, 135x240 palette, shortened narration ba
 Capture actionable renderer stderr and run current visual revision
 
 Quality regression rollback: restore 270x480/64-colour pixel grid and uncluttered single-host staging
+
+Visual revision 66: six varied compounding metaphors, larger foreground presenter, remove overwritten layout pass
