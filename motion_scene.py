@@ -191,7 +191,16 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     global ACTIVE_EMOTION
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
     emotional_text=(phrase+" "+context).lower()
-    if any(k in emotional_text for k in ("inflation","prix augment","facture","difficile","difficulté","perte","crise","dette","précar","fin de mois","cher","coût de la vie")):
+    # Historical narration: emotion follows the meaning of each beat.
+    if any(k in emotional_text for k in ("shoah","génocide","déport","persécution","massacre","camps de concentration","extermination","victimes civiles")):
+        ACTIVE_EMOTION="sad"
+    elif any(k in emotional_text for k in ("libération","libérés","libérée","fin de la guerre","retour de la paix","reconstruction","espoir retrouvé")):
+        ACTIVE_EMOTION="hopeful"
+    elif any(k in emotional_text for k in ("résistance","résistants","résister","solidarité","courage","sauver des vies","entraide")):
+        ACTIVE_EMOTION="hopeful"
+    elif any(k in emotional_text for k in ("invasion","déclenchement de la guerre","occupation","dictature","nazisme","bombard","front","combats","guerre","mobilisation","armistice")):
+        ACTIVE_EMOTION="worried"
+    elif any(k in emotional_text for k in ("inflation","prix augment","facture","difficile","difficulté","perte","crise","dette","précar","fin de mois","cher","coût de la vie")):
         ACTIVE_EMOTION="worried"
     elif kind=="APPEL À L'ACTION" or any(k in emotional_text for k in ("solution","espoir","progrès","réussite","épargne")):
         ACTIVE_EMOTION="hopeful"
