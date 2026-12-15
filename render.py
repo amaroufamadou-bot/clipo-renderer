@@ -163,6 +163,31 @@ def make_card(path,text,index,total,title,style,kind):
  d.arc((760,1430,1050,1720),190,345,fill=(*accent,130),width=5)
  im=im.filter(ImageFilter.GaussianBlur(.15));im.save(path,quality=94,optimize=True)
 
+def make_curve_sequence(folder, seed=1):
+ # Separate transparent image sequence: a real plotted curve is progressively revealed.
+ folder.mkdir(parents=True,exist_ok=True)
+ rng=__import__("random").Random(seed); cw,ch=560,390
+ points=[]
+ for i in range(13):
+  y=max(48,min(ch-105,ch-82-i*17-math.sin(i*.72)*27-rng.randint(-10,10)))
+  points.append((42+i*39,int(y)))
+ for frame in range(120):
+  im=Image.new("RGBA",(cw,ch),(0,0,0,0)); d=ImageDraw.Draw(im,"RGBA")
+  d.rounded_rectangle((0,0,cw-2,ch-2),radius=24,fill=(4,12,25,218),outline=(226,184,100,210),width=3)
+  for j in range(1,5): d.line((48,50+j*58,cw-28,50+j*58),fill=(255,255,255,35),width=2)
+  d.line((48,42,48,ch-62),fill=(240,240,240,175),width=3)
+  d.line((48,ch-62,cw-24,ch-62),fill=(240,240,240,175),width=3)
+  d.text((62,18),"ÉVOLUTION",font=font(20,True),fill=(247,244,235,230))
+  d.text((cw-150,18),"EXEMPLE",font=font(15,True),fill=(226,184,100,220))
+  count=max(2,min(len(points),int(2+min(1,frame/88)*(len(points)-2))))
+  path=points[:count]
+  d.line(path,fill=(226,184,100,255),width=9,joint="curve")
+  x1,y1=path[-1]
+  d.ellipse((x1-11,y1-11,x1+11,y1+11),fill=(255,246,216,255),outline=(226,184,100,255),width=4)
+  d.line((x1,y1,x1,ch-62),fill=(226,184,100,95),width=2)
+  d.text((48,ch-48),"PÉRIODE 1",font=font(13,True),fill=(240,240,240,165))
+  d.text((cw-130,ch-48),"PÉRIODE 12",font=font(13,True),fill=(240,240,240,165))
+  im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
  run(["piper","--model",str(MODEL),"--output_file",str(target)],input_text=text)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
@@ -223,7 +248,12 @@ def main():
    "drawbox=x='930-abs(70*sin(t*1.9))':y='220+90*abs(cos(t*1.3))':w=9:h=210:color=0x65CFA8@0.78:t=fill"
   )
   camera+=","+",".join(overlays)+",format=yuv420p"
-  run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+  if kind=="EXPLICATION" and i%2==0:
+   graph_input=str(curve_dir/"curve-%03d.png")
+   graph_filter=f"[0:v]{camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
+   run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+  else:
+   run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur
  concat=work/"concat.txt"; concat.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
  final=OUT/"clipo-video.mp4"
@@ -231,7 +261,7 @@ def main():
  # Broadcast-style voice mastering: remove rumble, tame harshness, compress peaks and normalize loudness.
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=240:t=q:w=1:g=-1.8,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=0.10:ratio=2.4:attack=18:release=160:makeup=2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=10"
  run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-vf",f"subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=9,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'","-c:v","libx264","-preset","veryfast","-crf","19","-af",audio,"-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"multi-character illustrated scenes, semantic visual metaphors, animated floating financial symbols, moving data graphics, faster cuts and dynamic camera choreography","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"multi-character illustrated scenes, animated transparent chart layer with axes/grid/progressive curve reveal, floating financial symbols, moving data graphics, faster cuts and dynamic camera choreography","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__":
