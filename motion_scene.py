@@ -1,12 +1,13 @@
 """Dynamic 2D explainer scene renderer with animated staging and semantic visual beats."""
 from PIL import Image, ImageDraw, ImageFont
-import math, re, subprocess
+import math, re, subprocess, wave, array
 from functools import lru_cache
 from pathlib import Path
 
 SW, SH, RATE = 540, 960, 30
 DRAW_SCALE = 2
 ACTIVE_EMOTION = "warm"
+ACTIVE_SPEAKING = True
 
 class HiResDraw:
     def __init__(self, image): self.draw = ImageDraw.Draw(image)
@@ -158,7 +159,8 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     d.line((head_x,head_y+3*s,head_x-1.5*s,head_y+12*s),fill=(178,119,99),width=max(1,int(1.1*s)))
     d.arc((head_x-4*s,head_y+9*s,head_x+4*s,head_y+15*s),5,165,fill=(161,104,89),width=max(1,int(1.2*s)))
     # Speech-cycle mouth animation: the mascot visibly articulates while each narration beat plays.
-    speaking = math.sin(t*13.2 + pose*1.7) > 0.28
+    # Mouth opening follows the actual narration waveform, not a free-running timer.
+    speaking = ACTIVE_SPEAKING
     if speaking:
         mouth_top=head_y+15*s
         mouth_bottom=head_y+(23 if hopeful else 22)*s
@@ -301,8 +303,39 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
     d.rectangle((45,875,45+int(280*index/max(total,1)),882),fill=burgundy)
     person(d,425,660,t,.78,index,BLUE)
 
+def _speech_activity(audio_path, frame_count):
+    """Return one voice-activity flag per animation frame from the actual WAV."""
+    try:
+        with wave.open(str(audio_path), "rb") as wav:
+            rate=wav.getframerate()
+            channels=wav.getnchannels()
+            width=wav.getsampwidth()
+            if width != 2:
+                return [True]*frame_count
+            per_frame=max(1,round(rate/RATE))
+            flags=[]
+            levels=[]
+            for _ in range(frame_count):
+                raw=wav.readframes(per_frame)
+                if not raw:
+                    levels.append(0.0)
+                    continue
+                samples=array.array("h")
+                samples.frombytes(raw)
+                if samples and sys.byteorder != "little":
+                    samples.byteswap()
+                rms=math.sqrt(sum(v*v for v in samples)/max(1,len(samples)))
+                levels.append(rms)
+            peak=max(levels,default=0.0)
+            threshold=max(260.0,peak*0.105)
+            flags=[level>=threshold for level in levels]
+            return flags + [False]*max(0,frame_count-len(flags))
+    except Exception:
+        return [True]*frame_count
+
+
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
-    global ACTIVE_EMOTION
+    global ACTIVE_EMOTION, ACTIVE_SPEAKING
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
     # Emotion is derived from the current spoken beat, never the entire script.
     # This prevents one negative word elsewhere in the video from making every scene worried.
@@ -328,6 +361,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
+    speech_flags=_speech_activity(audio,frames)
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
     # a full PIPE can deadlock both processes on long scenes.
     proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
@@ -335,6 +369,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
       "-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     for n in range(frames):
+        ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
         draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context)
