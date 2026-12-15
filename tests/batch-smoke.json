@@ -5,7 +5,7 @@
     "script": "Le moteur produit maintenant trente images distinctes chaque seconde. Cette cadence évite les répétitions d’images qui pouvaient donner une impression de saccade. Le personnage marche, bouge les bras et interagit avec des objets animés. Les graphiques évoluent pendant la narration et les décors changent selon le sujet. L’encodage H.264 est réglé pour une lecture plus légère sur téléphone. Nous contrôlons aussi la résolution verticale, la cadence vidéo, le son et les sous-titres. Chaque transition doit rester régulière, sans image figée ni accélération soudaine. Ce rendu court sert à mesurer la fluidité avant de relancer les vidéos complètes.",
     "cta": "Wealth Factory : comprendre, décrypter et agir.",
     "style": "explainer-2d",
-    "visual_revision": 26,
+    "visual_revision": 27,
     "voice_revision": 5
   }
 ]
