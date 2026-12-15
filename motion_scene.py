@@ -318,10 +318,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
-    proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
+    # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
+    # a full PIPE can deadlock both processes on long scenes.
+    proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
       "-vf",f"zoompan=z='1.012+0.052*on/{frames}+0.006*sin(on/30*1.15+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.22*sin(on/30*0.72+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.12*cos(on/30*0.61+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
       "-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
-      stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+      stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     for n in range(frames):
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
@@ -722,6 +724,6 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # The virtual camera is applied by FFmpeg after frame input.
         # This avoids resizing and cropping a full 1080x1920 PIL image on every frame.
         proc.stdin.write(im.tobytes())
-    proc.stdin.close(); err=proc.stderr.read().decode("utf-8","replace"); code=proc.wait()
-    if code: raise RuntimeError("FFmpeg motion scene failed: "+err[-2500:])
+    proc.stdin.close(); code=proc.wait()
+    if code: raise RuntimeError(f"FFmpeg motion scene failed with exit code {code}.")
     return frames
