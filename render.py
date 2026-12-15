@@ -186,6 +186,14 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  for y in range(H):
   t=y/(H-1);c=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
   for x in range(W):px[x,y]=c
+ if photo_path and Path(photo_path).exists():
+  try:
+   photo=Image.open(photo_path).convert("RGB")
+   photo=ImageOps.fit(photo,(W,H),method=Image.Resampling.LANCZOS,centering=(.5,.48))
+   photo=ImageEnhance.Color(photo).enhance(1.15)
+   photo=ImageEnhance.Brightness(photo).enhance(.58)
+   im=photo
+  except Exception as exc: print(f"Photo plein écran ignorée: {exc}",flush=True); photo_path=None
  d=ImageDraw.Draw(im,"RGBA")
  # Atmospheric glow and particle field, not a static text slide.
  d.ellipse((520,-180,1320,620),fill=(*accent,24));d.ellipse((-380,980,520,1880),fill=(65,132,180,25))
@@ -205,18 +213,12 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): motif="work"
  elif any(k in t for k in ["risque","perte","baisse","crise","attention"]): motif="risk"
  else: motif=["growth","basket","work","metric"][index%4]
- d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,105),outline=(*accent,65),width=2)
  if photo_path and Path(photo_path).exists():
-  try:
-   photo=Image.open(photo_path).convert("RGB")
-   photo=ImageOps.fit(photo,(956,1010),method=Image.Resampling.LANCZOS,centering=(.5,.48))
-   photo=ImageEnhance.Color(photo).enhance(1.12)
-   photo=Image.alpha_composite(photo.convert("RGBA"),Image.new("RGBA",photo.size,(2,8,18,72))).convert("RGB")
-   im.paste(photo,(62,225)); d=ImageDraw.Draw(im,"RGBA")
-   d.rounded_rectangle((62,225,1018,1235),radius=48,outline=(*accent,210),width=4)
-   d.rounded_rectangle((86,250,450,304),radius=18,fill=(3,8,18,190))
-   d.text((108,263),"IMAGE DOCUMENTAIRE",font=font(19,True),fill=(*fg,245))
-  except Exception as exc: print(f"Photo ignorée: {exc}",flush=True); photo_path=None
+  d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,35),outline=(*accent,210),width=4)
+  d.rounded_rectangle((86,250,450,304),radius=18,fill=(3,8,18,190))
+  d.text((108,263),"IMAGE DOCUMENTAIRE",font=font(19,True),fill=(*fg,245))
+ else:
+  d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,105),outline=(*accent,65),width=2)
  if photo_path and Path(photo_path).exists():
   pass
  elif motif=="basket":
