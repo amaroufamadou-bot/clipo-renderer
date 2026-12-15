@@ -1,4 +1,5 @@
 import unittest
+import inspect
 import array
 import tempfile
 import wave
@@ -8,6 +9,13 @@ from motion_scene import semantic, _speech_activity
 
 
 class SemanticSceneTests(unittest.TestCase):
+    def test_renderer_does_not_destroy_native_scene_resolution(self):
+        from motion_scene import render_motion_scene
+        source = inspect.getsource(render_motion_scene)
+        self.assertNotIn("resize((270,480)", source)
+        self.assertNotIn("quantize(colors=64", source)
+        self.assertIn("proc.stdin.write(im.tobytes())", source)
+
     def test_local_business_topics_use_business_scenes(self):
         for phrase in (
             "Trouver son premier client",
