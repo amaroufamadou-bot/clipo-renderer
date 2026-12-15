@@ -335,22 +335,102 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 person(d,95,590,t,.85,index,BLUE); person(d,425,590,t,.85,index+1,GREEN)
                 tag(d,"SERVICE PUBLIC",255,250,t)
         elif category=="risk":
-            chart(d,265,350,240,240,t,True)
-            pulse_r=int(78*pulse)
-            d.polygon([(125,280),(225,475),(25,475)],fill=ORANGE,outline=INK)
-            text(d,"!",(91,330),100,INK)
-            person(d,115,590,t,.9,index,BLUE); tag(d,"ALERTE",315,265,t,RED)
+            variant=shot%6
+            if variant==0:
+                chart(d,265,350,240,240,t,True)
+                d.polygon([(125,280),(225,475),(25,475)],fill=ORANGE,outline=INK)
+                text(d,"!",(91,330),100,INK)
+                person(d,115,590,t,.9,index,BLUE); tag(d,"ALERTE",315,265,t,RED)
+            elif variant==1:
+                # A safety gauge swings from green to red.
+                d.arc((90,260,450,620),180,360,fill=GREEN,width=34)
+                d.arc((90,260,450,620),275,360,fill=RED,width=34)
+                angle=math.radians(220+105*abs(math.sin(t*1.3)))
+                ex=270+145*math.cos(angle); ey=440+145*math.sin(angle)
+                d.line((270,440,ex,ey),fill=INK,width=13); d.ellipse((250,420,290,460),fill=ORANGE,outline=INK,width=3)
+                text(d,"RISQUE",(175,500),29,RED); tag(d,"VIGILANCE",170,650,t,ORANGE)
+            elif variant==2:
+                # Falling blocks show a chain reaction.
+                for k in range(5):
+                    xx=42+k*92; yy=300+k*43+int(10*math.sin(t*4+k))
+                    d.rectangle((xx,yy,xx+64,yy+64),fill=[GREEN,ORANGE,RED,RED,INK][k],outline=INK,width=3)
+                d.line((50,280,490,630),fill=RED,width=7)
+                person(d,260,610,t,.8,index,BLUE)
+            elif variant==3:
+                # A protective shield absorbs incoming warning signals.
+                d.polygon([(270,270),(430,330),(405,510),(270,640),(135,510),(110,330)],fill=(220,239,229),outline=GREEN)
+                d.line((205,445,250,490,345,380),fill=GREEN,width=18)
+                for k in range(4):
+                    xx=30+int((t*110+k*130)%480); yy=330+k*55
+                    d.ellipse((xx,yy,xx+22,yy+22),fill=RED,outline=INK,width=2)
+                tag(d,"PROTECTION",160,690,t,GREEN)
+            elif variant==4:
+                # A warning light pulses over a damaged balance scale.
+                d.line((270,330,270,570),fill=INK,width=12)
+                d.line((125,390,415,390),fill=INK,width=9)
+                d.line((160,390,120,520,205,520,160,390),fill=RED,width=5)
+                d.line((380,390,340,520,425,520,380,390),fill=GREEN,width=5)
+                d.ellipse((220,245,320,345),fill=ORANGE,outline=INK,width=4)
+                text(d,"!",(252,252),65,INK); tag(d,"DÉSÉQUILIBRE",135,650,t,RED)
+            else:
+                # A countdown ring creates urgency without relying on a text card.
+                for rr in (160,125,90):
+                    d.arc((270-rr,430-rr,270+rr,430+rr),-90,int(-90+300*p),fill=RED,width=12)
+                text(d,str(max(1,5-int(t*1.4)%5)),(230,380),80,RED)
+                person(d,270,610,t,.8,index,GREEN)
         else:
-            # General concept: split-screen metaphor with animated arrows and changing values.
-            rounded(d,(25,300,255,585),(255,255,255),INK,16,3)
-            rounded(d,(285,300,515,585),(255,255,255),INK,16,3)
-            text(d,"AVANT",(75,330),24,BLUE); text(d,"APRÈS",(340,330),24,GREEN)
-            for k in range(3):
-                yy=410+k*48
-                d.rectangle((65,yy,205,yy+20),fill=(215,222,215),outline=INK,width=1)
-                d.rectangle((325,yy,325+int(150*(.4+.5*p)),yy+20),fill=GREEN,outline=INK,width=1)
-            d.line((235,445,300,445),fill=ORANGE,width=9); d.polygon([(300,445),(275,425),(275,465)],fill=ORANGE)
-            person(d,105,610,t,.8,index,BLUE)
+            # General concepts use six distinct visual metaphors, not a repeated before/after card.
+            variant=shot%6
+            if variant==0:
+                rounded(d,(25,300,255,585),(255,255,255),INK,16,3)
+                rounded(d,(285,300,515,585),(255,255,255),INK,16,3)
+                text(d,"AVANT",(75,330),24,BLUE); text(d,"APRÈS",(340,330),24,GREEN)
+                for k in range(3):
+                    yy=410+k*48
+                    d.rectangle((65,yy,205,yy+20),fill=(215,222,215),outline=INK,width=1)
+                    d.rectangle((325,yy,325+int(150*(.4+.5*p)),yy+20),fill=GREEN,outline=INK,width=1)
+                d.line((235,445,300,445),fill=ORANGE,width=9); d.polygon([(300,445),(275,425),(275,465)],fill=ORANGE)
+                person(d,105,610,t,.8,index,BLUE)
+            elif variant==1:
+                # A large idea bulb illuminates the scene.
+                d.ellipse((185,245,355,415),fill=(255,226,137),outline=ORANGE,width=6)
+                d.rectangle((230,410,310,455),fill=(180,185,177),outline=INK,width=3)
+                for k in range(8):
+                    ang=k*math.pi/4+t*.25
+                    d.line((270+105*math.cos(ang),330+105*math.sin(ang),270+140*math.cos(ang),330+140*math.sin(ang)),fill=ORANGE,width=6)
+                person(d,115,590,t,.85,index,BLUE); tag(d,"IDÉE CLÉ",315,560,t,GREEN)
+            elif variant==2:
+                # A process conveyor links three steps.
+                d.line((80,470,455,470),fill=INK,width=12)
+                for k,(label,col) in enumerate([("1",BLUE),("2",ORANGE),("3",GREEN)]):
+                    xx=95+k*170+int(9*math.sin(t*3+k))
+                    d.ellipse((xx-48,420,xx+48,520),fill=col,outline=INK,width=4)
+                    text(d,label,(xx-14,438),48,(255,255,255))
+                tag(d,"ÉTAPES",195,600,t,BLUE)
+            elif variant==3:
+                # Two forces pull a central balance point.
+                d.line((270,310,270,610),fill=INK,width=10)
+                d.line((100,390,440,390),fill=INK,width=9)
+                for xx,col in [(140,BLUE),(400,ORANGE)]:
+                    d.line((xx,390,xx-35,535,xx+35,535,xx,390),fill=col,width=6)
+                    coin(d,xx,330,27,t)
+                d.polygon([(210,610),(330,610),(270,520)],fill=GREEN,outline=INK)
+                tag(d,"ÉQUILIBRE",180,670,t,GREEN)
+            elif variant==4:
+                # An animated magnifying glass brings a key figure into focus.
+                d.ellipse((155,260,385,490),outline=BLUE,width=18)
+                d.line((350,460,465,585),fill=INK,width=25)
+                text(d,"?",(215,300),130,ORANGE)
+                tag(d,"À COMPRENDRE",145,660,t,BLUE)
+            else:
+                # A bridge connects two sides of an idea.
+                d.rectangle((35,500,190,560),fill=BLUE,outline=INK,width=3)
+                d.rectangle((350,500,505,560),fill=GREEN,outline=INK,width=3)
+                d.polygon([(150,500),(390,500),(350,450),(190,450)],fill=ORANGE,outline=INK)
+                for k in range(4):
+                    xx=180+k*58
+                    d.line((xx,450,xx,510),fill=INK,width=3)
+                person(d,270,610,t,.85,index,GREEN); tag(d,"LIEN LOGIQUE",150,690,t,ORANGE)
         # A foreground kinetic object sweeps across the shot to create depth and motion.
         if shot in (1,4):
             x=int((t*125+index*47)%(SW+90))-45
