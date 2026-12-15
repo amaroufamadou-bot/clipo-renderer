@@ -294,7 +294,7 @@ def main():
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
-  video=fetch_licensed_video(phrase,video_dir,i)\n  if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})\n  footage.append(video.get("path") if video else None)\n  photo=fetch_licensed_photo(phrase,photo_dir,i)\n  if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})\n  photos.append(photo.get("path") if photo else None)\n  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
+  video=fetch_licensed_video(phrase,video_dir,i)\n  if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})\n  footage.append(video.get("path") if video else None)\n  photo=None if video else fetch_licensed_photo(phrase,photo_dir,i)\n  if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})\n  photos.append(photo.get("path") if photo else None)\n  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser 55–80s.")
  
@@ -364,8 +364,12 @@ def main():
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=9,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'[vsub];[{aprev}]{audio}[aout]"
  run(["ffmpeg","-y",*all_inputs,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"multi-character illustrated scenes, animated transparent chart layer with axes/grid/progressive curve reveal, floating financial symbols, moving data graphics, faster cuts and dynamic camera choreography","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s xfade video transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"freely licensed documentary photos and occasional moving footage, animated plotted financial curves, cinematic zoom and pan, moving overlays, faster cuts and xfade transitions","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s xfade video transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
+ credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
+ for item in footage_credits+photo_credits:
+  credit_lines.append(f"{item.get('title','Visuel')} — {item.get('artist','auteur non indiqué')} — {item.get('license','licence non indiquée')} — {item.get('source','')}")
+ (OUT/"credits.txt").write_text("\n".join(credit_lines)+"\n",encoding="utf-8")
  print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__":
  try: main()
