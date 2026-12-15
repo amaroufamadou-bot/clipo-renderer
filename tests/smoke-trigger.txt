@@ -22,3 +22,5 @@ subtitle-scale-check
 native-ass-subtitle-check
 
 Per-beat emotion and FFmpeg pipe-deadlock fix validation 2026-12-15
+
+Contextual scene-classification and natural-voice validation 2026-12-15
