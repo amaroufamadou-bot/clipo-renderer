@@ -141,8 +141,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tx=245+int(t*58)%110
                 d.line((tx-80,590,tx-55,665,tx+90,665,tx+112,590),fill=INK,width=7)
                 for k in range(3):
-                coin_y=520-int((t*105+k*24)%62)
-                d.ellipse((tx-48+k*45,coin_y,tx-18+k*45,coin_y+40),fill=[RED,GREEN,ORANGE][k],outline=INK,width=2)
+                    coin_y=520-int((t*105+k*24)%62)
+                    d.ellipse((tx-48+k*45,coin_y,tx-18+k*45,coin_y+40),fill=[RED,GREEN,ORANGE][k],outline=INK,width=2)
                 person(d,100,590,t,.82,index,BLUE)
                 tag(d,"PANIER",355,205,t)
             elif shot in (1,4):
