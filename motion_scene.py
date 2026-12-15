@@ -216,16 +216,29 @@ def tag(d,s,x,y,t,color=GREEN):
     f=font(19,True); w=d.textbbox((0,0),s,font=f)[2]+26
     xx=x+int(5*math.sin(t*4))
     rounded(d,(xx,y,xx+w,y+42),(255,255,255),color,12,3); text(d,s,(xx+13,y+8),19,color)
-def semantic(phrase):
+def semantic(phrase, context=""):
+    """Classify a spoken beat while using the full video topic to resolve ambiguous words."""
     s=phrase.lower()
-    if any(k in s for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket")): return "shopping"
-    if any(k in s for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client")): return "business"
-    if any(k in s for k in ("banque","crédit","prêt","taux","dette","intérêt","emprunt")): return "bank"
-    if any(k in s for k in ("invest","épargne","capital","rendement","bourse","placement","action")): return "growth"
-    if any(k in s for k in ("salaire","emploi","travail","entreprise","revenu","production","salari")): return "work"
-    if any(k in s for k in ("risque","perte","crise","baisse","danger","chute")): return "risk"
-    if any(k in s for k in ("état","service public","impôt","taxe","administration","mairie","collectivité")): return "public"
-    return "general"
+    c=context.lower()
+
+    def classify(value):
+        if any(k in value for k in ("intérêts composés","interets composes","compound interest")): return "growth"
+        if any(k in value for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket")): return "shopping"
+        if any(k in value for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client")): return "business"
+        if any(k in value for k in ("banque","crédit","prêt","taux","dette","emprunt","intérêt","interet")): return "bank"
+        if any(k in value for k in ("invest","épargne","capital","rendement","bourse","placement","action")): return "growth"
+        if any(k in value for k in ("salaire","emploi","travail","entreprise","revenu","production","salari")): return "work"
+        if any(k in value for k in ("risque","perte","crise","baisse","danger","chute")): return "risk"
+        if any(k in value for k in ("état","service public","impôt","taxe","administration","mairie","collectivité")): return "public"
+        return "general"
+
+    category=classify(s)
+    contextual=classify(c)
+    # Generic verbs ("faire travailler son argent") and isolated mentions of interest
+    # must not override a clear topic such as compound interest or investing.
+    if contextual in ("growth","business","shopping","risk","public") and category in ("general","work","bank"):
+        return contextual
+    return category
 
 def draw_reference_layout(d, phrase, index, total, kind, category, t, title, context):
     """Anime-inspired editorial staging based on the user's vertical reference."""
@@ -308,11 +321,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_EMOTION="hopeful"
     else:
         ACTIVE_EMOTION="warm"
-    category=semantic(phrase)
-    # Use the narration first; when a sentence is only a connector, inherit the topic motif.
-    if category=="general":
-        contextual=semantic(context)
-        if contextual!="general": category=contextual
+    category=semantic(phrase,context)
     low=phrase.lower()
     labels={"shopping":"LE PRIX EN ACTION","business":"DU PROSPECT AU CLIENT","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
