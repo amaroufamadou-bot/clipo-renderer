@@ -115,9 +115,9 @@ def fetch_licensed_photo(phrase,folder,index):
   for page in (data.get("query",{}).get("pages",{}) or {}).values():
    info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
    license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
-   if not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\\s|$)",license_name,re.I): continue
+   if not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
    url=info.get("thumburl") or info.get("url")
-   if not url or not re.search(r"\\.(?:jpe?g|png|webp)(?:\\?|$)",url,re.I): continue
+   if not url or not re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)",url,re.I): continue
    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=25) as response: raw=response.read(12_000_000)
    if len(raw)<12000: continue
    credit={"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
