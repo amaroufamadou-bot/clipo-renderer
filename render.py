@@ -4,7 +4,7 @@ from __future__ import annotations
 import json, os, re, subprocess, sys, wave, math
 from pathlib import Path
 from textwrap import wrap
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 ROOT=Path(__file__).parent
 OUT=ROOT/"output"
@@ -95,7 +95,35 @@ def draw_person(d,cx,cy,scale,accent,pose=0):
 def draw_coin(d,x,y,r,accent):
  d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
  f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"€",font=f,fill=(40,35,28))
-def make_card(path,text,index,total,title,style,kind):
+def fetch_licensed_photo(phrase,folder,index):
+ # Fetch freely licensed documentary photos from Wikimedia Commons; skip if no verified licence is found.
+ import urllib.request, urllib.parse, html
+ folder.mkdir(parents=True,exist_ok=True)
+ t=phrase.lower()
+ if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]): query="supermarket shopping groceries"
+ elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]): query="stock market finance trading"
+ elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): query="bank finance building"
+ elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget","emploi"]): query="office workplace business"
+ elif any(k in t for k in ["risque","perte","baisse","crise"]): query="financial market stock exchange"
+ else: query="money finance economy"
+ target=folder/f"photo-{index:03d}.jpg"
+ try:
+  params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:bitmap "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1600,"format":"json"})
+  req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
+  with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
+  for page in (data.get("query",{}).get("pages",{}) or {}).values():
+   info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+   license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
+   if not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\\s|$)",license_name,re.I): continue
+   url=info.get("thumburl") or info.get("url")
+   if not url or not re.search(r"\\.(?:jpe?g|png|webp)(?:\\?|$)",url,re.I): continue
+   with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=25) as response: raw=response.read(12_000_000)
+   if len(raw)<12000: continue
+   target.write_bytes(raw)
+   return {"path":str(target),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
+ except Exception as exc: print(f"Photo Commons indisponible scène {index}: {exc}",flush=True)
+ return None
+\ndef make_card(path,text,index,total,title,style,kind,photo_path=None):
  top,bottom,accent,fg=PALETTES.get(style,PALETTES["navy-gold"])
  im=Image.new("RGB",(W,H));px=im.load()
  for y in range(H):
@@ -121,7 +149,18 @@ def make_card(path,text,index,total,title,style,kind):
  elif any(k in t for k in ["risque","perte","baisse","crise","attention"]): motif="risk"
  else: motif=["growth","basket","work","metric"][index%4]
  d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,105),outline=(*accent,65),width=2)
- if motif=="basket":
+ if photo_path and Path(photo_path).exists():
+  try:
+   photo=Image.open(photo_path).convert("RGB")
+   photo=ImageOps.fit(photo,(956,1010),method=Image.Resampling.LANCZOS,centering=(.5,.48))
+   photo=ImageEnhance.Color(photo).enhance(1.12)
+   photo=Image.alpha_composite(photo.convert("RGBA"),Image.new("RGBA",photo.size,(2,8,18,72))).convert("RGB")
+   im.paste(photo,(62,225)); d=ImageDraw.Draw(im,"RGBA")
+   d.rounded_rectangle((62,225,1018,1235),radius=48,outline=(*accent,210),width=4)
+   d.rounded_rectangle((86,250,450,304),radius=18,fill=(3,8,18,190))
+   d.text((108,263),"IMAGE DOCUMENTAIRE",font=font(19,True),fill=(*fg,245))
+  except Exception as exc: print(f"Photo ignorée: {exc}",flush=True); photo_path=None
+ if photo_path and Path(photo_path).exists():\n  pass\n elif motif=="basket":
   d.line((230,760,310,960,760,960,835,760),fill=(*fg,245),width=24);d.line((275,820,790,820),fill=(*accent,210),width=12)
   for x,h in [(350,150),(475,215),(610,175),(720,240)]:
    d.rounded_rectangle((x,760-h,x+82,760),radius=18,fill=(90,164,133,255),outline=(*fg,130),width=3);d.ellipse((x+15,760-h-32,x+68,760-h+20),fill=(224,100,98,255))
@@ -206,16 +245,16 @@ def main():
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
  curve_dir=work/"curve"; make_curve_sequence(curve_dir,seed=len(script))
  segments=[("HOOK",hook)]+[("EXPLICATION",x) for x in split_script(script)]+[("CTA",cta)]
- durations=[]; wavs=[]; images=[]; total=len(segments)
+ durations=[]; wavs=[]; images=[]; photos=[]; photo_credits=[]; photo_dir=work/"photos"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
-  make_card(ip,phrase,i,total,title,style,kind)
+  photo=fetch_licensed_photo(phrase,photo_dir,i)\n  if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})\n  photos.append(photo.get("path") if photo else None)\n  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser 55–80s.")
  
- clips=[]; subs=[]; cursor=0.0
- for i,((kind,phrase),wp,ip,dur) in enumerate(zip(segments,wavs,images,durations),1):
+ clips=[]; subs=[]; cursor=0.0; transition=0.24
+ for i,((kind,phrase),wp,ip,dur,photo) in enumerate(zip(segments,wavs,images,durations,photos),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
   # Punchier camera language: faster push/pull, lateral drift and alternating direction.
@@ -255,14 +294,24 @@ def main():
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   else:
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
-  clips.append(clip); cursor+=dur
- concat=work/"concat.txt"; concat.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
+  clips.append(clip); cursor+=dur-(transition if i>1 else 0)
  final=OUT/"clipo-video.mp4"
- (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
- # Broadcast-style voice mastering: remove rumble, tame harshness, compress peaks and normalize loudness.
+ (OUT/"subtitles.srt").write_text("\\n".join(subs),encoding="utf-8")
+ # Cinematic scene changes and matching audio crossfades.
+ filters=[]; vprev="0:v"; aprev="0:a"; elapsed=durations[0]
+ for j in range(1,len(clips)):
+  vnext=f"{j}:v"; anext=f"{j}:a"; vout=f"v{j}"; aout=f"a{j}"
+  offset=max(0.0,elapsed-transition)
+  effect=["fade","smoothleft","circleopen"][j%3]
+  filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
+  filters.append(f"[{aprev}][{anext}]acrossfade=d={transition}:c1=tri:c2=tri[{aout}]")
+  vprev=vout; aprev=aout; elapsed+=durations[j]-transition
+ graph=";".join(filters)
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=240:t=q:w=1:g=-1.8,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=0.10:ratio=2.4:attack=18:release=160:makeup=2,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=10"
- run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-vf",f"subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=9,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'","-c:v","libx264","-preset","veryfast","-crf","19","-af",audio,"-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"multi-character illustrated scenes, animated transparent chart layer with axes/grid/progressive curve reveal, floating financial symbols, moving data graphics, faster cuts and dynamic camera choreography","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions"}
+ all_inputs=sum((["-i",str(p)] for p in clips),[])
+ filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=9,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'[vsub];[{aprev}]{audio}[aout]"
+ run(["ffmpeg","-y",*all_inputs,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"multi-character illustrated scenes, animated transparent chart layer with axes/grid/progressive curve reveal, floating financial symbols, moving data graphics, faster cuts and dynamic camera choreography","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"transitions":"0.24s xfade video transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  print(json.dumps(meta,ensure_ascii=False,indent=2))
 if __name__=="__main__":
