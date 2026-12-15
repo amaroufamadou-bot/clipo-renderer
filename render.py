@@ -464,7 +464,7 @@ def main():
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
- if raw>75: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : raccourcis le texte pour rester sous 75 secondes.")
+ if raw>80: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : raccourcis le texte pour rester sous 80 secondes.")
  
  clips=[]; subs=[]; cursor=0.0; transition=0.16
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
