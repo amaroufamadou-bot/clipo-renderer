@@ -29,15 +29,15 @@ def split_script(script):
  parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
  for p in parts:
-  if len(p)<=62:
+  if len(p)<=42:
    out.append(p); continue
   clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",p) if clean(x)]
   for clause in clauses:
-   if len(clause)<=62: out.append(clause); continue
+   if len(clause)<=42: out.append(clause); continue
    words=clause.split(); chunk=""
    for word in words:
     candidate=(chunk+" "+word).strip()
-    if len(candidate)>58 and chunk:
+    if len(candidate)>38 and chunk:
      out.append(chunk); chunk=word
     else: chunk=candidate
    if chunk: out.append(chunk)
@@ -400,7 +400,7 @@ def main():
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser 55–80s.")
  
- clips=[]; subs=[]; cursor=0.0; transition=0.24
+ clips=[]; subs=[]; cursor=0.0; transition=0.14
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
