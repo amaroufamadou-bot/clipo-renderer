@@ -200,7 +200,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
 def coin(d,x,y,r,t):
     y+=math.sin(t*5+x)*9
     d.ellipse((x-r,y-r,x+r,y+r),fill=ORANGE,outline=INK,width=3)
-    text(d,"€",(x-r*.37,y-r*.73),max(13,int(r*1.1)),INK)
+    text(d,"$",(x-r*.37,y-r*.73),max(13,int(r*1.1)),INK)
 def chart(d,x,y,w,h,t,down=False):
     rounded(d,(x,y,x+w,y+h),(255,255,255),INK,14,3)
     for k in range(1,5):
@@ -567,7 +567,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     for k in range(count):
                         xx=bx+22+(k%3)*64; yy=355+(k//3)*88
                         rounded(d,(xx,yy,xx+50,yy+68),[MINT,ORANGE,BLUE,RED][k%4],INK,7,2)
-                    tag(d,"100 €",bx+65,555,t,col)
+                    tag(d,"$100",bx+65,555,t,col)
                 person(d,105,620,t,.84,index,BLUE)
                 person(d,440,620,t,.84,index+1,GREEN)
             elif shot_type==3:
@@ -611,7 +611,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 person(d,105,585,t,.84,index,GREEN); tag(d,"DELIVERY",320,280,t,BLUE)
             elif shot_type==7:
                 # Price comparison: two competing labels slide in from opposite sides.
-                for bx,price,col in [(35,"2,40 €",GREEN),(285,"3,10 €",RED)]:
+                for bx,price,col in [(35,"$2.40",GREEN),(285,"$3.10",RED)]:
                     rounded(d,(bx,315,bx+220,535),"white",INK,18,4)
                     text(d,"SAME PRODUCT",(bx+20,350),18,INK)
                     text(d,price,(bx+18,420),42,col)
@@ -644,7 +644,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k,(start,end,col) in enumerate([(0,105,RED),(105,230,GREEN),(230,360,ORANGE)]):
                     d.pieslice((cx-150,cy-150,cx+150,cy+150),start+int(t*16),end+int(t*16),fill=col,outline=INK,width=3)
                 d.ellipse((cx-72,cy-72,cx+72,cy+72),fill="white",outline=INK,width=3)
-                text(d,"100 €",(210,430),30,INK); tag(d,"BREAKDOWN",165,650,t,GREEN)
+                text(d,"$100",(210,430),30,INK); tag(d,"BREAKDOWN",165,650,t,GREEN)
             else:
                 # An animated supermarket queue with people, baskets and a moving belt.
                 for k in range(3):
