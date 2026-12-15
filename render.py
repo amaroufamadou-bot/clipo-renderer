@@ -314,17 +314,25 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  im=Image.alpha_composite(im,shade); d=ImageDraw.Draw(im,"RGBA")
  accent=(226,184,100,255); white=(250,248,241,255)
  is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
- d.rounded_rectangle((54,58,570,126),radius=22,fill=(5,12,22,190),outline=accent,width=2)
- d.text((82,78),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=white)
- # A compact editorial headline leaves the documentary image dominant.
- headline=" ".join(text.split()[:9]).upper()
- f=font(54,True)
- while d.textbbox((0,0),headline,font=f)[2]>920 and f.size>34: f=font(f.size-3,True)
- d.rounded_rectangle((52,1320,1028,1740),radius=34,fill=(5,12,22,208),outline=(226,184,100,180),width=2)
- d.text((92,1370),headline,font=f,fill=white)
- d.rounded_rectangle((92,1510,420,1522),radius=6,fill=(255,255,255,75))
- d.rounded_rectangle((92,1510,92+int(328*index/max(total,1)),1522),radius=6,fill=accent)
- # Keep historical footage clean; the mascot belongs to finance/explainer formats only.
+ # Stable editorial masthead: consistent margins, restrained archive tag and sequence marker.
+ d.rounded_rectangle((54,58,650,132),radius=22,fill=(5,12,22,205),outline=accent,width=2)
+ d.text((82,80),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=white)
+ d.text((900,82),f"{index:02d} / {total:02d}",font=font(20,True),fill=accent)
+ # A legible three-line maximum headline; never squeeze an entire sentence onto one line.
+ headline=" ".join(text.split()[:14]).upper()
+ f=font(52,True)
+ lines=fit_lines(d,headline,f,840)
+ while len(lines)>3 and f.size>36:
+  f=font(f.size-2,True); lines=fit_lines(d,headline,f,840)
+ d.rounded_rectangle((52,1270,1028,1775),radius=34,fill=(5,12,22,218),outline=(226,184,100,190),width=2)
+ d.text((92,1312),"REPÈRE HISTORIQUE" if is_history else "À COMPRENDRE",font=font(20,True),fill=accent)
+ line_y=1370
+ for line in lines[:3]:
+  d.text((92,line_y),line,font=f,fill=white)
+  line_y += int(f.size*1.28)
+ # Fine progress indicator anchors the sequence without competing with the photograph.
+ d.rounded_rectangle((92,1698,988,1710),radius=6,fill=(255,255,255,65))
+ d.rounded_rectangle((92,1698,92+int(896*index/max(total,1)),1710),radius=6,fill=accent)
  if not is_history: draw_person(d,850,1220,.38,(226,184,100),index)
  im.convert("RGB").save(path,quality=95,optimize=True)
 
@@ -340,6 +348,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  for y in range(H):
   t=y/(H-1);c=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
   for x in range(W):px[x,y]=c
+ is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
  if photo_path and Path(photo_path).exists():
   try:
    photo=Image.open(photo_path).convert("RGB")
@@ -356,13 +365,12 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  for _ in range(38):
   x=rng.randint(30,1050);y=rng.randint(190,1750);r=rng.randint(2,7);d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,rng.randint(25,75)))
  d.rounded_rectangle((58,62,420,132),radius=25,fill=(255,255,255,17),outline=(*accent,130),width=2)
- d.ellipse((82,83,108,109),fill=(*accent,255));d.text((128,78),"WEALTH FACTORY",font=font(24,True),fill=(*fg,245))
+ d.ellipse((82,83,108,109),fill=(*accent,255));d.text((128,78),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY",font=font(24,True),fill=(*fg,245))
  d.text((850,86),f"{index:02d}/{total:02d}",font=font(23,True),fill=(*accent,255))
  d.rounded_rectangle((62,164,1018,174),radius=5,fill=(255,255,255,35))
  d.rounded_rectangle((62,164,62+int(956*index/max(total,1)),174),radius=5,fill=(*accent,255))
  # Semantic shot selection from the actual narration.
  t=text.lower()
- is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
  if is_history: motif="history"
  elif any(k in t for k in ["inflation","prix","panier","courses","pouvoir d'achat","coût","cher"]): motif="basket"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","composé"]): motif="growth"
