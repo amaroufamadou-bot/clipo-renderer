@@ -107,14 +107,47 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     for n in range(frames):
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW,SH),BG); d=ImageDraw.Draw(im)
-        # Background uses moving architectural layers and a strong foreground plane.
-        shift=int(26*math.sin(t*2.4))
-        d.rectangle((0,0,SW,690),fill=(247,246,239))
-        for bx,bw,bh,col in [(12,105,260,(224,233,225)),(145,118,340,(232,237,228)),(390,135,285,(222,232,224))]:
-            d.rectangle((bx+shift,350-bh,bx+bw+shift,350),fill=col,outline=(200,211,202),width=2)
-            for wx in range(bx+15,bx+bw-8,30):
-                for wy in range(350-bh+20,330,42): d.rectangle((wx+shift,wy,wx+shift+12,wy+20),fill=(255,255,255))
-        d.rectangle((0,680,SW,SH),fill=(230,238,232) if shot%2 else (239,233,220))
+        # Six distinct environments replace the repeated city skyline.
+        shift=int(18*math.sin(t*2.4))
+        scenes=[
+            ((247,246,239),(232,238,230),(218,229,218)),
+            ((239,244,247),(220,232,240),(205,220,232)),
+            ((250,242,229),(239,224,202),(225,207,181)),
+            ((239,239,246),(224,224,239),(208,211,230)),
+            ((244,239,235),(232,220,211),(215,198,187)),
+            ((235,245,239),(214,233,222),(195,219,207))
+        ]
+        wall,floor,accent_bg=scenes[shot%6]
+        d.rectangle((0,0,SW,SH),fill=wall)
+        # Background motifs vary by shot: store windows, office panels, home interior,
+        # abstract studio, factory windows or civic columns.
+        if shot%6==0:
+            d.rectangle((0,185,SW,610),fill=(248,250,245),outline=(205,216,205),width=3)
+            for x in (35,205,375):
+                d.rectangle((x,215,x+125,590),fill=(230,238,228),outline=(192,207,193),width=3)
+                for yy in (255,355,455):
+                    d.line((x+12,yy,x+112,yy),fill=(205,217,204),width=2)
+        elif shot%6==1:
+            for x in range(25,SW,105):
+                d.rounded_rectangle((x,100,x+78,570),radius=12,fill=(229,238,244),outline=(197,213,224),width=3)
+                d.line((x+39,110,x+39,560),fill=(197,213,224),width=2)
+        elif shot%6==2:
+            d.rectangle((0,520,SW,610),fill=(220,207,189))
+            d.rectangle((28,155,512,520),fill=(250,247,239),outline=(215,202,183),width=3)
+            d.ellipse((390,185,475,270),fill=(255,224,160))
+        elif shot%6==3:
+            for rr in (95,165,235):
+                d.arc((270-rr,260-rr,270+rr,260+rr),190,350,fill=accent_bg,width=5)
+        elif shot%6==4:
+            for x in (55,190,325,460):
+                d.rectangle((x,155,x+55,590),fill=(224,218,214),outline=(201,188,181),width=2)
+                d.rectangle((x+12,185,x+43,275),fill=(248,244,239))
+        else:
+            d.rectangle((0,150,SW,590),fill=(245,250,246))
+            for x in (65,205,345):
+                d.rounded_rectangle((x,205,x+95,560),radius=18,fill=(224,238,228),outline=(194,216,199),width=3)
+        d.rectangle((0,690,SW,SH),fill=floor)
+        d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
         if kind=="ACCROCHE":
             d.ellipse((145,225,395,475),fill=(255,255,255),outline=ORANGE,width=8)
@@ -130,52 +163,72 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             text(d,"WEALTH FACTORY",(91,742),31,GREEN)
             text(d,"COMPRENDRE • DÉCRYPTER • AGIR",(75,790),16,INK)
         elif category=="shopping":
-            if shot in (0,3):
-                # Deep supermarket aisle with a moving trolley and clearly staged product shelves.
+            shot_type=shot%6
+            if shot_type==0:
+                # Wide supermarket shelves with a trolley crossing the frame.
                 for row in range(3):
-                    yy=230+row*122
-                    d.rectangle((22,yy,518,yy+82),fill=(255,255,255),outline=INK,width=3)
+                    yy=205+row*125
+                    d.rectangle((18,yy,522,yy+86),fill=(255,255,255),outline=INK,width=3)
                     for k in range(6):
-                        xx=40+k*79+int(math.sin(t*3.2+row)*18)
-                        rounded(d,(xx,yy+11,xx+48,yy+70),[MINT,(249,218,172),(231,175,166),BLUE][(k+row)%4],INK,7,2)
-                tx=245+int(t*58)%110
-                d.line((tx-80,590,tx-55,665,tx+90,665,tx+112,590),fill=INK,width=7)
-                for k in range(3):
-                    coin_y=520-int((t*105+k*24)%62)
-                    d.ellipse((tx-48+k*45,coin_y,tx-18+k*45,coin_y+40),fill=[RED,GREEN,ORANGE][k],outline=INK,width=2)
-                person(d,100,590,t,.82,index,BLUE)
-                tag(d,"PANIER",355,205,t)
-            elif shot in (1,4):
-                # Checkout scanner, belt moves products, receipt unrolls.
-                d.rectangle((30,500,510,610),fill=(171,132,97),outline=INK,width=4)
-                d.rectangle((55,455,290,500),fill=(48,58,60),outline=INK,width=3)
+                        xx=35+k*80+int(math.sin(t*3.2+row)*13)
+                        rounded(d,(xx,yy+10,xx+47,yy+73),[MINT,(249,218,172),(231,175,166),BLUE][(k+row)%4],INK,7,2)
+                tx=245+int(t*72)%180
+                d.line((tx-72,590,tx-50,655,tx+82,655,tx+105,590),fill=INK,width=7)
+                person(d,92,555,t,.72,index,BLUE)
+                tag(d,"RAYON",365,180,t)
+            elif shot_type==1:
+                # Checkout close-up with scanner light and a long animated receipt.
+                d.rectangle((25,525,515,635),fill=(171,132,97),outline=INK,width=4)
+                d.rectangle((48,470,285,525),fill=(48,58,60),outline=INK,width=3)
+                d.line((80,465,255,465),fill=RED,width=5)
                 for k in range(5):
-                    xx=65+((k*78+int(t*112))%360)
-                    rounded(d,(xx,390,xx+48,455),[ORANGE,BLUE,MINT,RED][k%4],INK,7,2)
-                d.rectangle((350,260,480,455),fill="white",outline=INK,width=4)
-                for k in range(5): d.line((370,295+k*25,455-(k%2)*30,295+k*25),fill=INK,width=2)
-                tag(d,"TICKET",355,480,t,RED); person(d,115,585,t,.85,index,BLUE)
-            elif shot==2:
-                # Household budget: animated cash, receipts and a calculator-like total.
-                rounded(d,(35,330,505,610),(220,194,158),INK,20,4)
-                rounded(d,(75,390,465,570),"white",INK,12,3)
-                for k in range(5):
-                    xx=100+k*76; yy=445+int(10*math.sin(t*6+k))
-                    d.ellipse((xx,yy,xx+44,yy+48),fill=[RED,GREEN,ORANGE,BLUE,MINT][k],outline=INK,width=2)
-                text(d,"BUDGET DU MOIS",(110,350),24)
-                tag(d,"DÉPENSES",315,250,t,RED); person(d,105,590,t,.8,index,BLUE)
-            else:
-                # Before/after comparison: identical cash, visibly smaller basket after price rises.
-                for bx,label,count,col in [(35,"AVANT",5,GREEN),(285,"APRÈS",3,RED)]:
-                    rounded(d,(bx,315,bx+220,610),"white",INK,16,3)
-                    text(d,label,(bx+48,340),25,col)
+                    xx=55+((k*85+int(t*125))%390)
+                    rounded(d,(xx,390,xx+48,465),[ORANGE,BLUE,MINT,RED][k%4],INK,7,2)
+                d.rectangle((345,205,505,475),fill="white",outline=INK,width=4)
+                for k in range(7): d.line((365,245+k*29,480-(k%2)*36,245+k*29),fill=INK,width=2)
+                tag(d,"TICKET DE CAISSE",300,485,t,RED)
+            elif shot_type==2:
+                # Split-screen purchasing power: same budget, fewer goods after the rise.
+                for bx,label,count,col in [(22,"AVANT",5,GREEN),(282,"APRÈS",3,RED)]:
+                    rounded(d,(bx,250,bx+235,625),"white",INK,16,3)
+                    text(d,label,(bx+55,275),25,col)
                     for k in range(count):
-                        xx=bx+25+(k%3)*58; yy=410+(k//3)*76
-                        rounded(d,(xx,yy,xx+45,yy+58),[MINT,ORANGE,BLUE,RED][k%4],INK,7,2)
-                    tag(d,"100 €",bx+55,540,t,col)
-                person(d,105,640,t,.72,index,BLUE)
-                person(d,435,640,t,.72,index+1,GREEN)
-            coin(d,440,230,25,t)
+                        xx=bx+22+(k%3)*64; yy=355+(k//3)*88
+                        rounded(d,(xx,yy,xx+50,yy+68),[MINT,ORANGE,BLUE,RED][k%4],INK,7,2)
+                    tag(d,"100 €",bx+65,555,t,col)
+                person(d,105,620,t,.58,index,BLUE)
+                person(d,440,620,t,.58,index+1,GREEN)
+            elif shot_type==3:
+                # Household budget with an animated spending meter.
+                rounded(d,(32,285,508,620),(220,194,158),INK,20,4)
+                rounded(d,(70,360,470,570),"white",INK,12,3)
+                text(d,"BUDGET DU MOIS",(105,310),24)
+                for k in range(5):
+                    xx=100+k*76; yy=430+int(9*math.sin(t*6+k))
+                    d.ellipse((xx,yy,xx+44,yy+48),fill=[RED,GREEN,ORANGE,BLUE,MINT][k],outline=INK,width=2)
+                d.rounded_rectangle((105,520,420,548),radius=12,fill=(225,229,224))
+                d.rounded_rectangle((105,520,105+int(315*(.35+.5*abs(math.sin(t*1.6)))),548),radius=12,fill=RED)
+                person(d,90,620,t,.62,index,BLUE)
+            elif shot_type==4:
+                # A giant price tag swings while the displayed amount rises.
+                d.polygon([(90,250),(420,250),(485,380),(420,510),(90,510)],fill=(255,255,255),outline=INK)
+                d.ellipse((390,285,425,320),fill=wall,outline=INK,width=3)
+                text(d,"PRIX",(145,300),35,RED)
+                text(d,"+4 %",(145,365),72,RED)
+                d.arc((115,190,455,570),190,350,fill=ORANGE,width=8)
+                coin(d,275,565,38,t)
+                tag(d,"HAUSSE",200,580,t,RED)
+            else:
+                # A home scene: bills and groceries compete for a limited envelope.
+                rounded(d,(35,290,250,575),(255,255,255),INK,18,3)
+                rounded(d,(285,290,505,575),(255,255,255),INK,18,3)
+                text(d,"FACTURES",62,325,23,RED)
+                text(d,"COURSES",315,325,23,GREEN)
+                for k in range(3):
+                    coin(d,90+k*62,440+int(12*math.sin(t*4+k)),22,t)
+                    rounded(d,(320+k*55,410,360+k*55,500),[MINT,ORANGE,BLUE][k],INK,8,2)
+                person(d,270,605,t,.72,index,BLUE)
+            if shot_type not in (2,4): coin(d,465,205,22,t)
         elif category in ("growth","bank"):
             if shot%3==0:
                 chart(d,245,275,260,300,t,False); person(d,100,570,t,.9,index,GREEN)
@@ -261,8 +314,6 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         text(d,kind,(39,149),15,(255,255,255))
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
-        sx=int((t*185+index*29)%560)-20
-        d.rounded_rectangle((sx,700,sx+42,708),radius=4,fill=GREEN)
         proc.stdin.write(im.tobytes())
     proc.stdin.close(); err=proc.stderr.read().decode("utf-8","replace"); code=proc.wait()
     if code: raise RuntimeError("FFmpeg motion scene failed: "+err[-2500:])
