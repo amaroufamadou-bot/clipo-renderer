@@ -15,22 +15,48 @@ def rounded(d,xy,fill,outline=INK,r=16,w=3):
 def person(d,x,y,t,scale=1,pose=0,color=BLUE):
     s=scale*1.22; bob=math.sin(t*7+pose)*5; x=float(x)+math.sin(t*1.15+pose)*22*s; y=float(y+bob)
     dark=(31,38,43); head=24*s
-    # feet and legs cycle independently to imply walking
     stride=math.sin(t*8+pose)*13*s
-    d.ellipse((x-30*s,y+119*s,x+31*s,y+133*s),fill=(0,0,0,35))
+    d.ellipse((x-32*s,y+120*s,x+33*s,y+136*s),fill=(0,0,0,35))
     d.line((x-10*s,y+73*s,x-19*s+stride,y+121*s),fill=dark,width=max(5,int(10*s)))
     d.line((x+10*s,y+73*s,x+19*s-stride,y+121*s),fill=dark,width=max(5,int(10*s)))
-    d.ellipse((x-31*s+stride,y+113*s,x-9*s+stride,y+128*s),fill=dark)
-    d.ellipse((x+9*s-stride,y+113*s,x+31*s-stride,y+128*s),fill=dark)
-    rounded(d,(x-27*s,y+10*s,x+27*s,y+86*s),color,INK,int(11*s),2)
+    d.ellipse((x-32*s+stride,y+113*s,x-8*s+stride,y+130*s),fill=dark)
+    d.ellipse((x+8*s-stride,y+113*s,x+32*s-stride,y+130*s),fill=dark)
+    # Clothing has individual details rather than a plain coloured block.
+    rounded(d,(x-28*s,y+10*s,x+28*s,y+87*s),color,INK,int(12*s),2)
+    d.polygon([(x-12*s,y+13*s),(x,y+32*s),(x+12*s,y+13*s)],fill=(248,245,232))
+    d.line((x,y+34*s,x,y+76*s),fill=(255,255,255,145),width=max(2,int(3*s)))
+    d.ellipse((x-4*s,y+48*s,x+4*s,y+52*s),fill=(255,255,255,190))
+    # Face, changing hair silhouette and expression between characters.
     d.ellipse((x-head,y-42*s,x+head,y+7*s),fill=SKIN,outline=INK,width=2)
-    d.pieslice((x-head-2*s,y-48*s,x+head+2*s,y+8*s),180,360,fill=(43,34,37))
-    d.ellipse((x-11*s,y-16*s,x-6*s,y-10*s),fill=INK); d.ellipse((x+6*s,y-16*s,x+11*s,y-10*s),fill=INK)
-    d.arc((x-8*s,y-8*s,x+9*s,y+5*s),5,170,fill=(139,66,65),width=2)
+    hair=(43,34,37) if pose%3 else (73,47,37)
+    d.pieslice((x-head-3*s,y-49*s,x+head+3*s,y+10*s),180,360,fill=hair)
+    if pose%3==1:
+        d.ellipse((x-26*s,y-34*s,x-5*s,y-9*s),fill=hair)
+    elif pose%3==2:
+        d.polygon([(x-23*s,y-35*s),(x-7*s,y-49*s),(x+8*s,y-38*s),(x+25*s,y-31*s),(x+22*s,y-13*s),(x-22*s,y-10*s)],fill=hair)
+    blink=abs(math.sin(t*2.7+pose))>.985
+    eye_y=y-15*s
+    if blink:
+        d.line((x-12*s,eye_y,x-5*s,eye_y),fill=INK,width=max(2,int(2*s)))
+        d.line((x+5*s,eye_y,x+12*s,eye_y),fill=INK,width=max(2,int(2*s)))
+    else:
+        d.ellipse((x-12*s,eye_y-3*s,x-6*s,eye_y+4*s),fill=INK)
+        d.ellipse((x+6*s,eye_y-3*s,x+12*s,eye_y+4*s),fill=INK)
+    d.arc((x-8*s,y-8*s,x+9*s,y+6*s),5,170,fill=(139,66,65),width=2)
+    # Arms gesture toward the object or audience, with independent movement.
     swing=math.sin(t*6+pose)*24*s
-    d.line((x-22*s,y+28*s,x-49*s,y+57*s+swing),fill=SKIN,width=max(6,int(11*s)))
-    d.line((x+22*s,y+28*s,x+50*s,y+4*s-swing),fill=SKIN,width=max(6,int(11*s)))
-    d.ellipse((x+43*s,y-3*s-swing,x+57*s,y+11*s-swing),fill=SKIN)
+    if pose%4==0:
+        left=(x-49*s,y+57*s+swing); right=(x+50*s,y+4*s-swing)
+    elif pose%4==1:
+        left=(x-55*s,y+4*s-swing); right=(x+54*s,y+57*s+swing)
+    elif pose%4==2:
+        left=(x-50*s,y+43*s+swing*.5); right=(x+50*s,y+43*s-swing*.5)
+    else:
+        left=(x-49*s,y+60*s-swing*.5); right=(x+50*s,y+60*s+swing*.5)
+    d.line((x-22*s,y+28*s,left[0],left[1]),fill=SKIN,width=max(6,int(11*s)))
+    d.line((x+22*s,y+28*s,right[0],right[1]),fill=SKIN,width=max(6,int(11*s)))
+    for hx,hy in (left,right):
+        d.ellipse((hx-7*s,hy-7*s,hx+7*s,hy+7*s),fill=SKIN,outline=(202,145,119),width=1)
 def coin(d,x,y,r,t):
     y+=math.sin(t*5+x)*9
     d.ellipse((x-r,y-r,x+r,y+r),fill=ORANGE,outline=INK,width=3)
