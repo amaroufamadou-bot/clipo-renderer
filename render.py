@@ -128,7 +128,8 @@ def fetch_licensed_photo(phrase,folder,index):
    return {"path":str(target),**credit}
  except Exception as exc: print(f"Photo Commons indisponible scène {index}: {exc}",flush=True)
  return None
-\ndef fetch_licensed_video(phrase,folder,index):
+
+def fetch_licensed_video(phrase,folder,index):
  # Optional short documentary footage from Wikimedia Commons; only verified free licences are accepted.
  import urllib.request, urllib.parse, html
  if index%3!=0: return None
@@ -168,7 +169,8 @@ def fetch_licensed_photo(phrase,folder,index):
    return {"path":str(path),**credit}
  except Exception as exc: print(f"Vidéo Commons indisponible scène {index}: {exc}",flush=True)
  return None
-\ndef make_card(path,text,index,total,title,style,kind,photo_path=None):
+
+def make_card(path,text,index,total,title,style,kind,photo_path=None):
  top,bottom,accent,fg=PALETTES.get(style,PALETTES["navy-gold"])
  im=Image.new("RGB",(W,H));px=im.load()
  for y in range(H):
@@ -205,7 +207,9 @@ def fetch_licensed_photo(phrase,folder,index):
    d.rounded_rectangle((86,250,450,304),radius=18,fill=(3,8,18,190))
    d.text((108,263),"IMAGE DOCUMENTAIRE",font=font(19,True),fill=(*fg,245))
   except Exception as exc: print(f"Photo ignorée: {exc}",flush=True); photo_path=None
- if photo_path and Path(photo_path).exists():\n  pass\n elif motif=="basket":
+ if photo_path and Path(photo_path).exists():
+  pass
+ elif motif=="basket":
   d.line((230,760,310,960,760,960,835,760),fill=(*fg,245),width=24);d.line((275,820,790,820),fill=(*accent,210),width=12)
   for x,h in [(350,150),(475,215),(610,175),(720,240)]:
    d.rounded_rectangle((x,760-h,x+82,760),radius=18,fill=(90,164,133,255),outline=(*fg,130),width=3);d.ellipse((x+15,760-h-32,x+68,760-h+20),fill=(224,100,98,255))
@@ -294,7 +298,13 @@ def main():
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
-  video=fetch_licensed_video(phrase,video_dir,i)\n  if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})\n  footage.append(video.get("path") if video else None)\n  photo=None if video else fetch_licensed_photo(phrase,photo_dir,i)\n  if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})\n  photos.append(photo.get("path") if photo else None)\n  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
+  video=fetch_licensed_video(phrase,video_dir,i)
+  if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
+  footage.append(video.get("path") if video else None)
+  photo=None if video else fetch_licensed_photo(phrase,photo_dir,i)
+  if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})
+  photos.append(photo.get("path") if photo else None)
+  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser 55–80s.")
  
@@ -349,7 +359,7 @@ def main():
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur-(transition if i>1 else 0)
  final=OUT/"clipo-video.mp4"
- (OUT/"subtitles.srt").write_text("\\n".join(subs),encoding="utf-8")
+ (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  # Cinematic scene changes and matching audio crossfades.
  filters=[]; vprev="0:v"; aprev="0:a"; elapsed=durations[0]
  for j in range(1,len(clips)):
