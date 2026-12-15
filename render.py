@@ -13,6 +13,7 @@ VOICE_SPEAKER=0  # MLS speaker 1840; male French voice
 W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
+PHOTO_USED=set()
 PALETTES={
  "explainer-2d":((247,246,239),(239,238,229),(35,155,91),(24,25,27)),
  "navy-gold":((5,12,27),(13,30,52),(226,184,100),(247,244,235)),
@@ -170,7 +171,10 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
      valid.append((url,info,meta,license_name,page))
    PHOTO_CACHE[query]=valid
   if valid:
-   url,info,meta,license_name,page=valid[(index-1)%len(valid)]
+   available=[item for item in valid if item[0] not in PHOTO_USED]
+   if not available: return None
+   url,info,meta,license_name,page=available[(index*7)%len(available)]
+   PHOTO_USED.add(url)
    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=25) as response: raw=response.read(12_000_000)
    if len(raw)<12000: return None
    target.write_bytes(raw)
@@ -478,6 +482,7 @@ def main():
  total_word_count=len(words)
  if len(words)<110: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 110.")
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
+ PHOTO_USED.clear()
  curve_dir=work/"curve"; make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
