@@ -111,16 +111,21 @@ def fetch_licensed_photo(phrase,folder,index):
   params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:bitmap "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1600,"format":"json"})
   req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
   with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
+  valid=[]
   for page in (data.get("query",{}).get("pages",{}) or {}).values():
    info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
    license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
-   if not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
+   if not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\\s|$)",license_name,re.I): continue
    url=info.get("thumburl") or info.get("url")
-   if not url or not re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)",url,re.I): continue
+   if not url or not re.search(r"\\.(?:jpe?g|png|webp)(?:\\?|$)",url,re.I): continue
    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=25) as response: raw=response.read(12_000_000)
    if len(raw)<12000: continue
+   credit={"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
+   valid.append((raw,credit))
+  if valid:
+   raw,credit=valid[(index-1)%len(valid)]
    target.write_bytes(raw)
-   return {"path":str(target),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
+   return {"path":str(target),**credit}
  except Exception as exc: print(f"Photo Commons indisponible scène {index}: {exc}",flush=True)
  return None
 \ndef make_card(path,text,index,total,title,style,kind,photo_path=None):
