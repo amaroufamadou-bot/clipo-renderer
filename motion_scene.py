@@ -15,9 +15,9 @@ def text(d,s,xy,n=24,color=INK,b=True):
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
 def person(d,x,y,t,scale=1,pose=0,color=BLUE):
-    s=scale*1.22; bob=math.sin(t*9+pose)*8; x=float(x)+math.sin(t*1.8+pose)*30*s; y=float(y+bob)
+    s=scale*1.22; bob=math.sin(t*10.5+pose)*9; x=float(x)+math.sin(t*1.8+pose)*30*s; y=float(y+bob)
     dark=(31,38,43); head=24*s
-    stride=math.sin(t*10+pose)*18*s
+    stride=math.sin(t*11.5+pose)*20*s
     d.ellipse((x-32*s,y+120*s,x+33*s,y+136*s),fill=(0,0,0,35))
     d.line((x-10*s,y+73*s,x-19*s+stride,y+121*s),fill=dark,width=max(5,int(10*s)))
     d.line((x+10*s,y+73*s,x+19*s-stride,y+121*s),fill=dark,width=max(5,int(10*s)))
@@ -46,7 +46,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE):
         d.ellipse((x+6*s,eye_y-3*s,x+12*s,eye_y+4*s),fill=INK)
     d.arc((x-8*s,y-8*s,x+9*s,y+6*s),5,170,fill=(139,66,65),width=2)
     # Arms gesture toward the object or audience, with independent movement.
-    swing=math.sin(t*8+pose)*34*s
+    swing=math.sin(t*9+pose)*38*s
     if pose%4==0:
         left=(x-49*s,y+57*s+swing); right=(x+50*s,y+4*s-swing)
     elif pose%4==1:
@@ -110,7 +110,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW,SH),BG); d=ImageDraw.Draw(im)
         # Six distinct environments replace the repeated city skyline.
-        shift=int(26*math.sin(t*2.8))
+        shift=int(38*math.sin(t*3.1))
         scenes=[
             ((247,246,239),(232,238,230),(218,229,218)),
             ((239,244,247),(220,232,240),(205,220,232)),
@@ -123,7 +123,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         d.rectangle((0,0,SW,SH),fill=wall)
         # Subtle moving foreground particles create depth without cluttering captions.
         for k in range(4):
-            px=(k*173+int(t*34+index*19))%(SW+36)-18
+            px=(k*173+int(t*54+index*19))%(SW+36)-18
             py=205+k*92+int(7*math.sin(t*2.5+k))
             d.ellipse((px,py,px+9,py+9),fill=(255,255,255,115))
         # Background motifs vary by shot: store windows, office panels, home interior,
@@ -177,7 +177,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     yy=205+row*125
                     d.rectangle((18,yy,522,yy+86),fill=(255,255,255),outline=INK,width=3)
                     for k in range(6):
-                        xx=35+k*80+int(math.sin(t*3.2+row)*13)
+                        xx=35+k*80+int(math.sin(t*4.0+row)*17)
                         rounded(d,(xx,yy+10,xx+47,yy+73),[MINT,(249,218,172),(231,175,166),BLUE][(k+row)%4],INK,7,2)
                 tx=245+int(t*72)%180
                 d.line((tx-72,590,tx-50,655,tx+82,655,tx+105,590),fill=INK,width=7)
