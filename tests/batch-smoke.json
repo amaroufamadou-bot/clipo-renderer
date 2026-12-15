@@ -2,10 +2,10 @@
   {
     "title": "NOUVELLE VIDÉO — Pourquoi les prix augmentent-ils ?",
     "hook": "Pourquoi ton panier coûte-t-il plus cher qu'avant ?",
-    "script": "Imagine un panier avec du pain, du lait et des fruits. Si l'énergie, les matières premières ou le transport coûtent plus cher, les entreprises voient leurs dépenses augmenter. Elles peuvent alors relever leurs prix. Quand beaucoup de prix progressent durablement, on parle d'inflation. Mais la demande joue aussi un rôle : si tout le monde veut acheter un produit rare, son prix peut monter. La banque centrale agit notamment sur les taux d'intérêt pour freiner la demande. Résultat : l'inflation dépend de plusieurs mécanismes, pas d'une seule cause. Wealth Factory : comprendre l'économie en images.",
+    "script": "Imagine un panier avec du pain, du lait et des fruits. Il y a quelques années, ce panier coûtait moins cher. Pourquoi ? D'abord, produire les aliments demande de l'énergie, des matières premières, du travail et du transport. Si ces coûts augmentent, les entreprises peuvent augmenter leurs prix pour préserver leurs marges. Ensuite, la demande compte aussi. Lorsqu'un produit devient très recherché alors que les quantités disponibles restent limitées, son prix peut grimper. Quand la hausse des prix se généralise et se prolonge dans le temps, on parle d'inflation. Pour la mesurer, on suit l'évolution d'un panier représentatif de biens et de services. Les banques centrales peuvent relever leurs taux d'intérêt afin de rendre le crédit plus coûteux et de ralentir la demande. Mais attention : les prix ne baissent pas automatiquement lorsque l'inflation ralentit. Cela signifie surtout qu'ils augmentent moins vite. Voilà pourquoi l'inflation dépend de plusieurs mécanismes économiques, et pas d'une seule cause.",
     "cta": "Abonne-toi pour comprendre l'économie autrement.",
     "style": "explainer-2d",
-    "visual_revision": 33,
-    "voice_revision": 14
+    "visual_revision": 34,
+    "voice_revision": 15
   }
 ]
