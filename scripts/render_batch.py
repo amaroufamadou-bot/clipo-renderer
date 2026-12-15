@@ -60,7 +60,7 @@ def render_one(pair):
     hook = str(item.get("hook", "")).strip()
     script = str(item.get("script", "")).strip()
     cta = str(item.get("cta", "Abonne-toi pour comprendre.")).strip()
-    style = str(item.get("style", "navy-gold")).strip()
+    style = str(item.get("style", "explainer-2d")).strip()
     if not title or not hook or not cta or len(words(hook + " " + script + " " + cta)) < 110:
         raise SystemExit(f"Vidéo {idx}: titre, hook, CTA et au moins 110 mots requis.")
     if style not in ("explainer-2d", "navy-gold", "editorial", "terminal"):
