@@ -96,7 +96,7 @@ def draw_coin(d,x,y,r,accent):
  d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
  f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"€",font=f,fill=(40,35,28))
 def fetch_licensed_photo(phrase,folder,index):
- # Fetch freely licensed documentary photos from Wikimedia Commons; skip if no verified licence is found.
+ # Fetch one freely licensed documentary photo from Wikimedia Commons.
  import urllib.request, urllib.parse, html
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
@@ -115,22 +115,20 @@ def fetch_licensed_photo(phrase,folder,index):
   for page in (data.get("query",{}).get("pages",{}) or {}).values():
    info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
    license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
-   if not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
    url=info.get("thumburl") or info.get("url")
-   if not url or not re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)",url,re.I): continue
-   with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=25) as response: raw=response.read(12_000_000)
-   if len(raw)<12000: continue
-   credit={"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
-   valid.append((raw,credit))
+   if re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I) and url and re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)",url,re.I):
+    valid.append((url,info,meta,license_name,page))
   if valid:
-   raw,credit=valid[(index-1)%len(valid)]
+   url,info,meta,license_name,page=valid[(index-1)%len(valid)]
+   with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=25) as response: raw=response.read(12_000_000)
+   if len(raw)<12000: return None
    target.write_bytes(raw)
-   return {"path":str(target),**credit}
+   return {"path":str(target),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
  except Exception as exc: print(f"Photo Commons indisponible scène {index}: {exc}",flush=True)
  return None
 
 def fetch_licensed_video(phrase,folder,index):
- # Optional short documentary footage from Wikimedia Commons; only verified free licences are accepted.
+ # Download one short CC0/CC BY documentary clip for selected scenes only.
  import urllib.request, urllib.parse, html
  if index%3!=0: return None
  folder.mkdir(parents=True,exist_ok=True)
@@ -142,31 +140,27 @@ def fetch_licensed_video(phrase,folder,index):
  else: query="city economy business"
  target=folder/f"footage-{index:03d}"
  try:
-  params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:video "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata","format":"json"})
+  params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:video "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
   req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
   with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
   valid=[]
   for page in (data.get("query",{}).get("pages",{}) or {}).values():
    info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
    license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
-   if not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
-   url=info.get("url","")
-   match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
-   if not match: continue
-   ext=match.group(1).lower()
+   url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
+   if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
+   if info.get("size",0)>30_000_000: continue
+   valid.append((url,match.group(1).lower(),info,meta,license_name,page))
+  if valid:
+   url,ext,info,meta,license_name,page=valid[(index//3-1)%len(valid)]
    path=target.with_suffix("."+ext)
    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=30) as response: raw=response.read(30_000_001)
-   if len(raw)>30_000_000 or len(raw)<100_000: continue
+   if len(raw)>30_000_000 or len(raw)<100_000: return None
    path.write_bytes(raw)
-   try:
-    seconds=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(path)],text=True,timeout=12).strip())
-   except Exception: path.unlink(missing_ok=True); continue
-   if seconds<4: path.unlink(missing_ok=True); continue
-   credit={"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
-   valid.append((path,credit))
-  if valid:
-   path,credit=valid[(index//3-1)%len(valid)]
-   return {"path":str(path),**credit}
+   try: seconds=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(path)],text=True,timeout=12).strip())
+   except Exception: path.unlink(missing_ok=True); return None
+   if seconds<4: path.unlink(missing_ok=True); return None
+   return {"path":str(path),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
  except Exception as exc: print(f"Vidéo Commons indisponible scène {index}: {exc}",flush=True)
  return None
 
