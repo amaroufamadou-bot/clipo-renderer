@@ -65,8 +65,7 @@ def semantic(phrase):
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
     category=semantic(phrase)
-    if category=="general" and context:
-        category=semantic(context+" "+phrase)
+    # Classify each spoken beat on its own; never let the video title force every scene into one motif.
     low=phrase.lower()
     labels={"shopping":"LE PRIX EN ACTION","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
@@ -193,8 +192,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         d.rectangle((26,52,514,59),fill=(220,222,213))
         d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=GREEN)
         text(d,labels[category],(27,100),26,INK)
-        headline=" ".join(phrase.split()[:5]).upper()
-        if headline: text(d,headline[:34],(27,145),16,(86,92,86))
+        # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
         sx=int((t*185+index*29)%560)-20
         d.rounded_rectangle((sx,700,sx+42,708),radius=4,fill=GREEN)
