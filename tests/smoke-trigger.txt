@@ -32,3 +32,5 @@ Validate voice activity envelope unit test
 Revision 65: larger pixel-art presenter, 135x240 palette, shortened narration batch
 
 Capture actionable renderer stderr and run current visual revision
+
+Quality regression rollback: restore 270x480/64-colour pixel grid and uncluttered single-host staging
