@@ -1,11 +1,11 @@
 [
   {
-    "title": "TEST RYTHME — voix naturelle et montage dynamique",
-    "hook": "Voici le test du nouveau rythme de Wealth Factory.",
-    "script": "La narration doit être claire, chaleureuse et naturelle. Elle ne doit ni courir ni traîner. Le moteur conserve une vitesse proche de la parole normale et laisse une respiration entre les phrases. Un traitement léger améliore la présence de la voix sans la rendre agressive. Une musique originale discrète accompagne maintenant la vidéo, reste derrière la narration et donne une continuité au montage. Le mixage ajuste les niveaux, protège les crêtes et produit un son stéréo propre. Côté image, les scènes changent plus souvent pour suivre les idées. Les personnages bougent davantage, les gestes sont plus expressifs et les objets animés traversent les décors. Les graphiques se construisent progressivement et les mouvements de fond ajoutent de la profondeur. Les transitions alternent plusieurs effets courts, sans casser la compréhension. Les sous-titres restent compacts et synchronisés. Le test contrôle la fluidité à trente images par seconde, la durée, le niveau sonore, la piste stéréo et la synchronisation complète.",
+    "title": "TEST 56 — documentaire animé, voix naturelle et musique originale",
+    "hook": "Voici la nouvelle version du moteur Wealth Factory.",
+    "script": "Dans une banque, un crédit ne fonctionne pas comme une simple réserve de billets. Lorsqu'une banque accorde un prêt, elle inscrit un dépôt sur le compte du client. Cet argent circule ensuite dans l'économie. Mais le crédit a un coût : le taux d'intérêt. Prenons un exemple concret avec un ménage qui finance un achat important. Chaque mensualité rembourse une partie du capital et des intérêts. En parallèle, une entreprise doit financer ses salaires, ses équipements et ses investissements. Ces décisions ont des conséquences sur le budget, l'épargne et la consommation. Pour rendre ces mécanismes plus faciles à comprendre, les scènes alternent désormais illustrations animées, photographies documentaires et séquences vidéo sous licence. Les images doivent correspondre au sujet raconté, et non répéter un décor générique. Les titres restent courts, les sous-titres occupent moins d'espace et les transitions accompagnent les changements d'idée. La voix française retrouve un débit plus naturel, avec des pauses mieux marquées. Une musique originale rythmée soutient le montage sans couvrir la narration. Le contrôle final vérifie la résolution, les trente images par seconde, la durée, la piste audio et la synchronisation.",
     "cta": "Wealth Factory : comprendre, décrypter et agir.",
     "style": "explainer-2d",
-    "visual_revision": 30,
-    "voice_revision": 11
+    "visual_revision": 31,
+    "voice_revision": 12
   }
 ]
