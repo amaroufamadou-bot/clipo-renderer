@@ -372,10 +372,10 @@ def synthesize(text,target):
  # Generate clean speech, then accelerate it with pitch-preserving time-stretch.
  # This avoids the excessively slow 58-words/minute output measured in QA run 38.
  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
-      "--length_scale","1.0","--noise_scale","0.68","--noise_w","0.78",
-      "--sentence_silence","0.20","--output_file",str(target)],input_text=text)
+      "--length_scale","0.90","--noise_scale","0.68","--noise_w","0.78",
+      "--sentence_silence","0.08","--output_file",str(target)],input_text=text)
  fast=target.with_name(target.stem+"-fast.wav")
- run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.02","-ar","22050",str(fast)])
+ run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.40","-ar","22050",str(fast)])
  fast.replace(target)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def stamp(sec):
@@ -492,7 +492,7 @@ def main():
  music_expr="0.13*sin(2*PI*110*t)+0.085*sin(2*PI*164.81*t)+0.055*sin(2*PI*220*t)+0.025*sin(2*PI*329.63*t)"
  music_input=["-f","lavfi","-t",f"{cursor:.3f}","-i",f"aevalsrc={music_expr}:s=48000"]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","20","-maxrate","6M","-bufsize","12M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"Piper natural pace (1.02x time stretch), 200 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original low-level ambient score mixed under voice","subtitles":"3-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.16s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 0.90, pitch-preserving 1.40x time stretch), 80 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original low-level ambient score mixed under voice","subtitles":"3-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.16s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
