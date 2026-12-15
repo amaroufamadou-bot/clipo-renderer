@@ -6,6 +6,7 @@ from pathlib import Path
 
 SW, SH, RATE = 540, 960, 30
 DRAW_SCALE = 2
+ACTIVE_EMOTION = "warm"
 
 class HiResDraw:
     def __init__(self, image): self.draw = ImageDraw.Draw(image)
@@ -46,8 +47,9 @@ def text(d,s,xy,n=24,color=INK,b=True):
     d.text(xy,s,font=font(n,b),fill=color)
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
-def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion="warm"):
+def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     """Expressive WF host with softly shaded features and readable emotional acting."""
+    emotion=emotion or ACTIVE_EMOTION
     phase=t*6.8+pose*.83
     stride=math.sin(phase)
     bounce=abs(stride)*4.5
@@ -139,6 +141,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion="warm"):
         d.ellipse((head_x+fx*s,head_y+fy*s,head_x+(fx+2)*s,head_y+(fy+2)*s),fill=(177,111,91))
     # Expressive arms: contrasting sleeves, orange cuffs and clear hand poses.
     arm_cycle=math.sin(phase+math.pi); gesture=math.sin(t*3.4+pose)
+    if worried: arm_cycle*=.55; gesture*=.45
     for side in (-1,1):
         shoulder=(x+side*25*s,y+35*s)
         elbow=(x+side*(42+arm_cycle*10)*s,y+(58+gesture*10)*s)
@@ -185,7 +188,15 @@ def semantic(phrase):
     if any(k in s for k in ("état","service public","impôt","taxe","administration","mairie","collectivité")): return "public"
     return "general"
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
+    global ACTIVE_EMOTION
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
+    emotional_text=(phrase+" "+context).lower()
+    if any(k in emotional_text for k in ("inflation","prix augment","facture","difficile","difficulté","perte","crise","dette","précar","fin de mois","cher","coût de la vie")):
+        ACTIVE_EMOTION="worried"
+    elif kind=="APPEL À L'ACTION" or any(k in emotional_text for k in ("solution","espoir","progrès","réussite","épargne")):
+        ACTIVE_EMOTION="hopeful"
+    else:
+        ACTIVE_EMOTION="warm"
     category=semantic(phrase)
     # Use the narration first; when a sentence is only a connector, inherit the topic motif.
     if category=="general":
