@@ -337,7 +337,7 @@ def _speech_activity(audio_path, frame_count):
 def specific_visual_kind(phrase):
     """Choose a concrete prop-led visual from the current spoken beat."""
     s = phrase.lower()
-    if any(k in s for k in ("first $100", "first payment", "first income", "revenue", "profit", "expenses", "reinvest", "pay yourself", "money left", "record the sale", "business money", "costs linked")):
+    if any(k in s for k in ("first $100", "first payment", "first income", "revenue", "profit", "expenses", "reinvest", "pay yourself", "money left", "record the sale", "business money", "costs linked", "customer pays", "record the amount", "list every cost", "upcoming costs", "review the numbers")):
         return "money"
     if any(k in s for k in ("first client", "first customer", "potential customer", "contact", "outreach", "send a message", "personalized message", "reply", "follow up", "paid customer", "first sale", "three people")):
         return "client"
@@ -346,6 +346,45 @@ def specific_visual_kind(phrase):
     if any(k in s for k in ("student", "studies", "studying", "school", "college", "university", "class", "exam", "homework", "study session")):
         return "student"
     return None
+
+def draw_money_scene(d,t,index,phrase):
+    """Nine distinct flat-illustration scenes, matching the cream/navy/orange Wealth Factory look."""
+    ink=(35,39,42); navy=(25,48,70); orange=(247,143,54); green=(69,151,117); blue=(92,139,178); pale=(231,239,228)
+    rounded(d,(34,205,506,635),(255,253,247),(218,211,194),24,3)
+    titles=["PAYMENT RECEIVED","RECORD THE PAYMENT","LIST EVERY COST","GIVE EVERY DOLLAR A JOB","KEEP MONEY SEPARATE","SET ASIDE OBLIGATIONS","REINVEST IN BETTER TOOLS","PAY YOURSELF INTENTIONALLY","REVIEW EVERY PROJECT"]
+    text(d,titles[min(max(index-2,0),8)],(58,232),18,navy)
+    if index==2:
+        rounded(d,(260,315,455,440),pale,green,16,3); text(d,"$100",(292,345),48,green); coin(d,355,505,34,t)
+    elif index==3:
+        rounded(d,(270,290,450,535),"white",blue,16,3); d.rectangle((270,290,450,350),fill=pale)
+        for x in (305,410): d.rounded_rectangle((x,275,x+14,310),radius=6,fill=orange)
+        text(d,"MON",(292,370),14,blue); text(d,"15",(300,405),42,navy)
+        for k in range(3): d.line((295,470+k*20,425,470+k*20),fill=(218,211,194),width=4)
+    elif index==4:
+        for x,y,label,col in [(250,300,"TOOLS",blue),(355,300,"MATERIALS",orange),(250,435,"TRAVEL",green),(355,435,"FEES",blue)]:
+            rounded(d,(x,y,x+88,y+90),"white",col,12,2); d.rectangle((x+23,y+25,x+65,y+57),fill=pale,outline=col,width=2); text(d,label,(x+4,y+68),10,navy)
+    elif index==5:
+        for k,(lab,col) in enumerate([("COSTS",blue),("RESERVE",orange),("REINVEST",green),("PAY YOU",(180,190,181))]):
+            x=250+(k%2)*112; y=315+(k//2)*135
+            rounded(d,(x,y,x+96,y+100),"white",col,14,3); d.ellipse((x+28,y+15,x+68,y+55),fill=col); text(d,lab,(x+5,y+67),11,navy)
+    elif index==6:
+        for x,lab,col in [(245,"BUSINESS",green),(365,"PERSONAL",orange)]:
+            rounded(d,(x,320,x+100,500),"white",col,15,3); text(d,"$",(x+35,370),48,col); text(d,lab,(x+4,460),11,navy)
+        d.line((350,330,350,515),fill=(218,211,194),width=3)
+    elif index==7:
+        rounded(d,(255,315,448,520),"white",green,20,3); d.polygon([(350,340),(405,360),(398,430),(350,485),(302,430),(295,360)],fill=pale,outline=green)
+        d.line((325,410,345,430,380,385),fill=green,width=7); text(d,"PLAN AHEAD",(288,495),15,navy)
+    elif index==8:
+        rounded(d,(245,315,455,455),(34,48,61),ink,14,3); rounded(d,(260,330,440,430),(245,248,241),blue,8,2)
+        d.line((280,405,325,380,360,392,420,350),fill=green,width=5); d.polygon([(410,350),(423,348),(420,363)],fill=green)
+        rounded(d,(300,475,410,525),(236,224,204),orange,10,2)
+    elif index==9:
+        rounded(d,(255,350,445,485),(139,91,61),ink,18,3); rounded(d,(280,380,420,465),(191,143,98),orange,12,2); coin(d,350,420,25,t)
+    else:
+        rounded(d,(250,300,455,520),"white",blue,14,3)
+        for k,h in enumerate((65,105,145,175)): d.rectangle((280+k*38,475-h,303+k*38,475),fill=[blue,green,orange,navy][k])
+        d.line((270,475,440,475),fill=ink,width=3)
+    person(d,118,570,t,.78,index,BLUE)
 
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     global ACTIVE_EMOTION, ACTIVE_SPEAKING
@@ -379,7 +418,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
     # a full PIPE can deadlock both processes on long scenes.
     proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
-      "-vf",f"zoompan=z='1.012+0.052*on/{frames}+0.006*sin(on/30*1.15+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.22*sin(on/30*0.72+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.12*cos(on/30*0.61+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
+      "-vf",f"zoompan=z='1.006+0.026*on/{frames}+0.0025*sin(on/30*0.85+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.12*sin(on/30*0.52+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.06*cos(on/30*0.46+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
       "-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     for n in range(frames):
@@ -520,20 +559,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             person(d,130,650,t,.72,index,BLUE)
             tag(d,"ONE REAL CUSTOMER",255,650,t,GREEN)
         elif specific_visual == "money":
-            # Show revenue being allocated to costs, reserves and reinvestment.
-            rounded(d,(45,260,495,625),(255,255,255),INK,22,4)
-            text(d,"FIRST PAYMENT",(78,285),22,INK)
-            rounded(d,(80,345,460,415),(235,245,237),GREEN,12,2)
-            text(d,"REVENUE",(100,365),17,GREEN)
-            text(d,"$100",(350,356),32,GREEN)
-            parts=[("COSTS",RED,.25),("RESERVE",ORANGE,.30),("REINVEST",BLUE,.25),("PAY YOURSELF",GREEN,.20)]
-            for k,(lab,col,share) in enumerate(parts):
-                yy=445+k*39
-                text(d,lab,(90,yy),14,col)
-                d.rounded_rectangle((260,yy+2,435,yy+18),radius=7,fill=(229,232,225))
-                d.rounded_rectangle((260,yy+2,260+int(175*share),yy+18),radius=7,fill=col)
-            person(d,270,660,t,.72,index,BLUE)
-            tag(d,"KNOW YOUR NUMBERS",165,745,t,ORANGE)
+            draw_money_scene(d,t,index,phrase)
         elif category=="shopping":
             shot_type=shot%12
             if shot_type==0:

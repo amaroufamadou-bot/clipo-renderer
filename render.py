@@ -30,22 +30,20 @@ def font(size,bold=False):
  return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}",size)
 def clean(s): return re.sub(r"\s+"," ",s or "").strip()
 def split_script(script):
- # Shorter visual beats create more frequent scene changes without chopping words.
- parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
+ # Merge short fragments into coherent beats so narration and captions have time to breathe.
+ sentences=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-Z0-9])",script) if clean(x)]
  out=[]
- for p in parts:
-  if len(p)<=38:
-   out.append(p); continue
-  clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",p) if clean(x)]
+ for sentence in sentences:
+  clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",sentence) if clean(x)] if len(sentence)>112 else [sentence]
+  current=""
   for clause in clauses:
-   if len(clause)<=38: out.append(clause); continue
-   words=clause.split(); chunk=""
-   for word in words:
-    candidate=(chunk+" "+word).strip()
-    if len(candidate)>36 and chunk:
-     out.append(chunk); chunk=word
-    else: chunk=candidate
-   if chunk: out.append(chunk)
+   if current and len(current)+1+len(clause)>112:
+    out.append(current); current=clause
+   else: current=(current+" "+clause).strip()
+  if current: out.append(current)
+ for i in range(len(out)-1,0,-1):
+  if len(out[i])<52 and len(out[i-1])+1+len(out[i])<=125:
+   out[i-1]=(out[i-1]+" "+out[i]).strip(); out.pop(i)
  return out
 def story_role(phrase, index, total):
  # English narrative beats for Wealth Factory shorts.
@@ -561,7 +559,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,54,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,70,70,330,1
+Style: Default,DejaVu Sans,48,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,70,70,180,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -612,7 +610,7 @@ def main():
  if raw<20: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : vise au moins 20 secondes de narration.")
  if raw>75: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : limite du format court fixée à 75 secondes.")
  
- clips=[]; subs=[]; cursor=0.0; transition=0.16
+ clips=[]; subs=[]; cursor=0.0; transition=0.12
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
@@ -626,12 +624,20 @@ def main():
   # Build phrase-level captions from the exact spoken text. Never discard words
   # merely because a short TTS phrase produces a brief cue.
   words=phrase.split()
-  chunk_size=4
-  chunks=[" ".join(words[k:k+chunk_size]) for k in range(0,len(words),chunk_size)]
-  if len(chunks)>1 and len(chunks[-1].split())==1:
-   chunks[-2] += " " + chunks[-1]
-   chunks.pop()
   usable_duration=max(0.05,dur-(transition if i<total else 0.0))
+  chunks=[]; current=[]
+  for word in words:
+   candidate=" ".join(current+[word])
+   projected=usable_duration*len(current+[word])/max(len(words),1)
+   if current and (len(candidate)>38 or (projected>=0.68 and len(current)>=2)):
+    chunks.append(" ".join(current)); current=[word]
+   else: current.append(word)
+  if current: chunks.append(" ".join(current))
+  if len(chunks)>1:
+   shares=[usable_duration*len(x.split())/max(len(words),1) for x in chunks]
+   k=len(chunks)-1
+   while k>0 and shares[k]<0.55:
+    chunks[k-1]+=" "+chunks[k]; shares[k-1]+=shares[k]; chunks.pop(k); shares.pop(k); k-=1
   elapsed=0.0
   for chunk in chunks:
    share=usable_duration*len(chunk.split())/max(len(words),1)
@@ -683,7 +689,7 @@ def main():
  for j in range(1,len(clips)):
   vnext=f"{j}:v"; anext=f"{j}:a"; vout=f"v{j}"; aout=f"a{j}"
   offset=max(0.0,elapsed-transition)
-  effect=["smoothleft","wipeleft","fade","slideup","circleopen"][j%5]
+  effect="fade"
   filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
   filters.append(f"[{aprev}][{anext}]acrossfade=d={transition}:c1=tri:c2=tri[{aout}]")
   vprev=vout; aprev=aout; elapsed+=durations[j]-transition
@@ -697,7 +703,7 @@ def main():
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.10s restrained xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3–5-word phrase captions, 48px text, 3px outline, 180px bottom safe margin, minimum 0.55s cue target","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.12s simple fade crossfades with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
