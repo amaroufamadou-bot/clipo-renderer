@@ -134,7 +134,12 @@ def render_one(pair):
     if not audio or audio.get("sample_rate") != "48000" or not 20 <= duration <= 75:
         raise SystemExit(f"Vidéo {idx}: audio ou durée incorrects.")
     validate_srt(target / "subtitles.srt", duration, hook + " " + script + " " + cta)
-    # English Wealth Factory batches must never leak euro-denominated copy or overlays.\n    if "€" in (title + " " + hook + " " + script + " " + cta):\n        raise SystemExit(f"Vidéo {idx}: devise incohérente — utiliser les dollars pour cette audience anglophone.")\n    if "€" in (target / "metadata.json").read_text(encoding="utf-8"):\n        raise SystemExit(f"Vidéo {idx}: symbole euro détecté dans les métadonnées.")\n    validate_loudness(target / "clipo-video.mp4", idx)
+    # English Wealth Factory batches must never leak euro-denominated copy or overlays.
+    if "€" in (title + " " + hook + " " + script + " " + cta):
+        raise SystemExit(f"Vidéo {idx}: devise incohérente — utiliser les dollars pour cette audience anglophone.")
+    if "€" in (target / "metadata.json").read_text(encoding="utf-8"):
+        raise SystemExit(f"Vidéo {idx}: symbole euro détecté dans les métadonnées.")
+    validate_loudness(target / "clipo-video.mp4", idx)
     print(f"VALIDÉE: {title} ({duration:.1f} s)", flush=True)
     shutil.rmtree(isolated_out, ignore_errors=True)
     return {"index": idx, "title": title, "folder": target.name, **meta}
