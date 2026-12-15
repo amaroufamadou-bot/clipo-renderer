@@ -56,7 +56,8 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     worried=emotion in ("worried","sad","overwhelmed")
     hopeful=emotion in ("hopeful","relieved")
     if worried: bounce*=.48
-    s=scale*1.42
+    # Slightly larger staging gives the host the screen presence of the supplied reference.
+    s=scale*1.55
     x=float(x)+math.sin(t*.92+pose)*8*s
     y=float(y)+bounce
     ink=(25,32,39); navy=(25,48,70); navy_hi=(43,72,96)
@@ -341,16 +342,25 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
         shift=int(38*math.sin(t*3.1))
+        # Warm cream stage and subtle pastel accents echo the supplied retro-anime reference.
         scenes=[
-            ((247,246,239),(232,238,230),(218,229,218)),
-            ((239,244,247),(220,232,240),(205,220,232)),
-            ((250,242,229),(239,224,202),(225,207,181)),
-            ((239,239,246),(224,224,239),(208,211,230)),
-            ((244,239,235),(232,220,211),(215,198,187)),
-            ((235,245,239),(214,233,222),(195,219,207))
+            ((247,241,225),(235,224,202),(218,229,218)),
+            ((247,241,225),(235,224,202),(205,220,232)),
+            ((247,241,225),(235,224,202),(225,207,181)),
+            ((247,241,225),(235,224,202),(208,211,230)),
+            ((247,241,225),(235,224,202),(215,198,187)),
+            ((247,241,225),(235,224,202),(195,219,207))
         ]
         wall,floor,accent_bg=scenes[shot%6]
         d.rectangle((0,0,SW,SH),fill=wall)
+        # Quiet geometric/music-note wallpaper, a signature feature of the supplied reference.
+        pattern=(226,218,196)
+        for gy in range(72,690,92):
+            for gx in range(24+(gy//92%2)*38,SW,104):
+                d.ellipse((gx,gy,gx+8,gy+8),outline=pattern,width=2)
+                d.rectangle((gx+27,gy+18,gx+43,gy+25),outline=pattern,width=2)
+                d.line((gx+61,gy+3,gx+61,gy+20),fill=pattern,width=2)
+                d.ellipse((gx+57,gy+16,gx+65,gy+24),fill=pattern)
         # Subtle moving foreground particles create depth without cluttering captions.
         for k in range(4):
             px=(k*173+int(t*54+index*19))%(SW+36)-18
@@ -732,6 +742,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Tiny animated accents on the floor underline character movement.
         # The virtual camera is applied by FFmpeg after frame input.
         # This avoids resizing and cropping a full 1080x1920 PIL image on every frame.
+        # Intentional 8-bit treatment: reduce the vector frame to a compact pixel grid,
+        # quantize the palette, then enlarge with nearest-neighbour interpolation.
+        # This reproduces the blocky illustrated language of the user's reference clip.
+        pixel=im.resize((270,480),Image.Resampling.BILINEAR)
+        pixel=pixel.quantize(colors=64,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert("RGB")
+        im=pixel.resize((SW*DRAW_SCALE,SH*DRAW_SCALE),Image.Resampling.NEAREST)
         proc.stdin.write(im.tobytes())
     proc.stdin.close(); code=proc.wait()
     if code: raise RuntimeError(f"FFmpeg motion scene failed with exit code {code}.")
