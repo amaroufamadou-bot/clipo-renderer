@@ -423,7 +423,7 @@ def main():
   # Build short, readable subtitle cues; burn them in after all scenes are assembled.
   words=phrase.split()
   # Keep subtitle cards readable: 5-word beats, merge tiny trailing fragments.
-  chunk_size=4
+  chunk_size=3
   chunks=[" ".join(words[k:k+chunk_size]) for k in range(0,len(words),chunk_size)]
   if len(chunks)>1 and len(chunks[-1].split())<=2:
    chunks[-2]+=" "+chunks[-1]
@@ -489,9 +489,9 @@ def main():
  graph=";".join(filters)
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=180:t=q:w=1:g=0.8,equalizer=f=320:t=q:w=1:g=-1.2,equalizer=f=3000:t=q:w=1:g=1.5,equalizer=f=6200:t=q:w=1:g=0.5,acompressor=threshold=0.10:ratio=2.2:attack=18:release=180:makeup=1.7,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=8"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
- filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=22,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&HCC111820,BorderStyle=3,Outline=2,Shadow=1,Alignment=2,MarginV=225'[vsub];[{aprev}]{audio}[aout]"
+ filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=18,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H00000000,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=165'[vsub];[{aprev}]{audio}[aout]"
  run(["ffmpeg","-y",*all_inputs,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"coherent 2D explainer scenes with recurring mascot, semantic flat-vector props, kinetic typography, animated camera moves and xfade transitions","audio_mastering":"pitch-preserving 1.75x time stretch, Piper length_scale 0.92, 120 ms sentence pauses, presence EQ, compression, peak limiting and -16 LUFS target","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.14s xfade video transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":20 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"coherent 2D explainer scenes with recurring mascot, semantic flat-vector props, kinetic typography, animated camera moves and xfade transitions","audio_mastering":"pitch-preserving 1.75x time stretch, Piper length_scale 0.92, 120 ms sentence pauses, presence EQ, compression, peak limiting and -16 LUFS target","subtitles":"3-word phrase-level SRT, transparent lower-third, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.14s xfade video transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
