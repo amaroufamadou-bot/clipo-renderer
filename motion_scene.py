@@ -235,8 +235,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
     proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
-      "-vf","format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
-      "-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
+      "-vf",f"zoompan=z='1.012+0.052*on/{frames}+0.006*sin(on/30*1.15+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.22*sin(on/30*0.72+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.12*cos(on/30*0.61+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
+      "-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
     for n in range(frames):
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
@@ -592,16 +592,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         text(d,kind,(39,149),15,(255,255,255))
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
-        # Smooth virtual camera: a gentle push-in plus a slow lateral drift.
-        # Crop from a larger render instead of moving a static card in post.
-        progress=min(1.0,t/max(duration,.1))
-        zoom=1.012+0.052*progress+0.006*math.sin(t*1.15+index*.4)
-        sw=int(SW*DRAW_SCALE*zoom); sh=int(SH*DRAW_SCALE*zoom)
-        enlarged=im.resize((sw,sh),Image.Resampling.BICUBIC)
-        max_x=max(0,sw-SW*DRAW_SCALE); max_y=max(0,sh-SH*DRAW_SCALE)
-        pan_x=int(max_x*(.5+.22*math.sin(t*.72+index)))
-        pan_y=int(max_y*(.5+.12*math.cos(t*.61+index*.3)))
-        im=enlarged.crop((pan_x,pan_y,pan_x+SW*DRAW_SCALE,pan_y+SH*DRAW_SCALE))
+        # The virtual camera is applied by FFmpeg after frame input.
+        # This avoids resizing and cropping a full 1080x1920 PIL image on every frame.
         proc.stdin.write(im.tobytes())
     proc.stdin.close(); err=proc.stderr.read().decode("utf-8","replace"); code=proc.wait()
     if code: raise RuntimeError("FFmpeg motion scene failed: "+err[-2500:])
