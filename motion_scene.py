@@ -257,14 +257,14 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         rounded(d,(82,260,310,440),(239,235,222),mustard,18,3)
         d.ellipse((145,292,245,392),fill=(255,225,143),outline=mustard,width=5)
         text(d,"IDÉE",(166,325),24,burgundy)
-    person(d,410,660,t,.78,index,BLUE)
-    rounded(d,(25,755,515,905),(255,253,247),muted,20,2)
+    rounded(d,(25,755,350,905),(255,253,247),muted,20,2)
     text(d,kind.upper()[:22],(45,778),13,green)
     caption=" ".join(words[6:13]) if len(words)>6 else phrase
-    if len(caption)>45: caption=caption[:42].rsplit(" ",1)[0]+"…"
-    text(d,caption,(45,814),17,ink,True)
-    d.rectangle((45,875,490,882),fill=(232,226,211))
-    d.rectangle((45,875,45+int(445*index/max(total,1)),882),fill=burgundy)
+    if len(caption)>29: caption=caption[:26].rsplit(" ",1)[0]+"…"
+    text(d,caption,(45,814),15,ink,True)
+    d.rectangle((45,875,325,882),fill=(232,226,211))
+    d.rectangle((45,875,45+int(280*index/max(total,1)),882),fill=burgundy)
+    person(d,425,660,t,.78,index,BLUE)
 
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     global ACTIVE_EMOTION
