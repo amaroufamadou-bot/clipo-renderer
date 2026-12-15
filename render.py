@@ -225,7 +225,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
     valid.append((url,match.group(1).lower(),info,meta,license_name,page))
    VIDEO_CACHE[query]=valid
   if valid:
-   url,ext,info,meta,license_name,page=valid[(index//3-1)%len(valid)]
+   url,ext,info,meta,license_name,page=valid[(index//2-1)%len(valid)]
    path=target.with_suffix("."+ext)
    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=30) as response: raw=response.read(30_000_001)
    if len(raw)>30_000_000 or len(raw)<100_000: return None
@@ -565,7 +565,7 @@ def main():
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
  if raw>105: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : le rendu est arrêté pour éviter une vidéo trop lente (limite 105 s).")
  
- clips=[]; subs=[]; cursor=0.0; transition=0.16
+ clips=[]; subs=[]; cursor=0.0; transition=0.24
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
