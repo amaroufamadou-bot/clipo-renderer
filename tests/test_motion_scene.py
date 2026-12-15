@@ -1,6 +1,10 @@
 import unittest
+import array
+import tempfile
+import wave
+from pathlib import Path
 
-from motion_scene import semantic
+from motion_scene import semantic, _speech_activity
 
 
 class SemanticSceneTests(unittest.TestCase):
@@ -34,6 +38,22 @@ class SemanticSceneTests(unittest.TestCase):
             ),
             "growth",
         )
+
+    def test_mouth_activity_tracks_silence_and_spoken_audio(self):
+        sample_rate = 22050
+        samples = array.array("h", [0] * (sample_rate // 2))
+        samples.extend(5000 if i % 2 else -5000 for i in range(sample_rate // 2))
+        with tempfile.TemporaryDirectory() as folder:
+            audio_path = Path(folder) / "voice.wav"
+            with wave.open(str(audio_path), "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(sample_rate)
+                wav.writeframes(samples.tobytes())
+            flags = _speech_activity(audio_path, 30)
+        self.assertEqual(len(flags), 30)
+        self.assertFalse(any(flags[:10]))
+        self.assertTrue(all(flags[-10:]))
 
     def test_bank_rates_remain_bank_scenes(self):
         self.assertEqual(
