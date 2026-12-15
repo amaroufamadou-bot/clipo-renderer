@@ -610,7 +610,7 @@ def main():
  if raw<20: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : vise au moins 20 secondes de narration.")
  if raw>75: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : limite du format court fixée à 75 secondes.")
  
- clips=[]; subs=[]; cursor=0.0; transition=0.12
+ clips=[]; subs=[]; cursor=0.0; transition=0.0
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
@@ -684,16 +684,11 @@ def main():
   clips.append(clip); cursor+=dur-(transition if i>1 else 0)
  final=OUT/"clipo-video.mp4"
  (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
- # Cinematic scene changes and matching audio crossfades.
- filters=[]; vprev="0:v"; aprev="0:a"; elapsed=durations[0]
- for j in range(1,len(clips)):
-  vnext=f"{j}:v"; anext=f"{j}:a"; vout=f"v{j}"; aout=f"a{j}"
-  offset=max(0.0,elapsed-transition)
-  effect="fade"
-  filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
-  filters.append(f"[{aprev}][{anext}]acrossfade=d={transition}:c1=tri:c2=tri[{aout}]")
-  vprev=vout; aprev=aout; elapsed+=durations[j]-transition
- graph=";".join(filters)
+ # Clean hard cuts between fully composed scenes. Short xfade dissolves produced
+ # visible double-exposure/ghosting on the mascot and on text-heavy cards.
+ concat_inputs="".join(f"[{j}:v][{j}:a]" for j in range(len(clips)))
+ graph=f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
+ vprev="vout"; aprev="aout"
  audio="highpass=f=75,lowpass=f=9500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  ass_file=OUT/'subtitles.ass'
