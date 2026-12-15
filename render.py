@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clipo cloud renderer: polished French narration + animated editorial motion design."""
 from __future__ import annotations
-import json, os, re, subprocess, sys, wave, math
+import json, os, re, subprocess, sys, wave, math, hashlib, shutil
 from pathlib import Path
 from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
@@ -503,8 +503,16 @@ def make_curve_sequence(folder, seed=1):
   d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
- # Kokoro ONNX: expressive English narration, generated natively at a slightly
- # slower pace. Keep one model instance warm for the whole batch.
+ # Reuse exact narration WAVs across workflow runs. The cache key includes
+ # the spoken text and voice settings, so edits regenerate only affected lines.
+ cache=ROOT/".cache"/"clipo-voice"
+ key=hashlib.sha256(json.dumps([text,KOKORO_VOICE,KOKORO_SPEED,"kokoro-en-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
+ cached=cache/(key+".wav")
+ target=Path(target); target.parent.mkdir(parents=True,exist_ok=True)
+ if cached.is_file() and cached.stat().st_size>44:
+  shutil.copy2(cached,target)
+  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
+ # Kokoro ONNX: keep one model instance warm for the current render.
  global KOKORO
  if KOKORO is None:
   from kokoro_onnx import Kokoro
@@ -512,6 +520,8 @@ def synthesize(text,target):
  import soundfile as sf
  samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang="en-us")
  sf.write(str(target),samples,sample_rate,subtype="PCM_16")
+ cache.mkdir(parents=True,exist_ok=True)
+ shutil.copy2(target,cached)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def write_music_bed(target,duration):
  # Original low-distraction instrumental bed: evolving four-chord harmony,
