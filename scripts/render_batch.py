@@ -19,7 +19,7 @@ def srt_seconds(value):
     sec, ms = rest.split(",")
     return int(h) * 3600 + int(m) * 60 + int(sec) + int(ms) / 1000
 
-def validate_srt(path, duration):
+def validate_srt(path, duration, expected_text):
     raw = path.read_text(encoding="utf-8").strip()
     blocks = re.split(r"\n\s*\n", raw)
     previous_end = -1.0
@@ -38,6 +38,22 @@ def validate_srt(path, duration):
         count += 1
     if count < 5:
         raise SystemExit("Sous-titres: trop peu de segments.")
+    # Compare every caption token against the exact narration brief. This catches
+    # dropped words, truncated captions and accidental subtitle/text drift.
+    caption_text = " ".join(
+        " ".join(block.splitlines()[2:])
+        for block in blocks
+    )
+    expected_tokens = [x.lower() for x in words(expected_text)]
+    caption_tokens = [x.lower() for x in words(caption_text)]
+    if caption_tokens != expected_tokens:
+        limit = min(len(caption_tokens), len(expected_tokens))
+        mismatch = next((i for i in range(limit) if caption_tokens[i] != expected_tokens[i]), limit)
+        raise SystemExit(
+            "Sous-titres: transcription différente de la narration "
+            f"(première divergence au mot {mismatch + 1}; "
+            f"{len(caption_tokens)} mots affichés / {len(expected_tokens)} attendus)."
+        )
 
 def validate_loudness(video_path, idx):
     report = subprocess.run(
@@ -115,7 +131,7 @@ def render_one(pair):
         raise SystemExit(f"Vidéo {idx}: format vidéo incorrect.")
     if not audio or audio.get("sample_rate") != "48000" or not 20 <= duration <= 75:
         raise SystemExit(f"Vidéo {idx}: audio ou durée incorrects.")
-    validate_srt(target / "subtitles.srt", duration)
+    validate_srt(target / "subtitles.srt", duration, hook + " " + script + " " + cta)
     validate_loudness(target / "clipo-video.mp4", idx)
     print(f"VALIDÉE: {title} ({duration:.1f} s)", flush=True)
     shutil.rmtree(isolated_out, ignore_errors=True)
