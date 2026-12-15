@@ -163,7 +163,7 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
     object_name=html.unescape(re.sub("<[^>]+>"," ",meta.get("ObjectName",{}).get("value",""))).lower()
     haystack=title+" "+description+" "+object_name
     matches=sum(1 for term in relevant if term in haystack)
-    if matches < (2 if is_wwii else 1): continue
+    if matches < 1: continue
     if any(bad in haystack for bad in ("financial district","manhattan skyline","city of london","stock market","trading floor")): continue
     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
     url=info.get("thumburl") or info.get("url")
@@ -211,9 +211,16 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    valid=[]
    for page in (data.get("query",{}).get("pages",{}) or {}).values():
     info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+    title=page.get("title","").lower()
+    description=html.unescape(re.sub("<[^>]+>"," ",meta.get("ImageDescription",{}).get("value",""))).lower()
+    object_name=html.unescape(re.sub("<[^>]+>"," ",meta.get("ObjectName",{}).get("value",""))).lower()
+    haystack=title+" "+description+" "+object_name
+    if is_wwii:
+     matches=sum(1 for term in ("world war","wwii","1939","1940","1941","1942","1943","1944","1945","war","germany","allemagne","france","europe","military","soldier","occupation","liberation","resistance","poland","holocaust","jewish","ghetto") if term in haystack)
+     if matches < 1 or any(bad in haystack for bad in ("south america","south american","1700 and on","financial district","stock market")): continue
     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
-    url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
-    if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
+    url=info.get("url",""); match=re.search(r"\\.(webm|ogv|mp4)(?:\\?|$)",url,re.I)
+    if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\\s|$)",license_name,re.I): continue
     if info.get("size",0)>30_000_000: continue
     valid.append((url,match.group(1).lower(),info,meta,license_name,page))
    VIDEO_CACHE[query]=valid
@@ -572,7 +579,7 @@ def main():
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
    else:
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
-  elif kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
+  elif not is_history and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
    graph_input=str(curve_dir/"curve-%03d.png")
    graph_filter=f"[0:v]{camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
