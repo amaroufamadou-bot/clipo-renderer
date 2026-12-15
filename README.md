@@ -5,7 +5,7 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 ## Output
 
 - Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
-- French neural narration using Piper `fr_FR-mls-medium` (speaker 1840 / speaker_id 0)
+- French neural narration using Piper `fr_FR-mls-medium` (speaker 1840 / speaker_id 0), tuned for concise short-form pacing
 - Anime-inspired 2D character animation with a consistent recurring mascot, expressive facial acting and topic-specific animated scenes
 - Business-story scenes for local storefronts, responsive websites, client presentations and proposals
 - Faster visual beats, varied layouts, stronger camera push/pull and lateral movement
@@ -19,14 +19,14 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 
 1. Open the **Actions** tab.
 2. Select **Render Clipo video** and click **Run workflow**.
-3. Enter a title, hook, script and CTA. Use at least 110 words total; 130–170 spoken words is a better target for a 60–90 second TikTok.
+3. Enter a title, hook, script and CTA. Use at least 30 words total; 35–50 spoken words is a practical target for a 30–45 second short.
 4. Choose `explainer-2d` for the animated anime-inspired scenes (now the default), or select another visual palette.
 5. Download the `clipo-video-*` artifact when the run finishes.
 
 ## Batch production and website automation
 
 - The batch workflow accepts 1–5 videos per run and renders them sequentially on one standard GitHub runner.
-- Each video must contain at least 110 words. The batch gate verifies H.264, 1080×1920, 30 fps, AAC/48 kHz, duration and subtitle-file presence before uploading.
+- Each video must contain at least 30 words and render between 20 and 75 seconds. The batch gate verifies H.264, 1080×1920, 30 fps, AAC/48 kHz, duration and subtitle-file presence before uploading.
 - The Vercel website calls the private `/api/queue` serverless endpoint. The browser never receives the GitHub token.
 - Configure these **Production** environment variables in the Vercel project:
   - `CLIPO_GITHUB_TOKEN`: a GitHub fine-grained token restricted to this repository, with **Actions: Read and write** and repository **Metadata: Read-only**.
