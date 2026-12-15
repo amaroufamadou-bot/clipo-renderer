@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   render-batch:
@@ -59,6 +59,20 @@ jobs:
           path: batch-output/
           if-no-files-found: error
           retention-days: 1
+
+      - name: Publish videos to permanent library
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: clipo-${{ github.run_id }}
+          name: Wealth Factory — lot #${{ github.run_number }}
+          draft: false
+          prerelease: false
+          make_latest: true
+          files: |
+            batch-output/**/*.mp4
+            batch-output/**/*.srt
+            batch-output/**/*.json
 
       - name: Report batch
         run: |
