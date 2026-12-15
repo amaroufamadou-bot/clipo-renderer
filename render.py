@@ -10,6 +10,8 @@ ROOT=Path(__file__).parent
 OUT=ROOT/"output"
 MODEL=ROOT/"models"/"fr_FR-siwis-medium.onnx"
 W,H,FPS=1080,1920,30
+PHOTO_CACHE={}
+VIDEO_CACHE={}
 PALETTES={
  "navy-gold":((5,12,27),(13,30,52),(226,184,100),(247,244,235)),
  "editorial":((15,17,23),(38,40,47),(238,224,198),(250,248,242)),
@@ -96,7 +98,6 @@ def draw_coin(d,x,y,r,accent):
  d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
  f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"€",font=f,fill=(40,35,28))
 def fetch_licensed_photo(phrase,folder,index):
- # Fetch one freely licensed documentary photo from Wikimedia Commons.
  import urllib.request, urllib.parse, html
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
@@ -108,16 +109,19 @@ def fetch_licensed_photo(phrase,folder,index):
  else: query="money finance economy"
  target=folder/f"photo-{index:03d}.jpg"
  try:
-  params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:bitmap "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1600,"format":"json"})
-  req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
-  with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
-  valid=[]
-  for page in (data.get("query",{}).get("pages",{}) or {}).values():
-   info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
-   license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
-   url=info.get("thumburl") or info.get("url")
-   if re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I) and url and re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)",url,re.I):
-    valid.append((url,info,meta,license_name,page))
+  valid=PHOTO_CACHE.get(query)
+  if valid is None:
+   params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:bitmap "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1600,"format":"json"})
+   req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
+   with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
+   valid=[]
+   for page in (data.get("query",{}).get("pages",{}) or {}).values():
+    info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+    license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
+    url=info.get("thumburl") or info.get("url")
+    if re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I) and url and re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)",url,re.I):
+     valid.append((url,info,meta,license_name,page))
+   PHOTO_CACHE[query]=valid
   if valid:
    url,info,meta,license_name,page=valid[(index-1)%len(valid)]
    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=25) as response: raw=response.read(12_000_000)
@@ -128,7 +132,6 @@ def fetch_licensed_photo(phrase,folder,index):
  return None
 
 def fetch_licensed_video(phrase,folder,index):
- # Download one short CC0/CC BY documentary clip for selected scenes only.
  import urllib.request, urllib.parse, html
  if index%3!=0: return None
  folder.mkdir(parents=True,exist_ok=True)
@@ -140,17 +143,20 @@ def fetch_licensed_video(phrase,folder,index):
  else: query="city economy business"
  target=folder/f"footage-{index:03d}"
  try:
-  params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:video "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
-  req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
-  with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
-  valid=[]
-  for page in (data.get("query",{}).get("pages",{}) or {}).values():
-   info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
-   license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
-   url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
-   if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
-   if info.get("size",0)>30_000_000: continue
-   valid.append((url,match.group(1).lower(),info,meta,license_name,page))
+  valid=VIDEO_CACHE.get(query)
+  if valid is None:
+   params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:video "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
+   req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
+   with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
+   valid=[]
+   for page in (data.get("query",{}).get("pages",{}) or {}).values():
+    info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+    license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
+    url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
+    if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
+    if info.get("size",0)>30_000_000: continue
+    valid.append((url,match.group(1).lower(),info,meta,license_name,page))
+   VIDEO_CACHE[query]=valid
   if valid:
    url,ext,info,meta,license_name,page=valid[(index//3-1)%len(valid)]
    path=target.with_suffix("."+ext)
