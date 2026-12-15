@@ -410,7 +410,19 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     category=semantic(phrase,context)
     specific_visual=specific_visual_kind(phrase)
     low=phrase.lower()
-    labels={"shopping":"PRICES IN ACTION","business":"FROM LEAD TO CUSTOMER","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
+    labels={"shopping":"PRICES IN ACTION","business":"BUSINESS BASICS","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
+    # A specific visual family overrides broad topic labels: the header must describe
+    # the current lesson, not a generic customer-acquisition category.
+    if specific_visual == "money":
+        scene_label = "YOUR FIRST $100"
+    elif specific_visual == "student":
+        scene_label = "STUDENT SIDE HUSTLE"
+    elif specific_visual == "skill":
+        scene_label = "START WITH A SKILL"
+    elif specific_visual == "client":
+        scene_label = "FIND YOUR FIRST CLIENT"
+    else:
+        scene_label = labels[category]
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
@@ -894,7 +906,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         for mark in (0.18,0.38,0.70,0.88):
             mx=26+int(488*mark)
             d.line((mx,48,mx,64),fill=(120,125,115),width=2)
-        text(d,labels[category],(27,100),23,INK)
+        text(d,scene_label,(27,100),23,INK)
         f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
         rounded(d,(27,142,27+role_width,174),role_color,role_color,10,1)
         text(d,kind,(39,149),15,(255,255,255))
