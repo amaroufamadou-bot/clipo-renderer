@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFont
 import math, re, subprocess
 from pathlib import Path
 
-SW, SH, RATE = 540, 960, 15
+SW, SH, RATE = 540, 960, 20
 INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
 ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
 def font(n,b=False):
@@ -98,7 +98,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     low=phrase.lower()
     labels={"shopping":"LE PRIX EN ACTION","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
-    shot=(index*3 + sum(ord(c) for c in phrase[:8]) + len(kind)*2)%6
+    shot=(index*5 + sum(ord(c) for c in phrase[:12]) + len(kind)*3)%6
     frames=max(1,int(math.ceil(duration*RATE)))
     proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW}x{SH}","-r",str(RATE),"-i","-","-i",str(audio),
       "-vf","scale=1080:1920:flags=lanczos,fps=30,format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames*2),
