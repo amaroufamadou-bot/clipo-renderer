@@ -6,9 +6,11 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 
 - Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
 - French neural narration using Piper `fr_FR-siwis-medium`
-- Layered editorial motion graphics, scene progress rail, data motifs and slow camera drift
+- Rich illustrated characters with expressive poses, semantic visual metaphors and layered editorial scenes
+- Faster visual beats, varied layouts, stronger camera push/pull and lateral movement
+- Animated subtitle timing and scene-by-scene visual pacing
 - Word-group timed SRT captions, burned-in lower-third subtitles and on-screen scene text
-- Alternating push-in / pull-out camera motion to vary scene rhythm
+- Three-beat camera language: push-in, pull-out and lateral drift, alternating by scene
 - Voice mastering: rumble removal, EQ, compression, peak limiting and loudness normalization
 - JSON metadata and downloadable Actions artifact (1-day retention)
 
@@ -34,7 +36,7 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 ## Zero-spend safeguards
 
 - Only GitHub-hosted standard runners are used.
-- The workflow has a 25-minute timeout and does not create persistent cloud machines.
+- The workflow has a 45-minute timeout and does not create persistent cloud machines.
 - No third-party paid API, paid AI credits or external paid stock/music assets are used.
 - The public repository contains generic renderer code only. Never commit private scripts, credentials or personal assets.
 - GitHub Actions availability and quotas remain governed by GitHub's plan and current policies. The workflow does not deliberately invoke paid services.
