@@ -39,27 +39,27 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            models/en_US-lessac-medium.onnx
-            models/en_US-lessac-medium.onnx.json
+            models/en_US-ryan-medium.onnx
+            models/en_US-ryan-medium.onnx.json
             .cache/clipo-music-bed-140s.wav
-          key: clipo-assets-en-US-lessac-v1
+          key: clipo-assets-en-US-ryan-v1
 
       - name: Install free English voice engine
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           mkdir -p models batch-output
-          if [ ! -s models/en_US-lessac-medium.onnx ]; then
-            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx" -o models/en_US-lessac-medium.onnx
+          if [ ! -s models/en_US-ryan-medium.onnx ]; then
+            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx" -o models/en_US-ryan-medium.onnx
           fi
-          if [ ! -s models/en_US-lessac-medium.onnx.json ]; then
-            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" -o models/en_US-lessac-medium.onnx.json
+          if [ ! -s models/en_US-ryan-medium.onnx.json ]; then
+            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx.json" -o models/en_US-ryan-medium.onnx.json
           fi
 
       - name: Render batch
         env:
           BATCH_JSON: ${{ inputs.batch_json }}
-          CLIPO_VOICE_MODEL: en_US-lessac-medium.onnx
+          CLIPO_VOICE_MODEL: en_US-ryan-medium.onnx
           CLIPO_VOICE_SPEAKER: '0'
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
