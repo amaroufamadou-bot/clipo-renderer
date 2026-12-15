@@ -23,7 +23,7 @@ permissions:
 # New pushes wait behind the active render instead of launching parallel batches.
 concurrency:
   group: clipo-render-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   render-batch:
