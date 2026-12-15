@@ -20,3 +20,5 @@ Anime explainer renderer smoke test
 subtitle-scale-check
 
 native-ass-subtitle-check
+
+Per-beat emotion and FFmpeg pipe-deadlock fix validation 2026-12-15
