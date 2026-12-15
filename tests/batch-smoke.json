@@ -1,11 +1,11 @@
 [
   {
-    "title": "TEST FLUIDITÉ — animation 30 images/seconde",
-    "hook": "Voici le contrôle de fluidité du nouveau moteur Wealth Factory.",
-    "script": "Pour éviter les saccades, le moteur vidéo doit produire trente images différentes chaque seconde. Avant, l'animation dessinait vingt-quatre images puis les convertissait en trente images. Cette conversion répétait certaines images et pouvait créer une impression de mouvement irrégulier. Nous corrigeons donc la cadence à la source. Le personnage, les objets et les graphiques évoluent désormais sur une base de trente images par seconde. Nous optimisons également l'encodage pour faciliter la lecture sur téléphone. Le fichier final conserve le format vertical Full HD, les sous-titres synchronisés et la narration française. Le contrôle vérifiera la cadence réelle, la fluidité des transitions, la synchronisation audio et la compatibilité du fichier. L'objectif est une lecture régulière, sans ralentissements ni à-coups.",
+    "title": "TEST FLUIDITÉ — cadence 30 images/seconde",
+    "hook": "Ce test vérifie la fluidité réelle de chaque mouvement à l’écran.",
+    "script": "Le moteur produit maintenant trente images distinctes chaque seconde. Cette cadence évite les répétitions d’images qui pouvaient donner une impression de saccade. Le personnage marche, bouge les bras et interagit avec des objets animés. Les graphiques évoluent pendant la narration et les décors changent selon le sujet. L’encodage H.264 est réglé pour une lecture plus légère sur téléphone. Nous contrôlons aussi la résolution verticale, la cadence vidéo, le son et les sous-titres. Chaque transition doit rester régulière, sans image figée ni accélération soudaine. Ce rendu court sert à mesurer la fluidité avant de relancer les vidéos complètes.",
     "cta": "Wealth Factory : comprendre, décrypter et agir.",
     "style": "explainer-2d",
-    "visual_revision": 25,
+    "visual_revision": 26,
     "voice_revision": 5
   }
 ]
