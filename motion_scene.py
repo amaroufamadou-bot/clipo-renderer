@@ -776,12 +776,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Tiny animated accents on the floor underline character movement.
         # The virtual camera is applied by FFmpeg after frame input.
         # This avoids resizing and cropping a full 1080x1920 PIL image on every frame.
-        # Intentional 8-bit treatment: reduce the vector frame to a compact pixel grid,
-        # quantize the palette, then enlarge with nearest-neighbour interpolation.
-        # This reproduces the blocky illustrated language of the user's reference clip.
-        pixel=im.resize((270,480),Image.Resampling.BILINEAR)
-        pixel=pixel.quantize(colors=64,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert("RGB")
-        im=pixel.resize((SW*DRAW_SCALE,SH*DRAW_SCALE),Image.Resampling.NEAREST)
+        # Preserve the native 1080x1920 supersampled render.
+        # The previous 270x480 downsample + 64-colour quantization + nearest-neighbour
+        # upscale destroyed line detail, facial features, typography and gradients.
+        # Keep the full-resolution RGB frame all the way into FFmpeg.
+        if im.size != (SW*DRAW_SCALE, SH*DRAW_SCALE):
+            raise RuntimeError(f"Unexpected scene frame size: {im.size}")
         proc.stdin.write(im.tobytes())
     proc.stdin.close(); code=proc.wait()
     if code: raise RuntimeError(f"FFmpeg motion scene failed with exit code {code}.")
