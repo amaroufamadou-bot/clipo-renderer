@@ -91,6 +91,8 @@ def render_one(pair):
     env.update({
         "VIDEO_TITLE": title, "VIDEO_HOOK": hook, "VIDEO_SCRIPT": script,
         "VIDEO_CTA": cta, "VIDEO_STYLE": style,
+        "VIDEO_AUDIENCE": str(item.get("audience", "")),
+        "VIDEO_SERIES": str(item.get("series", "")),
         "CLIPO_OUTPUT_DIR": str(isolated_out),
         "CLIPO_MUSIC_BED": str(MUSIC_BED),
     })
