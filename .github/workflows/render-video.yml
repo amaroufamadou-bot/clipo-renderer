@@ -88,7 +88,7 @@ jobs:
             INPUT_HOOK="Et si ton argent pouvait travailler pendant que tu dors ?"
             INPUT_SCRIPT="$(cat tests/smoke-script.txt)"
             INPUT_CTA="Abonne-toi pour apprendre à mieux gérer ton argent."
-            INPUT_STYLE="navy-gold"
+            INPUT_STYLE="explainer-2d"
           fi
           {
             echo "VIDEO_TITLE<<CLIPO_EOF"
@@ -105,6 +105,9 @@ jobs:
             echo "CLIPO_EOF"
             echo "VIDEO_STYLE=$INPUT_STYLE"
           } >> "$GITHUB_ENV"
+
+      - name: Run renderer unit tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Render video
         run: python render.py
