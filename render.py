@@ -413,7 +413,7 @@ def main():
    elapsed+=share
   if style=="explainer-2d":
    from motion_scene import render_motion_scene
-   render_motion_scene(clip,wp,phrase,i,total,dur,kind)
+   render_motion_scene(clip,wp,phrase,i,total,dur,kind,title)
    clips.append(clip); cursor+=dur-(transition if i>1 else 0)
    continue
   # Explanatory scenes get a growing chart bar, animated by FFmpeg at render time.
