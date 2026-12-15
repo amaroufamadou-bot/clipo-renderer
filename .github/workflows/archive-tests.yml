@@ -1,0 +1,147 @@
+name: Archive previous Wealth Factory test videos
+
+on:
+  push:
+    paths:
+      - 'tests/archive-manifest.json'
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  archive-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download test render 49392512345
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-batch-3
+          run-id: 49392512345
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49392512345
+
+      - name: Download test render 49392101537
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-batch-2
+          run-id: 49392101537
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49392101537
+
+      - name: Download test render 49391462489
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-batch-1
+          run-id: 49391462489
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49391462489
+
+      - name: Download test render 49390159149
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-video-9
+          run-id: 49390159149
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49390159149
+
+      - name: Download test render 49390073296
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-video-8
+          run-id: 49390073296
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49390073296
+
+      - name: Download test render 49389632707
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-video-7
+          run-id: 49389632707
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49389632707
+
+      - name: Download test render 49389585906
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-video-6
+          run-id: 49389585906
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49389585906
+
+      - name: Download test render 49386839023
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-video-3
+          run-id: 49386839023
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49386839023
+
+      - name: Download test render 49385007561
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-video-2
+          run-id: 49385007561
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49385007561
+
+      - name: Download test render 49384110320
+        uses: actions/download-artifact@v4
+        with:
+          name: clipo-video-1
+          run-id: 49384110320
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: archive-inbox/49384110320
+
+      - name: Prepare permanent video library assets
+        run: |
+          python - <<'PY'
+          import json, re, shutil
+          from pathlib import Path
+          root=Path('archive-inbox'); out=Path('release-assets'); out.mkdir(exist_ok=True)
+          index=[]
+          for run_dir in sorted(root.iterdir()):
+              if not run_dir.is_dir(): continue
+              mp4s=list(run_dir.rglob('clipo-video.mp4'))
+              for n,mp4 in enumerate(mp4s,1):
+                  folder=mp4.parent
+                  meta_path=folder/'metadata.json'
+                  srt_path=folder/'subtitles.srt'
+                  meta=json.loads(meta_path.read_text(encoding='utf-8')) if meta_path.exists() else {}
+                  title=meta.get('title') or 'Vidéo test Clipo'
+                  slug=re.sub(r'[^a-z0-9]+','-',title.lower()).strip('-')[:42] or 'video-test'
+                  run=run_dir.name
+                  stem=f'test-{run}-{n:02d}-{slug}'
+                  shutil.copy2(mp4,out/(stem+'.mp4'))
+                  if srt_path.exists(): shutil.copy2(srt_path,out/(stem+'.srt'))
+                  shutil.copy2(meta_path,out/(stem+'.json')) if meta_path.exists() else None
+                  index.append({'run_id':int(run),'title':title,'asset':stem+'.mp4','duration_seconds':meta.get('duration_seconds'),'word_count':meta.get('word_count'),'created_from_test':True})
+          if not index: raise SystemExit('No rendered MP4 files were found')
+          (out/'index.json').write_text(json.dumps(index,ensure_ascii=False,indent=2),encoding='utf-8')
+          print(f'Archived {len(index)} test video(s)')
+          for item in index: print('-',item['title'],'(run',item['run_id'],')')
+          PY
+      - name: Publish all previous test videos
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: clipo-legacy-tests-20261215
+          name: Wealth Factory — vidéos de test précédentes
+          draft: false
+          prerelease: false
+          make_latest: false
+          files: |
+            release-assets/*
