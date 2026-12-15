@@ -219,8 +219,8 @@ def fetch_licensed_video(phrase,folder,index,context=""):
      matches=sum(1 for term in ("world war","wwii","1939","1940","1941","1942","1943","1944","1945","war","germany","allemagne","france","europe","military","soldier","occupation","liberation","resistance","poland","holocaust","jewish","ghetto") if term in haystack)
      if matches < 1 or any(bad in haystack for bad in ("south america","south american","1700 and on","financial district","stock market")): continue
     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
-    url=info.get("url",""); match=re.search(r"\\.(webm|ogv|mp4)(?:\\?|$)",url,re.I)
-    if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\\s|$)",license_name,re.I): continue
+    url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
+    if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
     if info.get("size",0)>30_000_000: continue
     valid.append((url,match.group(1).lower(),info,meta,license_name,page))
    VIDEO_CACHE[query]=valid
