@@ -101,21 +101,31 @@ def fetch_licensed_photo(phrase,folder,index):
  import urllib.request, urllib.parse, html
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
- if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]): query="supermarket shopping groceries"
- elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]): query="stock market finance trading"
- elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): query="bank finance building"
- elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget","emploi"]): query="office workplace business"
- elif any(k in t for k in ["risque","perte","baisse","crise"]): query="financial market stock exchange"
- else: query="money finance economy"
+ if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
+  query="supermarket shopping groceries"; relevant=("supermarket","grocery","groceries","shopping","market","food","retail","store","shop")
+ elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]):
+  query="stock market finance trading"; relevant=("stock","exchange","trading","financial","finance","money","market","economy","currency")
+ elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]):
+  query="bank finance building"; relevant=("bank","financial","finance","credit","money","loan","cash")
+ elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget","emploi"]):
+  query="office workplace business"; relevant=("office","work","workplace","business","employee","meeting","company","factory")
+ elif any(k in t for k in ["énergie","transport","matières premières","pétrole"]):
+  query="energy oil transport"; relevant=("energy","oil","gas","power","transport","refinery","electricity")
+ elif any(k in t for k in ["risque","perte","baisse","crise"]):
+  query="stock market finance"; relevant=("stock","market","crash","finance","exchange","trading","graph")
+ else:
+  query="financial district city skyline"; relevant=("city","skyline","financial","district","business","building","street")
  target=folder/f"photo-{index:03d}.jpg"
  try:
   valid=PHOTO_CACHE.get(query)
   if valid is None:
-   params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:bitmap "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1600,"format":"json"})
+   params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:bitmap "+query,"gsrnamespace":6,"gsrlimit":20,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1600,"format":"json"})
    req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
    with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
    valid=[]
    for page in (data.get("query",{}).get("pages",{}) or {}).values():
+    title=page.get("title","").lower()
+    if not any(term in title for term in relevant): continue
     info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
     url=info.get("thumburl") or info.get("url")
@@ -240,41 +250,38 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   d.text((475,565),value,font=mf,fill=(*accent,255));d.text((480,730),"LE CHIFFRE CLÉ",font=font(26,True),fill=(*fg,235))
  d.rounded_rectangle((115,1080,965,1165),radius=25,fill=(255,255,255,16),outline=(*accent,100),width=2)
  d.text((150,1107),["DÉCRYPTAGE VISUEL","EXEMPLE CONCRET","À COMPRENDRE"][index%3],font=font(25,True),fill=(*accent,245))
- # Short, bold lower-third captions: visual first, words second.
- lines=fit_lines(d,text,font(47,True),850)
- if len(lines)>3:lines=lines[:2]+["…"]
- yy=1300
- for line in lines:
-  d.rounded_rectangle((95,yy-8,985,yy+66),radius=18,fill=(3,8,18,185))
-  d.text((125,yy),line,font=font(47,True),fill=(*fg,255),stroke_width=1,stroke_fill=(0,0,0,180));yy+=82
+ # Subtitles are burned once at the final editing stage to avoid duplicate captions.
  d.text((105,1690),"FINANCE • ÉCONOMIE • DÉCRYPTAGE",font=font(22,True),fill=(*fg,175))
  d.arc((760,1430,1050,1720),190,345,fill=(*accent,130),width=5)
  im=im.filter(ImageFilter.GaussianBlur(.15));im.save(path,quality=94,optimize=True)
 
 def make_curve_sequence(folder, seed=1):
- # Separate transparent image sequence: a real plotted curve is progressively revealed.
  folder.mkdir(parents=True,exist_ok=True)
- rng=__import__("random").Random(seed); cw,ch=560,390
+ rng=__import__("random").Random(seed); cw,ch=720,500
  points=[]
  for i in range(13):
-  y=max(48,min(ch-105,ch-82-i*17-math.sin(i*.72)*27-rng.randint(-10,10)))
-  points.append((42+i*39,int(y)))
+  y=max(72,min(ch-105,ch-95-i*19-math.sin(i*.72)*30-rng.randint(-9,9)))
+  points.append((54+i*50,int(y)))
  for frame in range(120):
   im=Image.new("RGBA",(cw,ch),(0,0,0,0)); d=ImageDraw.Draw(im,"RGBA")
-  d.rounded_rectangle((0,0,cw-2,ch-2),radius=24,fill=(4,12,25,218),outline=(226,184,100,210),width=3)
-  for j in range(1,5): d.line((48,50+j*58,cw-28,50+j*58),fill=(255,255,255,35),width=2)
-  d.line((48,42,48,ch-62),fill=(240,240,240,175),width=3)
-  d.line((48,ch-62,cw-24,ch-62),fill=(240,240,240,175),width=3)
-  d.text((62,18),"ÉVOLUTION",font=font(20,True),fill=(247,244,235,230))
-  d.text((cw-150,18),"EXEMPLE",font=font(15,True),fill=(226,184,100,220))
+  d.rounded_rectangle((0,0,cw-2,ch-2),radius=26,fill=(4,12,25,232),outline=(226,184,100,225),width=3)
+  for j in range(1,6):
+   y=64+j*65
+   d.line((58,y,cw-30,y),fill=(255,255,255,42),width=2)
+   d.text((12,y-11),str(100-j*20),font=font(14,True),fill=(240,240,240,150))
+  d.line((58,54,58,ch-76),fill=(240,240,240,210),width=3)
+  d.line((58,ch-76,cw-25,ch-76),fill=(240,240,240,210),width=3)
+  d.text((76,18),"COURBE D'ÉVOLUTION",font=font(21,True),fill=(247,244,235,240))
+  d.text((cw-180,20),"SIMULATION",font=font(15,True),fill=(226,184,100,235))
   count=max(2,min(len(points),int(2+min(1,frame/88)*(len(points)-2))))
   path=points[:count]
-  d.line(path,fill=(226,184,100,255),width=9,joint="curve")
+  d.polygon(path+[(path[-1][0],ch-76),(path[0][0],ch-76)],fill=(226,184,100,38))
+  d.line(path,fill=(226,184,100,255),width=11,joint="curve")
   x1,y1=path[-1]
-  d.ellipse((x1-11,y1-11,x1+11,y1+11),fill=(255,246,216,255),outline=(226,184,100,255),width=4)
-  d.line((x1,y1,x1,ch-62),fill=(226,184,100,95),width=2)
-  d.text((48,ch-48),"PÉRIODE 1",font=font(13,True),fill=(240,240,240,165))
-  d.text((cw-130,ch-48),"PÉRIODE 12",font=font(13,True),fill=(240,240,240,165))
+  d.ellipse((x1-13,y1-13,x1+13,y1+13),fill=(255,246,216,255),outline=(226,184,100,255),width=4)
+  d.line((x1,y1,x1,ch-76),fill=(226,184,100,120),width=2)
+  d.text((58,ch-58),"PÉRIODE 1",font=font(14,True),fill=(240,240,240,175))
+  d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
  run(["piper","--model",str(MODEL),"--output_file",str(target)],input_text=text)
@@ -347,7 +354,7 @@ def main():
   if video_path and Path(video_path).exists():
    if kind=="EXPLICATION" and i%2==0:
     graph_input=str(curve_dir/"curve-%03d.png")
-    graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
+    graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=330:y=930:shortest=1,format=yuv420p[v]"
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
    else:
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
