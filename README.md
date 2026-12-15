@@ -5,11 +5,11 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 ## Output
 
 - Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
-- French neural narration using Piper `fr_FR-siwis-medium`
+- French neural narration using Piper `fr_FR-mls-medium` (speaker 1840 / speaker_id 0)
 - Rich illustrated characters with expressive poses, semantic visual metaphors and layered editorial scenes
 - Faster visual beats, varied layouts, stronger camera push/pull and lateral movement
 - Animated subtitle timing and scene-by-scene visual pacing
-- Word-group timed SRT captions, burned-in lower-third subtitles and on-screen scene text
+- Three-word timed SRT captions, transparent lower-third subtitles and on-screen scene text
 - Three-beat camera language: push-in, pull-out and lateral drift, alternating by scene
 - Voice mastering: rumble removal, EQ, compression, peak limiting and loudness normalization
 - JSON metadata and downloadable Actions artifact (1-day retention)
@@ -43,11 +43,11 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 
 ## Voice attribution
 
-The French `fr_FR-siwis-medium` voice is provided under CC BY 4.0. Credit: SIWIS French Speech Synthesis Database, J. Yamagishi, P.-E. Honnet, P. N. Garner and A. Lazaridis, University of Edinburgh / CSTR (2017), https://doi.org/10.7488/ds/1705. The same attribution is included in each render's metadata.
+The renderer currently downloads Piper `fr_FR-mls-medium` from the Piper voices repository and selects speaker ID 0 (mapped to speaker 1840 in the model metadata). Check the model card and its bundled license before redistribution.
 
 ## Honest limitations
 
-This is a substantial motion-design upgrade, not cinematic AI footage. The narration remains a free open-source neural voice, not a premium voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
+This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws vector scenes locally on the GitHub runner; its 20 unique animation frames per second are converted to a 30 fps delivery file. The narration remains a free open-source neural voice, not a premium voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
 
 ## Local development
 
