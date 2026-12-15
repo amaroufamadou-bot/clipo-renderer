@@ -226,13 +226,13 @@ def semantic(phrase, context=""):
 
     def classify(value):
         if any(k in value for k in ("intérêts composés","interets composes","compound interest")): return "growth"
-        if any(k in value for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket")): return "shopping"
-        if any(k in value for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client")): return "business"
-        if any(k in value for k in ("banque","crédit","prêt","taux","dette","emprunt","intérêt","interet")): return "bank"
-        if any(k in value for k in ("invest","épargne","capital","rendement","bourse","placement","action")): return "growth"
-        if any(k in value for k in ("salaire","emploi","travail","entreprise","revenu","production","salari")): return "work"
-        if any(k in value for k in ("risque","perte","crise","baisse","danger","chute")): return "risk"
-        if any(k in value for k in ("état","service public","impôt","taxe","administration","mairie","collectivité")): return "public"
+        if any(k in value for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket","price","groceries","shopping","purchase")): return "shopping"
+        if any(k in value for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client","business","startup","shop","storefront","website","customer","sales","offer","service","first sale","idea")): return "business"
+        if any(k in value for k in ("banque","crédit","prêt","taux","dette","emprunt","intérêt","interet","bank","loan","debt","interest rate")): return "bank"
+        if any(k in value for k in ("invest","épargne","capital","rendement","bourse","placement","action","saving","investment","stock","compound")): return "growth"
+        if any(k in value for k in ("salaire","emploi","travail","entreprise","revenu","production","salari","salary","job","work","income","student","school","study","budget","money","young people")): return "work"
+        if any(k in value for k in ("risque","perte","crise","baisse","danger","chute","risk","loss","crash","scam","fraud")): return "risk"
+        if any(k in value for k in ("état","service public","impôt","taxe","administration","mairie","collectivité","government","tax","public service")): return "public"
         return "general"
 
     category=classify(s)
@@ -252,7 +252,7 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         for xx in range(14,SW,34):
             d.ellipse((xx,yy,xx+2,yy+2),fill=(226,220,207))
     rounded(d,(25,24,208,64),(226,239,222),green,15,2)
-    text(d,("LE GRAND RÉCIT" if "guerre" in context.lower() or "histoire" in context.lower() else "À COMPRENDRE"),(39,35),15,green)
+    text(d,("THE BIG STORY" if "war" in context.lower() or "history" in context.lower() else "WHAT TO KNOW"),(39,35),15,green)
     words=phrase.split()
     headline=" ".join(words[:6]).upper()
     if len(headline)>28: headline=" ".join(words[:4]).upper()
@@ -350,13 +350,13 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_EMOTION="worried"
     elif any(k in emotional_text for k in ("inflation","prix augment","facture","difficile","difficulté","perte","crise","dette","précar","fin de mois","cher","coût de la vie")):
         ACTIVE_EMOTION="worried"
-    elif kind=="APPEL À L'ACTION" or any(k in emotional_text for k in ("solution","espoir","progrès","réussite","épargne")):
+    elif kind=="CALL TO ACTION" or any(k in emotional_text for k in ("solution","espoir","progrès","réussite","épargne")):
         ACTIVE_EMOTION="hopeful"
     else:
         ACTIVE_EMOTION="warm"
     category=semantic(phrase,context)
     low=phrase.lower()
-    labels={"shopping":"LE PRIX EN ACTION","business":"DU PROSPECT AU CLIENT","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
+    labels={"shopping":"PRICES IN ACTION","business":"FROM LEAD TO CUSTOMER","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
@@ -430,19 +430,19 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         d.rectangle((0,690,SW,SH),fill=floor)
         d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
-        if kind=="ACCROCHE":
+        if kind=="HOOK":
             d.ellipse((145,225,395,475),fill=(255,255,255),outline=ORANGE,width=8)
             text(d,"?",(215,230),190,ORANGE)
             person(d,270,565,t,1.35,index,BLUE)
-            tag(d,"LA QUESTION CLÉ",145,720,t,ORANGE)
-        elif kind=="APPEL À L'ACTION":
+            tag(d,"THE BIG QUESTION",145,720,t,ORANGE)
+        elif kind=="CALL TO ACTION":
             # A clean end card with a strong focal point and a clear brand signature.
             for rr in (190,150,110):
                 d.ellipse((270-rr,430-rr,270+rr,430+rr),outline=(GREEN if rr!=150 else ORANGE),width=5)
             person(d,270,510,t,1.35,index,GREEN)
             rounded(d,(55,710,485,835),(255,255,255),GREEN,24,4)
             text(d,"WEALTH FACTORY",(91,742),31,GREEN)
-            text(d,"COMPRENDRE • DÉCRYPTER • AGIR",(75,790),16,INK)
+            text(d,"LEARN • BUILD • GROW",(75,790),16,INK)
         elif category=="shopping":
             shot_type=shot%12
             if shot_type==0:
@@ -456,7 +456,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tx=245+int(t*72)%180
                 d.line((tx-72,590,tx-50,655,tx+82,655,tx+105,590),fill=INK,width=7)
                 person(d,92,555,t,.84,index,BLUE)
-                tag(d,"RAYON",365,180,t)
+                tag(d,"AISLE",365,180,t)
             elif shot_type==1:
                 # Checkout close-up with scanner light and a long animated receipt.
                 d.rectangle((25,525,515,635),fill=(171,132,97),outline=INK,width=4)
@@ -467,10 +467,10 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     rounded(d,(xx,390,xx+48,465),[ORANGE,BLUE,MINT,RED][k%4],INK,7,2)
                 d.rectangle((345,205,505,475),fill="white",outline=INK,width=4)
                 for k in range(7): d.line((365,245+k*29,480-(k%2)*36,245+k*29),fill=INK,width=2)
-                tag(d,"TICKET DE CAISSE",300,485,t,RED)
+                tag(d,"RECEIPT",300,485,t,RED)
             elif shot_type==2:
                 # Split-screen purchasing power: same budget, fewer goods after the rise.
-                for bx,label,count,col in [(22,"AVANT",5,GREEN),(282,"APRÈS",3,RED)]:
+                for bx,label,count,col in [(22,"BEFORE",5,GREEN),(282,"AFTER",3,RED)]:
                     rounded(d,(bx,250,bx+235,625),"white",INK,16,3)
                     text(d,label,(bx+55,275),25,col)
                     for k in range(count):
@@ -483,7 +483,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 # Household budget with an animated spending meter.
                 rounded(d,(32,285,508,620),(220,194,158),INK,20,4)
                 rounded(d,(70,360,470,570),"white",INK,12,3)
-                text(d,"BUDGET DU MOIS",(105,310),24)
+                text(d,"MONTHLY BUDGET",(105,310),24)
                 for k in range(5):
                     xx=100+k*76; yy=430+int(9*math.sin(t*6+k))
                     d.ellipse((xx,yy,xx+44,yy+48),fill=[RED,GREEN,ORANGE,BLUE,MINT][k],outline=INK,width=2)
@@ -498,13 +498,13 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,"+4 %",(145,365),72,RED)
                 d.arc((115,190,455,570),190,350,fill=ORANGE,width=8)
                 coin(d,275,565,38,t)
-                tag(d,"HAUSSE",200,580,t,RED)
+                tag(d,"PRICE RISE",200,580,t,RED)
             elif shot_type==5:
                 # A home scene: bills and groceries compete for a limited envelope.
                 rounded(d,(35,290,250,575),(255,255,255),INK,18,3)
                 rounded(d,(285,290,505,575),(255,255,255),INK,18,3)
-                text(d,"FACTURES",(62,325),23,RED)
-                text(d,"COURSES",(315,325),23,GREEN)
+                text(d,"BILLS",(62,325),23,RED)
+                text(d,"GROCERIES",(315,325),23,GREEN)
                 for k in range(3):
                     coin(d,90+k*62,440+int(12*math.sin(t*4+k)),22,t)
                     rounded(d,(320+k*55,410,360+k*55,500),[MINT,ORANGE,BLUE][k],INK,8,2)
@@ -517,12 +517,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(3):
                     xx=355+int((t*85+k*65)%145)
                     rounded(d,(xx,390,xx+55,450),[ORANGE,MINT,RED][k],INK,7,3)
-                person(d,105,585,t,.84,index,GREEN); tag(d,"LIVRAISON",320,280,t,BLUE)
+                person(d,105,585,t,.84,index,GREEN); tag(d,"DELIVERY",320,280,t,BLUE)
             elif shot_type==7:
                 # Price comparison: two competing labels slide in from opposite sides.
                 for bx,price,col in [(35,"2,40 €",GREEN),(285,"3,10 €",RED)]:
                     rounded(d,(bx,315,bx+220,535),"white",INK,18,4)
-                    text(d,"MÊME PRODUIT",(bx+20,350),18,INK)
+                    text(d,"SAME PRODUCT",(bx+20,350),18,INK)
                     text(d,price,(bx+18,420),42,col)
                 d.line((270,390,270,520),fill=ORANGE,width=7)
                 person(d,270,610,t,.84,index,BLUE)
@@ -535,7 +535,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     if yy<625:
                         d.line((155,yy,365-(k%3)*32,yy),fill=(135,143,137),width=3)
                 text(d,"TOTAL",(165,570),22,INK); text(d,"+ 18 %",(250,570),30,RED)
-                tag(d,"ADDITION",185,660,t,RED)
+                tag(d,"TOTAL COST",185,660,t,RED)
             elif shot_type==9:
                 # A shrinking shopping basket makes purchasing power tangible.
                 for k in range(5):
@@ -553,7 +553,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k,(start,end,col) in enumerate([(0,105,RED),(105,230,GREEN),(230,360,ORANGE)]):
                     d.pieslice((cx-150,cy-150,cx+150,cy+150),start+int(t*16),end+int(t*16),fill=col,outline=INK,width=3)
                 d.ellipse((cx-72,cy-72,cx+72,cy+72),fill="white",outline=INK,width=3)
-                text(d,"100 €",(210,430),30,INK); tag(d,"RÉPARTITION",165,650,t,GREEN)
+                text(d,"100 €",(210,430),30,INK); tag(d,"BREAKDOWN",165,650,t,GREEN)
             else:
                 # An animated supermarket queue with people, baskets and a moving belt.
                 for k in range(3):
@@ -562,13 +562,13 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(5):
                     xx=(k*105+int(t*100))%510
                     rounded(d,(xx,570,xx+48,620),[ORANGE,MINT,BLUE][k%3],INK,7,2)
-                tag(d,"EN CAISSE",185,300,t,ORANGE)
+                tag(d,"AT CHECKOUT",185,300,t,ORANGE)
             if shot_type not in (2,4,10): coin(d,465,205,22,t)
         elif category in ("growth","bank"):
             if shot%3==0:
                 chart(d,245,275,260,300,t,False); person(d,100,570,t,.98,index,GREEN)
                 for k in range(4): coin(d,280+k*58,220-int((t*70+k*42)%90),18,t)
-                tag(d,"ÉPARGNE",45,245,t)
+                tag(d,"SAVINGS",45,245,t)
             elif shot%3==1:
                 # Bank façade and animated transaction between customer and advisor.
                 d.polygon([(230,330),(370,220),(510,330)],fill=ORANGE,outline=INK)
@@ -580,21 +580,21 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             else:
                 chart(d,35,330,300,270,t,category=="bank")
                 rounded(d,(355,365,510,590),(255,255,255),INK,15,4)
-                text(d,"TAUX",(385,405),22); text(d,"%",(390,470),70,GREEN)
+                text(d,"RATE",(385,405),22); text(d,"%",(390,470),70,GREEN)
                 person(d,420,600,t,.82,index,BLUE)
         elif category=="business":
             if shot%3==0:
                 # A local storefront: the hero spots an opportunity and approaches it.
                 d.rectangle((35,255,505,610),fill=(244,232,210),outline=INK,width=4)
                 d.rectangle((55,285,485,365),fill=(126,43,53),outline=INK,width=3)
-                text(d,"COMMERCE",(145,302),27,(255,255,255))
+                text(d,"SMALL BUSINESS",(145,302),27,(255,255,255))
                 d.rectangle((75,385,465,595),fill=(220,235,229),outline=INK,width=3)
                 d.rectangle((105,410,245,565),fill=(173,205,204),outline=INK,width=3)
                 d.rectangle((280,410,435,565),fill=(248,247,241),outline=INK,width=3)
                 for k in range(3):
                     d.rectangle((300,430+k*39,410,438+k*39),fill=(180,193,181))
                 person(d,115,625,t,.88,index,BLUE)
-                tag(d,"OPPORTUNITÉ LOCALE",245,665,t,GREEN)
+                tag(d,"LOCAL OPPORTUNITY",245,665,t,GREEN)
             elif shot%3==1:
                 # A responsive website mock-up, with elements animating into place.
                 rounded(d,(80,265,470,555),(34,43,53),INK,22,4)
@@ -610,18 +610,18 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 progress=int(190*(.25+.75*abs(math.sin(t*1.1))))
                 d.rounded_rectangle((130,500,130+progress,510),radius=5,fill=ORANGE)
                 person(d,270,625,t,.82,index,BLUE)
-                tag(d,"SITE VITRINE",180,675,t,BLUE)
+                tag(d,"BUSINESS WEBSITE",180,675,t,BLUE)
             else:
                 # A client presentation: two people, a proposal and a clear agreement.
                 rounded(d,(95,285,445,505),(255,255,255),INK,18,3)
-                text(d,"PROPOSITION",(135,310),24,GREEN)
+                text(d,"PROPOSAL",(135,310),24,GREEN)
                 for k in range(3):
                     d.line((140,365+k*35,395-(k%2)*65,365+k*35),fill=(170,181,173),width=4)
                 rounded(d,(190,520,350,600),(246,231,201),ORANGE,12,3)
-                text(d,"DEVIS",(220,543),21,INK)
+                text(d,"QUOTE",(220,543),21,INK)
                 person(d,100,650,t,.76,index,BLUE)
                 person(d,440,650,t,.76,index+1,GREEN)
-                tag(d,"ACCORD",195,710,t,GREEN)
+                tag(d,"DEAL",195,710,t,GREEN)
         elif category=="work":
             if shot%3==0:
                 # Conveyor belt: packages move continuously across a factory.
@@ -632,13 +632,13 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 person(d,105,585,t,.95,index,GREEN); tag(d,"PRODUCTION",300,300,t)
             elif shot%3==1:
                 rounded(d,(230,300,505,565),(255,255,255),INK,15,4)
-                text(d,"FICHE DE PAIE",(255,335),23)
+                text(d,"PAYSLIP",(255,335),23)
                 for k in range(5): d.line((260,395+k*30,470-(k%2)*55,395+k*30),fill=GREEN,width=4)
                 coin(d,430,245,32,t); person(d,110,590,t,.98,index,BLUE)
             else:
                 person(d,150,560,t,1.05,index,BLUE); person(d,385,575,t,.98,index+1,GREEN)
                 rounded(d,(235,300,500,455),(255,255,255),INK,14,3)
-                text(d,"OBJECTIF",(275,335),24); tag(d,"ÉQUIPE",315,465,t)
+                text(d,"GOAL",(275,335),24); tag(d,"TEAM",315,465,t)
         elif category=="public":
             d.polygon([(210,345),(370,220),(520,345)],fill=GREEN,outline=INK)
             d.rectangle((230,345,500,600),fill="white",outline=INK,width=4)
@@ -649,14 +649,14 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 iconx=190+int(35*math.sin(t*3)); coin(d,iconx,330,25,t)
             else:
                 person(d,95,590,t,.92,index,BLUE); person(d,425,590,t,.92,index+1,GREEN)
-                tag(d,"SERVICE PUBLIC",255,250,t)
+                tag(d,"PUBLIC SERVICE",255,250,t)
         elif category=="risk":
             variant=shot%6
             if variant==0:
                 chart(d,265,350,240,240,t,True)
                 d.polygon([(125,280),(225,475),(25,475)],fill=ORANGE,outline=INK)
                 text(d,"!",(91,330),100,INK)
-                person(d,115,590,t,.98,index,BLUE); tag(d,"ALERTE",315,265,t,RED)
+                person(d,115,590,t,.98,index,BLUE); tag(d,"ALERT",315,265,t,RED)
             elif variant==1:
                 # A safety gauge swings from green to red.
                 d.arc((90,260,450,620),180,360,fill=GREEN,width=34)
@@ -664,7 +664,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 angle=math.radians(220+105*abs(math.sin(t*1.3)))
                 ex=270+145*math.cos(angle); ey=440+145*math.sin(angle)
                 d.line((270,440,ex,ey),fill=INK,width=13); d.ellipse((250,420,290,460),fill=ORANGE,outline=INK,width=3)
-                text(d,"RISQUE",(175,500),29,RED); tag(d,"VIGILANCE",170,650,t,ORANGE)
+                text(d,"RISK",(175,500),29,RED); tag(d,"STAY ALERT",170,650,t,ORANGE)
             elif variant==2:
                 # Falling blocks show a chain reaction.
                 for k in range(5):
@@ -687,7 +687,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.line((160,390,120,520,205,520,160,390),fill=RED,width=5)
                 d.line((380,390,340,520,425,520,380,390),fill=GREEN,width=5)
                 d.ellipse((220,245,320,345),fill=ORANGE,outline=INK,width=4)
-                text(d,"!",(252,252),65,INK); tag(d,"DÉSÉQUILIBRE",135,650,t,RED)
+                text(d,"!",(252,252),65,INK); tag(d,"IMBALANCE",135,650,t,RED)
             else:
                 # A countdown ring creates urgency without relying on a text card.
                 for rr in (160,125,90):
@@ -700,7 +700,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             if variant==0:
                 rounded(d,(25,300,255,585),(255,255,255),INK,16,3)
                 rounded(d,(285,300,515,585),(255,255,255),INK,16,3)
-                text(d,"AVANT",(75,330),24,BLUE); text(d,"APRÈS",(340,330),24,GREEN)
+                text(d,"BEFORE",(75,330),24,BLUE); text(d,"AFTER",(340,330),24,GREEN)
                 for k in range(3):
                     yy=410+k*48
                     d.rectangle((65,yy,205,yy+20),fill=(215,222,215),outline=INK,width=1)
@@ -714,7 +714,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(8):
                     ang=k*math.pi/4+t*.25
                     d.line((270+105*math.cos(ang),330+105*math.sin(ang),270+140*math.cos(ang),330+140*math.sin(ang)),fill=ORANGE,width=6)
-                person(d,115,590,t,.92,index,BLUE); tag(d,"IDÉE CLÉ",315,560,t,GREEN)
+                person(d,115,590,t,.92,index,BLUE); tag(d,"KEY IDEA",315,560,t,GREEN)
             elif variant==2:
                 # A process conveyor links three steps.
                 d.line((80,470,455,470),fill=INK,width=12)
@@ -722,7 +722,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     xx=95+k*170+int(9*math.sin(t*3+k))
                     d.ellipse((xx-48,420,xx+48,520),fill=col,outline=INK,width=4)
                     text(d,label,(xx-14,438),48,(255,255,255))
-                tag(d,"ÉTAPES",195,600,t,BLUE)
+                tag(d,"STEPS",195,600,t,BLUE)
             elif variant==3:
                 # Two forces pull a central balance point.
                 d.line((270,310,270,610),fill=INK,width=10)
@@ -731,13 +731,13 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.line((xx,390,xx-35,535,xx+35,535,xx,390),fill=col,width=6)
                     coin(d,xx,330,27,t)
                 d.polygon([(210,610),(330,610),(270,520)],fill=GREEN,outline=INK)
-                tag(d,"ÉQUILIBRE",180,670,t,GREEN)
+                tag(d,"BALANCE",180,670,t,GREEN)
             elif variant==4:
                 # An animated magnifying glass brings a key figure into focus.
                 d.ellipse((155,260,385,490),outline=BLUE,width=18)
                 d.line((350,460,465,585),fill=INK,width=25)
                 text(d,"?",(215,300),130,ORANGE)
-                tag(d,"À COMPRENDRE",145,660,t,BLUE)
+                tag(d,"WHAT TO KNOW",145,660,t,BLUE)
             else:
                 # A bridge connects two sides of an idea.
                 d.rectangle((35,500,190,560),fill=BLUE,outline=INK,width=3)
@@ -746,7 +746,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(4):
                     xx=180+k*58
                     d.line((xx,450,xx,510),fill=INK,width=3)
-                person(d,270,610,t,.92,index,GREEN); tag(d,"LIEN LOGIQUE",150,690,t,ORANGE)
+                person(d,270,610,t,.92,index,GREEN); tag(d,"THE CONNECTION",150,690,t,ORANGE)
         # Subtle editorial lighting gives the flat vector stage more depth.
         glow=Image.new("RGBA",im.size,(0,0,0,0)); gd=HiResDraw(glow)
         gx=int((SW*.22)+(SW*.56)*(0.5+0.5*math.sin(t*.42+index)))
@@ -757,9 +757,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             x=int((t*125+index*47)%(SW+90))-45
             d.ellipse((x,190,x+34,224),fill=ORANGE,outline=INK,width=2)
         # Narrative chapter marker: the viewer always knows where the explanation is.
-        role_colors={"ACCROCHE":ORANGE,"CONTEXTE":BLUE,"CONCEPT":GREEN,"EXEMPLE":ORANGE,
-                     "MÉCANISME":BLUE,"EXPLICATION":GREEN,"CONSÉQUENCE":RED,"À RETENIR":GREEN,
-                     "APPEL À L'ACTION":ORANGE}
+        role_colors={"HOOK":ORANGE,"CONTEXT":BLUE,"CONCEPT":GREEN,"EXAMPLE":ORANGE,
+                     "MECHANISM":BLUE,"EXPLANATION":GREEN,"CONSEQUENCE":RED,"REMEMBER THIS":GREEN,
+                     "CALL TO ACTION":ORANGE}
         role_color=role_colors.get(kind,GREEN)
         text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
         d.rectangle((26,52,514,59),fill=(220,222,213))
