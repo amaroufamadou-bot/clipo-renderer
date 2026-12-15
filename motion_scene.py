@@ -13,9 +13,9 @@ def text(d,s,xy,n=24,color=INK,b=True):
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
 def person(d,x,y,t,scale=1,pose=0,color=BLUE):
-    s=scale*1.22; bob=math.sin(t*7+pose)*5; x=float(x)+math.sin(t*1.15+pose)*22*s; y=float(y+bob)
+    s=scale*1.22; bob=math.sin(t*9+pose)*8; x=float(x)+math.sin(t*1.8+pose)*30*s; y=float(y+bob)
     dark=(31,38,43); head=24*s
-    stride=math.sin(t*8+pose)*13*s
+    stride=math.sin(t*10+pose)*18*s
     d.ellipse((x-32*s,y+120*s,x+33*s,y+136*s),fill=(0,0,0,35))
     d.line((x-10*s,y+73*s,x-19*s+stride,y+121*s),fill=dark,width=max(5,int(10*s)))
     d.line((x+10*s,y+73*s,x+19*s-stride,y+121*s),fill=dark,width=max(5,int(10*s)))
@@ -44,7 +44,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE):
         d.ellipse((x+6*s,eye_y-3*s,x+12*s,eye_y+4*s),fill=INK)
     d.arc((x-8*s,y-8*s,x+9*s,y+6*s),5,170,fill=(139,66,65),width=2)
     # Arms gesture toward the object or audience, with independent movement.
-    swing=math.sin(t*6+pose)*24*s
+    swing=math.sin(t*8+pose)*34*s
     if pose%4==0:
         left=(x-49*s,y+57*s+swing); right=(x+50*s,y+4*s-swing)
     elif pose%4==1:
@@ -69,7 +69,7 @@ def chart(d,x,y,w,h,t,down=False):
     pts=[]
     for i,v in enumerate(vals):
         px=x+20+i*(w-42)/(len(vals)-1)
-        py=y+h-18-v*(h-42)+math.sin(t*3+i)*3
+        py=y+h-18-v*(h-42)+math.sin(t*4.5+i)*5
         pts.append((int(px),int(py)))
     for i,(px,py) in enumerate(pts):
         d.line((px,py,px,y+h-18),fill=(RED if down else MINT),width=8)
@@ -108,7 +108,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW,SH),BG); d=ImageDraw.Draw(im)
         # Background uses moving architectural layers and a strong foreground plane.
-        shift=int(18*math.sin(t*1.5))
+        shift=int(26*math.sin(t*2.4))
         d.rectangle((0,0,SW,690),fill=(247,246,239))
         for bx,bw,bh,col in [(12,105,260,(224,233,225)),(145,118,340,(232,237,228)),(390,135,285,(222,232,224))]:
             d.rectangle((bx+shift,350-bh,bx+bw+shift,350),fill=col,outline=(200,211,202),width=2)
@@ -136,11 +136,11 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     yy=230+row*122
                     d.rectangle((22,yy,518,yy+82),fill=(255,255,255),outline=INK,width=3)
                     for k in range(6):
-                        xx=40+k*79+int(math.sin(t*2+row)*12)
+                        xx=40+k*79+int(math.sin(t*3.2+row)*18)
                         rounded(d,(xx,yy+11,xx+48,yy+70),[MINT,(249,218,172),(231,175,166),BLUE][(k+row)%4],INK,7,2)
-                tx=245+int(t*35)%90
+                tx=245+int(t*58)%110
                 d.line((tx-80,590,tx-55,665,tx+90,665,tx+112,590),fill=INK,width=7)
-                for k in range(3): d.ellipse((tx-48+k*45,550-int((t*90+k*20)%48),tx-18+k*45,590-int((t*90+k*20)%48)),fill=[RED,GREEN,ORANGE][k],outline=INK,width=2)
+                for k in range(3): d.ellipse((tx-48+k*45,550-int((t*135+k*28)%62),tx-18+k*45,590-int((t*90+k*20)%48)),fill=[RED,GREEN,ORANGE][k],outline=INK,width=2)
                 person(d,100,590,t,.82,index,BLUE)
                 tag(d,"PANIER",355,205,t)
             elif shot in (1,4):
@@ -148,7 +148,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.rectangle((30,500,510,610),fill=(171,132,97),outline=INK,width=4)
                 d.rectangle((55,455,290,500),fill=(48,58,60),outline=INK,width=3)
                 for k in range(5):
-                    xx=65+((k*78+int(t*75))%360)
+                    xx=65+((k*78+int(t*112))%360)
                     rounded(d,(xx,390,xx+48,455),[ORANGE,BLUE,MINT,RED][k%4],INK,7,2)
                 d.rectangle((350,260,480,455),fill="white",outline=INK,width=4)
                 for k in range(5): d.line((370,295+k*25,455-(k%2)*30,295+k*25),fill=INK,width=2)
@@ -158,7 +158,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 rounded(d,(35,330,505,610),(220,194,158),INK,20,4)
                 rounded(d,(75,390,465,570),"white",INK,12,3)
                 for k in range(5):
-                    xx=100+k*76; yy=445+int(10*math.sin(t*4+k))
+                    xx=100+k*76; yy=445+int(10*math.sin(t*6+k))
                     d.ellipse((xx,yy,xx+44,yy+48),fill=[RED,GREEN,ORANGE,BLUE,MINT][k],outline=INK,width=2)
                 text(d,"BUDGET DU MOIS",(110,350),24)
                 tag(d,"DÉPENSES",315,250,t,RED); person(d,105,590,t,.8,index,BLUE)
@@ -177,7 +177,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         elif category in ("growth","bank"):
             if shot%3==0:
                 chart(d,245,275,260,300,t,False); person(d,100,570,t,.9,index,GREEN)
-                for k in range(4): coin(d,280+k*58,220-int((t*45+k*28)%70),18,t)
+                for k in range(4): coin(d,280+k*58,220-int((t*70+k*42)%90),18,t)
                 tag(d,"ÉPARGNE",45,245,t)
             elif shot%3==1:
                 # Bank façade and animated transaction between customer and advisor.
@@ -185,7 +185,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.rectangle((245,330,495,600),fill=(255,255,255),outline=INK,width=4)
                 for x in (270,340,410): rounded(d,(x,375,x+42,560),(210,224,219),INK,8,2)
                 person(d,95,585,t,.85,index,BLUE); person(d,440,585,t,.82,index+1,GREEN)
-                coin(d,270+int(110*math.sin(t*2)),410,29,t)
+                coin(d,270+int(110*math.sin(t*3.4)),410,29,t)
                 tag(d,"TRANSACTION",175,250,t)
             else:
                 chart(d,35,330,300,270,t,category=="bank")
