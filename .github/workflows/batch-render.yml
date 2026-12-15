@@ -4,6 +4,11 @@ on:
   push:
     paths:
       - 'tests/batch-smoke.json'
+      - 'tests/*.py'
+      - 'motion_scene.py'
+      - 'render.py'
+      - 'scripts/render_batch.py'
+      - '.github/workflows/batch-render.yml'
   workflow_dispatch:
     inputs:
       batch_json:
