@@ -424,7 +424,7 @@ def synthesize(text,target):
       "--length_scale","1.00","--noise_scale","0.62","--noise_w","0.72",
       "--sentence_silence","0.07","--output_file",str(target)],input_text=text)
  fast=target.with_name(target.stem+"-fast.wav")
- run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.48","-ar","22050",str(fast)])
+ run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.65","-ar","22050",str(fast)])
  fast.replace(target)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def write_music_bed(target,duration):
@@ -485,7 +485,7 @@ def main():
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
- if raw>80: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : raccourcis le texte pour rester sous 80 secondes.")
+ if raw>90: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : le rendu est arrêté pour éviter une vidéo trop lente (limite 90 s).")
  
  clips=[]; subs=[]; cursor=0.0; transition=0.16
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
