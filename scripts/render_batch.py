@@ -46,7 +46,7 @@ def main():
         subprocess.run([sys.executable, str(ROOT / "render.py")], cwd=ROOT, env=env, check=True)
         target = DEST / f"video-{idx:02d}"
         target.mkdir(parents=True, exist_ok=True)
-        for name in ("clipo-video.mp4", "subtitles.srt", "metadata.json"):
+        for name in ("clipo-video.mp4", "subtitles.srt", "metadata.json", "credits.txt"):
             source = OUT / name
             if not source.exists() or source.stat().st_size == 0:
                 raise SystemExit(f"Vidéo {idx}: fichier manquant {name}.")
