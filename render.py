@@ -617,24 +617,23 @@ def main():
    camera=f"zoompan=z='max(1.20-on*0.0024,1.0)':x='iw/2-(iw/zoom/2)-36*sin(on/29)':y='ih/2-(ih/zoom/2)+20*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   else:
    camera=f"zoompan=z='min(zoom+0.0025,1.18)':x='iw/2-(iw/zoom/2)+42*sin(on/24)':y='ih/2-(ih/zoom/2)+25*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
-  # Build short, readable subtitle cues; burn them in after all scenes are assembled.
+  # Build phrase-level captions from the exact spoken text. Never discard words
+  # merely because a short TTS phrase produces a brief cue.
   words=phrase.split()
-  # Keep subtitle cards readable: 5-word beats, merge tiny trailing fragments.
-  chunk_size=3
+  chunk_size=4
   chunks=[" ".join(words[k:k+chunk_size]) for k in range(0,len(words),chunk_size)]
-  # Merge a one-word tail into the preceding cue; never move a cue backward in time.
   if len(chunks)>1 and len(chunks[-1].split())==1:
    chunks[-2] += " " + chunks[-1]
    chunks.pop()
+  usable_duration=max(0.05,dur-(transition if i<total else 0.0))
   elapsed=0.0
-  for ci,chunk in enumerate(chunks):
-   share=dur*len(chunk.split())/max(len(words),1)
+  for chunk in chunks:
+   share=usable_duration*len(chunk.split())/max(len(words),1)
    cue_start=cursor+elapsed
-   cue_end=cursor+min(dur,elapsed+share)
-   # End the outgoing caption before the visual/audio crossfade; never leave a tiny orphan cue.
-   if i<total: cue_end=min(cue_end,cursor+dur-transition)
-   if cue_end-cue_start>=0.45:
-    subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
+   cue_end=cursor+min(usable_duration,elapsed+share)
+   if cue_end<=cue_start:
+    cue_end=cue_start+0.03
+   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
   if style=="explainer-2d" and not video_path:
    from motion_scene import render_motion_scene
