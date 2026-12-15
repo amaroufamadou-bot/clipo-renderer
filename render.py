@@ -406,6 +406,11 @@ def main():
    share=dur*len(chunk.split())/max(len(words),1)
    subs.extend([str(len(subs)//4+1),f"{stamp(cursor+elapsed)} --> {stamp(cursor+min(dur,elapsed+share))}",chunk,""])
    elapsed+=share
+  if style=="explainer-2d":
+   from motion_scene import render_motion_scene
+   render_motion_scene(clip,wp,phrase,i,total,dur,kind)
+   clips.append(clip); cursor+=dur-(transition if i>1 else 0)
+   continue
   # Explanatory scenes get a growing chart bar, animated by FFmpeg at render time.
   metrics=re.findall(r"(?<!\w)(?:\d+(?:[.,]\d+)?\s?(?:%|€|\$|k|M|milliards?|millions?)|\d+(?:[.,]\d+)?%?)",phrase,re.I)
   if kind=="EXPLICATION" and not metrics:
