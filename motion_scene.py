@@ -282,18 +282,18 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         text(d,"PRIX",(128,470),16,burgundy)
     elif category in ("bank","growth"):
         chart(d,70,260,260,185,t,down=category=="risk")
-        text(d,"ÉVOLUTION",(112,465),15,green)
+        text(d,"GROWTH",(112,465),15,green)
         coin(d,275,260,27,t)
     elif category=="work":
         rounded(d,(75,270,312,435),(227,237,232),green,14,2)
         d.rectangle((105,310,280,327),fill=green)
         d.rectangle((105,350,245,363),fill=(173,191,177))
         d.rectangle((105,385,265,398),fill=(173,191,177))
-        text(d,"ACTIVITÉ",(116,455),15,green)
+        text(d,"ACTIVITY",(116,455),15,green)
     else:
         rounded(d,(82,260,310,440),(239,235,222),mustard,18,3)
         d.ellipse((145,292,245,392),fill=(255,225,143),outline=mustard,width=5)
-        text(d,"IDÉE",(166,325),24,burgundy)
+        text(d,"IDEA",(166,325),24,burgundy)
     rounded(d,(25,755,350,905),(255,253,247),muted,20,2)
     text(d,kind.upper()[:22],(45,778),13,green)
     caption=" ".join(words[6:13]) if len(words)>6 else phrase
