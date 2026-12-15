@@ -60,6 +60,20 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Prepare uniquely named release assets
+        run: |
+          python - <<'PY'
+          import json, re, shutil
+          from pathlib import Path
+          root=Path('batch-output'); release=Path('release-assets'); release.mkdir(exist_ok=True)
+          for item in json.loads((root/'index.json').read_text(encoding='utf-8')):
+              folder=root/item['folder']; slug=re.sub(r'[^a-z0-9]+','-',item['title'].lower()).strip('-')[:48] or 'video'
+              stem=f"{int(item['index']):02d}-{slug}"
+              for source,ext in [('clipo-video.mp4','.mp4'),('subtitles.srt','.srt'),('metadata.json','.json')]:
+                  shutil.copy2(folder/source,release/(stem+ext))
+          shutil.copy2(root/'index.json',release/'index.json')
+          PY
+
       - name: Publish videos to permanent library
         if: success()
         uses: softprops/action-gh-release@v2
@@ -70,9 +84,7 @@ jobs:
           prerelease: false
           make_latest: true
           files: |
-            batch-output/**/*.mp4
-            batch-output/**/*.srt
-            batch-output/**/*.json
+            release-assets/*
 
       - name: Report batch
         run: |
