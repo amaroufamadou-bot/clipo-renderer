@@ -134,7 +134,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind):
             else:
                 chart(d,35,330,300,270,t,category=="bank")
                 rounded(d,(355,365,510,590),(255,255,255),INK,15,4)
-                text(d,"TAUX",(385,405),22); text(d,"%",390,470,70,GREEN)
+                text(d,"TAUX",(385,405),22); text(d,"%",(390,470),70,GREEN)
                 person(d,420,600,t,.7,index,BLUE)
         elif category=="work":
             if shot%3==0:
