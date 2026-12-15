@@ -425,6 +425,10 @@ def main():
   # Keep subtitle cards readable: 5-word beats, merge tiny trailing fragments.
   chunk_size=2
   chunks=[" ".join(words[k:k+chunk_size]) for k in range(0,len(words),chunk_size)]
+  # Merge a one-word tail into the preceding cue; never move a cue backward in time.
+  if len(chunks)>1 and len(chunks[-1].split())==1:
+   chunks[-2] += " " + chunks[-1]
+   chunks.pop()
   elapsed=0.0
   for ci,chunk in enumerate(chunks):
    share=dur*len(chunk.split())/max(len(words),1)
@@ -432,8 +436,6 @@ def main():
    cue_end=cursor+min(dur,elapsed+share)
    # End the outgoing caption before the visual/audio crossfade; never leave a tiny orphan cue.
    if i<total: cue_end=min(cue_end,cursor+dur-transition)
-   if ci==len(chunks)-1 and i<total and cue_end-cue_start<0.55:
-    cue_start=max(cursor,cursor+dur-transition-0.72)
    if cue_end-cue_start>=0.45:
     subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
