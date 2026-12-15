@@ -103,7 +103,7 @@ def main():
         duration = float(probe.get("format", {}).get("duration", 0))
         if not video or video.get("width") != 1080 or video.get("height") != 1920 or video.get("r_frame_rate") != "30/1":
             raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, format vidéo incorrect.")
-        if not audio or audio.get("sample_rate") != "48000" or not 50 <= duration <= 150:
+        if not audio or audio.get("sample_rate") != "48000" or not 50 <= duration <= 140:
             raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, audio ou durée incorrects.")
         if (target / "subtitles.srt").stat().st_size < 20:
             raise SystemExit(f"Vidéo {idx}: sous-titres absents.")
