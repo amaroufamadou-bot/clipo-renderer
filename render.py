@@ -573,7 +573,9 @@ def main():
   photo=None if (video or style in ("explainer-2d","anime-cel")) else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
   if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})
   photos.append(photo.get("path") if photo else None)
-  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
+  # Anime/explainer scenes are drawn frame-by-frame; don't render and discard a full-size still card.
+  if style not in ("explainer-2d","anime-cel"):
+   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
  if raw>105: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : le rendu est arrêté pour éviter une vidéo trop lente (limite 105 s).")
