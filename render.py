@@ -406,6 +406,34 @@ def synthesize(text,target):
  run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.12","-ar","22050",str(fast)])
  fast.replace(target)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
+def write_music_bed(target,duration):
+ # Original low-distraction instrumental bed: evolving four-chord harmony,
+ # soft bass pulse, muted kick, brushed snare and restrained high-frequency ticks.
+ import array, random
+ sr=22050; total=max(1,int(duration*sr)); beat=60.0/96.0
+ chords=((110.00,164.81,220.00),(87.31,130.81,174.61),(130.81,196.00,261.63),(98.00,146.83,196.00))
+ roots=(55.00,43.65,65.41,49.00); rng=random.Random(27); samples=array.array("h")
+ for n in range(total):
+  t=n/sr; beat_pos=(t/beat)%1.0; beat_no=int(t/beat); bar=(beat_no//4)%4
+  chord=chords[bar]; local=t%(beat*4)
+  pad=sum(math.sin(2*math.pi*f*t)+.22*math.sin(2*math.pi*f*2*t) for f in chord)*.018
+  bass=math.sin(2*math.pi*roots[bar]*t)*(.045+.018*math.sin(2*math.pi*.25*t))
+  step=int(local/beat); note=(chord[(step*2)%3]*2)
+  phase=(local%beat)/beat
+  pluck=math.sin(2*math.pi*note*(local%beat))*math.exp(-phase*7)*.035
+  kick_phase=beat_pos
+  kick=math.sin(2*math.pi*(48-24*kick_phase)*kick_phase)*math.exp(-kick_phase*18)*.12 if kick_phase<.22 else 0
+  backbeat=(beat_no%4 in (1,3))
+  snare_phase=beat_pos
+  snare=(rng.random()*2-1)*math.exp(-snare_phase*32)*.022 if backbeat and snare_phase<.16 else 0
+  hat=(rng.random()*2-1)*.008 if beat_pos<.035 else 0
+  fade=min(1.0,t/1.2,max(0.0,(duration-t)/1.8))
+  value=max(-.28,min(.28,(pad+bass+pluck+kick+snare+hat)*fade))
+  samples.append(int(value*32767))
+ with wave.open(str(target),"wb") as w:
+  w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(samples.tobytes())
+ return target
+
 def stamp(sec):
  ms=round(sec*1000); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000)
  return f"{h:02}:{m:02}:{s:02},{ms:03}"
@@ -518,10 +546,10 @@ def main():
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=12,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=115',format=yuv420p[vsub];[{aprev}]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.12[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
- music_expr="0.13*sin(2*PI*110*t)+0.085*sin(2*PI*164.81*t)+0.055*sin(2*PI*220*t)+0.025*sin(2*PI*329.63*t)"
- music_input=["-f","lavfi","-t",f"{cursor:.3f}","-i",f"aevalsrc={music_expr}:s=48000"]
+ music_path=write_music_bed(work/"original-music-bed.wav",cursor)
+ music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 0.90, pitch-preserving 1.40x time stretch), 80 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original low-level ambient score mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.16s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 1.00, pitch-preserving 1.12x time stretch), 80 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.16s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
