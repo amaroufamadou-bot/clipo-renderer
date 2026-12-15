@@ -16,6 +16,7 @@ VIDEO_CACHE={}
 PHOTO_USED=set()
 PALETTES={
  "explainer-2d":((247,246,239),(239,238,229),(35,155,91),(24,25,27)),
+ "anime-cel":((255,239,225),(222,241,255),(244,145,89),(31,35,54)),
  "navy-gold":((5,12,27),(13,30,52),(226,184,100),(247,244,235)),
  "editorial":((15,17,23),(38,40,47),(238,224,198),(250,248,242)),
  "terminal":((3,17,17),(7,37,33),(92,230,174),(230,249,241)),
@@ -337,7 +338,7 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  im.convert("RGB").save(path,quality=95,optimize=True)
 
 def make_card(path,text,index,total,title,style,kind,photo_path=None):
- if style=="explainer-2d":
+ if style in ("explainer-2d","anime-cel"):
   if photo_path and Path(photo_path).exists():
    make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
   else:
@@ -566,13 +567,15 @@ def main():
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   visual_context=title+" "+hook+" "+script
-  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" else None
+  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style not in ("explainer-2d","anime-cel") else None
   if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
   footage.append(video.get("path") if video else None)
-  photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
+  photo=None if (video or style in ("explainer-2d","anime-cel")) else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
   if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})
   photos.append(photo.get("path") if photo else None)
-  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
+  # Anime/explainer scenes are drawn frame-by-frame; don't render and discard a full-size still card.
+  if style not in ("explainer-2d","anime-cel"):
+   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
  if raw>105: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : le rendu est arrêté pour éviter une vidéo trop lente (limite 105 s).")
@@ -607,7 +610,7 @@ def main():
    if cue_end-cue_start>=0.45:
     subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
-  if style=="explainer-2d" and not video_path:
+  if style in ("explainer-2d","anime-cel") and not video_path:
    from motion_scene import render_motion_scene
    render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script)
    clips.append(clip); cursor+=dur-transition
@@ -661,7 +664,7 @@ def main():
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Rapid documentary montage with short phrase-level scenes, topic-matched public-domain/Creative Commons photographs or footage, cinematic crops, editorial overlays and varied xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 0.95, pitch-preserving 1.50x time stretch), 120 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level SRT, compact lower-third captions (8pt ASS design size), thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style in ("explainer-2d","anime-cel") else FPS,"word_count":total_word_count,"style":style,"visuals":"Rapid documentary montage with short phrase-level scenes, topic-matched public-domain/Creative Commons photographs or footage, cinematic crops, editorial overlays and varied xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 0.95, pitch-preserving 1.50x time stretch), 120 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level SRT, compact lower-third captions (8pt ASS design size), thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
