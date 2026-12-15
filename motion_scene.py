@@ -11,7 +11,7 @@ class HiResDraw:
     def __init__(self, image): self.draw = ImageDraw.Draw(image)
     def _xy(self, xy):
         if isinstance(xy, (tuple, list)) and xy and isinstance(xy[0], (tuple, list)):
-            return [(round(v*DRAW_SCALE) for v in p) for p in xy]
+            return [tuple(round(v*DRAW_SCALE) for v in p) for p in xy]
         return tuple(round(v*DRAW_SCALE) for v in xy)
     def rectangle(self, xy, **kw):
         if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
@@ -136,7 +136,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     frames=max(1,int(math.ceil(duration*RATE)))
     proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW}x{SH}","-r",str(RATE),"-i","-","-i",str(audio),
       "-vf","format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
-      "-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","20","-maxrate","6M","-bufsize","12M","-c:a","aac","-b:a","160k","-shortest",str(out)],
+      "-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
     for n in range(frames):
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
