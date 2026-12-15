@@ -506,7 +506,7 @@ def synthesize(text,target):
  # introduced metallic consonants and unstable syllables. Use a natural speaking
  # rate at the source, with short sentence pauses; clarity takes priority over speed.
  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
-      "--length_scale","0.90","--noise_scale","0.667","--noise_w","0.8",
+      "--length_scale","0.60","--noise_scale","0.667","--noise_w","0.8",
       "--sentence_silence","0.18","--output_file",str(target)],input_text=text)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def write_music_bed(target,duration):
@@ -549,7 +549,7 @@ def main():
  if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  total_word_count=len(words)
- if len(words)<110: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 110.")
+ if len(words)<30: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 30.")
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
  PHOTO_USED.clear()
  is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","bourse","investissement","épargne","trading","économie","argent","marché"))
@@ -572,8 +572,8 @@ def main():
   photos.append(photo.get("path") if photo else None)
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
- if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
- if raw>105: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : le rendu est arrêté pour éviter une vidéo trop lente (limite 105 s).")
+ if raw<20: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : vise au moins 20 secondes de narration.")
+ if raw>75: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : limite du format court fixée à 75 secondes.")
  
  clips=[]; subs=[]; cursor=0.0; transition=0.24
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
