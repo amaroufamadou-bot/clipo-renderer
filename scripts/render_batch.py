@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "batch-output"
 CACHE = ROOT / ".cache"
-MUSIC_BED = CACHE / "clipo-music-bed-140s.wav"
+MUSIC_BED = CACHE / "clipo-music-bed-v2-140s.wav"
 MAX_BATCH = 5
 MAX_WORKERS = 3
 
