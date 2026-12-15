@@ -204,6 +204,7 @@ def main():
  total_word_count=len(words)
  if len(words)<110: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 110.")
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
+ curve_dir=work/"curve"; make_curve_sequence(curve_dir,seed=len(script))
  segments=[("HOOK",hook)]+[("EXPLICATION",x) for x in split_script(script)]+[("CTA",cta)]
  durations=[]; wavs=[]; images=[]; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
