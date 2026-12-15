@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFont
 import math, re, subprocess
 from pathlib import Path
 
-SW, SH, RATE = 540, 960, 20
+SW, SH, RATE = 540, 960, 24
 INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
 ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
 def font(n,b=False):
@@ -98,7 +98,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     low=phrase.lower()
     labels={"shopping":"LE PRIX EN ACTION","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
-    shot=(index*5 + sum(ord(c) for c in phrase[:12]) + len(kind)*3)%6
+    shot=(index*7 + sum(ord(c) for c in phrase[:12]) + len(kind)*3)%12
     frames=max(1,int(math.ceil(duration*RATE)))
     proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW}x{SH}","-r",str(RATE),"-i","-","-i",str(audio),
       "-vf","scale=1080:1920:flags=lanczos,fps=30,format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames*2),
@@ -168,7 +168,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             text(d,"WEALTH FACTORY",(91,742),31,GREEN)
             text(d,"COMPRENDRE • DÉCRYPTER • AGIR",(75,790),16,INK)
         elif category=="shopping":
-            shot_type=shot%6
+            shot_type=shot%12
             if shot_type==0:
                 # Wide supermarket shelves with a trolley crossing the frame.
                 for row in range(3):
@@ -223,7 +223,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.arc((115,190,455,570),190,350,fill=ORANGE,width=8)
                 coin(d,275,565,38,t)
                 tag(d,"HAUSSE",200,580,t,RED)
-            else:
+            elif shot_type==5:
                 # A home scene: bills and groceries compete for a limited envelope.
                 rounded(d,(35,290,250,575),(255,255,255),INK,18,3)
                 rounded(d,(285,290,505,575),(255,255,255),INK,18,3)
@@ -233,7 +233,61 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     coin(d,90+k*62,440+int(12*math.sin(t*4+k)),22,t)
                     rounded(d,(320+k*55,410,360+k*55,500),[MINT,ORANGE,BLUE][k],INK,8,2)
                 person(d,270,605,t,.72,index,BLUE)
-            if shot_type not in (2,4): coin(d,465,205,22,t)
+            elif shot_type==6:
+                # A delivery scene: packages travel from a van to a front door.
+                d.rectangle((35,445,330,590),fill=BLUE,outline=INK,width=4)
+                d.rectangle((245,490,355,590),fill=(205,225,235),outline=INK,width=4)
+                d.ellipse((75,565,145,635),fill=INK); d.ellipse((265,565,335,635),fill=INK)
+                for k in range(3):
+                    xx=355+int((t*85+k*65)%145)
+                    rounded(d,(xx,390,xx+55,450),[ORANGE,MINT,RED][k],INK,7,3)
+                person(d,105,585,t,.72,index,GREEN); tag(d,"LIVRAISON",320,280,t,BLUE)
+            elif shot_type==7:
+                # Price comparison: two competing labels slide in from opposite sides.
+                for bx,price,col in [(35,"2,40 €",GREEN),(285,"3,10 €",RED)]:
+                    rounded(d,(bx,315,bx+220,535),"white",INK,18,4)
+                    text(d,"MÊME PRODUIT",(bx+20,350),18,INK)
+                    text(d,price,(bx+18,420),42,col)
+                d.line((270,390,270,520),fill=ORANGE,width=7)
+                person(d,270,610,t,.72,index,BLUE)
+            elif shot_type==8:
+                # A receipt unfurls vertically as each line item is added.
+                receipt_y=245+int(35*abs(math.sin(t*1.7)))
+                d.rectangle((125,receipt_y,415,640),fill=(255,255,255),outline=INK,width=4)
+                for k in range(8):
+                    yy=receipt_y+38+k*39
+                    if yy<625:
+                        d.line((155,yy,365-(k%3)*32,yy),fill=(135,143,137),width=3)
+                text(d,"TOTAL",(165,570),22,INK); text(d,"+ 18 %",(250,570),30,RED)
+                tag(d,"ADDITION",185,660,t,RED)
+            elif shot_type==9:
+                # A shrinking shopping basket makes purchasing power tangible.
+                for k in range(5):
+                    xx=55+k*88
+                    d.rectangle((xx,390,xx+62,520),fill=[MINT,ORANGE,BLUE,RED,GREEN][k],outline=INK,width=3)
+                d.line((65,520,475,520),fill=INK,width=8)
+                d.line((95,385,445,385),fill=INK,width=7)
+                for k in range(3):
+                    xx=120+k*135+int(15*math.sin(t*3+k))
+                    d.ellipse((xx,300,xx+58,358),fill=ORANGE,outline=INK,width=3)
+                person(d,270,610,t,.75,index,BLUE)
+            elif shot_type==10:
+                # A household budget pie is drawn progressively around a central total.
+                cx,cy=270,450
+                for k,(start,end,col) in enumerate([(0,105,RED),(105,230,GREEN),(230,360,ORANGE)]):
+                    d.pieslice((cx-150,cy-150,cx+150,cy+150),start+int(t*16),end+int(t*16),fill=col,outline=INK,width=3)
+                d.ellipse((cx-72,cy-72,cx+72,cy+72),fill="white",outline=INK,width=3)
+                text(d,"100 €",(210,430),30,INK); tag(d,"RÉPARTITION",165,650,t,GREEN)
+            else:
+                # An animated supermarket queue with people, baskets and a moving belt.
+                for k in range(3):
+                    person(d,100+k*165,500,t,.65,index+k,[BLUE,GREEN,RED][k])
+                d.rectangle((25,620,515,665),fill=(90,100,105),outline=INK,width=3)
+                for k in range(5):
+                    xx=(k*105+int(t*100))%510
+                    rounded(d,(xx,570,xx+48,620),[ORANGE,MINT,BLUE][k%3],INK,7,2)
+                tag(d,"EN CAISSE",185,300,t,ORANGE)
+            if shot_type not in (2,4,10): coin(d,465,205,22,t)
         elif category in ("growth","bank"):
             if shot%3==0:
                 chart(d,245,275,260,300,t,False); person(d,100,570,t,.9,index,GREEN)
