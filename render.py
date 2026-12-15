@@ -373,9 +373,9 @@ def synthesize(text,target):
  # This avoids the excessively slow 58-words/minute output measured in QA run 38.
  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
       "--length_scale","1.0","--noise_scale","0.68","--noise_w","0.78",
-      "--sentence_silence","0.16","--output_file",str(target)],input_text=text)
+      "--sentence_silence","0.20","--output_file",str(target)],input_text=text)
  fast=target.with_name(target.stem+"-fast.wav")
- run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.05","-ar","22050",str(fast)])
+ run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.02","-ar","22050",str(fast)])
  fast.replace(target)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def stamp(sec):
@@ -486,11 +486,13 @@ def main():
   filters.append(f"[{aprev}][{anext}]acrossfade=d={transition}:c1=tri:c2=tri[{aout}]")
   vprev=vout; aprev=aout; elapsed+=durations[j]-transition
  graph=";".join(filters)
- audio="highpass=f=75,lowpass=f=14500,equalizer=f=180:t=q:w=1:g=0.8,equalizer=f=320:t=q:w=1:g=-1.2,equalizer=f=3000:t=q:w=1:g=1.5,equalizer=f=6200:t=q:w=1:g=0.5,acompressor=threshold=0.10:ratio=2.2:attack=18:release=180:makeup=1.7,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=8"
+ audio="highpass=f=75,lowpass=f=14500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
- filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=13,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=115'[vsub];[{aprev}]{audio}[aout]"
- run(["ffmpeg","-y",*all_inputs,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","20","-maxrate","6M","-bufsize","12M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","160k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"pitch-preserving 1.05x time stretch, Piper length_scale 1.0, 160 ms sentence pauses, presence EQ, compression, peak limiting and -16 LUFS target","subtitles":"3-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.12s xfade video transitions with synchronized audio crossfades"}
+ filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=13,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=115'[vsub];[{aprev}]{audio},pan=stereo|c0=c0|c1=c0[voice];[voice][1:a]amix=inputs=2:duration=first:weights='1 0.22':normalize=0,alimiter=limit=0.94[aout]"
+ music_expr="0.13*sin(2*PI*110*t)+0.085*sin(2*PI*164.81*t)+0.055*sin(2*PI*220*t)+0.025*sin(2*PI*329.63*t)"
+ music_input=["-f","lavfi","-t",f"{cursor:.3f}","-i",f"aevalsrc={music_expr}:s=48000"]
+ run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","20","-maxrate","6M","-bufsize","12M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"Piper natural pace (1.02x time stretch), 200 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original low-level ambient score mixed under voice","subtitles":"3-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.12s xfade video transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
