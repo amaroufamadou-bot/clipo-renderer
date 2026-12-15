@@ -1,6 +1,6 @@
 """Dynamic 2D explainer scene renderer with animated staging and semantic visual beats."""
 from PIL import Image, ImageDraw, ImageFont
-import math, re, subprocess, wave, array
+import math, re, subprocess, wave, array, sys
 from functools import lru_cache
 from pathlib import Path
 
