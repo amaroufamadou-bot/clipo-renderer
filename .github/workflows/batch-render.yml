@@ -19,6 +19,12 @@ on:
 permissions:
   contents: write
 
+# Prevent duplicate render jobs from consuming the same runner concurrently.
+# New pushes wait behind the active render instead of launching parallel batches.
+concurrency:
+  group: clipo-render-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   render-batch:
     name: Render bounded video batch
