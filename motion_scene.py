@@ -569,12 +569,11 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             variant=shot%6
             if variant==0:
                 # A coin stack grows one level at a time beside the host.
-                for k in range(7):
-                    height=min(6,k+int(t*1.5)%7)
-                    if k<height:
-                        yy=620-(k+1)*34
-                        d.ellipse((300,yy,410,yy+38),fill=ORANGE,outline=INK,width=3)
-                        d.arc((300,yy,410,yy+38),180,360,fill=(255,224,155),width=3)
+                levels=min(7,1+int(t*1.5))
+                for k in range(levels):
+                    yy=620-(k+1)*34
+                    d.ellipse((300,yy,410,yy+38),fill=ORANGE,outline=INK,width=3)
+                    d.arc((300,yy,410,yy+38),180,360,fill=(255,224,155),width=3)
                 person(d,155,505,t,1.22,index,GREEN)
                 tag(d,"LE CAPITAL GRANDIT",245,690,t,GREEN)
             elif variant==1:
