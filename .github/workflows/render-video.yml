@@ -28,14 +28,15 @@ on:
         type: string
         default: "Abonne-toi pour comprendre l'argent."
       style:
-        description: "Style visuel"
+        description: "Style visuel — explainer-2d active les scènes animées et le personnage récurrent"
         required: true
         type: choice
         options:
+          - explainer-2d
           - navy-gold
           - editorial
           - terminal
-        default: navy-gold
+        default: explainer-2d
 
 permissions:
   contents: read
@@ -70,8 +71,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           mkdir -p models output
-          curl -L --fail --retry 3             "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx"             -o models/fr_FR-siwis-medium.onnx
-          curl -L --fail --retry 3             "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json"             -o models/fr_FR-siwis-medium.onnx.json
+          curl -L --fail --retry 3             "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx"             -o models/fr_FR-mls-medium.onnx
+          curl -L --fail --retry 3             "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx.json"             -o models/fr_FR-mls-medium.onnx.json
 
       - name: Prepare render inputs
         env:
