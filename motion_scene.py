@@ -361,8 +361,28 @@ def draw_money_scene(d,t,index,phrase):
         text(d,"MON",(292,370),14,blue); text(d,"15",(300,405),42,navy)
         for k in range(3): d.line((295,470+k*20,425,470+k*20),fill=(218,211,194),width=4)
     elif index==4:
-        for x,y,label,col in [(250,300,"TOOLS",blue),(355,300,"MATERIALS",orange),(250,435,"TRAVEL",green),(355,435,"FEES",blue)]:
-            rounded(d,(x,y,x+88,y+90),"white",col,12,2); d.rectangle((x+23,y+25,x+65,y+57),fill=pale,outline=col,width=2); text(d,label,(x+4,y+68),10,navy)
+        p=phrase.lower()
+        # Distinct cost examples prevent repeated four-tile artwork across adjacent beats.
+        if "software" in p or "platform" in p:
+            rounded(d,(260,295,445,505),"white",blue,18,3)
+            d.rounded_rectangle((285,320,420,360),radius=8,fill=navy)
+            for k in range(3): d.ellipse((300+k*38,333,310+k*38,343),fill=[RED,ORANGE,GREEN][k])
+            text(d,"MONTHLY PLAN",(280,390),15,blue)
+            text(d,"$ 12",(300,430),34,navy)
+        elif "material" in p or "suppl" in p:
+            for k,(lab,col) in enumerate((("PAPER",blue),("INK",orange),("BOX",green))):
+                x=250+k*70
+                rounded(d,(x,350,x+62,485),"white",col,10,2)
+                d.rectangle((x+13,370,x+49,440),fill=pale,outline=col,width=2)
+                text(d,lab,(x+4,455),9,navy)
+        elif "transport" in p or "travel" in p or "fuel" in p:
+            d.rectangle((245,390,440,490),fill=blue,outline=ink,width=3)
+            d.rectangle((375,345,455,490),fill=(220,235,239),outline=ink,width=3)
+            for x in (285,405): d.ellipse((x-18,470,x+18,506),fill=navy)
+            text(d,"TRAVEL",(285,300),22,blue)
+        else:
+            for x,y,label,col in [(250,300,"TOOLS",blue),(355,300,"MATERIALS",orange),(250,435,"TRAVEL",green),(355,435,"FEES",blue)]:
+                rounded(d,(x,y,x+88,y+90),"white",col,12,2); d.rectangle((x+23,y+25,x+65,y+57),fill=pale,outline=col,width=2); text(d,label,(x+4,y+68),10,navy)
     elif index==5:
         for k,(lab,col) in enumerate([("COSTS",blue),("RESERVE",orange),("REINVEST",green),("PAY YOU",(180,190,181))]):
             x=250+(k%2)*112; y=315+(k//2)*135
@@ -496,17 +516,22 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
         if kind=="HOOK":
-            d.ellipse((145,225,395,475),fill=(255,255,255),outline=ORANGE,width=8)
-            text(d,"?",(215,230),190,ORANGE)
-            person(d,270,565,t,1.35,index,BLUE)
-            tag(d,"THE BIG QUESTION",145,720,t,ORANGE)
+            # Topic-specific cold open: make the promised $100 visible immediately.
+            rounded(d,(66,230,474,500),(255,253,247),ORANGE,28,5)
+            text(d,"YOUR FIRST",(118,270),25,INK)
+            text(d,"$100",(118,320),112,GREEN)
+            d.line((120,455,420,455),fill=(218,211,194),width=4)
+            d.ellipse((365+int(5*math.sin(t*4)),270,420+int(5*math.sin(t*4)),325),fill=ORANGE,outline=INK,width=3)
+            person(d,270,570,t,1.12,index,BLUE)
+            tag(d,"KEEP MORE OF WHAT YOU EARN",105,735,t,ORANGE)
         elif kind=="CALL TO ACTION":
-            # Clean branded end card: one focal point, no decorative rings or overlapping text.
+            # Brand close tied to the lesson, with a clear action rather than a generic slogan.
             rounded(d,(42,230,498,600),(255,253,247),GREEN,26,4)
             text(d,"WEALTH FACTORY",(78,280),34,GREEN)
-            text(d,"LEARN. EARN. GROW.",(78,345),25,INK)
-            person(d,270,515,t,.90,index,GREEN)
-            tag(d,"FOLLOW FOR PRACTICAL MONEY TIPS",72,735,t,ORANGE)
+            text(d,"KEEP YOUR FIRST $100",(78,350),25,INK)
+            text(d,"PLAN BEFORE YOU SPEND",(78,395),18,GREEN)
+            person(d,270,535,t,.86,index,GREEN)
+            tag(d,"SAVE BEFORE SPENDING",132,735,t,ORANGE)
 
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
