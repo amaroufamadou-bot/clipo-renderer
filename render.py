@@ -365,7 +365,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  for _ in range(38):
   x=rng.randint(30,1050);y=rng.randint(190,1750);r=rng.randint(2,7);d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,rng.randint(25,75)))
  d.rounded_rectangle((58,62,420,132),radius=25,fill=(255,255,255,17),outline=(*accent,130),width=2)
- d.ellipse((82,83,108,109),fill=(*accent,255));d.text((128,78),"WEALTH FACTORY",font=font(24,True),fill=(*fg,245))
+ d.ellipse((82,83,108,109),fill=(*accent,255));d.text((128,78),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY",font=font(24,True),fill=(*fg,245))
  d.text((850,86),f"{index:02d}/{total:02d}",font=font(23,True),fill=(*accent,255))
  d.rounded_rectangle((62,164,1018,174),radius=5,fill=(255,255,255,35))
  d.rounded_rectangle((62,164,62+int(956*index/max(total,1)),174),radius=5,fill=(*accent,255))
