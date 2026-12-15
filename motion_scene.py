@@ -371,6 +371,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
+        draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context)
         # Continue into the full animated scene compositor; the old early exit
         # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
@@ -563,93 +564,24 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     rounded(d,(xx,570,xx+48,620),[ORANGE,MINT,BLUE][k%3],INK,7,2)
                 tag(d,"EN CAISSE",185,300,t,ORANGE)
             if shot_type not in (2,4,10): coin(d,465,205,22,t)
-        elif category=="growth":
-            # Six distinct visual metaphors prevent compound-interest explainers from
-            # collapsing into the same chart shot. The presenter stays foregrounded.
-            variant=shot%6
-            if variant==0:
-                # A coin stack grows one level at a time beside the host.
-                levels=min(7,1+int(t*1.5))
-                for k in range(levels):
-                    yy=620-(k+1)*34
-                    d.ellipse((300,yy,410,yy+38),fill=ORANGE,outline=INK,width=3)
-                    d.arc((300,yy,410,yy+38),180,360,fill=(255,224,155),width=3)
-                person(d,155,505,t,1.22,index,GREEN)
-                tag(d,"LE CAPITAL GRANDIT",245,690,t,GREEN)
-            elif variant==1:
-                # A seed becomes a young plant: growth is visible rather than abstract.
-                d.ellipse((285,565,465,625),fill=(151,111,77),outline=INK,width=3)
-                d.line((375,565,375,345-int(22*math.sin(t*2))),fill=GREEN,width=13)
-                d.ellipse((300,365,382,430),fill=MINT,outline=GREEN,width=3)
-                d.ellipse((370,420,455,485),fill=(139,198,151),outline=GREEN,width=3)
-                for k in range(5):
-                    yy=540-k*42
-                    d.ellipse((325+k*9,yy,335+k*9,yy+10),fill=ORANGE)
-                person(d,145,515,t,1.20,index,BLUE)
-                tag(d,"AVEC DU TEMPS",280,675,t,GREEN)
-            elif variant==2:
-                # A snowball rolls downhill and gets larger with every beat.
-                for k in range(5):
-                    rr=18+k*15
-                    xx=300+k*43
-                    yy=520-k*42+int(5*math.sin(t*4+k))
-                    d.ellipse((xx-rr,yy-rr,xx+rr,yy+rr),fill=(235,242,238),outline=BLUE,width=4)
-                person(d,125,535,t,1.18,index,BLUE)
-                tag(d,"LES GAINS PRODUISENT DES GAINS",220,690,t,ORANGE)
-            elif variant==3:
-                # A calendar and recurring deposits communicate regularity.
-                rounded(d,(275,265,500,570),(255,255,255),INK,18,4)
-                d.rectangle((275,265,500,335),fill=GREEN)
-                for row in range(3):
-                    for col in range(4):
-                        xx=300+col*48; yy=365+row*58
-                        d.rounded_rectangle((xx,yy,xx+32,yy+32),radius=6,
-                                            fill=ORANGE if (row*4+col)<int(t*2)%13 else (231,237,228))
-                person(d,135,515,t,1.20,index,GREEN)
-                tag(d,"LA RÉGULARITÉ",295,625,t,GREEN)
-            elif variant==4:
-                # A staircase of increasingly large coins makes compounding legible.
-                for k in range(5):
-                    x=270+k*43; y=590-k*62
-                    rounded(d,(x,y,x+72,y+48),ORANGE,INK,9,3)
-                    text(d,"€",(x+22,y+7),25,INK)
-                person(d,120,520,t,1.18,index,BLUE)
-                tag(d,"PROGRESSION",305,680,t,GREEN)
+        elif category in ("growth","bank"):
+            if shot%3==0:
+                chart(d,245,275,260,300,t,False); person(d,100,570,t,.98,index,GREEN)
+                for k in range(4): coin(d,280+k*58,220-int((t*70+k*42)%90),18,t)
+                tag(d,"ÉPARGNE",45,245,t)
+            elif shot%3==1:
+                # Bank façade and animated transaction between customer and advisor.
+                d.polygon([(230,330),(370,220),(510,330)],fill=ORANGE,outline=INK)
+                d.rectangle((245,330,495,600),fill=(255,255,255),outline=INK,width=4)
+                for x in (270,340,410): rounded(d,(x,375,x+42,560),(210,224,219),INK,8,2)
+                person(d,95,585,t,.92,index,BLUE); person(d,440,585,t,.82,index+1,GREEN)
+                coin(d,270+int(110*math.sin(t*3.4)),410,29,t)
+                tag(d,"TRANSACTION",175,250,t)
             else:
-                # The host compares a small initial sum with its accumulated result.
-                rounded(d,(270,365,365,535),(255,255,255),BLUE,16,4)
-                rounded(d,(405,275,515,535),(255,255,255),GREEN,16,4)
-                for k in range(2):
-                    coin(d,315+k*2,435-k*36,25,t)
-                for k in range(6):
-                    coin(d,430+(k%2)*42,465-(k//2)*55,19,t)
-                d.line((365,450,400,450),fill=ORANGE,width=9)
-                d.polygon([(400,450),(382,435),(382,465)],fill=ORANGE)
-                person(d,125,520,t,1.18,index,GREEN)
-                tag(d,"PETIT DÉPART, EFFET CUMULÉ",260,640,t,ORANGE)
-        elif category=="bank":
-            variant=shot%3
-            if variant==0:
-                d.polygon([(285,330),(405,225),(525,330)],fill=ORANGE,outline=INK)
-                d.rectangle((300,330,510,590),fill=(255,255,255),outline=INK,width=4)
-                for x in (325,390,455): rounded(d,(x,375,x+42,555),(210,224,219),INK,8,2)
-                person(d,135,520,t,1.15,index,BLUE)
-                coin(d,390+int(65*math.sin(t*3.4)),410,27,t)
-                tag(d,"LA BANQUE",330,630,t)
-            elif variant==1:
-                rounded(d,(285,295,505,590),(255,255,255),INK,18,4)
-                text(d,"TAUX",(340,340),25)
-                text(d,"%",(350,410),100,GREEN)
-                chart(d,285,500,220,150,t,False)
-                person(d,135,525,t,1.12,index,GREEN)
-            else:
-                # A borrower and an advisor exchange a signed agreement.
-                rounded(d,(285,325,505,535),(255,255,255),INK,16,3)
-                text(d,"CONTRAT",(325,355),22,BLUE)
-                for k in range(4): d.line((315,410+k*27,470-(k%2)*45,410+k*27),fill=(170,181,173),width=3)
-                person(d,115,525,t,1.08,index,BLUE)
-                person(d,430,535,t,1.02,index+1,GREEN)
-                tag(d,"ACCORD",335,610,t,GREEN)
+                chart(d,35,330,300,270,t,category=="bank")
+                rounded(d,(355,365,510,590),(255,255,255),INK,15,4)
+                text(d,"TAUX",(385,405),22); text(d,"%",(390,470),70,GREEN)
+                person(d,420,600,t,.82,index,BLUE)
         elif category=="business":
             if shot%3==0:
                 # A local storefront: the hero spots an opportunity and approaches it.
