@@ -222,8 +222,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 # A home scene: bills and groceries compete for a limited envelope.
                 rounded(d,(35,290,250,575),(255,255,255),INK,18,3)
                 rounded(d,(285,290,505,575),(255,255,255),INK,18,3)
-                text(d,"FACTURES",62,325,23,RED)
-                text(d,"COURSES",315,325,23,GREEN)
+                text(d,"FACTURES",(62,325),23,RED)
+                text(d,"COURSES",(315,325),23,GREEN)
                 for k in range(3):
                     coin(d,90+k*62,440+int(12*math.sin(t*4+k)),22,t)
                     rounded(d,(320+k*55,410,360+k*55,500),[MINT,ORANGE,BLUE][k],INK,8,2)
