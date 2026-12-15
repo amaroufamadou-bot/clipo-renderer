@@ -8,8 +8,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 ROOT=Path(__file__).parent
 OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
-MODEL=ROOT/"models"/os.environ.get("CLIPO_VOICE_MODEL","fr_FR-mls-medium.onnx")
-VOICE_SPEAKER=int(os.environ.get("CLIPO_VOICE_SPEAKER","0"))
+KOKORO_MODEL=ROOT/"models"/"kokoro-v1.0.int8.onnx"
+KOKORO_VOICES=ROOT/"models"/"voices-v1.0.bin"
+KOKORO_VOICE=os.environ.get("CLIPO_VOICE_ID","am_michael")
+KOKORO_SPEED=float(os.environ.get("CLIPO_VOICE_SPEED","0.94"))
+KOKORO=None
 W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
@@ -502,13 +505,15 @@ def make_curve_sequence(folder, seed=1):
   d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
- # Preserve the synthesized voice waveform: aggressive post-generation time-stretch
- # introduced metallic consonants and unstable syllables. Use a natural speaking
- # rate at the source, with short sentence pauses; clarity takes priority over speed.
- run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
-      # A slower native speaking rate preserves French consonants and sentence rhythm.
-      "--length_scale","0.90","--noise_scale","0.55","--noise_w","0.65",
-      "--sentence_silence","0.08","--output_file",str(target)],input_text=text)
+ # Kokoro ONNX: expressive English narration, generated natively at a slightly
+ # slower pace. Keep one model instance warm for the whole batch.
+ global KOKORO
+ if KOKORO is None:
+  from kokoro_onnx import Kokoro
+  KOKORO=Kokoro(str(KOKORO_MODEL),str(KOKORO_VOICES))
+ import soundfile as sf
+ samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang="en-us")
+ sf.write(str(target),samples,sample_rate,subtype="PCM_16")
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def write_music_bed(target,duration):
  # Original low-distraction instrumental bed: evolving four-chord harmony,
@@ -576,7 +581,8 @@ def main():
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
  cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
  is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
- if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit(f"Voice model missing: {MODEL}")
+ if not KOKORO_MODEL.exists() or not KOKORO_VOICES.exists():
+  raise SystemExit(f"Kokoro voice assets missing: {KOKORO_MODEL} / {KOKORO_VOICES}")
  if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  total_word_count=len(words)
@@ -606,17 +612,17 @@ def main():
  if raw<20: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : vise au moins 20 secondes de narration.")
  if raw>75: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : limite du format court fixée à 75 secondes.")
  
- clips=[]; subs=[]; cursor=0.0; transition=0.10
+ clips=[]; subs=[]; cursor=0.0; transition=0.16
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
   # Punchier camera language: faster push/pull, lateral drift and alternating direction.
   if i % 3 == 1:
-   camera=f"zoompan=z='min(zoom+0.0028,1.22)':x='iw/2-(iw/zoom/2)+34*sin(on/27)':y='ih/2-(ih/zoom/2)-22*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='min(zoom+0.0019,1.15)':x='iw/2-(iw/zoom/2)+34*sin(on/27)':y='ih/2-(ih/zoom/2)-22*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   elif i % 3 == 2:
-   camera=f"zoompan=z='max(1.20-on*0.0024,1.0)':x='iw/2-(iw/zoom/2)-36*sin(on/29)':y='ih/2-(ih/zoom/2)+20*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='max(1.15-on*0.0017,1.0)':x='iw/2-(iw/zoom/2)-36*sin(on/29)':y='ih/2-(ih/zoom/2)+20*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   else:
-   camera=f"zoompan=z='min(zoom+0.0025,1.18)':x='iw/2-(iw/zoom/2)+42*sin(on/24)':y='ih/2-(ih/zoom/2)+25*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='min(zoom+0.0018,1.14)':x='iw/2-(iw/zoom/2)+42*sin(on/24)':y='ih/2-(ih/zoom/2)+25*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
   # Build phrase-level captions from the exact spoken text. Never discard words
   # merely because a short TTS phrase produces a brief cue.
   words=phrase.split()
@@ -691,7 +697,7 @@ def main():
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Piper {MODEL.name}, speaker {VOICE_SPEAKER}","voice_attribution":"Piper open-source English neural voice model; see model card for voice and license details.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":"Piper English voice at native length_scale 0.90 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 80 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.10s restrained xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.10s restrained xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
