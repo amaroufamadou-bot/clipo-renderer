@@ -79,7 +79,18 @@ def render_one(pair):
         "CLIPO_MUSIC_BED": str(MUSIC_BED),
     })
     print(f"\n=== CLIPO {idx}/{len(BATCH)}: {title} ===", flush=True)
-    subprocess.run([sys.executable, str(ROOT / "render.py")], cwd=ROOT, env=env, check=True)
+    rendered = subprocess.run(
+        [sys.executable, str(ROOT / "render.py")], cwd=ROOT, env=env,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    )
+    if rendered.returncode != 0:
+        tail = "\\n".join(rendered.stdout.splitlines()[-35:])
+        print(f"\nDIAGNOSTIC VIDÉO {idx}:\\n{tail}", flush=True)
+        raise RuntimeError(
+            f"renderer exit {rendered.returncode}; diagnostic: " +
+            " | ".join(rendered.stdout.splitlines()[-8:])
+        )
+    print(rendered.stdout, end="", flush=True)
 
     target.mkdir(parents=True, exist_ok=True)
     for name in ("clipo-video.mp4", "subtitles.srt", "metadata.json", "credits.txt"):
