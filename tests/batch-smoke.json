@@ -1,52 +1,30 @@
 [
   {
-    "title": "Ton premier client sans gros budget",
-    "hook": "Un petit commerce peut devenir ton premier client.",
-    "script": "Repère un commerce sans site clair. Note trois problèmes : horaires invisibles, photos faibles, contact compliqué. Prépare une maquette simple. Présente-la, écoute les besoins, annonce ton prix avant de commencer. Livre quelque chose d'utile.",
-    "cta": "Transforme une idée en service.",
-    "style": "explainer-2d",
-    "visual_revision": 65,
-    "voice_revision": 25,
-    "mascot_revision": 14
+    "title": "Find Your First Business Idea",
+    "hook": "You do not need a genius idea to start a business.",
+    "script": "Look for a problem people around you face again and again. Choose one useful skill you can learn quickly. Turn it into a simple service and show a small demonstration to three potential customers. Listen to their feedback, improve the offer, and test it again. Start by solving a real problem, not by designing the perfect logo.",
+    "cta": "Solve one problem. Make your first offer.",
+    "style": "explainer-2d"
   },
   {
-    "title": "Les intérêts composés expliqués simplement",
-    "hook": "Les intérêts composés récompensent surtout la durée.",
-    "script": "Cent euros placés à cinq pour cent rapportent cinq euros. Réinvestis-les : l'année suivante, les intérêts portent sur cent cinq euros. Les gains produisent alors de nouveaux gains. Le temps amplifie l'effet, sans garantir le rendement.",
-    "cta": "Comprends le temps et les intérêts.",
-    "style": "explainer-2d",
-    "visual_revision": 65,
-    "voice_revision": 25,
-    "mascot_revision": 14
+    "title": "Start a Business With Just $50",
+    "hook": "Could you start a real business with only fifty dollars?",
+    "script": "Do not waste your first fifty dollars on a logo or equipment you do not need. Start with a service, free tools, and a clear demonstration. Talk to potential customers before buying anything. Keep a little money aside for essential costs. Your first goal is not to look like a big company. It is to earn your first sale.",
+    "cta": "Start small. Get your first customer.",
+    "style": "explainer-2d"
   },
   {
-    "title": "Trois réflexes contre les arnaques financières",
-    "hook": "Trois réflexes simples contre les arnaques.",
-    "script": "Refuse les rendements garantis et les urgences artificielles. Vérifie l'entreprise dans les registres officiels. Ne donne jamais tes codes ni l'accès à ton portefeuille. Une capture de gains ne prouve rien. Vérifie avant tout paiement.",
-    "cta": "Protège ton argent avant d'investir.",
-    "style": "explainer-2d",
-    "visual_revision": 65,
-    "voice_revision": 25,
-    "mascot_revision": 14
+    "title": "Build a Business While Studying",
+    "hook": "You can build a side business without sacrificing school.",
+    "script": "Choose two short work sessions each week. Use one to find potential customers and the other to deliver your work. Write down the tasks that actually move the project forward. Put distractions away while you work. When exams or classes need attention, slow the business down without guilt. Consistency beats all-nighters.",
+    "cta": "Build steadily, without burning out.",
+    "style": "explainer-2d"
   },
   {
-    "title": "Construire son premier fonds d'urgence",
-    "hook": "Une réserve d'urgence protège ton budget.",
-    "script": "Elle sert aux réparations, factures urgentes et baisses de revenus. Commence petit, selon tes moyens. Garde cette réserve séparée, disponible et peu risquée. Adapte le montant à tes charges. Ne la confonds pas avec tes placements.",
-    "cta": "Construis ta sécurité progressivement.",
-    "style": "explainer-2d",
-    "visual_revision": 65,
-    "voice_revision": 25,
-    "mascot_revision": 14
-  },
-  {
-    "title": "La règle simple pour reprendre le contrôle de son budget",
-    "hook": "Tu peux reprendre la main sans gagner plus.",
-    "script": "Pendant un mois, note chaque revenu et chaque dépense. Classe-les entre essentiels, envies et épargne. Repère les abonnements oubliés. Fixe une limite réaliste et programme un petit virement dès l'arrivée des revenus.",
-    "cta": "Observe, ajuste, reprends la main.",
-    "style": "explainer-2d",
-    "visual_revision": 65,
-    "voice_revision": 25,
-    "mascot_revision": 14
+    "title": "What to Do With Your First Income",
+    "hook": "Your first business payment is exciting. Do not spend it all.",
+    "script": "Keep business money separate from personal spending, even when the amount is small. Track every payment and every expense so you know what you really earned. Set aside money for costs and obligations before paying yourself. Then decide how much you can safely use. Knowing where your money goes is the first step to managing it well.",
+    "cta": "Track it. Separate it. Grow it.",
+    "style": "explainer-2d"
   }
 ]
