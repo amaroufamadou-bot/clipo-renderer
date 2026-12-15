@@ -170,7 +170,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     low=phrase.lower()
     labels={"shopping":"LE PRIX EN ACTION","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
-    shot=(index*7 + sum(ord(c) for c in phrase[:12]) + len(kind)*3)%12
+    shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
     proc=subprocess.Popen(["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
       "-vf","format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
@@ -251,7 +251,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                         rounded(d,(xx,yy+10,xx+47,yy+73),[MINT,(249,218,172),(231,175,166),BLUE][(k+row)%4],INK,7,2)
                 tx=245+int(t*72)%180
                 d.line((tx-72,590,tx-50,655,tx+82,655,tx+105,590),fill=INK,width=7)
-                person(d,92,555,t,.72,index,BLUE)
+                person(d,92,555,t,.84,index,BLUE)
                 tag(d,"RAYON",365,180,t)
             elif shot_type==1:
                 # Checkout close-up with scanner light and a long animated receipt.
@@ -273,8 +273,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                         xx=bx+22+(k%3)*64; yy=355+(k//3)*88
                         rounded(d,(xx,yy,xx+50,yy+68),[MINT,ORANGE,BLUE,RED][k%4],INK,7,2)
                     tag(d,"100 €",bx+65,555,t,col)
-                person(d,105,620,t,.58,index,BLUE)
-                person(d,440,620,t,.58,index+1,GREEN)
+                person(d,105,620,t,.84,index,BLUE)
+                person(d,440,620,t,.84,index+1,GREEN)
             elif shot_type==3:
                 # Household budget with an animated spending meter.
                 rounded(d,(32,285,508,620),(220,194,158),INK,20,4)
@@ -285,7 +285,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.ellipse((xx,yy,xx+44,yy+48),fill=[RED,GREEN,ORANGE,BLUE,MINT][k],outline=INK,width=2)
                 d.rounded_rectangle((105,520,420,548),radius=12,fill=(225,229,224))
                 d.rounded_rectangle((105,520,105+int(315*(.35+.5*abs(math.sin(t*1.6)))),548),radius=12,fill=RED)
-                person(d,90,620,t,.62,index,BLUE)
+                person(d,90,620,t,.76,index,BLUE)
             elif shot_type==4:
                 # A giant price tag swings while the displayed amount rises.
                 d.polygon([(90,250),(420,250),(485,380),(420,510),(90,510)],fill=(255,255,255),outline=INK)
@@ -304,7 +304,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(3):
                     coin(d,90+k*62,440+int(12*math.sin(t*4+k)),22,t)
                     rounded(d,(320+k*55,410,360+k*55,500),[MINT,ORANGE,BLUE][k],INK,8,2)
-                person(d,270,605,t,.72,index,BLUE)
+                person(d,270,605,t,.84,index,BLUE)
             elif shot_type==6:
                 # A delivery scene: packages travel from a van to a front door.
                 d.rectangle((35,445,330,590),fill=BLUE,outline=INK,width=4)
@@ -313,7 +313,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(3):
                     xx=355+int((t*85+k*65)%145)
                     rounded(d,(xx,390,xx+55,450),[ORANGE,MINT,RED][k],INK,7,3)
-                person(d,105,585,t,.72,index,GREEN); tag(d,"LIVRAISON",320,280,t,BLUE)
+                person(d,105,585,t,.84,index,GREEN); tag(d,"LIVRAISON",320,280,t,BLUE)
             elif shot_type==7:
                 # Price comparison: two competing labels slide in from opposite sides.
                 for bx,price,col in [(35,"2,40 €",GREEN),(285,"3,10 €",RED)]:
@@ -321,7 +321,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     text(d,"MÊME PRODUIT",(bx+20,350),18,INK)
                     text(d,price,(bx+18,420),42,col)
                 d.line((270,390,270,520),fill=ORANGE,width=7)
-                person(d,270,610,t,.72,index,BLUE)
+                person(d,270,610,t,.84,index,BLUE)
             elif shot_type==8:
                 # A receipt unfurls vertically as each line item is added.
                 receipt_y=245+int(35*abs(math.sin(t*1.7)))
@@ -342,7 +342,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(3):
                     xx=120+k*135+int(15*math.sin(t*3+k))
                     d.ellipse((xx,300,xx+58,358),fill=ORANGE,outline=INK,width=3)
-                person(d,270,610,t,.75,index,BLUE)
+                person(d,270,610,t,.86,index,BLUE)
             elif shot_type==10:
                 # A household budget pie is drawn progressively around a central total.
                 cx,cy=270,450
@@ -353,7 +353,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             else:
                 # An animated supermarket queue with people, baskets and a moving belt.
                 for k in range(3):
-                    person(d,100+k*165,500,t,.65,index+k,[BLUE,GREEN,RED][k])
+                    person(d,100+k*165,500,t,.78,index+k,[BLUE,GREEN,RED][k])
                 d.rectangle((25,620,515,665),fill=(90,100,105),outline=INK,width=3)
                 for k in range(5):
                     xx=(k*105+int(t*100))%510
@@ -362,7 +362,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             if shot_type not in (2,4,10): coin(d,465,205,22,t)
         elif category in ("growth","bank"):
             if shot%3==0:
-                chart(d,245,275,260,300,t,False); person(d,100,570,t,.9,index,GREEN)
+                chart(d,245,275,260,300,t,False); person(d,100,570,t,.98,index,GREEN)
                 for k in range(4): coin(d,280+k*58,220-int((t*70+k*42)%90),18,t)
                 tag(d,"ÉPARGNE",45,245,t)
             elif shot%3==1:
@@ -370,14 +370,14 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.polygon([(230,330),(370,220),(510,330)],fill=ORANGE,outline=INK)
                 d.rectangle((245,330,495,600),fill=(255,255,255),outline=INK,width=4)
                 for x in (270,340,410): rounded(d,(x,375,x+42,560),(210,224,219),INK,8,2)
-                person(d,95,585,t,.85,index,BLUE); person(d,440,585,t,.82,index+1,GREEN)
+                person(d,95,585,t,.92,index,BLUE); person(d,440,585,t,.82,index+1,GREEN)
                 coin(d,270+int(110*math.sin(t*3.4)),410,29,t)
                 tag(d,"TRANSACTION",175,250,t)
             else:
                 chart(d,35,330,300,270,t,category=="bank")
                 rounded(d,(355,365,510,590),(255,255,255),INK,15,4)
                 text(d,"TAUX",(385,405),22); text(d,"%",(390,470),70,GREEN)
-                person(d,420,600,t,.7,index,BLUE)
+                person(d,420,600,t,.82,index,BLUE)
         elif category=="work":
             if shot%3==0:
                 # Conveyor belt: packages move continuously across a factory.
@@ -390,9 +390,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 rounded(d,(230,300,505,565),(255,255,255),INK,15,4)
                 text(d,"FICHE DE PAIE",(255,335),23)
                 for k in range(5): d.line((260,395+k*30,470-(k%2)*55,395+k*30),fill=GREEN,width=4)
-                coin(d,430,245,32,t); person(d,110,590,t,.9,index,BLUE)
+                coin(d,430,245,32,t); person(d,110,590,t,.98,index,BLUE)
             else:
-                person(d,150,560,t,1.05,index,BLUE); person(d,385,575,t,.9,index+1,GREEN)
+                person(d,150,560,t,1.05,index,BLUE); person(d,385,575,t,.98,index+1,GREEN)
                 rounded(d,(235,300,500,455),(255,255,255),INK,14,3)
                 text(d,"OBJECTIF",(275,335),24); tag(d,"ÉQUIPE",315,465,t)
         elif category=="public":
@@ -404,7 +404,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(5): d.line((48,420+k*27,165,420+k*27),fill=GREEN,width=3)
                 iconx=190+int(35*math.sin(t*3)); coin(d,iconx,330,25,t)
             else:
-                person(d,95,590,t,.85,index,BLUE); person(d,425,590,t,.85,index+1,GREEN)
+                person(d,95,590,t,.92,index,BLUE); person(d,425,590,t,.92,index+1,GREEN)
                 tag(d,"SERVICE PUBLIC",255,250,t)
         elif category=="risk":
             variant=shot%6
@@ -412,7 +412,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 chart(d,265,350,240,240,t,True)
                 d.polygon([(125,280),(225,475),(25,475)],fill=ORANGE,outline=INK)
                 text(d,"!",(91,330),100,INK)
-                person(d,115,590,t,.9,index,BLUE); tag(d,"ALERTE",315,265,t,RED)
+                person(d,115,590,t,.98,index,BLUE); tag(d,"ALERTE",315,265,t,RED)
             elif variant==1:
                 # A safety gauge swings from green to red.
                 d.arc((90,260,450,620),180,360,fill=GREEN,width=34)
@@ -427,7 +427,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     xx=42+k*92; yy=300+k*43+int(10*math.sin(t*4+k))
                     d.rectangle((xx,yy,xx+64,yy+64),fill=[GREEN,ORANGE,RED,RED,INK][k],outline=INK,width=3)
                 d.line((50,280,490,630),fill=RED,width=7)
-                person(d,260,610,t,.8,index,BLUE)
+                person(d,260,610,t,.98,index,BLUE)
             elif variant==3:
                 # A protective shield absorbs incoming warning signals.
                 d.polygon([(270,270),(430,330),(405,510),(270,640),(135,510),(110,330)],fill=(220,239,229),outline=GREEN)
@@ -449,7 +449,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for rr in (160,125,90):
                     d.arc((270-rr,430-rr,270+rr,430+rr),-90,int(-90+300*p),fill=RED,width=12)
                 text(d,str(max(1,5-int(t*1.4)%5)),(230,380),80,RED)
-                person(d,270,610,t,.8,index,GREEN)
+                person(d,270,610,t,.98,index,GREEN)
         else:
             # General concepts use six distinct visual metaphors, not a repeated before/after card.
             variant=shot%6
@@ -462,7 +462,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.rectangle((65,yy,205,yy+20),fill=(215,222,215),outline=INK,width=1)
                     d.rectangle((325,yy,325+int(150*(.4+.5*p)),yy+20),fill=GREEN,outline=INK,width=1)
                 d.line((235,445,300,445),fill=ORANGE,width=9); d.polygon([(300,445),(275,425),(275,465)],fill=ORANGE)
-                person(d,105,610,t,.8,index,BLUE)
+                person(d,105,610,t,.98,index,BLUE)
             elif variant==1:
                 # A large idea bulb illuminates the scene.
                 d.ellipse((185,245,355,415),fill=(255,226,137),outline=ORANGE,width=6)
@@ -470,7 +470,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(8):
                     ang=k*math.pi/4+t*.25
                     d.line((270+105*math.cos(ang),330+105*math.sin(ang),270+140*math.cos(ang),330+140*math.sin(ang)),fill=ORANGE,width=6)
-                person(d,115,590,t,.85,index,BLUE); tag(d,"IDÉE CLÉ",315,560,t,GREEN)
+                person(d,115,590,t,.92,index,BLUE); tag(d,"IDÉE CLÉ",315,560,t,GREEN)
             elif variant==2:
                 # A process conveyor links three steps.
                 d.line((80,470,455,470),fill=INK,width=12)
@@ -502,7 +502,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(4):
                     xx=180+k*58
                     d.line((xx,450,xx,510),fill=INK,width=3)
-                person(d,270,610,t,.85,index,GREEN); tag(d,"LIEN LOGIQUE",150,690,t,ORANGE)
+                person(d,270,610,t,.92,index,GREEN); tag(d,"LIEN LOGIQUE",150,690,t,ORANGE)
+        # Subtle editorial lighting gives the flat vector stage more depth.
+        glow=Image.new("RGBA",im.size,(0,0,0,0)); gd=HiResDraw(glow)
+        gx=int((SW*.22)+(SW*.56)*(0.5+0.5*math.sin(t*.42+index)))
+        gd.ellipse((gx-250,120,gx+250,650),fill=(255,255,255,18))
+        im=Image.alpha_composite(im.convert("RGBA"),glow).convert("RGB"); d=HiResDraw(im)
         # A foreground kinetic object sweeps across the shot to create depth and motion.
         if shot in (1,4):
             x=int((t*125+index*47)%(SW+90))-45
@@ -525,6 +530,16 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         text(d,kind,(39,149),15,(255,255,255))
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
+        # Smooth virtual camera: a gentle push-in plus a slow lateral drift.
+        # Crop from a larger render instead of moving a static card in post.
+        progress=min(1.0,t/max(duration,.1))
+        zoom=1.012+0.052*progress+0.006*math.sin(t*1.15+index*.4)
+        sw=int(SW*DRAW_SCALE*zoom); sh=int(SH*DRAW_SCALE*zoom)
+        enlarged=im.resize((sw,sh),Image.Resampling.BICUBIC)
+        max_x=max(0,sw-SW*DRAW_SCALE); max_y=max(0,sh-SH*DRAW_SCALE)
+        pan_x=int(max_x*(.5+.22*math.sin(t*.72+index)))
+        pan_y=int(max_y*(.5+.12*math.cos(t*.61+index*.3)))
+        im=enlarged.crop((pan_x,pan_y,pan_x+SW*DRAW_SCALE,pan_y+SH*DRAW_SCALE))
         proc.stdin.write(im.tobytes())
     proc.stdin.close(); err=proc.stderr.read().decode("utf-8","replace"); code=proc.wait()
     if code: raise RuntimeError("FFmpeg motion scene failed: "+err[-2500:])
