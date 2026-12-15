@@ -115,8 +115,21 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             for wx in range(bx+15,bx+bw-8,30):
                 for wy in range(350-bh+20,330,42): d.rectangle((wx+shift,wy,wx+shift+12,wy+20),fill=(255,255,255))
         d.rectangle((0,680,SW,SH),fill=(230,238,232) if shot%2 else (239,233,220))
-        # Category-specific scenes; six layouts per category, with objects moving on independent paths.
-        if category=="shopping":
+        # Story beats get their own visual grammar: opening, explanation, consequence and close.
+        if kind=="ACCROCHE":
+            d.ellipse((145,225,395,475),fill=(255,255,255),outline=ORANGE,width=8)
+            text(d,"?",(215,230),190,ORANGE)
+            person(d,270,565,t,1.35,index,BLUE)
+            tag(d,"LA QUESTION CLÉ",145,720,t,ORANGE)
+        elif kind=="APPEL À L'ACTION":
+            # A clean end card with a strong focal point and a clear brand signature.
+            for rr in (190,150,110):
+                d.ellipse((270-rr,430-rr,270+rr,430+rr),outline=(GREEN if rr!=150 else ORANGE),width=5)
+            person(d,270,510,t,1.35,index,GREEN)
+            rounded(d,(55,710,485,835),(255,255,255),GREEN,24,4)
+            text(d,"WEALTH FACTORY",(91,742),31,GREEN)
+            text(d,"COMPRENDRE • DÉCRYPTER • AGIR",(75,790),16,INK)
+        elif category=="shopping":
             if shot in (0,3):
                 # Deep supermarket aisle with a moving trolley and clearly staged product shelves.
                 for row in range(3):
@@ -228,11 +241,22 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         if shot in (1,4):
             x=int((t*125+index*47)%(SW+90))-45
             d.ellipse((x,190,x+34,224),fill=ORANGE,outline=INK,width=2)
-        # Scene label and progress are small, never competing with subtitles.
+        # Narrative chapter marker: the viewer always knows where the explanation is.
+        role_colors={"ACCROCHE":ORANGE,"CONTEXTE":BLUE,"CONCEPT":GREEN,"EXEMPLE":ORANGE,
+                     "MÉCANISME":BLUE,"EXPLICATION":GREEN,"CONSÉQUENCE":RED,"À RETENIR":GREEN,
+                     "APPEL À L'ACTION":ORANGE}
+        role_color=role_colors.get(kind,GREEN)
         text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
         d.rectangle((26,52,514,59),fill=(220,222,213))
-        d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=GREEN)
-        text(d,labels[category],(27,100),26,INK)
+        d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=role_color)
+        # Five chapter ticks make the progression visible without a cluttered timeline.
+        for mark in (0.18,0.38,0.70,0.88):
+            mx=26+int(488*mark)
+            d.line((mx,48,mx,64),fill=(120,125,115),width=2)
+        text(d,labels[category],(27,100),23,INK)
+        f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
+        rounded(d,(27,142,27+role_width,174),role_color,role_color,10,1)
+        text(d,kind,(39,149),15,(255,255,255))
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
         sx=int((t*185+index*29)%560)-20
