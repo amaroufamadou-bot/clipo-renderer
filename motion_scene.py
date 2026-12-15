@@ -65,7 +65,10 @@ def semantic(phrase):
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
     category=semantic(phrase)
-    # Classify each spoken beat on its own; never let the video title force every scene into one motif.
+    # Use the narration first; when a sentence is only a connector, inherit the topic motif.
+    if category=="general":
+        contextual=semantic(context)
+        if contextual!="general": category=contextual
     low=phrase.lower()
     labels={"shopping":"LE PRIX EN ACTION","bank":"DANS LES BANQUES","growth":"FAIRE GRANDIR","work":"LE MONDE DU TRAVAIL","risk":"LE SIGNAL D'ALERTE","public":"L'ACTION PUBLIQUE","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
@@ -88,19 +91,20 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         d.rectangle((0,680,SW,SH),fill=(230,238,232) if shot%2 else (239,233,220))
         # Category-specific scenes; six layouts per category, with objects moving on independent paths.
         if category=="shopping":
-            if shot%3==0:
-                # Deep supermarket aisle, shelves slide laterally, trolley rolls forward.
+            if shot in (0,3):
+                # Deep supermarket aisle with a moving trolley and clearly staged product shelves.
                 for row in range(3):
-                    yy=245+row*125
-                    d.rectangle((25,yy,515,yy+82),fill=(255,255,255),outline=INK,width=3)
+                    yy=230+row*122
+                    d.rectangle((22,yy,518,yy+82),fill=(255,255,255),outline=INK,width=3)
                     for k in range(6):
-                        xx=42+k*78+int(math.sin(t*2+row)*12)
-                        rounded(d,(xx,yy+12,xx+48,yy+70),[MINT,(249,218,172),(231,175,166),BLUE][(k+row)%4],INK,7,2)
+                        xx=40+k*79+int(math.sin(t*2+row)*12)
+                        rounded(d,(xx,yy+11,xx+48,yy+70),[MINT,(249,218,172),(231,175,166),BLUE][(k+row)%4],INK,7,2)
                 tx=245+int(t*35)%90
                 d.line((tx-80,590,tx-55,665,tx+90,665,tx+112,590),fill=INK,width=7)
                 for k in range(3): d.ellipse((tx-48+k*45,550-int((t*90+k*20)%48),tx-18+k*45,590-int((t*90+k*20)%48)),fill=[RED,GREEN,ORANGE][k],outline=INK,width=2)
                 person(d,100,590,t,.82,index,BLUE)
-            elif shot%3==1:
+                tag(d,"PANIER",355,205,t)
+            elif shot in (1,4):
                 # Checkout scanner, belt moves products, receipt unrolls.
                 d.rectangle((30,500,510,610),fill=(171,132,97),outline=INK,width=4)
                 d.rectangle((55,455,290,500),fill=(48,58,60),outline=INK,width=3)
@@ -110,8 +114,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.rectangle((350,260,480,455),fill="white",outline=INK,width=4)
                 for k in range(5): d.line((370,295+k*25,455-(k%2)*30,295+k*25),fill=INK,width=2)
                 tag(d,"TICKET",355,480,t,RED); person(d,115,585,t,.85,index,BLUE)
-            else:
-                # Household budget table, coins and receipts bounce independently.
+            elif shot==2:
+                # Household budget: animated cash, receipts and a calculator-like total.
                 rounded(d,(35,330,505,610),(220,194,158),INK,20,4)
                 rounded(d,(75,390,465,570),"white",INK,12,3)
                 for k in range(5):
@@ -119,6 +123,17 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.ellipse((xx,yy,xx+44,yy+48),fill=[RED,GREEN,ORANGE,BLUE,MINT][k],outline=INK,width=2)
                 text(d,"BUDGET DU MOIS",(110,350),24)
                 tag(d,"DÉPENSES",315,250,t,RED); person(d,105,590,t,.8,index,BLUE)
+            else:
+                # Before/after comparison: identical cash, visibly smaller basket after price rises.
+                for bx,label,count,col in [(35,"AVANT",5,GREEN),(285,"APRÈS",3,RED)]:
+                    rounded(d,(bx,315,bx+220,610),"white",INK,16,3)
+                    text(d,label,(bx+48,340),25,col)
+                    for k in range(count):
+                        xx=bx+25+(k%3)*58; yy=410+(k//3)*76
+                        rounded(d,(xx,yy,xx+45,yy+58),[MINT,ORANGE,BLUE,RED][k%4],INK,7,2)
+                    tag(d,"100 €",bx+55,540,t,col)
+                person(d,105,640,t,.72,index,BLUE)
+                person(d,435,640,t,.72,index+1,GREEN)
             coin(d,440,230,25,t)
         elif category in ("growth","bank"):
             if shot%3==0:
