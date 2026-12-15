@@ -5,7 +5,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from motion_scene import semantic, _speech_activity
+from motion_scene import semantic, specific_visual_kind, _speech_activity
 
 
 class SemanticSceneTests(unittest.TestCase):
@@ -25,6 +25,12 @@ class SemanticSceneTests(unittest.TestCase):
         ):
             with self.subTest(phrase=phrase):
                 self.assertEqual(semantic(phrase), "business")
+
+    def test_student_first_client_visuals_are_topic_specific(self):
+        self.assertEqual(specific_visual_kind("If you are a student with almost no money"), "student")
+        self.assertEqual(specific_visual_kind("Start with a skill you can already use"), "skill")
+        self.assertEqual(specific_visual_kind("Write a short personal message to a potential customer"), "client")
+        self.assertEqual(specific_visual_kind("Record the sale, costs and profit from your first payment"), "money")
 
     def test_existing_topics_keep_their_scene_families(self):
         self.assertEqual(semantic("La hausse des prix"), "shopping")
