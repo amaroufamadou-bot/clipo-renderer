@@ -38,3 +38,5 @@ Quality regression rollback: restore 270x480/64-colour pixel grid and uncluttere
 Visual revision 66: six varied compounding metaphors, larger foreground presenter, remove overwritten layout pass
 
 Revision 67: coin stack grows progressively, not all at once
+
+Quality rollback validation: restore accepted visual staging before any further stylistic changes
