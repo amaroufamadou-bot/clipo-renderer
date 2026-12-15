@@ -189,7 +189,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
         d.rectangle((26,52,514,59),fill=(220,222,213))
         d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=GREEN)
-        text(d,labels[category],(27,100),26,INK)\n        headline=" ".join(phrase.split()[:5]).upper()\n        if headline: text(d,headline[:34],(27,145),16,(86,92,86))
+        text(d,labels[category],(27,100),26,INK)
+        headline=" ".join(phrase.split()[:5]).upper()
+        if headline: text(d,headline[:34],(27,145),16,(86,92,86))
         # Tiny animated accents on the floor underline character movement.
         sx=int((t*185+index*29)%560)-20
         d.rounded_rectangle((sx,700,sx+42,708),radius=4,fill=GREEN)
