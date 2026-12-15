@@ -13,6 +13,7 @@ W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
 PALETTES={
+ "explainer-2d":((247,246,239),(239,238,229),(35,155,91),(24,25,27)),
  "navy-gold":((5,12,27),(13,30,52),(226,184,100),(247,244,235)),
  "editorial":((15,17,23),(38,40,47),(238,224,198),(250,248,242)),
  "terminal":((3,17,17),(7,37,33),(92,230,174),(230,249,241)),
@@ -180,7 +181,75 @@ def fetch_licensed_video(phrase,folder,index):
  except Exception as exc: print(f"Vidéo Commons indisponible scène {index}: {exc}",flush=True)
  return None
 
+def make_explainer_card(path,text,index,total,title,kind):
+ bg=(247,246,239); ink=(24,25,27); green=(35,155,91)
+ im=Image.new("RGB",(W,H),bg); d=ImageDraw.Draw(im,"RGBA")
+ # Consistent pale city backdrop and ground plane.
+ for x in range(0,W,150):
+  hh=220+(x//150%3)*55
+  d.rectangle((x,1190-hh,x+105,1190),fill=(229,231,222,255))
+  for wx in range(x+20,x+90,34):
+   for wy in range(1240-hh,1160,65): d.rectangle((wx,wy,wx+12,wy+22),fill=(247,246,239,220))
+ d.rectangle((0,1320,W,H),fill=(239,238,229,255)); d.line((0,1320,W,1320),fill=ink,width=8)
+ d.text((62,54),"WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=(90,93,88,255))
+ d.rounded_rectangle((62,112,1018,122),radius=5,fill=(218,220,210,255))
+ d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),122),radius=5,fill=green)
+ f=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",76)
+ lines=[]; line=""
+ for word in text.upper().split():
+  candidate=(line+" "+word).strip()
+  if d.textbbox((0,0),candidate,font=f)[2]<940: line=candidate
+  else:
+   if line: lines.append(line)
+   line=word
+ if line: lines.append(line)
+ for j,s in enumerate(lines[:3]):
+  d.text((62,190+j*91),s,font=f,fill=ink)
+  m=re.search(r"\\d+(?:[,.]\\d+)?%?",s)
+  if m:
+   xx=62+d.textbbox((0,0),s[:m.start()],font=f)[2]
+   d.text((xx,190+j*91),m.group(),font=f,fill=green)
+ # Same mascot throughout all scenes.
+ def mascot(cx,base,scale=1):
+  top=base-285*scale; rr=48*scale
+  d.ellipse((cx-rr,top,cx+rr,top+2*rr),fill=(255,224,197,255),outline=ink,width=5)
+  d.pieslice((cx-rr-3,top-9,cx+rr+3,top+45),180,360,fill=ink)
+  for ex in (-18,12): d.ellipse((cx+ex,top+38,cx+ex+8,top+47),fill=ink)
+  d.arc((cx-15,top+50,cx+15,top+70),5,170,fill=(150,70,65,255),width=3)
+  d.rounded_rectangle((cx-63*scale,top+95*scale,cx+63*scale,base-70*scale),radius=24,fill=(38,42,45,255),outline=ink,width=4)
+  d.rectangle((cx-13*scale,top+104*scale,cx+13*scale,top+160*scale),fill="white")
+  d.line((cx-38*scale,base-65*scale,cx-50*scale,base),fill=ink,width=16)
+  d.line((cx+38*scale,base-65*scale,cx+50*scale,base),fill=ink,width=16)
+  d.line((cx-58*scale,top+125*scale,cx-112*scale,top+75*scale),fill=(255,224,197,255),width=18)
+  d.line((cx+58*scale,top+125*scale,cx+115*scale,top+45*scale),fill=(255,224,197,255),width=18)
+ t=text.lower()
+ if any(k in t for k in ["mairie","inscri","recensement","document","attestation","papier","permis","bac","concours","liste"]):
+  d.polygon([(570,760),(850,590),(1130,760)],fill="white",outline=ink)
+  d.rectangle((610,760,1090,1120),fill="white",outline=ink,width=7)
+  for xx in (675,805,935): d.rectangle((xx,820,xx+68,1080),fill=(222,231,220,255),outline=ink,width=5)
+  d.rectangle((810,965,895,1120),fill=(225,231,222,255),outline=ink,width=5)
+  d.rounded_rectangle((330,760,530,1080),radius=12,fill="white",outline=ink,width=6)
+  d.text((355,790),"DOSSIER",font=font(23,True),fill=ink)
+  for yy in (860,915,970): d.line((360,yy,500,yy),fill=(145,150,143,255),width=5)
+  d.line((385,1015,425,1045,485,980),fill=green,width=11)
+ else:
+  d.rounded_rectangle((570,760,1030,1085),radius=35,fill="white",outline=ink,width=7)
+  if any(k in t for k in ["prix","panier","courses","inflation","consomm"]):
+   d.arc((650,810,930,1050),0,180,fill=ink,width=15); d.line((665,930,920,930),fill=ink,width=12)
+  for j,hh in enumerate((90,150,220,290)):
+   xx=650+j*88; d.rounded_rectangle((xx,1030-hh,xx+58,1030),radius=12,fill=(91,165,117,255),outline=ink,width=3)
+  d.line((640,960,980,690),fill=green,width=12)
+ mascot(270,1315,1.05)
+ m=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|€|ans?|euros?)?",text,re.I)
+ label=m.group() if m else ("À RETENIR" if kind!="HOOK" else "LE SAVAIS-TU ?")
+ d.rounded_rectangle((600,390,970,505),radius=26,fill="white",outline=green,width=5)
+ d.text((635,420),label.upper(),font=font(42,True),fill=green)
+ d.ellipse((125,1305,420,1345),fill=(0,0,0,22))
+ im.save(path,quality=95,optimize=True)
+
 def make_card(path,text,index,total,title,style,kind,photo_path=None):
+ if style=="explainer-2d":
+  make_explainer_card(path,text,index,total,title,kind); return
  top,bottom,accent,fg=PALETTES.get(style,PALETTES["navy-gold"])
  im=Image.new("RGB",(W,H));px=im.load()
  for y in range(H):
@@ -294,7 +363,7 @@ def stamp(sec):
 def main():
  title=clean(os.environ.get("VIDEO_TITLE","Finance"))
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
- cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","navy-gold")
+ cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
  if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit("Voix française Piper absente.")
  if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
@@ -383,7 +452,7 @@ def main():
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=9,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=70'[vsub];[{aprev}]{audio}[aout]"
  run(["ffmpeg","-y",*all_inputs,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"freely licensed documentary photos and occasional moving footage, animated plotted financial curves, cinematic zoom and pan, moving overlays, faster cuts and xfade transitions","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s xfade video transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium (CC BY 4.0)","voice_attribution":"SIWIS French Speech Synthesis Database, J. Yamagishi et al., University of Edinburgh, 2017, CC BY 4.0, https://doi.org/10.7488/ds/1705","scenes":len(segments),"word_count":total_word_count,"style":style,"visuals":"coherent 2D explainer scenes with recurring mascot, semantic flat-vector props, kinetic typography, animated camera moves and xfade transitions","audio_mastering":"high-pass, EQ, compression, peak limiting, -16 LUFS loudness normalization","subtitles":"phrase-level SRT + scene captions","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s xfade video transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
