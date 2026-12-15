@@ -1,24 +1,24 @@
 # Wealth Factory — Character identity guide
 
 ## Core design
-The recurring mascot is the channel's recognizable host. Its appearance must remain consistent across every video, scene, thumbnail and end card.
+The recurring mascot is the channel's recognizable host: a curious, quick-thinking guide who makes complex money topics feel tangible. Keep the same silhouette and identifiers in every scene, thumbnail and end card.
 
 ## Locked visual identifiers
-- Dark navy varsity jacket with cream collar.
-- Orange centre zipper and small orange circular WF chest badge.
-- Cream trainers with orange soles.
-- Warm medium skin palette, dark brown swept quiff, rounded face and expressive eyebrows.
-- Navy / cream / orange palette; mint may be used only as a supporting accent.
-- Friendly, curious, energetic expression; clear silhouette at mobile-video size.
+- Navy varsity jacket with cream sleeves and collar, orange centre piping and a shield-shaped orange WF emblem.
+- Cream high-top trainers with a thick orange sole and orange heel tab.
+- Warm skin palette, dark swept quiff with one permanent orange accent lock.
+- Rounded expressive face, one eyebrow notch and three small cheek freckles.
+- Navy / cream / orange are the identity palette; mint is supporting only.
+- Friendly, alert, slightly mischievous expression; strong readable silhouette at phone size.
 
 ## Animation principles
-- Animate pose, facial expression, eye blink, mouth, arms and legs; do not redesign the character between scenes.
-- Use readable anticipation, squash-and-stretch, grounded foot contact, arm follow-through and purposeful gestures.
-- Character should interact with scene props when available; avoid random idle movement.
-- Keep the mascot large enough to read on a phone. Do not cover key information with captions or graphic overlays.
+- Animate pose, facial expression, eye blink, mouth, arms and legs without changing the character's identity.
+- Use anticipation, grounded foot contact, follow-through and purposeful gestures.
+- Make the host point at, hold, react to or move scene props whenever the scene allows.
+- Keep the mascot clear of important labels and subtitles.
 
 ## Brand consistency
-- Never vary hair style, jacket colour, badge, shoes or face proportions by scene category or pose.
+- Never vary the quiff, orange hair lock, jacket, WF shield, trainers, freckles or eyebrow notch by scene category or pose.
 - The legacy `color` argument is retained for call compatibility but must not recolour the mascot.
-- Use the WF chest badge and Wealth Factory wordmark together on the CTA/end card.
-- Any future redesign should update this guide and the renderer together.
+- Use the WF chest emblem and Wealth Factory wordmark together on the CTA/end card.
+- Any future redesign must update this guide and the renderer together.
