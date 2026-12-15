@@ -337,7 +337,7 @@ def _speech_activity(audio_path, frame_count):
 def specific_visual_kind(phrase):
     """Choose a concrete prop-led visual from the current spoken beat."""
     s = phrase.lower()
-    if any(k in s for k in ("first $100", "first payment", "first income", "revenue", "profit", "expenses", "reinvest", "pay yourself", "money left", "record the sale", "business money", "costs linked", "customer pays", "record the amount", "list every cost", "upcoming costs", "review the numbers")):
+    if any(k in s for k in ("first $100", "first payment", "first income", "revenue", "profit", "expenses", "expense", "tax", "supplies", "software", "platform fee", "payment fee", "reinvest", "pay yourself", "money left", "record the sale", "business money", "costs linked", "customer pays", "record the amount", "list every cost", "upcoming costs", "review the numbers", "every dollar went")):
         return "money"
     if any(k in s for k in ("first client", "first customer", "potential customer", "contact", "outreach", "send a message", "personalized message", "reply", "follow up", "paid customer", "first sale", "three people")):
         return "client"
@@ -433,7 +433,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     labels={"shopping":"PRICES IN ACTION","business":"BUSINESS BASICS","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
     # A specific visual family overrides broad topic labels: the header must describe
     # the current lesson, not a generic customer-acquisition category.
-    if specific_visual == "money":
+    if kind == "CALL TO ACTION":
+        scene_label = "YOUR NEXT MONEY MOVE"
+    elif specific_visual == "money":
         scene_label = "YOUR FIRST $100"
     elif specific_visual == "student":
         scene_label = "STUDENT SIDE HUSTLE"
@@ -596,8 +598,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             tag(d,"ONE REAL CUSTOMER",255,650,t,GREEN)
         elif specific_visual == "money":
             p=phrase.lower()
-            if "record" in p or "date" in p: visual_index=3
-            elif "cost" in p or "software" in p or "materials" in p or "transport" in p: visual_index=4
+            if "record" in p or "date" in p or "who paid" in p: visual_index=3
+            elif "software" in p or "platform" in p or "payment fee" in p: visual_index=4
+            elif "material" in p or "suppl" in p or "transport" in p or "cost" in p: visual_index=4
             elif "separate" in p or "personal spending" in p: visual_index=6
             elif "set aside" in p or "obligations" in p or "tax" in p: visual_index=7
             elif "reinvest" in p: visual_index=8
