@@ -27,7 +27,7 @@ def main():
         hook = str(item.get("hook", "")).strip()
         script = str(item.get("script", "")).strip()
         cta = str(item.get("cta", "Abonne-toi pour comprendre l'argent.")).strip()
-        style = str(item.get("style", "explainer-2d")).strip()
+        style = "explainer-2d"
         if not title or not hook or not cta or len(words(hook + " " + script + " " + cta)) < 110:
             raise SystemExit(f"Vidéo {idx}: titre, hook, CTA et au moins 110 mots requis.")
         if style not in ("explainer-2d", "navy-gold", "editorial", "terminal"):
