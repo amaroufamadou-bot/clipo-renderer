@@ -378,12 +378,47 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  if photo_path and Path(photo_path).exists():
   pass
  elif motif=="history":
-  # Quiet archival fallback: restrained timeline, no financial icons or mascot.
-  d.line((180,790,900,790),fill=(*accent,235),width=10)
-  for x,label in [(220,"1939"),(430,"1940"),(650,"1944"),(860,"1945")]:
-   d.ellipse((x-22,768,x+22,812),fill=(*accent,255))
-   d.text((x-52,850),label,font=font(42,True),fill=(*fg,255))
-  d.text((190,570),"EUROPE • 1939–1945",font=font(52,True),fill=(*fg,245))
+  # Cinematic archival fallback: layered European skyline, searchlights, film frame and timeline.
+  # Deep atmospheric panel with a restrained sepia light source.
+  d.rounded_rectangle((82,265,998,1195),radius=34,fill=(4,9,18,235),outline=(*accent,145),width=3)
+  d.ellipse((600,315,945,660),fill=(196,151,91,28))
+  # Fine map/grid lines create documentary depth.
+  for gx in range(125,980,85): d.line((gx,300,gx,1155),fill=(190,203,210,18),width=1)
+  for gy in range(340,1150,95): d.line((105,gy,975,gy),fill=(190,203,210,15),width=1)
+  # Searchlight beams and distant smoke layers.
+  d.polygon([(250,475),(520,315),(570,315),(330,520)],fill=(220,190,135,20))
+  d.polygon([(760,460),(900,300),(945,300),(805,500)],fill=(220,190,135,18))
+  for bx,by,br in [(220,440,90),(390,390,125),(720,430,105),(865,390,135)]:
+   d.ellipse((bx-br,by-br,bx+br,by+br),fill=(140,150,155,13))
+  # Ruined city silhouette with varied rooflines, broken walls and window voids.
+  ground=1035
+  buildings=[(110,790,235,ground),(225,700,360,ground),(350,825,465,ground),
+             (455,735,575,ground),(570,815,700,ground),(690,675,830,ground),(820,775,965,ground)]
+  for bi,(x1,y1,x2,y2) in enumerate(buildings):
+   d.rectangle((x1,y1,x2,y2),fill=(24,34,45,255),outline=(93,101,104,210),width=3)
+   if bi in (1,3,5):
+    d.polygon([(x1,y1+30),(x1+24,y1-28),(x1+47,y1+12),(x1+73,y1-18),(x2,y1+22),(x2,y2)],fill=(24,34,45,255))
+   for wx in range(x1+18,x2-12,34):
+    for wy in range(y1+55,y2-25,62):
+     d.rectangle((wx,wy,wx+12,wy+22),fill=(5,10,17,255))
+  d.rectangle((105,1030,975,1050),fill=(4,8,14,255))
+  # Foreground rubble and dust silhouettes.
+  for rx,ry,rw in [(125,1060,85),(285,1080,110),(510,1065,90),(760,1070,130),(900,1080,55)]:
+   d.polygon([(rx,ry),(rx+rw*.45,ry-35),(rx+rw,ry),(rx+rw,ry+45),(rx,ry+45)],fill=(12,19,27,255))
+  # Film-strip perforations and archival frame corners.
+  d.rounded_rectangle((115,300,965,1148),radius=22,outline=(226,184,100,125),width=2)
+  for yy in range(335,1115,58):
+   d.rounded_rectangle((128,yy,142,yy+24),radius=4,fill=(226,184,100,110))
+   d.rounded_rectangle((938,yy,952,yy+24),radius=4,fill=(226,184,100,110))
+  d.text((175,360),"EUROPE",font=font(34,True),fill=(226,184,100,255))
+  d.text((175,410),"1939 — 1945",font=font(62,True),fill=(*fg,255))
+  d.text((175,495),"CHRONIQUE D'UNE GUERRE MONDIALE",font=font(21,True),fill=(220,220,210,220))
+  # Clear timeline with milestones and connecting light.
+  d.line((175,1280,905,1280),fill=(226,184,100,165),width=5)
+  for x,label,sub in [(190,"1939","INVASION"),(420,"1940","OCCUPATION"),(650,"1944","LIBÉRATION"),(875,"1945","CAPITULATION")]:
+   d.ellipse((x-12,1268,x+12,1292),fill=(*accent,255))
+   d.text((x-38,1320),label,font=font(34,True),fill=(*fg,255))
+   d.text((x-48,1368),sub,font=font(15,True),fill=(*accent,235))
  elif motif=="basket":
   d.line((230,760,310,960,760,960,835,760),fill=(*fg,245),width=24);d.line((275,820,790,820),fill=(*accent,210),width=12)
   for x,h in [(350,150),(475,215),(610,175),(720,240)]:
@@ -418,7 +453,16 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  # Subtitles are burned once at the final editing stage to avoid duplicate captions.
  d.text((105,1690),"HISTOIRE • ARCHIVES • 1939–1945" if is_history else "FINANCE • ÉCONOMIE • DÉCRYPTAGE",font=font(22,True),fill=(*fg,175))
  d.arc((760,1430,1050,1720),190,345,fill=(*accent,130),width=5)
- im=im.filter(ImageFilter.GaussianBlur(.15));im.save(path,quality=94,optimize=True)
+ # Subtle film grain and vignette add texture and visual depth without obscuring text.
+ noise=Image.effect_noise((W,H),18).convert("L")
+ grain=Image.merge("RGB",(noise,noise,noise))
+ im=Image.blend(im,grain,0.035)
+ vignette=Image.new("L",(W,H),0); vd=ImageDraw.Draw(vignette)
+ vd.ellipse((-180,-120,W+180,H+140),fill=210)
+ vignette=vignette.filter(ImageFilter.GaussianBlur(125))
+ dark=Image.new("RGB",(W,H),(2,5,12))
+ im=Image.composite(im,dark,vignette)
+ im=im.filter(ImageFilter.GaussianBlur(.12));im.save(path,quality=95,optimize=True)
 
 def make_curve_sequence(folder, seed=1):
  folder.mkdir(parents=True,exist_ok=True)
