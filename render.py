@@ -376,10 +376,10 @@ def main():
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
-  video=fetch_licensed_video(phrase,video_dir,i)
+  video=None if style=="explainer-2d" else fetch_licensed_video(phrase,video_dir,i)
   if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
   footage.append(video.get("path") if video else None)
-  photo=None if video else fetch_licensed_photo(phrase,photo_dir,i)
+  photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i)
   if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})
   photos.append(photo.get("path") if photo else None)
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
