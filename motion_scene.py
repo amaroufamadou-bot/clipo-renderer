@@ -62,7 +62,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     ink=(25,32,39); navy=(25,48,70); navy_hi=(43,72,96)
     orange=(247,143,54); cream=(250,247,235); skin=(238,184,148)
     hair=(48,35,34); sole=(232,126,55)
-    head=25*s
+    head=22.5*s
     hip_y=y+91*s; foot_y=y+150*s
     # Grounded soft shadow.
     d.ellipse((x-34*s,y+151*s,x+34*s,y+160*s),fill=(205,202,192))
@@ -95,50 +95,68 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     d.polygon([(x+10*s,y+48*s),(x+25*s,y+52*s),(x+24*s,y+70*s),(x+17*s,y+78*s),(x+10*s,y+70*s)],fill=orange,outline=cream)
     d.line((x+13*s,y+66*s,x+17*s,y+57*s,x+21*s,y+66*s),fill=navy,width=max(2,int(2*s)))
     # Cream sleeves with orange cuff bands.
-    head_x=x+stride*1.5*s; head_y=y-25*s
-    # Face silhouette with warm shading, soft cheeks and readable emotion.
-    d.ellipse((head_x-head-4*s,head_y-2*s,head_x-head+6*s,head_y+18*s),fill=(211,145,119),outline=ink,width=2)
-    d.ellipse((head_x+head-6*s,head_y-2*s,head_x+head+4*s,head_y+18*s),fill=(211,145,119),outline=ink,width=2)
-    d.ellipse((head_x-head,head_y-head,head_x+head,head_y+head*1.12),fill=skin,outline=ink,width=3)
-    d.ellipse((head_x-22*s,head_y+5*s,head_x-7*s,head_y+17*s),fill=(242,157,145))
-    d.ellipse((head_x+7*s,head_y+5*s,head_x+22*s,head_y+17*s),fill=(242,157,145))
-    d.pieslice((head_x-head-4*s,head_y-head-8*s,head_x+head+4*s,head_y+head*1.0),180,360,fill=hair)
-    d.polygon([(head_x-24*s,head_y-16*s),(head_x-16*s,head_y-35*s),(head_x-3*s,head_y-31*s),(head_x+10*s,head_y-43*s),(head_x+27*s,head_y-20*s),(head_x+15*s,head_y-9*s),(head_x-18*s,head_y-9*s)],fill=hair)
-    d.polygon([(head_x+5*s,head_y-34*s),(head_x+11*s,head_y-42*s),(head_x+18*s,head_y-27*s),(head_x+13*s,head_y-18*s)],fill=orange)
+    head_x=x+stride*1.5*s; head_y=y-24*s
+    # Semi-realistic editorial illustration: smaller facial features, layered skin tones,
+    # soft contours and restrained highlights rather than toy-like cartoon features.
+    neck_top=y+2*s
+    d.rounded_rectangle((head_x-8*s,neck_top,head_x+8*s,y+27*s),radius=5*s,fill=(190,133,109))
+    d.ellipse((head_x-head-4*s,head_y+1*s,head_x-head+5*s,head_y+17*s),fill=(184,125,103),outline=(111,76,67),width=1)
+    d.ellipse((head_x+head-5*s,head_y+1*s,head_x+head+4*s,head_y+17*s),fill=(184,125,103),outline=(111,76,67),width=1)
+    d.ellipse((head_x-head,head_y-head,head_x+head,head_y+head*1.10),fill=(229,174,143),outline=(119,82,70),width=1)
+    # Subtle light and shadow planes along the forehead, temples and jaw.
+    d.ellipse((head_x-17*s,head_y-17*s,head_x+10*s,head_y+18*s),fill=(237,190,157))
+    d.ellipse((head_x+8*s,head_y-8*s,head_x+head-2*s,head_y+22*s),fill=(211,151,126))
+    d.ellipse((head_x-17*s,head_y+8*s,head_x-5*s,head_y+17*s),fill=(224,155,137))
+    d.ellipse((head_x+7*s,head_y+8*s,head_x+18*s,head_y+17*s),fill=(224,155,137))
+    # Hairline and textured dark hair; no oversized graphic spikes.
+    d.pieslice((head_x-head-2*s,head_y-head-7*s,head_x+head+2*s,head_y+head*.48),180,360,fill=hair)
+    d.polygon([(head_x-head+2*s,head_y-5*s),(head_x-head+4*s,head_y-23*s),
+               (head_x-10*s,head_y-31*s),(head_x+1*s,head_y-27*s),
+               (head_x+12*s,head_y-34*s),(head_x+head+1*s,head_y-13*s),
+               (head_x+head-3*s,head_y-3*s),(head_x+10*s,head_y-10*s),
+               (head_x-5*s,head_y-7*s)],fill=hair)
+    for k in range(5):
+        hx=head_x+(-15+k*7)*s
+        d.arc((hx-5*s,head_y-30*s,hx+9*s,head_y-9*s),195,285,fill=(91,66,59),width=max(1,int(.9*s)))
+    # Natural eye proportions, visible eyelids and small catchlights.
     blink=abs(math.sin(t*2.5+pose))>.982
-    eye_y=head_y+3*s
-    eye_w=9*s if worried else 7*s
-    eye_h=10*s if worried else 9*s
+    eye_y=head_y+1*s
+    eye_w=5.8*s
+    eye_h=5.1*s
     for side in (-1,1):
-        ex=head_x+side*10*s
-        d.ellipse((ex-eye_w,eye_y-eye_h/2,ex+eye_w,eye_y+eye_h),fill=(255,252,245),outline=(91,66,59),width=max(1,int(1.2*s)))
+        ex=head_x+side*9*s
+        d.arc((ex-eye_w-1*s,eye_y-5*s,ex+eye_w+1*s,eye_y+5*s),185,355,fill=(91,61,54),width=max(1,int(1.2*s)))
         if blink:
-            d.line((ex-eye_w,eye_y,ex+eye_w,eye_y),fill=ink,width=max(2,int(2*s)))
+            d.arc((ex-eye_w,eye_y-2*s,ex+eye_w,eye_y+4*s),5,175,fill=(91,61,54),width=max(1,int(1.5*s)))
         else:
-            iris_y=eye_y+(2*s if worried else 0)
-            d.ellipse((ex-4*s,iris_y-4*s,ex+4*s,iris_y+5*s),fill=(105,73,58))
-            d.ellipse((ex-2.5*s,iris_y-3*s,ex+2.5*s,iris_y+4*s),fill=ink)
-            d.ellipse((ex-2*s,iris_y-3*s,ex,iris_y-1*s),fill=(255,255,255))
-            d.ellipse((ex+1*s,iris_y+2*s,ex+2.5*s,iris_y+3.5*s),fill=(255,255,255))
+            d.ellipse((ex-eye_w,eye_y-eye_h/2,ex+eye_w,eye_y+eye_h),fill=(247,239,222),outline=(105,75,64),width=1)
+            iris_y=eye_y+(1.2*s if worried else .3*s)
+            d.ellipse((ex-2.7*s,iris_y-3*s,ex+2.7*s,iris_y+3*s),fill=(103,73,55))
+            d.ellipse((ex-1.6*s,iris_y-2.2*s,ex+1.6*s,iris_y+2.3*s),fill=(38,35,33))
+            d.ellipse((ex-1.2*s,iris_y-2*s,ex-.1*s,iris_y-.8*s),fill=(255,250,238))
+    brow_color=(62,45,40)
     if worried:
-        d.line((head_x-18*s,eye_y-12*s,head_x-5*s,eye_y-7*s),fill=hair,width=max(2,int(3*s)))
-        d.line((head_x+5*s,eye_y-7*s,head_x+18*s,eye_y-12*s),fill=hair,width=max(2,int(3*s)))
-        if int(t*1.4+pose)%4==0:
-            d.ellipse((head_x+15*s,eye_y+7*s,head_x+19*s,eye_y+14*s),fill=(133,198,221))
-            d.ellipse((head_x+16*s,eye_y+8*s,head_x+18*s,eye_y+11*s),fill=(238,250,255))
-        d.arc((head_x-7*s,head_y+13*s,head_x+8*s,head_y+27*s),195,345,fill=(130,60,67),width=max(2,int(2.5*s)))
+        d.line((head_x-16*s,eye_y-8*s,head_x-5*s,eye_y-5*s),fill=brow_color,width=max(2,int(2*s)))
+        d.line((head_x+5*s,eye_y-5*s,head_x+16*s,eye_y-8*s),fill=brow_color,width=max(2,int(2*s)))
     elif hopeful:
-        d.line((head_x-17*s,eye_y-11*s,head_x-5*s,eye_y-14*s),fill=hair,width=max(2,int(3*s)))
-        d.line((head_x+5*s,eye_y-14*s,head_x+17*s,eye_y-11*s),fill=hair,width=max(2,int(3*s)))
-        d.arc((head_x-10*s,head_y+10*s,head_x+10*s,head_y+27*s),5,175,fill=(139,66,65),width=max(2,int(2.5*s)))
+        d.arc((head_x-17*s,eye_y-13*s,head_x-3*s,eye_y-5*s),190,345,fill=brow_color,width=max(2,int(2*s)))
+        d.arc((head_x+3*s,eye_y-13*s,head_x+17*s,eye_y-5*s),195,350,fill=brow_color,width=max(2,int(2*s)))
     else:
-        brow=math.sin(t*3+pose)*1.3*s
-        d.line((head_x-17*s,eye_y-11*s+brow,head_x-5*s,eye_y-12*s-brow),fill=hair,width=max(2,int(3*s)))
-        d.line((head_x+5*s,eye_y-12*s-brow,head_x+17*s,eye_y-11*s+brow),fill=hair,width=max(2,int(3*s)))
-        d.arc((head_x-9*s,head_y+13*s,head_x+10*s,head_y+28*s),5,170,fill=(139,66,65),width=max(2,int(2*s)))
-    d.line((head_x,head_y+5*s,head_x-2*s,head_y+12*s),fill=(197,133,111),width=max(1,int(1.3*s)))
-    for fx,fy in [(-15,15),(-10,18),(13,16)]:
-        d.ellipse((head_x+fx*s,head_y+fy*s,head_x+(fx+2)*s,head_y+(fy+2)*s),fill=(177,111,91))
+        d.line((head_x-16*s,eye_y-7*s,head_x-4*s,eye_y-8*s),fill=brow_color,width=max(2,int(2*s)))
+        d.line((head_x+4*s,eye_y-8*s,head_x+16*s,eye_y-7*s),fill=brow_color,width=max(2,int(2*s)))
+    # Nose bridge, soft nostril shadow and shaped mouth convey emotion without caricature.
+    d.line((head_x,head_y+3*s,head_x-1.5*s,head_y+12*s),fill=(178,119,99),width=max(1,int(1.1*s)))
+    d.arc((head_x-4*s,head_y+9*s,head_x+4*s,head_y+15*s),5,165,fill=(161,104,89),width=max(1,int(1.2*s)))
+    if worried:
+        d.arc((head_x-5*s,head_y+15*s,head_x+5*s,head_y+24*s),195,345,fill=(112,61,58),width=max(2,int(1.8*s)))
+        if int(t*1.4+pose)%4==0:
+            d.ellipse((head_x+13*s,eye_y+5*s,head_x+15*s,eye_y+12*s),fill=(125,177,190))
+    elif hopeful:
+        d.arc((head_x-7*s,head_y+12*s,head_x+7*s,head_y+23*s),8,172,fill=(125,65,58),width=max(2,int(1.8*s)))
+    else:
+        d.line((head_x-4*s,head_y+18*s,head_x+4*s,head_y+18*s),fill=(133,76,68),width=max(1,int(1.3*s)))
+    # Fine facial detail: lower-lip highlight and a restrained cheek light.
+    d.line((head_x-3*s,head_y+21*s,head_x+2*s,head_y+21*s),fill=(244,198,168),width=max(1,int(.8*s)))
     # Expressive arms: contrasting sleeves, orange cuffs and clear hand poses.
     arm_cycle=math.sin(phase+math.pi); gesture=math.sin(t*3.4+pose)
     if worried: arm_cycle*=.55; gesture*=.45
