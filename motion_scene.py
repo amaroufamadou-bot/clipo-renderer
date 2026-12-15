@@ -47,82 +47,73 @@ def text(d,s,xy,n=24,color=INK,b=True):
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
 def person(d,x,y,t,scale=1,pose=0,color=BLUE):
-    # Larger, more expressive mascot: anticipation, walk cycle, squash/stretch and gestures.
+    """Stable Wealth Factory mascot design; pose changes, identity does not."""
     phase=t*7.2+pose*.83
     stride=math.sin(phase)
-    bounce=abs(math.sin(phase*1.0))*7
-    squash=1.0+0.045*math.sin(phase*2)
+    bounce=abs(stride)*5.5
     s=scale*1.48
-    x=float(x)+math.sin(t*1.25+pose)*18*s
+    x=float(x)+math.sin(t*1.15+pose)*13*s
     y=float(y)+bounce
-    dark=(31,38,43); head=25*s
-    hip_y=y+91*s
-    foot_y=y+151*s
-    # Ground shadow breathes with the jump.
-    shadow_w=30*s*(1-.12*abs(stride))
+    ink=(27,31,34); navy=(31,55,78); navy_light=(48,78,105)
+    orange=(245,151,63); cream=(250,248,239); skin=(238,184,148)
+    hair=(48,37,35); head=25*s
+    hip_y=y+91*s; foot_y=y+151*s
+    shadow_w=29*s*(1-.12*abs(stride))
     d.ellipse((x-shadow_w,y+150*s,x+shadow_w,y+158*s),fill=(190,190,184))
-    # Legs use visible knees and alternating foot lifts, rather than sliding straight lines.
+    # Signature cream trainers with orange soles.
     for side in (-1,1):
-        swing=stride*22*s*side
-        knee=(x+side*12*s+swing*.38,y+119*s-abs(stride)*5*s)
-        ankle=(x+side*17*s+swing,foot_y-abs(stride)*11*s*(1 if side*stride>0 else .25))
-        d.line((x+side*10*s,hip_y,knee[0],knee[1]),fill=dark,width=max(5,int(10*s)))
-        d.ellipse((knee[0]-5*s,knee[1]-5*s,knee[0]+5*s,knee[1]+5*s),fill=SKIN,outline=INK,width=1)
-        d.line((knee[0],knee[1],ankle[0],ankle[1]),fill=dark,width=max(5,int(10*s)))
-        # Sneakers with a bright sole and toe pointing in the direction of travel.
-        d.rounded_rectangle((ankle[0]-10*s,ankle[1]-3*s,ankle[0]+18*s,ankle[1]+9*s),radius=5*s,fill=(250,250,246),outline=INK,width=2)
-        d.line((ankle[0]-7*s,ankle[1]+7*s,ankle[0]+16*s,ankle[1]+7*s),fill=color,width=max(2,int(3*s)))
-    # Torso leans into the step and compresses on landing.
-    lean=stride*5*s
-    torso=(x-30*s,y+13*s,x+30*s,y+99*s)
-    d.rounded_rectangle(torso,radius=15*s,fill=color,outline=INK,width=3)
-    d.polygon([(x-14*s,y+17*s),(x,y+39*s),(x+14*s,y+17*s)],fill=(248,245,232))
-    d.line((x+lean*.2,y+42*s,x+lean*.2,y+83*s),fill=(255,255,255),width=max(2,int(3*s)))
-    d.ellipse((x-5*s,y+56*s,x+5*s,y+62*s),fill=(255,255,255))
-    # Head tilt and facial acting change over the performance.
-    head_x=x+stride*2.5*s
-    head_y=y-25*s
-    d.ellipse((head_x-head,head_y-head,head_x+head,head_y+head*1.12),fill=SKIN,outline=INK,width=3)
-    hair=(43,34,37) if pose%3 else (73,47,37)
+        swing=stride*20*s*side
+        knee=(x+side*12*s+swing*.38,y+119*s-abs(stride)*4*s)
+        ankle=(x+side*17*s+swing,foot_y-abs(stride)*10*s*(1 if side*stride>0 else .25))
+        d.line((x+side*10*s,hip_y,knee[0],knee[1]),fill=navy,width=max(5,int(10*s)))
+        d.ellipse((knee[0]-5*s,knee[1]-5*s,knee[0]+5*s,knee[1]+5*s),fill=skin,outline=ink,width=1)
+        d.line((knee[0],knee[1],ankle[0],ankle[1]),fill=navy,width=max(5,int(10*s)))
+        d.rounded_rectangle((ankle[0]-10*s,ankle[1]-3*s,ankle[0]+19*s,ankle[1]+10*s),radius=5*s,fill=cream,outline=ink,width=2)
+        d.line((ankle[0]-8*s,ankle[1]+8*s,ankle[0]+17*s,ankle[1]+8*s),fill=orange,width=max(2,int(4*s)))
+    # Permanent navy varsity jacket, cream collar and orange zipper.
+    lean=stride*4*s
+    torso=(x-31*s+lean*.12,y+13*s,x+31*s+lean*.12,y+99*s)
+    d.rounded_rectangle(torso,radius=15*s,fill=navy,outline=ink,width=3)
+    d.polygon([(x-13*s,y+17*s),(x,y+39*s),(x+13*s,y+17*s)],fill=cream)
+    d.line((x,y+39*s,x,y+91*s),fill=orange,width=max(2,int(3*s)))
+    # Permanent orange WF badge.
+    d.ellipse((x+10*s,y+57*s,x+25*s,y+72*s),fill=orange,outline=cream,width=1)
+    d.line((x+13*s,y+68*s,x+16*s,y+61*s,x+19*s,y+68*s,x+22*s,y+61*s),fill=navy,width=max(1,int(1.7*s)))
+    # Fixed face and swept quiff: no hairstyle or clothing changes by scene.
+    head_x=x+stride*2*s; head_y=y-25*s
+    d.ellipse((head_x-head,head_y-head,head_x+head,head_y+head*1.12),fill=skin,outline=ink,width=3)
     d.pieslice((head_x-head-4*s,head_y-head-8*s,head_x+head+4*s,head_y+head*1.0),180,360,fill=hair)
-    if pose%3==1:
-        d.ellipse((head_x-27*s,head_y-25*s,head_x-5*s,head_y-3*s),fill=hair)
-    elif pose%3==2:
-        d.polygon([(head_x-25*s,head_y-20*s),(head_x-7*s,head_y-43*s),(head_x+10*s,head_y-30*s),(head_x+27*s,head_y-19*s),(head_x+22*s,head_y-5*s),(head_x-22*s,head_y-3*s)],fill=hair)
-    blink=abs(math.sin(t*2.6+pose))>.975
-    eye_y=head_y+3*s
+    d.polygon([(head_x-24*s,head_y-17*s),(head_x-12*s,head_y-37*s),(head_x+4*s,head_y-31*s),(head_x+17*s,head_y-39*s),(head_x+27*s,head_y-18*s),(head_x+12*s,head_y-10*s),(head_x-18*s,head_y-10*s)],fill=hair)
+    blink=abs(math.sin(t*2.6+pose))>.978; eye_y=head_y+3*s
     if blink:
-        d.line((head_x-13*s,eye_y,head_x-6*s,eye_y),fill=INK,width=max(2,int(2*s)))
-        d.line((head_x+6*s,eye_y,head_x+13*s,eye_y),fill=INK,width=max(2,int(2*s)))
+        d.line((head_x-13*s,eye_y,head_x-6*s,eye_y),fill=ink,width=max(2,int(2*s)))
+        d.line((head_x+6*s,eye_y,head_x+13*s,eye_y),fill=ink,width=max(2,int(2*s)))
     else:
-        d.ellipse((head_x-13*s,eye_y-4*s,head_x-6*s,eye_y+5*s),fill=INK)
-        d.ellipse((head_x+6*s,eye_y-4*s,head_x+13*s,eye_y+5*s),fill=INK)
-    # Eyebrows and a talking mouth add a readable performance, not a static face.
-    brow=math.sin(t*3.1+pose)*2*s
-    d.line((head_x-16*s,eye_y-10*s+brow,head_x-5*s,eye_y-11*s-brow),fill=INK,width=max(2,int(3*s)))
-    d.line((head_x+5*s,eye_y-11*s-brow,head_x+16*s,eye_y-10*s+brow),fill=INK,width=max(2,int(3*s)))
-    mouth_open=abs(math.sin(t*8.5+pose))>.48
-    if mouth_open:
-        d.ellipse((head_x-5*s,head_y+16*s,head_x+6*s,head_y+27*s),fill=(111,48,53),outline=INK,width=1)
+        d.ellipse((head_x-13*s,eye_y-4*s,head_x-6*s,eye_y+5*s),fill=ink)
+        d.ellipse((head_x+6*s,eye_y-4*s,head_x+13*s,eye_y+5*s),fill=ink)
+    brow=math.sin(t*3.1+pose)*1.5*s
+    d.line((head_x-16*s,eye_y-10*s+brow,head_x-5*s,eye_y-11*s-brow),fill=ink,width=max(2,int(3*s)))
+    d.line((head_x+5*s,eye_y-11*s-brow,head_x+16*s,eye_y-10*s+brow),fill=ink,width=max(2,int(3*s)))
+    if abs(math.sin(t*8.5+pose))>.56:
+        d.ellipse((head_x-5*s,head_y+16*s,head_x+6*s,head_y+27*s),fill=(111,48,53),outline=ink,width=1)
     else:
         d.arc((head_x-9*s,head_y+13*s,head_x+10*s,head_y+28*s),5,170,fill=(139,66,65),width=max(2,int(2*s)))
-    # Shoulder pivots, elbows and hands: arms swing opposite to the legs, then punch a beat.
-    arm_cycle=math.sin(phase+math.pi)
-    gesture=math.sin(t*3.8+pose)
+    # Jointed arms, orange cuffs and readable pointing gestures.
+    arm_cycle=math.sin(phase+math.pi); gesture=math.sin(t*3.8+pose)
     for side in (-1,1):
         shoulder=(x+side*25*s,y+34*s)
-        elbow=(x+side*(42+arm_cycle*13)*s,y+(58+gesture*13)*s)
+        elbow=(x+side*(42+arm_cycle*12)*s,y+(58+gesture*12)*s)
         if side==1 and int(t*1.8+pose)%3==0:
-            hand=(x+side*58*s,y+(8+math.sin(t*5+pose)*12)*s)
+            hand=(x+side*57*s,y+(8+math.sin(t*5+pose)*10)*s)
         else:
-            hand=(x+side*(48+arm_cycle*14)*s,y+(83-gesture*15)*s)
-        d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=SKIN,width=max(6,int(12*s)))
-        d.ellipse((elbow[0]-6*s,elbow[1]-6*s,elbow[0]+6*s,elbow[1]+6*s),fill=SKIN,outline=INK,width=1)
-        d.line((elbow[0],elbow[1],hand[0],hand[1]),fill=SKIN,width=max(6,int(11*s)))
-        d.ellipse((hand[0]-8*s,hand[1]-8*s,hand[0]+8*s,hand[1]+8*s),fill=SKIN,outline=INK,width=2)
-        # A tiny pointing finger makes the gesture legible at phone size.
+            hand=(x+side*(48+arm_cycle*13)*s,y+(83-gesture*14)*s)
+        d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=navy_light,width=max(6,int(12*s)))
+        d.ellipse((elbow[0]-6*s,elbow[1]-6*s,elbow[0]+6*s,elbow[1]+6*s),fill=skin,outline=ink,width=1)
+        d.line((elbow[0],elbow[1],hand[0],hand[1]),fill=skin,width=max(6,int(11*s)))
+        d.line((elbow[0],elbow[1],elbow[0],elbow[1]+7*s),fill=orange,width=max(3,int(4*s)))
+        d.ellipse((hand[0]-8*s,hand[1]-8*s,hand[0]+8*s,hand[1]+8*s),fill=skin,outline=ink,width=2)
         if side==1 and int(t*1.8+pose)%3==0:
-            d.line((hand[0],hand[1],hand[0]+13*s,hand[1]-8*s),fill=SKIN,width=max(3,int(5*s)))
+            d.line((hand[0],hand[1],hand[0]+13*s,hand[1]-8*s),fill=skin,width=max(3,int(5*s)))
 def coin(d,x,y,r,t):
     y+=math.sin(t*5+x)*9
     d.ellipse((x-r,y-r,x+r,y+r),fill=ORANGE,outline=INK,width=3)
