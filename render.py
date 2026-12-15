@@ -184,7 +184,7 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
 
 def fetch_licensed_video(phrase,folder,index,context=""):
  import urllib.request, urllib.parse, html
- if index%3!=0: return None
+ if index%2!=0: return None
  context_text=(context or "").lower()
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  folder.mkdir(parents=True,exist_ok=True)
@@ -344,8 +344,9 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   try:
    photo=Image.open(photo_path).convert("RGB")
    photo=ImageOps.fit(photo,(W,H),method=Image.Resampling.LANCZOS,centering=(.5,.48))
-   photo=ImageEnhance.Color(photo).enhance(1.15)
-   photo=ImageEnhance.Brightness(photo).enhance(.58)
+   photo=ImageEnhance.Color(photo).enhance(.92 if is_history else 1.12)
+   photo=ImageEnhance.Contrast(photo).enhance(1.18)
+   photo=ImageEnhance.Brightness(photo).enhance(.72)
    im=photo
   except Exception as exc: print(f"Photo plein écran ignorée: {exc}",flush=True); photo_path=None
  d=ImageDraw.Draw(im,"RGBA")
@@ -562,7 +563,7 @@ def main():
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
- if raw>90: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : le rendu est arrêté pour éviter une vidéo trop lente (limite 90 s).")
+ if raw>105: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : le rendu est arrêté pour éviter une vidéo trop lente (limite 105 s).")
  
  clips=[]; subs=[]; cursor=0.0; transition=0.16
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
