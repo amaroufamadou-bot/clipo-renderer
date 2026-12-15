@@ -333,6 +333,20 @@ def _speech_activity(audio_path, frame_count):
         return [True]*frame_count
 
 
+
+def specific_visual_kind(phrase):
+    """Choose a concrete prop-led visual from the current spoken beat."""
+    s = phrase.lower()
+    if any(k in s for k in ("first $100", "first payment", "first income", "revenue", "profit", "expenses", "reinvest", "pay yourself", "money left", "record the sale", "business money", "costs linked")):
+        return "money"
+    if any(k in s for k in ("first client", "first customer", "potential customer", "contact", "outreach", "send a message", "personalized message", "reply", "follow up", "paid customer", "first sale", "three people")):
+        return "client"
+    if any(k in s for k in ("tutoring", "editing", "designing", "design", "website", "portfolio", "skill", "service", "video editing", "online presence")):
+        return "skill"
+    if any(k in s for k in ("student", "studies", "studying", "school", "college", "university", "class", "exam", "homework", "study session")):
+        return "student"
+    return None
+
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     global ACTIVE_EMOTION, ACTIVE_SPEAKING
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
@@ -355,6 +369,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     else:
         ACTIVE_EMOTION="warm"
     category=semantic(phrase,context)
+    specific_visual=specific_visual_kind(phrase)
     low=phrase.lower()
     labels={"shopping":"PRICES IN ACTION","business":"FROM LEAD TO CUSTOMER","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
@@ -371,7 +386,6 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
-        draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context)
         # Continue into the full animated scene compositor; the old early exit
         # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
@@ -443,6 +457,83 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             rounded(d,(55,710,485,835),(255,255,255),GREEN,24,4)
             text(d,"WEALTH FACTORY",(91,742),31,GREEN)
             text(d,"LEARN • BUILD • GROW",(75,790),16,INK)
+
+        elif specific_visual == "student":
+            # Student workspace: study calendar, laptop and a bounded focus session.
+            rounded(d,(65,255,475,555),(255,255,255),INK,24,4)
+            d.rounded_rectangle((88,278,452,505),radius=15,fill=(27,43,59),outline=(13,25,36),width=4)
+            d.rounded_rectangle((105,296,435,484),radius=8,fill=(239,245,239),outline=(179,196,185),width=2)
+            text(d,"THIS WEEK",(128,312),19,BLUE)
+            for k,(lab,col) in enumerate((("STUDY",BLUE),("CLIENT WORK",GREEN),("REST",ORANGE))):
+                yy=356+k*39
+                rounded(d,(125,yy,410,yy+28),(255,255,255),col,8,2)
+                text(d,lab,(139,yy+5),14,col)
+                d.rounded_rectangle((315,yy+9,390,yy+18),radius=5,fill=(224,229,222))
+                d.rounded_rectangle((315,yy+9,315+int(75*(.35+.3*abs(math.sin(t*1.2+k)))),yy+18),radius=5,fill=col)
+            d.polygon([(55,510),(485,510),(450,548),(90,548)],fill=(176,188,190),outline=INK)
+            rounded(d,(340,575,485,690),(255,255,255),ORANGE,16,3)
+            text(d,"30 MIN",(358,592),20,ORANGE)
+            text(d,"FOCUS",(363,628),16,INK)
+            person(d,105,600,t,.78,index,BLUE)
+            tag(d,"STUDY FIRST",315,720,t,ORANGE)
+        elif specific_visual == "skill":
+            # Three practical starter skills shown as a visual service portfolio.
+            rounded(d,(48,245,492,635),(255,255,255),INK,24,4)
+            text(d,"YOUR FIRST OFFER",(82,270),23,INK)
+            cards=[(75,"EDIT",BLUE),(218,"DESIGN",ORANGE),(361,"TUTOR",GREEN)]
+            for x,label,col in cards:
+                rounded(d,(x,335,x+112,520),(247,248,243),col,16,3)
+                if label=="EDIT":
+                    d.rounded_rectangle((x+18,365,x+94,420),radius=7,fill=(28,43,58))
+                    for k in range(4):
+                        d.rectangle((x+19+k*19,435,x+33+k*19,451),fill=[BLUE,ORANGE,GREEN,RED][k])
+                    d.line((x+20,465,x+90,465),fill=col,width=4)
+                elif label=="DESIGN":
+                    d.rectangle((x+20,365,x+92,470),fill=(234,241,234),outline=INK,width=2)
+                    d.rectangle((x+29,377,x+83,393),fill=col)
+                    d.ellipse((x+42,407,x+70,435),fill=ORANGE)
+                    d.line((x+30,450,x+82,450),fill=INK,width=3)
+                else:
+                    d.rectangle((x+20,366,x+92,468),fill=(255,255,255),outline=INK,width=2)
+                    for k in range(3):
+                        d.line((x+31,390+k*23,x+80,390+k*23),fill=col,width=4)
+                    d.ellipse((x+53,451,x+67,465),fill=ORANGE)
+                text(d,label,(x+15,485),15,col)
+            person(d,270,650,t,.76,index,BLUE)
+            tag(d,"SELL A SKILL",170,735,t,GREEN)
+        elif specific_visual == "client":
+            # Customer journey: prospect, tailored message, reply and next step.
+            rounded(d,(38,245,238,620),(255,255,255),INK,20,4)
+            d.rounded_rectangle((58,268,218,588),radius=15,fill=(238,244,240),outline=(180,194,184),width=2)
+            text(d,"LOCAL SHOP",(77,290),16,INK)
+            d.ellipse((111,333,165,387),fill=(235,201,158),outline=INK,width=2)
+            rounded(d,(76,405,200,474),(255,255,255),BLUE,10,2)
+            text(d,"NEEDS HELP",(87,427),13,BLUE)
+            rounded(d,(270,265,500,425),(255,255,255),GREEN,18,3)
+            text(d,"YOUR MESSAGE",(290,285),16,GREEN)
+            for k in range(3):
+                d.line((292,333+k*23,465-(k%2)*30,333+k*23),fill=(165,179,170),width=4)
+            rounded(d,(270,455,500,555),(230,245,235),GREEN,18,3)
+            text(d,"LET'S TALK",(298,490),23,GREEN)
+            d.line((238,470,260,470),fill=ORANGE,width=7)
+            d.polygon([(260,470),(247,459),(247,481)],fill=ORANGE)
+            person(d,130,650,t,.72,index,BLUE)
+            tag(d,"ONE REAL CUSTOMER",255,650,t,GREEN)
+        elif specific_visual == "money":
+            # Show revenue being allocated to costs, reserves and reinvestment.
+            rounded(d,(45,260,495,625),(255,255,255),INK,22,4)
+            text(d,"FIRST PAYMENT",(78,285),22,INK)
+            rounded(d,(80,345,460,415),(235,245,237),GREEN,12,2)
+            text(d,"REVENUE",(100,365),17,GREEN)
+            text(d,"$100",(350,356),32,GREEN)
+            parts=[("COSTS",RED,.25),("RESERVE",ORANGE,.30),("REINVEST",BLUE,.25),("PAY YOURSELF",GREEN,.20)]
+            for k,(lab,col,share) in enumerate(parts):
+                yy=445+k*39
+                text(d,lab,(90,yy),14,col)
+                d.rounded_rectangle((260,yy+2,435,yy+18),radius=7,fill=(229,232,225))
+                d.rounded_rectangle((260,yy+2,260+int(175*share),yy+18),radius=7,fill=col)
+            person(d,270,660,t,.72,index,BLUE)
+            tag(d,"KNOW YOUR NUMBERS",165,745,t,ORANGE)
         elif category=="shopping":
             shot_type=shot%12
             if shot_type==0:
