@@ -45,7 +45,7 @@ function validateBatch(items) {
     if (typeof x.hook !== "string" || !x.hook.trim() || x.hook.length > 250) return "Vidéo " + (i + 1) + " : accroche invalide.";
     if (typeof x.script !== "string" || x.script.length > 7000 || wordCount(x.hook + " " + x.script + " " + (x.cta || "")) < 110) return "Vidéo " + (i + 1) + " : script trop court ou trop long (110 mots minimum, 7 000 caractères max).";
     if (x.cta !== undefined && (typeof x.cta !== "string" || x.cta.length > 250)) return "Vidéo " + (i + 1) + " : CTA invalide.";
-    if (x.style !== undefined && !["navy-gold", "editorial", "terminal"].includes(x.style)) return "Vidéo " + (i + 1) + " : style non autorisé.";
+    if (x.style !== undefined && !["explainer-2d", "navy-gold", "editorial", "terminal"].includes(x.style)) return "Vidéo " + (i + 1) + " : style non autorisé.";
   }
   return null;
 }
