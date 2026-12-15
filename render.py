@@ -373,9 +373,9 @@ def synthesize(text,target):
  # This avoids the excessively slow 58-words/minute output measured in QA run 38.
  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
       "--length_scale","1.0","--noise_scale","0.68","--noise_w","0.78",
-      "--sentence_silence","0.12","--output_file",str(target)],input_text=text)
+      "--sentence_silence","0.16","--output_file",str(target)],input_text=text)
  fast=target.with_name(target.stem+"-fast.wav")
- run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.12","-ar","22050",str(fast)])
+ run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.05","-ar","22050",str(fast)])
  fast.replace(target)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def stamp(sec):
@@ -409,21 +409,21 @@ def main():
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
  if raw>140: raise SystemExit(f"Voix trop longue ({raw:.1f}s) après accélération : réduis les pauses ou raccourcis le script.")
  
- clips=[]; subs=[]; cursor=0.0; transition=0.14
+ clips=[]; subs=[]; cursor=0.0; transition=0.12
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
   # Punchier camera language: faster push/pull, lateral drift and alternating direction.
   if i % 3 == 1:
-   camera=f"zoompan=z='min(zoom+0.0020,1.18)':x='iw/2-(iw/zoom/2)+24*sin(on/34)':y='ih/2-(ih/zoom/2)-15*cos(on/43)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='min(zoom+0.0028,1.22)':x='iw/2-(iw/zoom/2)+34*sin(on/27)':y='ih/2-(ih/zoom/2)-22*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   elif i % 3 == 2:
-   camera=f"zoompan=z='max(1.16-on*0.0018,1.0)':x='iw/2-(iw/zoom/2)-26*sin(on/38)':y='ih/2-(ih/zoom/2)+14*cos(on/45)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='max(1.20-on*0.0024,1.0)':x='iw/2-(iw/zoom/2)-36*sin(on/29)':y='ih/2-(ih/zoom/2)+20*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   else:
-   camera=f"zoompan=z='min(zoom+0.0017,1.14)':x='iw/2-(iw/zoom/2)+30*sin(on/29)':y='ih/2-(ih/zoom/2)+18*sin(on/37)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='min(zoom+0.0025,1.18)':x='iw/2-(iw/zoom/2)+42*sin(on/24)':y='ih/2-(ih/zoom/2)+25*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
   # Build short, readable subtitle cues; burn them in after all scenes are assembled.
   words=phrase.split()
   # Keep subtitle cards readable: 5-word beats, merge tiny trailing fragments.
-  chunk_size=2
+  chunk_size=3
   chunks=[" ".join(words[k:k+chunk_size]) for k in range(0,len(words),chunk_size)]
   # Merge a one-word tail into the preceding cue; never move a cue backward in time.
   if len(chunks)>1 and len(chunks[-1].split())==1:
@@ -490,7 +490,7 @@ def main():
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=13,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=115'[vsub];[{aprev}]{audio}[aout]"
  run(["ffmpeg","-y",*all_inputs,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","20","-maxrate","6M","-bufsize","12M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","160k","-ar","48000","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"pitch-preserving 1.12x time stretch, Piper length_scale 1.0, 160 ms sentence pauses, presence EQ, compression, peak limiting and -16 LUFS target","subtitles":"2-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.14s xfade video transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"pitch-preserving 1.05x time stretch, Piper length_scale 1.0, 160 ms sentence pauses, presence EQ, compression, peak limiting and -16 LUFS target","subtitles":"3-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.12s xfade video transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
