@@ -30,15 +30,15 @@ def split_script(script):
  parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
  for p in parts:
-  if len(p)<=42:
+  if len(p)<=36:
    out.append(p); continue
   clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",p) if clean(x)]
   for clause in clauses:
-   if len(clause)<=42: out.append(clause); continue
+   if len(clause)<=36: out.append(clause); continue
    words=clause.split(); chunk=""
    for word in words:
     candidate=(chunk+" "+word).strip()
-    if len(candidate)>38 and chunk:
+    if len(candidate)>33 and chunk:
      out.append(chunk); chunk=word
     else: chunk=candidate
    if chunk: out.append(chunk)
@@ -409,7 +409,7 @@ def main():
  if raw<45: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : développe le script pour viser au moins 55s.")
  if raw>140: raise SystemExit(f"Voix trop longue ({raw:.1f}s) après accélération : réduis les pauses ou raccourcis le script.")
  
- clips=[]; subs=[]; cursor=0.0; transition=0.12
+ clips=[]; subs=[]; cursor=0.0; transition=0.16
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
@@ -481,7 +481,7 @@ def main():
  for j in range(1,len(clips)):
   vnext=f"{j}:v"; anext=f"{j}:a"; vout=f"v{j}"; aout=f"a{j}"
   offset=max(0.0,elapsed-transition)
-  effect=["fade","smoothleft","circleopen"][j%3]
+  effect=["smoothleft","wipeleft","fade","slideup","circleopen"][j%5]
   filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
   filters.append(f"[{aprev}][{anext}]acrossfade=d={transition}:c1=tri:c2=tri[{aout}]")
   vprev=vout; aprev=aout; elapsed+=durations[j]-transition
@@ -492,7 +492,7 @@ def main():
  music_expr="0.13*sin(2*PI*110*t)+0.085*sin(2*PI*164.81*t)+0.055*sin(2*PI*220*t)+0.025*sin(2*PI*329.63*t)"
  music_input=["-f","lavfi","-t",f"{cursor:.3f}","-i",f"aevalsrc={music_expr}:s=48000"]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","20","-maxrate","6M","-bufsize","12M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"Piper natural pace (1.02x time stretch), 200 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original low-level ambient score mixed under voice","subtitles":"3-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.12s xfade video transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"12-shot semantic 2D storyboard with animated vector props, varied environments, kinetic typography, 30 unique motion frames per second and xfade transitions","audio_mastering":"Piper natural pace (1.02x time stretch), 200 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original low-level ambient score mixed under voice","subtitles":"3-word phrase-level SRT, compact lower-third captions with thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.16s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
