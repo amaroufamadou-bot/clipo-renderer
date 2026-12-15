@@ -11,6 +11,44 @@ MAX_BATCH = 5
 def words(text):
     return re.findall(r"\b[\wÀ-ÿ'-]+\b", text or "")
 
+def srt_seconds(value):
+    h, m, rest = value.split(":")
+    sec, ms = rest.split(",")
+    return int(h) * 3600 + int(m) * 60 + int(sec) + int(ms) / 1000
+
+def validate_srt(path, duration):
+    raw = path.read_text(encoding="utf-8").strip()
+    blocks = re.split(r"\n\s*\n", raw)
+    previous_end = -1.0
+    count = 0
+    for block in blocks:
+        lines = block.splitlines()
+        if len(lines) < 3 or "-->" not in lines[1]:
+            raise SystemExit("Sous-titres: bloc SRT mal formé.")
+        start_text, end_text = [x.strip() for x in lines[1].split("-->")]
+        start, end = srt_seconds(start_text), srt_seconds(end_text)
+        if end <= start or start < previous_end - 0.02 or end > duration + 0.5:
+            raise SystemExit("Sous-titres: horodatage invalide, chevauchement ou dépassement vidéo.")
+        if len(" ".join(lines[2:])) > 72:
+            raise SystemExit("Sous-titres: ligne trop longue (plus de 72 caractères).")
+        previous_end = end
+        count += 1
+    if count < 5:
+        raise SystemExit("Sous-titres: trop peu de segments.")
+
+def validate_loudness(video_path, idx):
+    report = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(video_path), "-af", "ebur128=framelog=verbose", "-f", "null", "-"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True
+    ).stdout
+    integrated = re.findall(r"\bI:\s*(-?\d+(?:\.\d+)?)\s*LUFS", report)
+    if not integrated:
+        raise SystemExit(f"Vidéo {idx}: mesure LUFS indisponible.")
+    lufs = float(integrated[-1])
+    if not -18.5 <= lufs <= -14.0:
+        raise SystemExit(f"Vidéo {idx}: loudness hors cible ({lufs:.1f} LUFS).")
+    print(f"Audio mesuré: {lufs:.1f} LUFS", flush=True)
+
 def main():
     try:
         batch = json.loads(os.environ["BATCH_JSON"])
@@ -65,10 +103,12 @@ def main():
         duration = float(probe.get("format", {}).get("duration", 0))
         if not video or video.get("width") != 1080 or video.get("height") != 1920 or video.get("r_frame_rate") != "30/1":
             raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, format vidéo incorrect.")
-        if not audio or audio.get("sample_rate") != "48000" or duration < 52:
+        if not audio or audio.get("sample_rate") != "48000" or not 50 <= duration <= 150:
             raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, audio ou durée incorrects.")
         if (target / "subtitles.srt").stat().st_size < 20:
             raise SystemExit(f"Vidéo {idx}: sous-titres absents.")
+        validate_srt(target / "subtitles.srt", duration)
+        validate_loudness(target / "clipo-video.mp4", idx)
         results.append({"index": idx, "title": title, "folder": target.name, **meta})
         print(f"VALIDÉ: {target / 'clipo-video.mp4'} ({meta.get('duration_seconds')} s)", flush=True)
     (DEST / "index.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
