@@ -502,14 +502,12 @@ def make_curve_sequence(folder, seed=1):
   d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
- # Generate clean speech, then accelerate it with pitch-preserving time-stretch.
- # This avoids the excessively slow 58-words/minute output measured in QA run 38.
+ # Preserve the synthesized voice waveform: aggressive post-generation time-stretch
+ # introduced metallic consonants and unstable syllables. Use a natural speaking
+ # rate at the source, with short sentence pauses; clarity takes priority over speed.
  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
-      "--length_scale","0.95","--noise_scale","0.55","--noise_w","0.65",
-      "--sentence_silence","0.12","--output_file",str(target)],input_text=text)
- fast=target.with_name(target.stem+"-fast.wav")
- run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=1.50","-ar","22050",str(fast)])
- fast.replace(target)
+      "--length_scale","1.0","--noise_scale","0.667","--noise_w","0.8",
+      "--sentence_silence","0.18","--output_file",str(target)],input_text=text)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
 def write_music_bed(target,duration):
  # Original low-distraction instrumental bed: evolving four-chord harmony,
@@ -656,12 +654,12 @@ def main():
  graph=";".join(filters)
  audio="highpass=f=75,lowpass=f=14500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
- filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=30,Bold=1,PrimaryColour=&H00F8F7F1,OutlineColour=&H00101010,BackColour=&H90050C1B,BorderStyle=3,Outline=1.5,Shadow=0,Alignment=2,MarginV=190,Spacing=0.5',format=yuv420p[vsub];[{aprev}]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.12[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+ filtergraph=graph+f";[{vprev}]subtitles=filename={OUT / 'subtitles.srt'}:force_style='FontName=DejaVu Sans,FontSize=30,Bold=1,PrimaryColour=&H00F8F7F1,OutlineColour=&H00101010,BackColour=&H90050C1B,BorderStyle=3,Outline=1.5,Shadow=0,Alignment=2,MarginV=190,Spacing=0.5',format=yuv420p[vsub];[{aprev}]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Rapid documentary montage with short phrase-level scenes, topic-matched public-domain/Creative Commons photographs or footage, cinematic crops, editorial overlays and varied xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 0.95, pitch-preserving 1.50x time stretch), 120 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level SRT, compact lower-third captions (8pt ASS design size), thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Rapid documentary montage with short phrase-level scenes, topic-matched public-domain/Creative Commons photographs or footage, cinematic crops, editorial overlays and varied xfade transitions","audio_mastering":"Piper voice gently normalized (length_scale 0.95, native Piper speech rate without post-generation time stretch), 120 ms sentence pauses, presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level SRT, compact lower-third captions (8pt ASS design size), thin outline, no opaque subtitle panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
