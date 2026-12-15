@@ -46,11 +46,14 @@ def text(d,s,xy,n=24,color=INK,b=True):
     d.text(xy,s,font=font(n,b),fill=color)
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
-def person(d,x,y,t,scale=1,pose=0,color=BLUE):
-    """The WF host: a recognizable young inventor with a signature varsity silhouette."""
+def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion="warm"):
+    """Expressive WF host with softly shaded features and readable emotional acting."""
     phase=t*6.8+pose*.83
     stride=math.sin(phase)
     bounce=abs(stride)*4.5
+    worried=emotion in ("worried","sad","overwhelmed")
+    hopeful=emotion in ("hopeful","relieved")
+    if worried: bounce*=.48
     s=scale*1.42
     x=float(x)+math.sin(t*.92+pose)*8*s
     y=float(y)+bounce
@@ -76,8 +79,12 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE):
         d.line((ankle_x+11*s,ankle_y-3*s,ankle_x+17*s,ankle_y+5*s),fill=orange,width=max(2,int(3*s)))
     # Varsity jacket: navy body, contrasting cream sleeves and orange piping.
     lean=stride*3*s
-    torso=(x-30*s+lean*.1,y+14*s,x+30*s+lean*.1,y+99*s)
+    shoulder_drop=5*s if worried else 0
+    torso=(x-30*s+lean*.1,y+14*s+shoulder_drop,x+30*s+lean*.1,y+99*s)
     d.rounded_rectangle(torso,radius=14*s,fill=navy,outline=ink,width=3)
+    d.polygon([(x-26*s,y+23*s),(x-17*s,y+19*s),(x-18*s,y+82*s),(x-25*s,y+87*s)],fill=(38,66,88))
+    d.polygon([(x+20*s,y+22*s),(x+26*s,y+27*s),(x+25*s,y+84*s),(x+19*s,y+88*s)],fill=(18,39,58))
+    d.line((x-21*s,y+78*s,x-10*s,y+82*s),fill=(83,108,124),width=max(1,int(1.5*s)))
     # Cream collar and shoulder panels create a distinct silhouette.
     d.polygon([(x-15*s,y+16*s),(x,y+39*s),(x+15*s,y+16*s),(x+8*s,y+12*s),(x,y+24*s),(x-8*s,y+12*s)],fill=cream,outline=ink)
     d.line((x,y+39*s,x,y+92*s),fill=orange,width=max(3,int(3.5*s)))
@@ -87,32 +94,49 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE):
     d.line((x+13*s,y+66*s,x+17*s,y+57*s,x+21*s,y+66*s),fill=navy,width=max(2,int(2*s)))
     # Cream sleeves with orange cuff bands.
     head_x=x+stride*1.5*s; head_y=y-25*s
-    # Face, ears and signature tiny cheek freckles.
-    d.ellipse((head_x-head-4*s,head_y-2*s,head_x-head+5*s,head_y+17*s),fill=skin,outline=ink,width=2)
-    d.ellipse((head_x+head-5*s,head_y-2*s,head_x+head+4*s,head_y+17*s),fill=skin,outline=ink,width=2)
+    # Face silhouette with warm shading, soft cheeks and readable emotion.
+    d.ellipse((head_x-head-4*s,head_y-2*s,head_x-head+6*s,head_y+18*s),fill=(211,145,119),outline=ink,width=2)
+    d.ellipse((head_x+head-6*s,head_y-2*s,head_x+head+4*s,head_y+18*s),fill=(211,145,119),outline=ink,width=2)
     d.ellipse((head_x-head,head_y-head,head_x+head,head_y+head*1.12),fill=skin,outline=ink,width=3)
-    # Hair silhouette with a bold swept quiff and one permanent orange accent lock.
+    d.ellipse((head_x-22*s,head_y+5*s,head_x-7*s,head_y+17*s),fill=(242,157,145))
+    d.ellipse((head_x+7*s,head_y+5*s,head_x+22*s,head_y+17*s),fill=(242,157,145))
     d.pieslice((head_x-head-4*s,head_y-head-8*s,head_x+head+4*s,head_y+head*1.0),180,360,fill=hair)
     d.polygon([(head_x-24*s,head_y-16*s),(head_x-16*s,head_y-35*s),(head_x-3*s,head_y-31*s),(head_x+10*s,head_y-43*s),(head_x+27*s,head_y-20*s),(head_x+15*s,head_y-9*s),(head_x-18*s,head_y-9*s)],fill=hair)
     d.polygon([(head_x+5*s,head_y-34*s),(head_x+11*s,head_y-42*s),(head_x+18*s,head_y-27*s),(head_x+13*s,head_y-18*s)],fill=orange)
-    blink=abs(math.sin(t*2.5+pose))>.982; eye_y=head_y+3*s
-    if blink:
-        d.line((head_x-13*s,eye_y,head_x-6*s,eye_y),fill=ink,width=max(2,int(2*s)))
-        d.line((head_x+6*s,eye_y,head_x+13*s,eye_y),fill=ink,width=max(2,int(2*s)))
+    blink=abs(math.sin(t*2.5+pose))>.982
+    eye_y=head_y+3*s
+    eye_w=9*s if worried else 7*s
+    eye_h=10*s if worried else 9*s
+    for side in (-1,1):
+        ex=head_x+side*10*s
+        d.ellipse((ex-eye_w,eye_y-eye_h/2,ex+eye_w,eye_y+eye_h),fill=(255,252,245),outline=(91,66,59),width=max(1,int(1.2*s)))
+        if blink:
+            d.line((ex-eye_w,eye_y,ex+eye_w,eye_y),fill=ink,width=max(2,int(2*s)))
+        else:
+            iris_y=eye_y+(2*s if worried else 0)
+            d.ellipse((ex-4*s,iris_y-4*s,ex+4*s,iris_y+5*s),fill=(105,73,58))
+            d.ellipse((ex-2.5*s,iris_y-3*s,ex+2.5*s,iris_y+4*s),fill=ink)
+            d.ellipse((ex-2*s,iris_y-3*s,ex,iris_y-1*s),fill=(255,255,255))
+            d.ellipse((ex+1*s,iris_y+2*s,ex+2.5*s,iris_y+3.5*s),fill=(255,255,255))
+    if worried:
+        d.line((head_x-18*s,eye_y-12*s,head_x-5*s,eye_y-7*s),fill=hair,width=max(2,int(3*s)))
+        d.line((head_x+5*s,eye_y-7*s,head_x+18*s,eye_y-12*s),fill=hair,width=max(2,int(3*s)))
+        if int(t*1.4+pose)%4==0:
+            d.ellipse((head_x+15*s,eye_y+7*s,head_x+19*s,eye_y+14*s),fill=(133,198,221))
+            d.ellipse((head_x+16*s,eye_y+8*s,head_x+18*s,eye_y+11*s),fill=(238,250,255))
+        d.arc((head_x-7*s,head_y+13*s,head_x+8*s,head_y+27*s),195,345,fill=(130,60,67),width=max(2,int(2.5*s)))
+    elif hopeful:
+        d.line((head_x-17*s,eye_y-11*s,head_x-5*s,eye_y-14*s),fill=hair,width=max(2,int(3*s)))
+        d.line((head_x+5*s,eye_y-14*s,head_x+17*s,eye_y-11*s),fill=hair,width=max(2,int(3*s)))
+        d.arc((head_x-10*s,head_y+10*s,head_x+10*s,head_y+27*s),5,175,fill=(139,66,65),width=max(2,int(2.5*s)))
     else:
-        d.ellipse((head_x-13*s,eye_y-4*s,head_x-6*s,eye_y+5*s),fill=ink)
-        d.ellipse((head_x+6*s,eye_y-4*s,head_x+13*s,eye_y+5*s),fill=ink)
-    brow=math.sin(t*3+pose)*1.3*s
-    d.line((head_x-16*s,eye_y-10*s+brow,head_x-6*s,eye_y-11*s-brow),fill=ink,width=max(2,int(3*s)))
-    d.line((head_x+6*s,eye_y-11*s-brow,head_x+16*s,eye_y-10*s+brow),fill=ink,width=max(2,int(3*s)))
-    # One eyebrow notch and freckles are permanent identity marks.
-    d.line((head_x-12*s,eye_y-12*s,head_x-9*s,eye_y-10*s),fill=skin,width=max(1,int(2*s)))
+        brow=math.sin(t*3+pose)*1.3*s
+        d.line((head_x-17*s,eye_y-11*s+brow,head_x-5*s,eye_y-12*s-brow),fill=hair,width=max(2,int(3*s)))
+        d.line((head_x+5*s,eye_y-12*s-brow,head_x+17*s,eye_y-11*s+brow),fill=hair,width=max(2,int(3*s)))
+        d.arc((head_x-9*s,head_y+13*s,head_x+10*s,head_y+28*s),5,170,fill=(139,66,65),width=max(2,int(2*s)))
+    d.line((head_x,head_y+5*s,head_x-2*s,head_y+12*s),fill=(197,133,111),width=max(1,int(1.3*s)))
     for fx,fy in [(-15,15),(-10,18),(13,16)]:
         d.ellipse((head_x+fx*s,head_y+fy*s,head_x+(fx+2)*s,head_y+(fy+2)*s),fill=(177,111,91))
-    if abs(math.sin(t*8+pose))>.58:
-        d.ellipse((head_x-5*s,head_y+16*s,head_x+6*s,head_y+27*s),fill=(111,48,53),outline=ink,width=1)
-    else:
-        d.arc((head_x-9*s,head_y+13*s,head_x+10*s,head_y+28*s),5,170,fill=(139,66,65),width=max(2,int(2*s)))
     # Expressive arms: contrasting sleeves, orange cuffs and clear hand poses.
     arm_cycle=math.sin(phase+math.pi); gesture=math.sin(t*3.4+pose)
     for side in (-1,1):
