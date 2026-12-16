@@ -10,7 +10,9 @@ ACTIVE_EMOTION = "warm"
 ACTIVE_SPEAKING = True
 
 class HiResDraw:
-    def __init__(self, image): self.draw = ImageDraw.Draw(image)
+    def __init__(self, image):
+        self.image = image
+        self.draw = ImageDraw.Draw(image)
     def _xy(self, xy):
         if isinstance(xy, (tuple, list)) and xy and isinstance(xy[0], (tuple, list)):
             return [tuple(round(v*DRAW_SCALE) for v in p) for p in xy]
@@ -48,8 +50,25 @@ def text(d,s,xy,n=24,color=INK,b=True):
     d.text(xy,s,font=font(n,b),fill=color)
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
+@lru_cache(maxsize=1)
+def approved_student_sprite():
+    """The exact approved Student Hustler standing pose from the character sheet."""
+    asset=Path(__file__).parent/"assets"/"student-hustler-standing.webp"
+    return Image.open(asset).convert("RGBA")
+
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
-    """Wealth Factory Student Hustler: mature, mixed-featured curly-haired student in a black hoodie."""
+    """Render the approved Student Hustler cutout with restrained idle motion."""
+    sprite=approved_student_sprite()
+    # Preserve the approved face, hair, hoodie and proportions; animate only a subtle idle.
+    h=max(1,int(270*scale))
+    w=max(1,int(h*sprite.width/sprite.height))
+    frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
+    sway=math.sin(t*.85+pose*.6)*1.8
+    breath=math.sin(t*1.5+pose*.4)*1.5
+    px=int((x-w/2+sway)*DRAW_SCALE)
+    py=int((y+breath)*DRAW_SCALE)
+    d.image.paste(frame,(px,py),frame)
+    return
     emotion=emotion or ACTIVE_EMOTION
     # Character acting: grounded idle first, with short purposeful step bursts.
     # Avoid the constant treadmill-like leg loop that makes the mascot feel synthetic.
