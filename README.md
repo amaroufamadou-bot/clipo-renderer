@@ -21,7 +21,7 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 2. Select **Render Clipo video** and click **Run workflow**.
 3. Enter a title, hook, script and CTA. Use at least 30 words total; 35–50 spoken words is a practical target for a 30–45 second short.
 4. Choose `explainer-2d` for the animated anime-inspired scenes (now the default), or select another visual palette.
-5. Download the `clipo-video-*` artifact when the run finishes.
+5. The MP4, subtitles and metadata are published to the permanent GitHub Releases video library; the `clipo-video-*` artifact remains available for one day as a secondary download.
 
 ## Batch production and website automation
 
