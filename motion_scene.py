@@ -145,21 +145,54 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
         d.arc((head_x-6*s,head_y+12*s,head_x+6*s,head_y+23*s),8,172,fill=(105,57,53),width=max(2,int(1.8*s)))
     else:
         d.line((head_x-4*s,head_y+18*s,head_x+4*s,head_y+18*s),fill=(105,57,53),width=max(1,int(1.3*s)))
-    # Animated arms with hoodie sleeves and clear hand silhouettes.
-    arm_cycle=math.sin(phase+math.pi); gesture=math.sin(t*3.4+pose)
-    if worried: arm_cycle*=.55; gesture*=.45
-    for side in (-1,1):
-        shoulder=(x+side*25*s,y+35*s)
-        elbow=(x+side*(42+arm_cycle*9)*s,y+(58+gesture*9)*s)
-        raised=(side==1 and int(t*1.6+pose)%3==0)
-        hand=(x+side*(54 if raised else 47+arm_cycle*9)*s,y+((8+math.sin(t*4.8+pose)*8) if raised else 82-gesture*11)*s)
-        d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=hoodie_hi,width=max(7,int(15*s)))
-        d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=hoodie,width=max(4,int(10*s)))
-        d.ellipse((elbow[0]-5*s,elbow[1]-5*s,elbow[0]+5*s,elbow[1]+5*s),fill=skin,outline=ink,width=1)
-        d.line((elbow[0],elbow[1],hand[0],hand[1]),fill=skin,width=max(6,int(9*s)))
-        d.ellipse((hand[0]-7*s,hand[1]-7*s,hand[0]+7*s,hand[1]+7*s),fill=skin_light,outline=ink,width=1)
-        if raised:
-            d.line((hand[0],hand[1],hand[0]+12*s,hand[1]-8*s),fill=skin,width=max(3,int(5*s)))
+    # Natural, restrained acting: relaxed arms by default, with occasional clear gestures.
+    # Gesture state changes slowly so the character never flaps or holds a permanent presentation pose.
+    gesture_mode=int((t*0.34+pose*0.73))%5
+    if worried:
+        gesture_mode=0
+    drift=math.sin(t*1.15+pose)*2.0*s
+    shoulder_l=(x-25*s,y+35*s); shoulder_r=(x+25*s,y+35*s)
+    if gesture_mode==4:
+        # Brief thoughtful / folded-arm pose, kept close to the torso.
+        d.line((shoulder_l,(x-13*s,y+61*s),(x+18*s,y+72*s)),fill=hoodie_hi,width=max(7,int(15*s)))
+        d.line((shoulder_l,(x-13*s,y+61*s),(x+18*s,y+72*s)),fill=hoodie,width=max(4,int(10*s)))
+        d.line((shoulder_r,(x+13*s,y+61*s),(x-18*s,y+72*s)),fill=hoodie_hi,width=max(7,int(15*s)))
+        d.line((shoulder_r,(x+13*s,y+61*s),(x-18*s,y+72*s)),fill=hoodie,width=max(4,int(10*s)))
+        d.ellipse((x-23*s,y+65*s,x-11*s,y+77*s),fill=skin_light,outline=ink,width=1)
+        d.ellipse((x+11*s,y+65*s,x+23*s,y+77*s),fill=skin_light,outline=ink,width=1)
+    else:
+        for side in (-1,1):
+            shoulder=(x+side*25*s,y+35*s)
+            if gesture_mode==1 and side==1:
+                elbow=(x+37*s,y+57*s+drift)
+                wrist=(x+31*s,y+76*s+drift)
+                hand=(x+29*s,y+79*s+drift)
+            elif gesture_mode==2 and side==1:
+                # One concise pointing gesture, directed toward the on-screen graphic.
+                elbow=(x+39*s,y+59*s)
+                wrist=(x+46*s,y+48*s)
+                hand=(x+51*s,y+44*s)
+            elif gesture_mode==3 and side==-1:
+                # Brief hand-to-chin thinking gesture.
+                elbow=(x-37*s,y+64*s)
+                wrist=(x-25*s,y+29*s)
+                hand=(x-19*s,y+17*s)
+            else:
+                # Rest position: sleeves and hands hang naturally close to the hips.
+                elbow=(x+side*34*s,y+63*s+drift)
+                wrist=(x+side*29*s,y+88*s+drift)
+                hand=(x+side*28*s,y+94*s+drift)
+            d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=hoodie_hi,width=max(7,int(15*s)))
+            d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=hoodie,width=max(4,int(10*s)))
+            d.line((elbow[0],elbow[1],wrist[0],wrist[1]),fill=hoodie_hi,width=max(7,int(14*s)))
+            d.line((elbow[0],elbow[1],wrist[0],wrist[1]),fill=hoodie,width=max(4,int(9*s)))
+            d.ellipse((wrist[0]-4*s,wrist[1]-4*s,wrist[0]+4*s,wrist[1]+4*s),fill=skin_shadow,outline=ink,width=1)
+            d.line((wrist[0],wrist[1],hand[0],hand[1]),fill=skin,width=max(5,int(8*s)))
+            d.ellipse((hand[0]-6*s,hand[1]-6*s,hand[0]+6*s,hand[1]+6*s),fill=skin_light,outline=ink,width=1)
+            if gesture_mode==2 and side==1:
+                d.line((hand[0],hand[1],hand[0]+15*s,hand[1]-5*s),fill=skin,width=max(3,int(4*s)))
+            elif gesture_mode==3 and side==-1:
+                d.line((hand[0],hand[1],hand[0]+4*s,hand[1]-9*s),fill=skin,width=max(3,int(4*s)))
 
 def coin(d,x,y,r,t):
     y+=math.sin(t*5+x)*9
