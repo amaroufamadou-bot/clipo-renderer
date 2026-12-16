@@ -307,7 +307,11 @@ def finance_visual_kind(phrase):
 def draw_finance_scene(d, t, phrase, index):
     """Show a topic-specific finance visual for each spoken financial beat."""
     s=(phrase or "").lower(); ink=(27,35,43); navy=(25,48,70); orange=(247,143,54); green=(69,151,117); blue=(92,139,178); paper=(255,253,247); pale=(231,239,228)
-    if any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
+    if any(k in s for k in ("track all three", "measures sales", "measures performance", "stronger business")):
+        heading="THREE NUMBERS. THREE JOBS."
+        for i,(label,sub,col) in enumerate((("REVENUE","SALES",blue),("PROFIT","RESULT",green),("CASH FLOW","TIMING",orange))):
+            x=22+i*174; rounded(d,(x,320,x+158,525),paper,col,16,3); text(d,label,(x+10,365),16,col); text(d,sub,(x+10,430),17,ink)
+    elif any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
         heading="PROFIT IS NOT CASH FLOW"
         rounded(d,(35,285,245,535),paper,blue,22,4); text(d,"INVOICE",(75,310),19,blue)
         text(d,"PAYMENT DUE",(65,385),22,ink); tag(d,"CUSTOMER PAYS LATER",48,475,t,orange)
@@ -316,6 +320,13 @@ def draw_finance_scene(d, t, phrase, index):
     elif any(k in s for k in ("profit", "before tax", "performance", "leaves")):
         heading="WHAT REMAINS IS PROFIT"
         rounded(d,(40,290,500,530),paper,blue,22,3); text(d,"REVENUE",(75,330),21,blue); text(d,"− COSTS",(75,390),28,orange); d.line((65,440,465,440),fill=ink,width=4); text(d,"= PROFIT",(75,460),29,green)
+    elif any(k in s for k in ("revenue", "sales", "sells", "sold", "products")):
+        heading="REVENUE = PRICE × QUANTITY"
+        rounded(d,(45,300,495,530),paper,blue,20,3)
+        text(d,"PRICE PER UNIT",(80,345),18,blue)
+        text(d,"×",(235,400),34,orange)
+        text(d,"UNITS SOLD",(285,345),18,green)
+        text(d,"= REVENUE",(150,475),28,navy)
     elif any(k in s for k in ("materials", "shipping", "wages", "salary", "rent", "expense", "cost")):
         heading="FOLLOW THE COSTS"
         for i,(label,col) in enumerate((("MATERIALS",blue),("SHIPPING",orange),("WAGES",green),("RENT",(190,115,105)))):
