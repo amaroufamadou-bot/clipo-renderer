@@ -66,9 +66,15 @@ module.exports = async function handler(req, res) {
       if (error) return send(res, 400, { error });
       const batchJson = JSON.stringify(items);
       if (batchJson.length > 60000) return send(res, 413, { error: "Lot trop volumineux." });
-      const activeData = await github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=20");
-      const activeRuns = (activeData.workflow_runs || []).filter(x => ["queued", "in_progress", "waiting", "requested"].includes(x.status));
-      if (activeRuns.length >= 1) return send(res, 429, { error: "Un lot est déjà en cours. Attends sa fin avant de lancer le suivant.", active_runs: activeRuns.length });
+      const [activeData, individualData] = await Promise.all([
+        github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=20"),
+        github("/repos/" + REPO + "/actions/workflows/render-video.yml/runs?per_page=20")
+      ]);
+      const activeRuns = [
+        ...(activeData.workflow_runs || []),
+        ...(individualData.workflow_runs || [])
+      ].filter(x => ["queued", "in_progress", "waiting", "requested"].includes(x.status));
+      if (activeRuns.length >= 1) return send(res, 429, { error: "Un rendu vidéo est déjà en cours. Attends sa fin avant d’en lancer un autre.", active_runs: activeRuns.length });
       await github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
