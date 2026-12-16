@@ -561,7 +561,30 @@ def ass_stamp(value):
  sec, ms = rest.split(",")
  return f"{int(h)}:{m}:{sec}.{int(ms)//10:02d}"
 
-SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, 72px bottom-aligned ASS text at 1080x1920, semi-opaque dark backing, 110px left margin, 380px right-side mascot exclusion gutter and 250px bottom safe margin, high-contrast white text with dark outline and shadow, exact narration-token validation"
+SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, adaptive 72px ASS text at 1080x1920, explicit 110px left margin, 380px right-side mascot exclusion gutter, 250px bottom safe margin, measured wrapping within the safe width, semi-opaque dark backing, high-contrast white text with dark outline and shadow, exact narration-token validation"
+
+def wrap_ass_caption(caption, max_width=560):
+ # Measure with the same DejaVu bold face used by the ASS style.
+ fnt = font(72, True)
+ probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+ lines = []
+ line = ""
+ for word in caption.split():
+  candidate = (line + " " + word).strip()
+  if line and probe.textbbox((0, 0), candidate, font=fnt)[2] > max_width:
+   lines.append(line)
+   line = word
+  else:
+   line = candidate
+ if line:
+  lines.append(line)
+ # Shrink only when an individual word cannot fit in the reserved width.
+ if any(probe.textbbox((0, 0), item, font=fnt)[2] > max_width for item in lines):
+  for size in (68, 64, 60, 56):
+   fnt = font(size, True)
+   if all(probe.textbbox((0, 0), item, font=fnt)[2] <= max_width for item in lines):
+    break
+ return r"\\N".join(lines)
 
 def write_ass_subtitles(srt_lines, target):
  header = """[Script Info]
@@ -569,7 +592,7 @@ ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
 ScaledBorderAndShadow: yes
-WrapStyle: 2
+WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
@@ -585,8 +608,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
    continue
   start, end = [part.strip() for part in block[1].split("-->")]
   # Each event preserves the grouped caption phrase and advances with narration.
-  caption = " ".join(block[2:]).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
-  events.append("Dialogue: 0,{},{},Default,,0,0,0,,{}".format(ass_stamp(start), ass_stamp(end), caption))
+  caption = wrap_ass_caption(" ".join(block[2:])).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
+  events.append("Dialogue: 0,{},{},Default,,110,380,250,,{}".format(ass_stamp(start), ass_stamp(end), caption))
  Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
 def main():
