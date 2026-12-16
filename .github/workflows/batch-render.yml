@@ -12,7 +12,7 @@ on:
         type: string
 
 concurrency:
-  group: clipo-batch-production
+  group: clipo-video-production
   cancel-in-progress: false
 
 permissions:
