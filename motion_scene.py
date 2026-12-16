@@ -763,7 +763,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             accent_x=48+int(380*min(1.0,t/1.1))
             d.rounded_rectangle((48,466,accent_x,475),radius=5,fill=GREEN)
             person(d,475,900,t,.42,index,BLUE)
-            tag(d,"WEALTH FACTORY",165,755,t,ORANGE)
+            tag(d,"WEALTH FACTORY",165,680,t,ORANGE)
         elif kind=="CALL TO ACTION":
             # Close with the exact requested action; do not invent a different CTA.
             rounded(d,(42,230,498,600),(255,253,247),GREEN,26,4)
@@ -774,7 +774,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 if line:
                     text(d,line.upper(),(78,345+line_no*48),20 if len(line)<30 else 17,INK if line_no else GREEN)
             person(d,475,900,t,.42,index,GREEN)
-            tag(d,"TAKE THE NEXT STEP",155,735,t,ORANGE)
+            tag(d,"TAKE THE NEXT STEP",155,650,t,ORANGE)
 
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
@@ -1359,7 +1359,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.line((mx,48,mx,64),fill=(120,125,115),width=2)
         # Finance scenes already carry a dedicated semantic heading inside their data panel.
         # Do not paint the spoken sentence over it: that second layer caused the ghost/double-title effect.
-        if specific_visual != "finance":
+        if specific_visual != "finance" and kind != "CALL TO ACTION":
             # Wrap spoken-beat headings into two safe lines instead of clipping them.
             header_words=scene_label.split()
             header_lines=[]; header_size=17
