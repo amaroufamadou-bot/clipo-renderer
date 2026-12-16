@@ -563,7 +563,7 @@ def ass_stamp(value):
 
 SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, adaptive 72px ASS text at 1080x1920, explicit 110px left margin, 380px right-side mascot exclusion gutter, 250px bottom safe margin, measured wrapping within the safe width, semi-opaque dark backing, high-contrast white text with dark outline and shadow, exact narration-token validation"
 
-def wrap_ass_caption(caption, max_width=560):
+def wrap_ass_caption(caption, max_width=580):
  # Measure with the same DejaVu bold face used by the ASS style.
  fnt = font(72, True)
  probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
