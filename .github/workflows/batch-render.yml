@@ -6,6 +6,7 @@ on:
       - 'tests/batch-smoke.json'
       - 'tests/*.py'
       - 'motion_scene.py'
+      - 'assets/*.webp'
       - 'render.py'
       - 'scripts/render_batch.py'
       - '.github/workflows/batch-render.yml'
