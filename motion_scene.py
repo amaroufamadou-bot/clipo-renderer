@@ -135,13 +135,14 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     rgb.paste(face,face_box)
     sprite=rgb.convert("RGBA")
     sprite.putalpha(alpha)
-    # Keep the mascot secondary to the lesson graphic: never cover the main visual.
-    # Preserve the exact source silhouette and proportions across all poses.
-    effective_scale=max(0.42, min(scale, 0.72))
+    # The approved mascot is the story's lead, not a tiny decorative sticker.
+    # Keep its source silhouette/proportions exact while giving it enough screen
+    # area to read on a phone; composition retains the lower subtitle safe zone.
+    effective_scale=max(0.42, min(scale, 0.80))
     talking=1.0 if ACTIVE_SPEAKING else 0.0
     breath_phase=math.sin(t*1.05 + ACTIVE_SCENE_INDEX*.17)
     motion_scale=1.0 + breath_phase*.004 + talking*.0015*math.sin(t*7.2)
-    h=max(1,int(610*effective_scale*motion_scale))
+    h=max(1,int(680*effective_scale*motion_scale))
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
     frame_rgb=frame.convert("RGB")
@@ -156,7 +157,12 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     if abs(lean) > .02:
         frame=frame.rotate(lean,resample=Image.Resampling.BICUBIC,expand=False)
     px=int((x-w/2+sway)*DRAW_SCALE)
-    py=int((y+breath-(h-270*effective_scale))*DRAW_SCALE)
+    py=int((y+breath-(h-250*effective_scale))*DRAW_SCALE)
+    # Soft contact shadow makes the approved 2D mascot sit inside the scene.
+    shadow_alpha=frame.getchannel("A").filter(ImageFilter.GaussianBlur(10*DRAW_SCALE))
+    shadow=Image.new("RGBA",frame.size,(18,24,31,0))
+    shadow.putalpha(shadow_alpha.point(lambda a:int(a*.28)))
+    d.image.paste(shadow,(px+5*DRAW_SCALE,py+9*DRAW_SCALE),shadow)
     d.image.paste(frame,(px,py),frame)
 
 def coin(d,x,y,r,t):
@@ -539,9 +545,11 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             ((247,241,225),(235,224,202),(225,207,181)),
             ((247,241,225),(235,224,202),(208,211,230)),
             ((247,241,225),(235,224,202),(215,198,187)),
-            ((247,241,225),(235,224,202),(195,219,207))
+            ((247,241,225),(235,224,202),(195,219,207)),
+            ((250,244,229),(232,219,195),(231,194,139)),
+            ((244,239,231),(224,218,208),(190,207,211))
         ]
-        wall,floor,accent_bg=scenes[shot%6]
+        wall,floor,accent_bg=scenes[shot%8]
         d.rectangle((0,0,SW,SH),fill=wall)
         # Quiet geometric/music-note wallpaper, a signature feature of the supplied reference.
         pattern=(226,218,196)
@@ -558,31 +566,44 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.ellipse((px,py,px+9,py+9),fill=(255,255,255,115))
         # Background motifs vary by shot: store windows, office panels, home interior,
         # abstract studio, factory windows or civic columns.
-        if shot%6==0:
+        if shot%8==0:
             d.rectangle((0,185,SW,610),fill=(248,250,245),outline=(205,216,205),width=3)
             for x in (35+shift,205+shift,375+shift):
                 d.rectangle((x,215,x+125,590),fill=(230,238,228),outline=(192,207,193),width=3)
                 for yy in (255,355,455):
                     d.line((x+12,yy,x+112,yy),fill=(205,217,204),width=2)
-        elif shot%6==1:
+        elif shot%8==1:
             for x in range(25+shift,SW,105):
                 d.rounded_rectangle((x,100,x+78,570),radius=12,fill=(229,238,244),outline=(197,213,224),width=3)
                 d.line((x+39,110,x+39,560),fill=(197,213,224),width=2)
-        elif shot%6==2:
+        elif shot%8==2:
             d.rectangle((0,520,SW,610),fill=(220,207,189))
             d.rectangle((28,155,512,520),fill=(250,247,239),outline=(215,202,183),width=3)
             d.ellipse((390,185,475,270),fill=(255,224,160))
-        elif shot%6==3:
+        elif shot%8==3:
             for rr in (95,165,235):
                 d.arc((270-rr,260-rr,270+rr,260+rr),190,350,fill=accent_bg,width=5)
-        elif shot%6==4:
+        elif shot%8==4:
             for x in (55+shift,190+shift,325+shift,460+shift):
                 d.rectangle((x,155,x+55,590),fill=(224,218,214),outline=(201,188,181),width=2)
                 d.rectangle((x+12,185,x+43,275),fill=(248,244,239))
-        else:
+        elif shot%8==5:
             d.rectangle((0,150,SW,590),fill=(245,250,246))
             for x in (65,205,345):
                 d.rounded_rectangle((x,205,x+95,560),radius=18,fill=(224,238,228),outline=(194,216,199),width=3)
+        elif shot%8==6:
+            # Editorial archway and offset display panels create a new camera depth.
+            d.rectangle((0,170,SW,610),fill=(250,247,239))
+            d.rounded_rectangle((65,205,475,625),radius=175,fill=(231,222,204),outline=(204,188,158),width=4)
+            d.rounded_rectangle((115,250,425,625),radius=145,fill=(248,244,234),outline=(219,208,186),width=3)
+            d.ellipse((340,235,465,360),fill=(255,225,164))
+        else:
+            # Perspective corridor: converging lines imply a wider, cinematic space.
+            d.rectangle((0,165,SW,610),fill=(246,248,243))
+            d.polygon([(0,180),(SW,180),(430,610),(110,610)],fill=(233,237,226),outline=(205,216,205))
+            for x in (75,185,355,465):
+                d.line((270,180,x,610),fill=(205,216,205),width=3)
+            d.line((0,420,SW,420),fill=(215,220,211),width=3)
         d.rectangle((0,690,SW,SH),fill=floor)
         d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
@@ -953,7 +974,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,"RATE",(385,405),22); text(d,"%",(390,470),70,GREEN)
                 person(d,420,600,t,.82,index,BLUE)
         elif category=="business":
-            if shot%3==0:
+            if shot%5==0:
                 # A local storefront: the hero spots an opportunity and approaches it.
                 d.rectangle((35,255,505,610),fill=(244,232,210),outline=INK,width=4)
                 d.rectangle((55,285,485,365),fill=(126,43,53),outline=INK,width=3)
@@ -965,7 +986,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.rectangle((300,430+k*39,410,438+k*39),fill=(180,193,181))
                 person(d,115,625,t,.88,index,BLUE)
                 tag(d,"LOCAL OPPORTUNITY",245,665,t,GREEN)
-            elif shot%3==1:
+            elif shot%5==1:
                 # A responsive website mock-up, with elements animating into place.
                 rounded(d,(80,265,470,555),(34,43,53),INK,22,4)
                 rounded(d,(98,285,452,525),(250,249,242),INK,10,2)
@@ -981,7 +1002,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.rounded_rectangle((130,500,130+progress,510),radius=5,fill=ORANGE)
                 person(d,270,625,t,.82,index,BLUE)
                 tag(d,"BUSINESS WEBSITE",180,675,t,BLUE)
-            else:
+            elif shot%5==2:
                 # A client presentation: two people, a proposal and a clear agreement.
                 rounded(d,(95,285,445,505),(255,255,255),INK,18,3)
                 text(d,"PROPOSAL",(135,310),24,GREEN)
@@ -992,6 +1013,29 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 person(d,100,650,t,.76,index,BLUE)
                 person(d,440,650,t,.76,index+1,GREEN)
                 tag(d,"DEAL",195,710,t,GREEN)
+            elif shot%5==3:
+                # Consultant desk close-up: layered laptop, notebook and phone.
+                d.ellipse((55,520,490,700),fill=(216,204,184))
+                d.polygon([(65,355),(355,300),(405,515),(105,560)],fill=(39,53,66),outline=INK)
+                d.polygon([(88,370),(337,330),(375,495),(125,525)],fill=(247,249,242),outline=BLUE)
+                text(d,"CLIENT PLAN",(145,365),20,GREEN)
+                for k in range(3):
+                    d.line((145,420+k*30,330-(k%2)*45,420+k*30),fill=(160,175,164),width=4)
+                d.rounded_rectangle((390,400,485,585),radius=14,fill=(38,49,60),outline=INK,width=4)
+                d.rounded_rectangle((400,420,475,560),radius=8,fill=(245,248,241))
+                tag(d,"PREPARE THE MEETING",115,650,t,ORANGE)
+                person(d,105,690,t,.78,index,BLUE)
+            else:
+                # A service hand-off shown as a physical delivery, not another browser card.
+                d.rectangle((0,575,SW,700),fill=(220,211,194))
+                d.polygon([(85,350),(330,315),(360,535),(105,565)],fill=(229,187,133),outline=INK)
+                d.line((105,390,340,370),fill=(255,244,220),width=5)
+                d.line((220,360,235,550),fill=INK,width=3)
+                rounded(d,(345,325,500,500),(255,253,247),GREEN,18,3)
+                text(d,"DONE",(382,365),25,GREEN)
+                d.line((375,435,400,460,465,400),fill=GREEN,width=8)
+                tag(d,"RESULT DELIVERED",140,635,t,GREEN)
+                person(d,440,690,t,.76,index,BLUE)
         elif category=="work":
             if shot%3==0:
                 # Conveyor belt: packages move continuously across a factory.
@@ -1120,8 +1164,17 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Subtle editorial lighting gives the flat vector stage more depth.
         glow=Image.new("RGBA",im.size,(0,0,0,0)); gd=HiResDraw(glow)
         gx=int((SW*.22)+(SW*.56)*(0.5+0.5*math.sin(t*.42+index)))
-        gd.ellipse((gx-250,120,gx+250,650),fill=(255,255,255,18))
+        gd.ellipse((gx-265,105,gx+265,665),fill=(255,250,231,34))
+        # Soft moving light adds dimensionality without changing the approved
+        # editorial illustration style or introducing inconsistent AI assets.
+        glow=glow.filter(ImageFilter.GaussianBlur(34*DRAW_SCALE))
         im=Image.alpha_composite(im.convert("RGBA"),glow).convert("RGB"); d=HiResDraw(im)
+        # Recessed edge frame and a moving foreground accent establish three
+        # planes: environment, illustrated action and foreground.
+        d.rounded_rectangle((9,9,SW-9,SH-9),radius=24,outline=(224,214,193),width=2)
+        sweep_x=int((t*92+index*71)%(SW+110))-55
+        d.ellipse((sweep_x,205,sweep_x+22,227),fill=(245,171,76))
+        d.ellipse((SW-sweep_x-28,610,SW-sweep_x-8,630),fill=(76,139,184))
         # A foreground kinetic object sweeps across the shot to create depth and motion.
         if shot in (1,4):
             x=int((t*125+index*47)%(SW+90))-45
