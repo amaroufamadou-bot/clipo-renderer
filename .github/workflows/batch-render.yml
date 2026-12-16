@@ -1,4 +1,4 @@
-name: Clipo batch production
+name: Clipo batch production — visual QA
 
 on:
   push:
