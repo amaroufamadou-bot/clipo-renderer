@@ -8,6 +8,7 @@ SW, SH, RATE = 540, 960, 30
 DRAW_SCALE = 2
 ACTIVE_EMOTION = "warm"
 ACTIVE_SPEAKING = True
+ACTIVE_SCENE_INDEX = 0
 
 class HiResDraw:
     def __init__(self, image):
@@ -58,15 +59,19 @@ def approved_student_sprite():
 
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     """Render the approved Student Hustler cutout with restrained idle motion."""
+    # Only one canonical Student Hustler per shot. Secondary actor calls in legacy
+    # layouts are suppressed so the approved mascot is never duplicated.
+    if pose != ACTIVE_SCENE_INDEX:
+        return
     sprite=approved_student_sprite()
-    # Preserve the approved face, hair, hoodie and proportions; animate only a subtle idle.
-    h=max(1,int(270*scale))
+    # Larger, grounded presence; preserve the original baseline while growing upward.
+    h=max(1,int(380*scale))
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    sway=math.sin(t*.85+pose*.6)*1.8
-    breath=math.sin(t*1.5+pose*.4)*1.5
+    sway=math.sin(t*.72)*1.2
+    breath=math.sin(t*1.35)*1.0
     px=int((x-w/2+sway)*DRAW_SCALE)
-    py=int((y+breath)*DRAW_SCALE)
+    py=int((y+breath-(h-270*scale))*DRAW_SCALE)
     d.image.paste(frame,(px,py),frame)
     return
     emotion=emotion or ACTIVE_EMOTION
@@ -551,7 +556,8 @@ def draw_money_scene(d,t,index,phrase):
         person(d,110,650,t,.72,index,BLUE)
 
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context="",writer=None):
-    global ACTIVE_EMOTION, ACTIVE_SPEAKING
+    global ACTIVE_EMOTION, ACTIVE_SPEAKING, ACTIVE_SCENE_INDEX
+    ACTIVE_SCENE_INDEX = index
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
     # Emotion is derived from the current spoken beat, never the entire script.
     # This prevents one negative word elsewhere in the video from making every scene worried.
