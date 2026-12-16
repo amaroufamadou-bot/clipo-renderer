@@ -179,10 +179,6 @@ class SemanticSceneTests(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CompositionRegressionTests(unittest.TestCase):
     def test_cta_does_not_repeat_the_spoken_phrase_as_a_second_header(self):
         from motion_scene import render_motion_scene
@@ -194,3 +190,7 @@ class CompositionRegressionTests(unittest.TestCase):
         source = inspect.getsource(render_motion_scene)
         self.assertIn('tag(d,"WEALTH FACTORY",165,680,t,ORANGE)', source)
         self.assertIn('tag(d,"TAKE THE NEXT STEP",155,650,t,ORANGE)', source)
+
+
+if __name__ == "__main__":
+    unittest.main()
