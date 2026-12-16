@@ -38,8 +38,10 @@ class NativeSubtitleTests(unittest.TestCase):
             target = Path(folder) / "captions.ass"
             write_ass_subtitles(cues, target)
             content = target.read_text(encoding="utf-8")
-        self.assertIn(r"{\fs64}Follow Wealth\NFactory for", content)
+        self.assertIn(r"{\fs56}Follow Wealth\NFactory for", content)
         self.assertIn(",110,380,250,,", content)
+        self.assertNotIn("\\x0c", content)
+        self.assertIn(r"{\\fs56}", content)
 
 
 if __name__ == "__main__":
