@@ -314,21 +314,21 @@ def finance_scene_values(context):
     }
     found = {}
     for words, value in sorted(number_words.items(), key=lambda item: -len(item[0])):
-        if re.search(r"\\b" + re.escape(words) + r"\\b", s):
+        if re.search(r"\b" + re.escape(words) + r"\b", s):
             found[words] = value
 
     def numeric(pattern):
         match = re.search(pattern, s)
         return int(match.group(1).replace(",", "").replace(".", "")) if match else None
 
-    units = found.get("one hundred") or numeric(r"\\b(\\d{1,4})\\s+(?:products|units)\\b")
-    unit_price = found.get("twenty") or numeric(r"\\$?\\s*(\\d{1,5})\\s*(?:dollars?\\s*)?(?:each|per unit)\\b")
-    revenue = found.get("two thousand") or numeric(r"\\brevenue\\D{0,24}\\$?\\s*(\\d[\\d,]*)")
-    materials = found.get("eight hundred") or numeric(r"\\bmaterials?\\D{0,20}\\$?\\s*(\\d[\\d,]*)")
-    shipping = found.get("three hundred") or numeric(r"\\bshipping\\D{0,20}\\$?\\s*(\\d[\\d,]*)")
-    wages = found.get("four hundred") or numeric(r"\\bwages?\\D{0,20}\\$?\\s*(\\d[\\d,]*)")
-    rent = found.get("two hundred") or numeric(r"\\brent\\D{0,20}\\$?\\s*(\\d[\\d,]*)")
-    total_costs = found.get("one thousand seven hundred") or numeric(r"\\btotal costs?\\D{0,24}\\$?\\s*(\\d[\\d,]*)")
+    units = found.get("one hundred") or numeric(r"\b(\d{1,4})\s+(?:products|units)\b")
+    unit_price = found.get("twenty") or numeric(r"\$?\s*(\d{1,5})\s*(?:dollars?\s*)?(?:each|per unit)\b")
+    revenue = found.get("two thousand") or numeric(r"\brevenue\D{0,24}\$?\s*(\d[\d,]*)")
+    materials = found.get("eight hundred") or numeric(r"\bmaterials?\D{0,20}\$?\s*(\d[\d,]*)")
+    shipping = found.get("three hundred") or numeric(r"\bshipping\D{0,20}\$?\s*(\d[\d,]*)")
+    wages = found.get("four hundred") or numeric(r"\bwages?\D{0,20}\$?\s*(\d[\d,]*)")
+    rent = found.get("two hundred") or numeric(r"\brent\D{0,20}\$?\s*(\d[\d,]*)")
+    total_costs = found.get("one thousand seven hundred") or numeric(r"\btotal costs?\D{0,24}\$?\s*(\d[\d,]*)")
 
     if revenue is None and units is not None and unit_price is not None:
         revenue = units * unit_price
