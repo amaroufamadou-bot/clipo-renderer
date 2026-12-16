@@ -48,7 +48,7 @@ The renderer currently downloads Piper `fr_FR-mls-medium` from the Piper voices 
 
 ## Honest limitations
 
-This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. It is anime-inspired motion design, not generative cinematic footage; character consistency and scene choreography are produced procedurally. The narration remains a free open-source neural voice, not a premium voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
+This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. It is anime-inspired motion design, not generative cinematic footage; character consistency and scene choreography are produced procedurally. The narration remains a free open-source neural voice, not a premium voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website exposes a separate `/api/videos` route that reads permanent GitHub Release MP4 assets; `/api/queue` handles batch submission and recent workflow status. GitHub Actions artifacts remain short-lived diagnostics/download bundles. Never put a GitHub token in frontend code or in a chat.
 
 ## Local development
 
