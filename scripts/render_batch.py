@@ -57,6 +57,19 @@ def validate_srt(path, duration, expected_text):
             f"{len(caption_tokens)} mots affichés / {len(expected_tokens)} attendus)."
         )
 
+def validate_video_decode(video_path, idx):
+    """Decode every frame and audio packet before accepting or publishing an MP4."""
+    result = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-v", "error", "-xerror", "-i", str(video_path),
+         "-f", "null", "-"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    )
+    if result.returncode != 0:
+        diagnostic = " | ".join(result.stdout.splitlines()[-8:]) or "erreur de décodage non détaillée"
+        raise SystemExit(f"Vidéo {idx}: flux audio/vidéo illisible — {diagnostic}")
+    print(f"Vidéo {idx}: décodage intégral audio/vidéo validé", flush=True)
+
+
 def validate_loudness(video_path, idx):
     report = subprocess.run(
         ["ffmpeg", "-hide_banner", "-i", str(video_path), "-af", "ebur128=framelog=verbose", "-f", "null", "-"],
@@ -135,6 +148,7 @@ def render_one(pair):
         raise SystemExit(f"Vidéo {idx}: format vidéo incorrect.")
     if not audio or audio.get("sample_rate") != "48000" or not 20 <= duration <= 75:
         raise SystemExit(f"Vidéo {idx}: audio ou durée incorrects.")
+    validate_video_decode(target / "clipo-video.mp4", idx)
     validate_srt(target / "subtitles.srt", duration, hook + " " + script + " " + cta)
     # English Wealth Factory batches must never leak euro-denominated copy or overlays.
     if "€" in (title + " " + hook + " " + script + " " + cta):
