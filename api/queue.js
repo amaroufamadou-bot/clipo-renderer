@@ -82,9 +82,9 @@ module.exports = async function handler(req, res) {
     ]);
     const videos = (releasesData || []).flatMap(release =>
       (release.assets || [])
-        .filter(asset => /\\.mp4$/i.test(asset.name || ""))
+        .filter(asset => /\.mp4$/i.test(asset.name || ""))
         .map(asset => ({
-          title: (asset.name || "Vidéo").replace(/\\.mp4$/i, ""),
+          title: (asset.name || "Vidéo").replace(/\.mp4$/i, ""),
           name: asset.name,
           created_at: release.created_at,
           release_name: release.name,
