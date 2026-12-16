@@ -367,7 +367,7 @@ def finance_summary_metric(card_index, values):
     if card_index == 1:
         value = values.get("profit")
         return f"${value:,}" if value is not None else "—"
-    return "PAID LATER"
+    return "WHEN PAID"
 
 
 def draw_finance_scene(d, t, phrase, index, context=""):
