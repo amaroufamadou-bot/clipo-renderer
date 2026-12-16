@@ -7,6 +7,7 @@ on:
       - 'tests/*.py'
       - 'motion_scene.py'
       - 'assets/*.webp'
+      - 'assets/*.zip'
       - 'render.py'
       - 'scripts/render_batch.py'
       - '.github/workflows/batch-render.yml'
@@ -34,6 +35,35 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+
+      - name: Install approved HD mascot sprites from uploaded ZIP
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from PIL import Image
+          import io
+          archives = sorted(Path('assets').glob('*.zip'))
+          if not archives:
+              print('No mascot ZIP found; keeping legacy sprites.')
+              raise SystemExit(0)
+          archive = archives[-1]
+          mapping = {
+              'student-hustler-standing-hd.webp': 'student-hustler-standing-hd.png',
+              'student-hustler-pointing-hd.webp': 'student-hustler-pointing-hd.png',
+              'student-hustler-presenting-hd.webp': 'student-hustler-presenting-hd.png',
+          }
+          with ZipFile(archive) as z:
+              names = set(z.namelist())
+              for target, source in mapping.items():
+                  matches = [n for n in names if n.endswith('/' + source) or n == source]
+                  if not matches:
+                      raise SystemExit(f'Missing expected HD sprite in {archive}: {source}')
+                  image = Image.open(io.BytesIO(z.read(matches[0]))).convert('RGBA')
+                  image.save(Path('assets') / target, 'WEBP', quality=95, method=6)
+                  print(f'Prepared {target}: {image.width}x{image.height}')
+          PY
 
       - name: Install system renderer
         run: |
