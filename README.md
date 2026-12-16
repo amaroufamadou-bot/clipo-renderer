@@ -10,7 +10,7 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 - Business-story scenes for local storefronts, responsive websites, client presentations and proposals
 - Faster visual beats, eight environment treatments, five business-story compositions, layered lighting, contact shadows and camera push/pull/lateral movement
 - Animated subtitle timing and scene-by-scene visual pacing
-- Three-word timed SRT captions, transparent lower-third subtitles and on-screen scene text
+- Three-to-five-word timed SRT captions, transparent lower-third subtitles and on-screen scene text
 - Three-beat camera language: push-in, pull-out and lateral drift, alternating by scene
 - Voice mastering: rumble removal, EQ, compression, peak limiting and loudness normalization
 - JSON metadata and downloadable Actions artifact (1-day retention)
