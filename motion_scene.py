@@ -67,20 +67,29 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
         return
     ACTIVE_PERSON_DRAWN=True
     sprite=approved_student_sprite(ACTIVE_POSE)
-    # The source pose is a small raster cutout. Avoid excessive enlargement,
-    # restore edge contrast before scaling, then apply a restrained final sharpen.
+    # Preserve the approved sprite's native proportions and alpha. Apply
+    # edge restoration before enlargement, with a separate detail pass on the
+    # face region so eyes, brows and hairline remain legible at phone size.
     alpha=sprite.getchannel("A")
     rgb=sprite.convert("RGB")
-    rgb=ImageEnhance.Contrast(rgb).enhance(1.035)
-    rgb=ImageEnhance.Sharpness(rgb).enhance(1.35)
-    rgb=rgb.filter(ImageFilter.UnsharpMask(radius=1.1,percent=145,threshold=3))
+    rgb=ImageEnhance.Contrast(rgb).enhance(1.07)
+    rgb=ImageEnhance.Color(rgb).enhance(1.035)
+    rgb=rgb.filter(ImageFilter.UnsharpMask(radius=1.0,percent=175,threshold=2))
+    face_box=(int(sprite.width*.18),int(sprite.height*.035),
+              int(sprite.width*.84),int(sprite.height*.31))
+    face=rgb.crop(face_box)
+    face=face.filter(ImageFilter.UnsharpMask(radius=0.8,percent=210,threshold=1))
+    rgb.paste(face,face_box)
     sprite=rgb.convert("RGBA")
     sprite.putalpha(alpha)
     target_h=max(1,int(450*scale))
-    h=min(target_h,max(1,int(sprite.height*1.2)))
+    # Do not enlarge beyond a conservative native-source factor; the old
+    # pipeline's tiny source must not be stretched to fill the whole frame.
+    h=min(target_h,max(1,int(sprite.height*1.35)))
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    frame_rgb=frame.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1.2,percent=115,threshold=3))
+    frame_rgb=frame.convert("RGB")
+    frame_rgb=frame_rgb.filter(ImageFilter.UnsharpMask(radius=1.35,percent=165,threshold=2))
     frame=frame_rgb.convert("RGBA")
     frame.putalpha(sprite.resize(frame.size,Image.Resampling.LANCZOS).getchannel("A"))
     sway=math.sin(t*.48)*.55
