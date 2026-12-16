@@ -315,7 +315,7 @@ def finance_scene_values(context):
     }
     found = {}
     for words, value in sorted(number_words.items(), key=lambda item: -len(item[0])):
-        if re.search(r"\\b" + re.escape(words) + r"\\b", s):
+        if re.search(r"\b" + re.escape(words) + r"\b", s):
             found[words] = value
     # Prefer the exact amounts spoken in the narration; never invent missing values.
     return {
