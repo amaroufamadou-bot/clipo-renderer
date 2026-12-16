@@ -1,6 +1,6 @@
 # Clipo Renderer
 
-Cloud-only renderer for original English finance and entrepreneurship videos. It uses GitHub Actions, FFmpeg, Pillow and the open-source Piper English voice model. No local rendering, paid generation API, API key or secret is required.
+Cloud-only renderer for original English finance and entrepreneurship videos. It uses GitHub Actions, FFmpeg, Pillow and the open-source Kokoro-82M ONNX English voice model. No local rendering, paid generation API, API key or secret is required.
 
 ## Output
 
@@ -10,7 +10,7 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 - Business-story scenes for local storefronts, responsive websites, client presentations and proposals
 - Faster visual beats, eight environment treatments, five business-story compositions, layered lighting, contact shadows and camera push/pull/lateral movement
 - Animated subtitle timing and scene-by-scene visual pacing
-- Three-to-five-word timed SRT captions, transparent lower-third subtitles and on-screen scene text
+- Word-synchronized SRT captions (one word per cue), rendered as 72px bottom-aligned subtitles with a semi-opaque dark backing and a 250px bottom safe margin
 - Three-beat camera language: push-in, pull-out and lateral drift, alternating by scene
 - Voice mastering: rumble removal, EQ, compression, peak limiting and loudness normalization
 - JSON metadata and downloadable Actions artifact (1-day retention)
@@ -18,7 +18,7 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 ## Run a render
 
 1. Open the **Actions** tab.
-2. Select **Render Clipo video** and click **Run workflow**.
+2. Select **Clipo batch production — visual QA** and click **Run workflow**.
 3. Enter a title, hook, script and CTA. Use at least 30 words total; 35–50 spoken words is a practical target for a 30–45 second short.
 4. Choose `explainer-2d` for the animated anime-inspired scenes (now the default), or select another visual palette.
 5. Download the `clipo-video-*` artifact when the run finishes.
@@ -44,7 +44,7 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 
 ## Voice attribution
 
-The renderer uses slower, scene-specific camera movement, distinct money-management illustrations, and readability-gated captions. It downloads the Kokoro-82M quantized ONNX model and its voice pack from the upstream Kokoro ONNX release. The default narration voice is `am_michael` (American male). The speed is set to 0.94 to improve intelligibility and leave room for pauses. Retain the upstream model and voice-pack licensing information when redistributing.
+The renderer uses slower, scene-specific camera movement, distinct money-management illustrations, and readability-gated captions. It downloads the Kokoro-82M quantized ONNX model and its voice pack from the upstream Kokoro ONNX release. The default narration voice is `am_michael` (American male). The batch workflow sets native speech speed to 0.90 to improve intelligibility and leave room for pauses. Retain the upstream model and voice-pack licensing information when redistributing.
 
 ## Honest limitations
 
