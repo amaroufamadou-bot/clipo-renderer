@@ -86,7 +86,9 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     # Render it at a deliberately prominent phone-screen size. The approved
     # sprite remains proportionally scaled; scene-specific x/y positions keep
     # it beside the key prop without shrinking it into the background.
-    target_h=max(1,int(560*scale))
+    # Keep the mascot readable even in layouts that previously reduced it to a tiny accent.
+    effective_scale=max(0.76, min(scale, 1.08))
+    target_h=max(1,int(560*effective_scale))
     h=target_h
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
@@ -97,7 +99,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     sway=math.sin(t*.48)*.55
     breath=math.sin(t*1.05)*.55
     px=int((x-w/2+sway)*DRAW_SCALE)
-    py=int((y+breath-(h-270*scale))*DRAW_SCALE)
+    py=int((y+breath-(h-270*effective_scale))*DRAW_SCALE)
     d.image.paste(frame,(px,py),frame)
 
 def coin(d,x,y,r,t):
@@ -1053,6 +1055,10 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Tiny animated accents on the floor underline character movement.
         # The virtual camera is applied by FFmpeg after frame input.
         # This avoids resizing and cropping a full 1080x1920 PIL image on every frame.
+        # Guarantee the official mascot appears in every scene, including prop-only beats.
+        # Reserve the lower-right safe area above subtitles; never replace the approved asset.
+        if not ACTIVE_PERSON_DRAWN:
+            person(d,465,735,t,.78,index,BLUE)
         # Preserve the native 1080x1920 supersampled render.
         # The previous 270x480 downsample + 64-colour quantization + nearest-neighbour
         # upscale destroyed line detail, facial features, typography and gradients.
