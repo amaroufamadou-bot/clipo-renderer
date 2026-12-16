@@ -131,21 +131,21 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     face_box=(int(sprite.width*.18),int(sprite.height*.035),
               int(sprite.width*.84),int(sprite.height*.31))
     face=rgb.crop(face_box)
-    face=face.filter(ImageFilter.UnsharpMask(radius=0.8,percent=230,threshold=1))
+    face=face.filter(ImageFilter.UnsharpMask(radius=1.05,percent=260,threshold=2))
     rgb.paste(face,face_box)
     sprite=rgb.convert("RGBA")
     sprite.putalpha(alpha)
     # Keep the mascot secondary to the lesson graphic: never cover the main visual.
     # Preserve the exact source silhouette and proportions across all poses.
-    effective_scale=max(0.38, min(scale, 0.64))
+    effective_scale=max(0.42, min(scale, 0.72))
     talking=1.0 if ACTIVE_SPEAKING else 0.0
     breath_phase=math.sin(t*1.05 + ACTIVE_SCENE_INDEX*.17)
     motion_scale=1.0 + breath_phase*.004 + talking*.0015*math.sin(t*7.2)
-    h=max(1,int(520*effective_scale*motion_scale))
+    h=max(1,int(610*effective_scale*motion_scale))
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
     frame_rgb=frame.convert("RGB")
-    frame_rgb=frame_rgb.filter(ImageFilter.UnsharpMask(radius=1.0,percent=215,threshold=1))
+    frame_rgb=frame_rgb.filter(ImageFilter.UnsharpMask(radius=1.35,percent=250,threshold=2))
     frame=frame_rgb.convert("RGBA")
     frame.putalpha(sprite.resize(frame.size,Image.Resampling.LANCZOS).getchannel("A"))
     # Subtle shoulder/torso sway and breathing continue through pauses; speech
