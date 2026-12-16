@@ -507,7 +507,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # The full spoken sentence remains available in synchronized subtitles.
     scene_label = " ".join(scene_words[:6]).upper().strip(" .,!?:;")
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
-    shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
+    shot_base=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
     speech_flags=_speech_activity(audio,frames)
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
@@ -524,6 +524,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
         ACTIVE_PERSON_DRAWN=False
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
+        # Introduce a new illustrated cutaway every 1.8 seconds inside each narration beat.
+        # This increases visual density without changing the approved mascot or brand palette.
+        shot=(shot_base + int(t/1.8))%12
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
         # Continue into the full animated scene compositor; the old early exit
         # skipped every purpose-built background, prop animation and character beat.
