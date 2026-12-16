@@ -649,14 +649,14 @@ def main():
   for word in words:
    candidate=" ".join(current+[word])
    projected=usable_duration*len(current+[word])/max(len(words),1)
-   if current and (len(candidate)>38 or (projected>=0.68 and len(current)>=2)):
+   if current and (len(current)>=5 or len(candidate)>36 or (projected>=0.95 and len(current)>=3)):
     chunks.append(" ".join(current)); current=[word]
    else: current.append(word)
   if current: chunks.append(" ".join(current))
   if len(chunks)>1:
    shares=[usable_duration*len(x.split())/max(len(words),1) for x in chunks]
    k=len(chunks)-1
-   while k>0 and shares[k]<0.55:
+   while k>0 and shares[k]<0.70:
     chunks[k-1]+=" "+chunks[k]; shares[k-1]+=shares[k]; chunks.pop(k); shares.pop(k); k-=1
   elapsed=0.0
   for chunk in chunks:
