@@ -50,6 +50,11 @@ class SemanticSceneTests(unittest.TestCase):
 
     def test_existing_topics_keep_their_scene_families(self):
         self.assertEqual(semantic("La hausse des prix"), "shopping")
+
+    def test_accounting_topics_override_generic_business_scenes(self):
+        self.assertEqual(semantic("A shop sells one hundred products.", "Revenue, costs, profit and cash flow."), "accounting")
+        self.assertEqual(specific_visual_kind("Customers may pay late, leaving the business short of cash flow."), "accounting")
+        self.assertEqual(specific_visual_kind("Materials, shipping, wages and rent are business costs."), "accounting")
         self.assertEqual(semantic("Les taux de crédit"), "bank")
         self.assertEqual(semantic("Le risque de perte"), "risk")
 
