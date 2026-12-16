@@ -387,10 +387,13 @@ def draw_finance_scene(d, t, phrase, index, context=""):
         text(d,"− COSTS",(75,385),23,orange)
         if t > .85: text(d,money(values["total_costs"]),(335,385),21,ink)
         d.line((65,440,465,440),fill=ink,width=4)
-        if t > 1.25:
+        if t > 1.25 and values["revenue"] is not None and values["total_costs"] is not None and values["profit"] is not None:
             text(d,"= PROFIT",(75,465),25,green)
-            if values["revenue"] is not None and values["total_costs"] is not None:
-                text(d,money(values["revenue"]-values["total_costs"]),(335,465),25,green)
+            text(d,money(values["profit"]),(335,465),25,green)
+            # Make the complete arithmetic explicit; this is the key learning
+            # moment and must remain legible on a phone-sized vertical frame.
+            equation=f"{money(values['revenue'])} - {money(values['total_costs'])} = {money(values['profit'])}"
+            text(d,equation,(88,525),19,green)
     elif any(k in s for k in ("materials", "shipping", "wages", "salary", "rent", "expense", "cost")):
         heading="FOLLOW THE COSTS"
         rows=(("MATERIALS","materials",blue),("SHIPPING","shipping",orange),("WAGES","wages",green),("RENT","rent",(190,115,105)))
