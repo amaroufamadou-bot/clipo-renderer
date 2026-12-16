@@ -71,9 +71,28 @@ def approved_student_sprite(pose="standing"):
             errors.append(f"{name}: {type(exc).__name__}: {exc}")
     raise OSError("No valid approved mascot sprite found. " + " | ".join(errors))
 
+def select_student_pose(kind, phrase, index=0):
+    """Choose only among the three approved poses, following the spoken beat."""
+    s=(phrase or "").lower()
+    if kind=="HOOK" or any(k in s for k in (
+        "look", "notice", "ask", "find one", "choose", "pick one",
+        "first client", "one customer", "one owner", "start with",
+    )):
+        return "pointing"
+    if kind=="CALL TO ACTION" or any(k in s for k in (
+        "show", "example", "result", "step", "deliver", "feedback",
+        "repeat", "website", "booking", "offer", "before", "after",
+        "improve", "present",
+    )):
+        return "presenting"
+    if any(k in s for k in ("because", "means", "works", "compare", "difference", "here is", "here's")):
+        return "presenting" if index % 2 == 0 else "standing"
+    return "standing"
+
+
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
-    """Render one canonical Student Hustler per scene with restrained, grounded idle motion."""
-    global ACTIVE_PERSON_DRAWN, ACTIVE_POSE
+    """Render the approved mascot with speech-reactive, restrained whole-body motion."""
+    global ACTIVE_PERSON_DRAWN, ACTIVE_POSE, ACTIVE_SPEAKING, ACTIVE_SCENE_INDEX
     if ACTIVE_PERSON_DRAWN:
         return
     ACTIVE_PERSON_DRAWN=True
@@ -94,18 +113,25 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     sprite=rgb.convert("RGBA")
     sprite.putalpha(alpha)
     # Keep the mascot secondary to the lesson graphic: never cover the main visual.
-    # The source pose sprites are small, so avoid aggressive enlargement that amplifies blur.
+    # Preserve the exact source silhouette and proportions across all poses.
     effective_scale=max(0.30, min(scale, 0.52))
-    target_h=max(1,int(520*effective_scale))  # Larger on-screen mascot: ~540 px at final 1080p output
-    h=target_h
+    talking=1.0 if ACTIVE_SPEAKING else 0.0
+    breath_phase=math.sin(t*1.05 + ACTIVE_SCENE_INDEX*.17)
+    motion_scale=1.0 + breath_phase*.004 + talking*.0015*math.sin(t*7.2)
+    h=max(1,int(520*effective_scale*motion_scale))
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
     frame_rgb=frame.convert("RGB")
     frame_rgb=frame_rgb.filter(ImageFilter.UnsharpMask(radius=1.0,percent=215,threshold=1))
     frame=frame_rgb.convert("RGBA")
     frame.putalpha(sprite.resize(frame.size,Image.Resampling.LANCZOS).getchannel("A"))
-    sway=math.sin(t*.48)*.55
-    breath=math.sin(t*1.05)*.55
+    # Subtle shoulder/torso sway and breathing continue through pauses; speech
+    # adds a restrained rhythmic emphasis to the whole figure, not just the legs.
+    sway=math.sin(t*.72 + ACTIVE_SCENE_INDEX*.31)*1.8
+    breath=breath_phase*1.45 + talking*math.sin(t*7.2)*.45
+    lean=math.sin(t*.62 + ACTIVE_SCENE_INDEX*.43)*.42 + talking*math.sin(t*7.2)*.10
+    if abs(lean) > .02:
+        frame=frame.rotate(lean,resample=Image.Resampling.BICUBIC,expand=False)
     px=int((x-w/2+sway)*DRAW_SCALE)
     py=int((y+breath-(h-270*effective_scale))*DRAW_SCALE)
     d.image.paste(frame,(px,py),frame)
@@ -445,12 +471,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     else:
         ACTIVE_EMOTION="warm"
     category=semantic(phrase,context)
-    if kind=="HOOK" or any(k in emotional_text for k in ("first customer","one customer","one owner","ask what","problem","pick one")):
-        ACTIVE_POSE="pointing"
-    elif any(k in emotional_text for k in ("website","booking","product photo","offer","deliver","improvement","feedback","repeat")):
-        ACTIVE_POSE="presenting"
-    else:
-        ACTIVE_POSE="standing"
+    ACTIVE_POSE=select_student_pose(kind,phrase,index)
     specific_visual=specific_visual_kind(phrase)
     low=phrase.lower()
     labels={"shopping":"PRICES IN ACTION","business":"BUSINESS BASICS","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
