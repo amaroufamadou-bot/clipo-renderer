@@ -5,7 +5,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from motion_scene import semantic, specific_visual_kind, select_student_pose, _speech_activity, fit_headline_lines, finance_scene_values
+from motion_scene import semantic, specific_visual_kind, select_student_pose, _speech_activity, fit_headline_lines, finance_scene_values, finance_summary_metric
 
 
 class SemanticSceneTests(unittest.TestCase):
@@ -86,6 +86,19 @@ class SemanticSceneTests(unittest.TestCase):
         self.assertEqual(values["rent"], 200)
         self.assertEqual(values["total_costs"], 1700)
         self.assertEqual(values["profit"], 300)
+
+    def test_cash_flow_summary_never_reuses_profit_as_a_cash_amount(self):
+        values = {"revenue": 2000, "profit": 300}
+        self.assertEqual(finance_summary_metric(0, values), "$2,000")
+        self.assertEqual(finance_summary_metric(1, values), "$300")
+        self.assertEqual(finance_summary_metric(2, values), "PAID LATER")
+        self.assertNotEqual(finance_summary_metric(2, values), finance_summary_metric(1, values))
+
+    def test_profit_equation_is_not_delayed_or_hidden_during_its_scene(self):
+        from motion_scene import draw_finance_scene
+        source = inspect.getsource(draw_finance_scene)
+        self.assertNotIn("if t > 1.25", source)
+        self.assertIn('equation=f"{money(values[\'revenue\'])} - {money(values[\'total_costs\'])} = {money(values[\'profit\'])}"', source)
 
     def test_incomplete_itemized_finance_example_is_blocked(self):
         from motion_scene import validate_finance_context
