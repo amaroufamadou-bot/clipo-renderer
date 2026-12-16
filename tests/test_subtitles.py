@@ -15,6 +15,7 @@ class NativeSubtitleTests(unittest.TestCase):
         self.assertIn("110px side margins", SUBTITLE_DESCRIPTION)
         self.assertIn("250px bottom safe margin", SUBTITLE_DESCRIPTION)
         self.assertNotIn("94px centered", SUBTITLE_DESCRIPTION)
+        self.assertNotIn("one word at a time", SUBTITLE_DESCRIPTION)
 
     def test_ass_file_declares_portrait_play_resolution(self):
         cues = ["1", "00:00:00,000 --> 00:00:01,250", "Une phrase courte", ""]
