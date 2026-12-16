@@ -16,7 +16,7 @@ class SemanticSceneTests(unittest.TestCase):
         lines, size = fit_headline_lines(FakeDraw(), "SECOND IDENTIFY ONE EXPENSIVE CUSTOMER PROBLEM TODAY")
         self.assertLessEqual(len(lines), 3)
         self.assertEqual(" ".join(lines.split() if isinstance(lines, str) else lines),
-                         "SECOND IDENTIFY ONE EXPENSIVE CUSTOMER PROBLEM")
+                         "SECOND IDENTIFY ONE EXPENSIVE CUSTOMER PROBLEM TODAY")
         self.assertGreaterEqual(size, 18)
 
     def test_renderer_does_not_destroy_native_scene_resolution(self):
@@ -48,7 +48,35 @@ class SemanticSceneTests(unittest.TestCase):
                 self.assertEqual(specific_visual_kind(phrase, "business finance explainer"), "finance")
 
     def test_generic_business_proposal_is_not_misclassified_as_finance(self):
-        self.assertIsNone(specific_visual_kind("Send a proposal to a local shop"))
+        self.assertEqual(specific_visual_kind("Send a proposal to a local shop"), "client")
+
+    def test_finance_classifier_covers_revenue_costs_profit_and_cash_timing(self):
+        cases = {
+            "Revenue grows when the shop sells more products": "finance",
+            "Materials, shipping, wages and rent are business costs": "finance",
+            "Profit is what remains before tax": "finance",
+            "The customer paid late, so cash flow is tight today": "finance",
+        }
+        for phrase, expected in cases.items():
+            with self.subTest(phrase=phrase):
+                self.assertEqual(specific_visual_kind(phrase), expected)
+
+    def test_client_outreach_beats_generic_non_financial_wording(self):
+        cases = (
+            "Find one local shop with an outdated website",
+            "Send a proposal to a local shop",
+            "Write a personalized message to a potential customer",
+            "Follow up with the owner after the meeting",
+        )
+        for phrase in cases:
+            with self.subTest(phrase=phrase):
+                self.assertEqual(specific_visual_kind(phrase), "client")
+
+    def test_financial_context_does_not_change_client_outreach_without_financial_beat(self):
+        self.assertEqual(
+            specific_visual_kind("Send a proposal to a local shop", "business finance explainer"),
+            "client",
+        )
 
     def test_student_first_client_visuals_are_topic_specific(self):
         self.assertEqual(specific_visual_kind("If you are a student with almost no money"), "student")
