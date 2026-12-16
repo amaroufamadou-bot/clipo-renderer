@@ -584,7 +584,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   if len(block) < 3 or "-->" not in block[1]:
    continue
   start, end = [part.strip() for part in block[1].split("-->")]
-  # One synchronized word per event: the subtitle advances with the narration.
+  # Each event preserves the grouped caption phrase and advances with narration.
   caption = " ".join(block[2:]).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
   events.append("Dialogue: 0,{},{},Default,,0,0,0,,{}".format(ass_stamp(start), ass_stamp(end), caption))
  Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
