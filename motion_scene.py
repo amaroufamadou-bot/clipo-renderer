@@ -89,19 +89,19 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     face_box=(int(sprite.width*.18),int(sprite.height*.035),
               int(sprite.width*.84),int(sprite.height*.31))
     face=rgb.crop(face_box)
-    face=face.filter(ImageFilter.UnsharpMask(radius=0.8,percent=210,threshold=1))
+    face=face.filter(ImageFilter.UnsharpMask(radius=0.8,percent=230,threshold=1))
     rgb.paste(face,face_box)
     sprite=rgb.convert("RGBA")
     sprite.putalpha(alpha)
     # Keep the mascot secondary to the lesson graphic: never cover the main visual.
     # The source pose sprites are small, so avoid aggressive enlargement that amplifies blur.
-    effective_scale=max(0.28, min(scale, 0.44))
-    target_h=max(1,int(520*effective_scale))
+    effective_scale=max(0.30, min(scale, 0.52))
+    target_h=max(1,int(520*effective_scale))  # Larger on-screen mascot: ~540 px at final 1080p output
     h=target_h
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
     frame_rgb=frame.convert("RGB")
-    frame_rgb=frame_rgb.filter(ImageFilter.UnsharpMask(radius=1.35,percent=165,threshold=2))
+    frame_rgb=frame_rgb.filter(ImageFilter.UnsharpMask(radius=1.0,percent=215,threshold=1))
     frame=frame_rgb.convert("RGBA")
     frame.putalpha(sprite.resize(frame.size,Image.Resampling.LANCZOS).getchannel("A"))
     sway=math.sin(t*.48)*.55
