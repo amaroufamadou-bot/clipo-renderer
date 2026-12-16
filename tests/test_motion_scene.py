@@ -91,7 +91,7 @@ class SemanticSceneTests(unittest.TestCase):
         values = {"revenue": 2000, "profit": 300}
         self.assertEqual(finance_summary_metric(0, values), "$2,000")
         self.assertEqual(finance_summary_metric(1, values), "$300")
-        self.assertEqual(finance_summary_metric(2, values), "PAID LATER")
+        self.assertEqual(finance_summary_metric(2, values), "WHEN PAID")
         self.assertNotEqual(finance_summary_metric(2, values), finance_summary_metric(1, values))
 
     def test_profit_equation_is_not_delayed_or_hidden_during_its_scene(self):
