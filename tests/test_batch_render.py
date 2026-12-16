@@ -12,10 +12,10 @@ class SubtitleGroupingValidationTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "captions.srt"
             path.write_text(
-                "1\\n00:00:00,000 --> 00:00:01,000\\n"
-                "Revenue is not profit\\n\\n"
-                "2\\n00:00:01,000 --> 00:00:02,000\\n"
-                "until costs are subtracted\\n\\n",
+                "1\n00:00:00,000 --> 00:00:01,000\n"
+                "Revenue is not profit\n\n"
+                "2\n00:00:01,000 --> 00:00:02,000\n"
+                "until costs are subtracted\n\n",
                 encoding="utf-8",
             )
             validate_srt(path, 2.0, "Revenue is not profit until costs are subtracted")
@@ -26,8 +26,8 @@ class SubtitleGroupingValidationTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "captions.srt"
             path.write_text(
-                "1\\n00:00:00,000 --> 00:00:01,000\\n"
-                "This caption contains five words\\n",
+                "1\n00:00:00,000 --> 00:00:01,000\n"
+                "This caption contains five words\n",
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(SystemExit, "entre 1 et 4 mots"):
