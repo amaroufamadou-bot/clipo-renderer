@@ -51,15 +51,23 @@ def rounded(d,xy,fill,outline=INK,r=16,w=3):
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     """Wealth Factory Student Hustler: mature, mixed-featured curly-haired student in a black hoodie."""
     emotion=emotion or ACTIVE_EMOTION
+    # Character acting: grounded idle first, with short purposeful step bursts.
+    # Avoid the constant treadmill-like leg loop that makes the mascot feel synthetic.
     phase=t*6.8+pose*.83
-    stride=math.sin(phase)
-    bounce=abs(stride)*3.2
+    gait_gate=max(0.0,min(1.0,(math.sin(t*.72+pose*.9)-.72)/.22))
+    stride=math.sin(phase)*gait_gate
+    idle_sway=math.sin(t*1.05+pose*.7)
+    breath=math.sin(t*1.65+pose*.4)
+    bounce=abs(stride)*2.0 + abs(breath)*.65
     worried=emotion in ("worried","sad","overwhelmed")
     hopeful=emotion in ("hopeful","relieved")
-    if worried: bounce*=.45
+    if worried: bounce*=.55
     s=scale*1.48
-    x=float(x)+math.sin(t*.92+pose)*6*s
+    # Keep feet planted during dialogue; weight shifts are subtle, not lateral sliding.
+    x=float(x)+idle_sway*.65*s
     y=float(y)+bounce
+    body_lean=idle_sway*1.15 + (1.8 if hopeful else 0.0) - (1.6 if worried else 0.0)
+    head_nod=math.sin(t*1.25+pose*.6)*1.25
     ink=(28,29,34); hoodie=(25,27,34); hoodie_hi=(47,50,59)
     seam=(78,80,87); orange=(244,170,59); cream=(248,246,238)
     skin=(190,132,103); skin_light=(211,155,125); skin_shadow=(151,99,79)
@@ -84,8 +92,8 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     d.rounded_rectangle((x-31*s,y+34*s,x-24*s,y+79*s),radius=4*s,fill=(62,65,75))
     d.arc((x-28*s,y+13*s,x+28*s,y+67*s),180,355,fill=(91,92,101),width=max(2,int(3*s)))
     # Black hoodie with natural folds, drawstrings and a small gold WF mark.
-    lean=stride*2.5*s
-    torso=(x-31*s+lean*.1,y+14*s,x+31*s+lean*.1,y+98*s)
+    lean=(stride*2.0+body_lean)*s
+    torso=(x-31*s+lean*.1+body_lean*s*.12,y+14*s,x+31*s+lean*.1+body_lean*s*.12,y+98*s)
     d.rounded_rectangle(torso,radius=13*s,fill=hoodie,outline=ink,width=3)
     d.polygon([(x-26*s,y+26*s),(x-18*s,y+22*s),(x-19*s,y+85*s),(x-27*s,y+89*s)],fill=(36,38,47))
     d.polygon([(x+20*s,y+23*s),(x+28*s,y+29*s),(x+27*s,y+87*s),(x+19*s,y+89*s)],fill=(18,20,27))
@@ -98,7 +106,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     d.rectangle((x+16*s,y+45*s,x+19*s,y+65*s),fill=orange)
     d.rectangle((x+21*s,y+39*s,x+24*s,y+65*s),fill=orange)
     # Head, neck and softly shaded warm caramel complexion.
-    head_x=x+stride*1.1*s; head_y=y-24*s
+    head_x=x+(stride*.7+body_lean*.18)*s; head_y=y-24*s+head_nod*s
     d.rounded_rectangle((head_x-7*s,y+1*s,head_x+7*s,y+27*s),radius=5*s,fill=skin_shadow)
     d.ellipse((head_x-head-4*s,head_y+2*s,head_x-head+5*s,head_y+18*s),fill=skin,outline=(100,69,57),width=1)
     d.ellipse((head_x+head-5*s,head_y+2*s,head_x+head+4*s,head_y+18*s),fill=skin,outline=(100,69,57),width=1)
