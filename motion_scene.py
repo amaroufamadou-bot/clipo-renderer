@@ -55,10 +55,21 @@ def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
 @lru_cache(maxsize=3)
 def approved_student_sprite(pose="standing"):
-    """Approved full-body Student Hustler poses cropped from the official character sheet."""
+    """Load a complete approved mascot sprite; fall back to another approved pose if one file is damaged."""
     files={"standing":"student-hustler-standing.webp","pointing":"student-hustler-pointing.webp","presenting":"student-hustler-presenting.webp"}
-    asset=Path(__file__).parent/"assets"/files.get(pose,files["standing"])
-    return Image.open(asset).convert("RGBA")
+    assets_dir=Path(__file__).parent/"assets"
+    preferred=files.get(pose,files["standing"])
+    candidates=[preferred]+[name for name in files.values() if name != preferred]
+    errors=[]
+    for name in candidates:
+        asset=assets_dir/name
+        try:
+            with Image.open(asset) as source:
+                source.load()
+                return source.convert("RGBA")
+        except Exception as exc:
+            errors.append(f"{name}: {type(exc).__name__}: {exc}")
+    raise OSError("No valid approved mascot sprite found. " + " | ".join(errors))
 
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     """Render one canonical Student Hustler per scene with restrained, grounded idle motion."""
