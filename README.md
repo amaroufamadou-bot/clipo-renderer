@@ -6,9 +6,9 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 
 - Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
 - English neural narration using Kokoro-82M ONNX, American male voice `am_michael`, at a slightly slower native speaking rate
-- Anime-inspired 2D character animation with a consistent recurring mascot, expressive facial acting and topic-specific animated scenes
+- Premium editorial 2D animation with cinematic depth staging, a consistent recurring mascot, expressive acting and topic-specific animated scenes
 - Business-story scenes for local storefronts, responsive websites, client presentations and proposals
-- Faster visual beats, varied layouts, stronger camera push/pull and lateral movement
+- Faster visual beats, eight environment treatments, five business-story compositions, layered lighting, contact shadows and camera push/pull/lateral movement
 - Animated subtitle timing and scene-by-scene visual pacing
 - Three-word timed SRT captions, transparent lower-third subtitles and on-screen scene text
 - Three-beat camera language: push-in, pull-out and lateral drift, alternating by scene
@@ -48,7 +48,7 @@ The renderer uses slower, scene-specific camera movement, distinct money-managem
 
 ## Honest limitations
 
-This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. It is anime-inspired motion design, not generative cinematic footage; character consistency and scene choreography are produced procedurally. The narration uses a free open-source Kokoro neural voice, not a premium human voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
+This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. The visual direction combines editorial typography, warm cream/orange/ink accents, illustrated business props, layered light and shadows, and the approved recurring student mascot. It is a deliberately coherent 2D/2.5D motion-design system, not generated 3D footage; character consistency and scene choreography are produced procedurally. The narration uses a free open-source Kokoro neural voice, not a premium human voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
 
 ## Local development
 
