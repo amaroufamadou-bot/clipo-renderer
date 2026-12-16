@@ -123,39 +123,31 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     # Preserve the approved sprite's native proportions and alpha. Apply
     # edge restoration before enlargement, with a separate detail pass on the
     # face region so eyes, brows and hairline remain legible at phone size.
-    alpha=sprite.getchannel("A")
-    rgb=sprite.convert("RGB")
-    rgb=ImageEnhance.Contrast(rgb).enhance(1.07)
-    rgb=ImageEnhance.Color(rgb).enhance(1.035)
-    rgb=rgb.filter(ImageFilter.UnsharpMask(radius=1.0,percent=175,threshold=2))
-    face_box=(int(sprite.width*.18),int(sprite.height*.035),
-              int(sprite.width*.84),int(sprite.height*.31))
-    face=rgb.crop(face_box)
-    face=face.filter(ImageFilter.UnsharpMask(radius=1.05,percent=260,threshold=2))
-    rgb.paste(face,face_box)
-    sprite=rgb.convert("RGBA")
-    sprite.putalpha(alpha)
+    # Keep the approved source pixels intact. The previous stacked sharpening
+    # (whole sprite + face + enlarged frame) created bright/dark halos that
+    # looked like blur at phone size rather than adding real detail.
+    sprite=sprite.convert("RGBA")
     # The approved mascot is the story's lead, not a tiny decorative sticker.
     # Keep its source silhouette/proportions exact while giving it enough screen
     # area to read on a phone; composition retains the lower subtitle safe zone.
     effective_scale=max(0.42, min(scale, 0.80))
     talking=1.0 if ACTIVE_SPEAKING else 0.0
     breath_phase=math.sin(t*1.05 + ACTIVE_SCENE_INDEX*.17)
-    motion_scale=1.0 + breath_phase*.004 + talking*.0015*math.sin(t*7.2)
-    h=max(1,int(680*effective_scale*motion_scale))
+    # Lock the raster dimensions for every frame: per-frame resizing caused
+    # repeated resampling and visible softness/flicker around facial details.
+    h=max(1,int(680*effective_scale))
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    frame_rgb=frame.convert("RGB")
-    frame_rgb=frame_rgb.filter(ImageFilter.UnsharpMask(radius=1.35,percent=250,threshold=2))
-    frame=frame_rgb.convert("RGBA")
+    # One high-quality resize only; do not apply synthetic sharpening.
+    # Preserve the source alpha edge exactly at the rendered output size.
     frame.putalpha(sprite.resize(frame.size,Image.Resampling.LANCZOS).getchannel("A"))
     # Subtle shoulder/torso sway and breathing continue through pauses; speech
     # adds a restrained rhythmic emphasis to the whole figure, not just the legs.
     sway=math.sin(t*.72 + ACTIVE_SCENE_INDEX*.31)*1.8
     breath=breath_phase*1.45 + talking*math.sin(t*7.2)*.45
-    lean=math.sin(t*.62 + ACTIVE_SCENE_INDEX*.43)*.42 + talking*math.sin(t*7.2)*.10
-    if abs(lean) > .02:
-        frame=frame.rotate(lean,resample=Image.Resampling.BICUBIC,expand=False)
+    # Avoid rotating the full raster on every frame: even sub-degree
+    # rotations force another interpolation pass and soften the face/edges.
+    # Motion remains through restrained positional sway and breathing.
     px=int((x-w/2+sway)*DRAW_SCALE)
     py=int((y+breath-(h-250*effective_scale))*DRAW_SCALE)
     # Soft contact shadow makes the approved 2D mascot sit inside the scene.
@@ -521,7 +513,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     own_writer = writer is None
     if own_writer:
         proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
-          "-vf",f"zoompan=z='1.006+0.026*on/{frames}+0.0025*sin(on/30*0.85+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.12*sin(on/30*0.52+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.06*cos(on/30*0.46+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
+          "-vf","format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
           "-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
           stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     else:
