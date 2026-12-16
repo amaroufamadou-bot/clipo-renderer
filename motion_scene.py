@@ -62,7 +62,8 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     worried=emotion in ("worried","sad","overwhelmed")
     hopeful=emotion in ("hopeful","relieved")
     if worried: bounce*=.55
-    s=scale*1.48
+    # Slightly larger on-screen presence; keep proportions and existing staging intact.
+    s=scale*1.68
     # Keep feet planted during dialogue; weight shifts are subtle, not lateral sliding.
     x=float(x)+idle_sway*.65*s
     y=float(y)+bounce
@@ -1050,10 +1051,21 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         for mark in (0.18,0.38,0.70,0.88):
             mx=26+int(488*mark)
             d.line((mx,48,mx,64),fill=(120,125,115),width=2)
-        text(d,scene_label,(27,100),23,INK)
+        # Wrap spoken-beat headings into two safe lines instead of clipping them.
+        header_words=scene_label.split()
+        header_lines=[]; current=""
+        for word in header_words:
+            candidate=(current+" "+word).strip()
+            if len(candidate)>23 and current:
+                header_lines.append(current); current=word
+            else:
+                current=candidate
+        if current: header_lines.append(current)
+        for line_no,line in enumerate(header_lines[:2]):
+            text(d,line,(27,91+line_no*25),18,INK)
         f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
-        rounded(d,(27,142,27+role_width,174),role_color,role_color,10,1)
-        text(d,kind,(39,149),15,(255,255,255))
+        rounded(d,(27,145,27+role_width,177),role_color,role_color,10,1)
+        text(d,kind,(39,152),15,(255,255,255))
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
         # The virtual camera is applied by FFmpeg after frame input.
