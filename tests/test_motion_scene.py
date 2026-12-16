@@ -54,7 +54,7 @@ class SemanticSceneTests(unittest.TestCase):
         self.assertEqual(specific_visual_kind("If you are a student with almost no money"), "student")
         self.assertEqual(specific_visual_kind("Start with a skill you can already use"), "skill")
         self.assertEqual(specific_visual_kind("Write a short personal message to a potential customer"), "client")
-        self.assertEqual(specific_visual_kind("Record the sale, costs and profit from your first payment"), "money")
+        self.assertEqual(specific_visual_kind("Record the sale, costs and profit from your first payment"), "finance")
 
     def test_mascot_pose_tracks_the_spoken_beat_without_new_designs(self):
         self.assertEqual(select_student_pose("HOOK", "You need one useful sample", 0), "pointing")
