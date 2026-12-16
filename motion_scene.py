@@ -1162,12 +1162,14 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.line((xx,450,xx,510),fill=INK,width=3)
                 person(d,270,610,t,.92,index,GREEN); tag(d,"THE CONNECTION",150,690,t,ORANGE)
         # Subtle editorial lighting gives the flat vector stage more depth.
-        glow=Image.new("RGBA",im.size,(0,0,0,0)); gd=HiResDraw(glow)
+        # Render the soft light field at half resolution, blur there, then
+        # upscale. This keeps the cinematic glow without multiplying per-frame
+        # Gaussian-blur cost across a full 1080x1920 sequence.
+        glow=Image.new("RGBA",(SW,SH),(0,0,0,0)); gd=ImageDraw.Draw(glow)
         gx=int((SW*.22)+(SW*.56)*(0.5+0.5*math.sin(t*.42+index)))
         gd.ellipse((gx-265,105,gx+265,665),fill=(255,250,231,34))
-        # Soft moving light adds dimensionality without changing the approved
-        # editorial illustration style or introducing inconsistent AI assets.
-        glow=glow.filter(ImageFilter.GaussianBlur(34*DRAW_SCALE))
+        glow=glow.filter(ImageFilter.GaussianBlur(17))
+        glow=glow.resize(im.size,Image.Resampling.BICUBIC)
         im=Image.alpha_composite(im.convert("RGBA"),glow).convert("RGB"); d=HiResDraw(im)
         # Recessed edge frame and a moving foreground accent establish three
         # planes: environment, illustrated action and foreground.
