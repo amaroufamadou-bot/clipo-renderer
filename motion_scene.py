@@ -82,10 +82,12 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     rgb.paste(face,face_box)
     sprite=rgb.convert("RGBA")
     sprite.putalpha(alpha)
-    target_h=max(1,int(450*scale))
-    # Do not enlarge beyond a conservative native-source factor; the old
-    # pipeline's tiny source must not be stretched to fill the whole frame.
-    h=min(target_h,max(1,int(sprite.height*1.35)))
+    # The mascot is a primary storytelling subject, not a tiny corner sticker.
+    # Render it at a deliberately prominent phone-screen size. The approved
+    # sprite remains proportionally scaled; scene-specific x/y positions keep
+    # it beside the key prop without shrinking it into the background.
+    target_h=max(1,int(560*scale))
+    h=target_h
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
     frame_rgb=frame.convert("RGB")
