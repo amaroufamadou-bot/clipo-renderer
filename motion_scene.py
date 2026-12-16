@@ -51,6 +51,26 @@ def font(n,b=False):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans"+("-Bold" if b else "")+".ttf",n*DRAW_SCALE)
 def text(d,s,xy,n=24,color=INK,b=True):
     d.text(xy,s,font=font(n,b),fill=color)
+
+def fit_headline_lines(d, phrase, max_width=488, size=25, max_lines=3):
+    """Wrap the scene headline without clipping words at the right edge."""
+    words=(phrase or "").upper().split()[:6]
+    current_size=size
+    while current_size >= 18:
+        f=font(current_size,True)
+        lines=[]; line=""
+        for word in words:
+            candidate=(line+" "+word).strip()
+            if d.textbbox((0,0),candidate,font=f)[2] <= max_width:
+                line=candidate
+            else:
+                if line: lines.append(line)
+                line=word
+        if line: lines.append(line)
+        if len(lines) <= max_lines:
+            return lines, current_size
+        current_size -= 1
+    return [" ".join(words)], 18
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
 @lru_cache(maxsize=3)
@@ -199,9 +219,9 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
     rounded(d,(25,24,208,64),(226,239,222),green,15,2)
     text(d,("THE BIG STORY" if "war" in context.lower() or "history" in context.lower() else "WHAT TO KNOW"),(39,35),15,green)
     words=phrase.split()
-    headline=" ".join(words[:6]).upper()
-    if len(headline)>28: headline=" ".join(words[:4]).upper()
-    text(d,headline[:34],(26,91),25,ink)
+    headline_lines, headline_size = fit_headline_lines(d, phrase)
+    for line_index, headline_line in enumerate(headline_lines):
+        text(d,headline_line,(26,91+line_index*(headline_size+7)),headline_size,ink)
     d.rectangle((27,132,165,139),fill=burgundy)
     text(d,f"{index:02d} / {total:02d}",(450,35),13,(105,98,87))
     rounded(d,(24,174,516,598),(255,253,247),muted,25,3)
