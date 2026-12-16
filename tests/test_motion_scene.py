@@ -36,6 +36,20 @@ class SemanticSceneTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertEqual(semantic(phrase), "business")
 
+    def test_finance_beats_override_generic_business_scenes(self):
+        for phrase in (
+            "A shop sells one hundred products. Revenue is two thousand dollars.",
+            "Costs include materials, shipping, wages and rent.",
+            "That leaves three hundred dollars before tax. This is profit.",
+            "Customers may pay late, leaving the business short of money today.",
+            "Track all three. Revenue measures sales. Profit measures performance.",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(specific_visual_kind(phrase, "business finance explainer"), "finance")
+
+    def test_generic_business_proposal_is_not_misclassified_as_finance(self):
+        self.assertIsNone(specific_visual_kind("Send a proposal to a local shop"))
+
     def test_student_first_client_visuals_are_topic_specific(self):
         self.assertEqual(specific_visual_kind("If you are a student with almost no money"), "student")
         self.assertEqual(specific_visual_kind("Start with a skill you can already use"), "skill")
