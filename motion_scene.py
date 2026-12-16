@@ -387,7 +387,7 @@ def draw_money_scene(d,t,index,phrase):
         person(d,110,650,t,.72,index,BLUE)
 
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context="",writer=None):
-    global ACTIVE_EMOTION, ACTIVE_SPEAKING, ACTIVE_SCENE_INDEX
+    global ACTIVE_EMOTION, ACTIVE_SPEAKING, ACTIVE_SCENE_INDEX, ACTIVE_PERSON_DRAWN
     ACTIVE_SCENE_INDEX = index
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
     # Emotion is derived from the current spoken beat, never the entire script.
@@ -619,7 +619,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.polygon([(95,390),(215,350),(250,520),(125,555)],fill=(232,190,137),outline=INK); d.line((95,390,172,430,250,520),fill=INK,width=3)
             tag(d,"ON TIME. DONE WELL.",125,650,t,GREEN); person(d,95,700,t,.68,index,BLUE)
         elif specific_visual == "feedback":
-            text(d,"LISTEN. IMPROVE. REPEAT.",34,190,20,INK); rounded(d,(52,280,488,550),(255,255,255),BLUE,24,4)
+            text(d,"LISTEN. IMPROVE. REPEAT.",(34,190),20,INK); rounded(d,(52,280,488,550),(255,255,255),BLUE,24,4)
             rounded(d,(85,315,455,455),(231,241,234),GREEN,16,2); text(d,"MUCH EASIER NOW",(112,355),20,GREEN)
             for k in range(5):
                 x=170+k*43; d.polygon([(x,480),(x+10,502),(x+33,502),(x+15,516),(x+21,540),(x,526),(x-21,540),(x-15,516),(x-33,502),(x-10,502)],fill=ORANGE,outline=INK)
