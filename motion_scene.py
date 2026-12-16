@@ -9,6 +9,7 @@ DRAW_SCALE = 2
 ACTIVE_EMOTION = "warm"
 ACTIVE_SPEAKING = True
 ACTIVE_SCENE_INDEX = 0
+ACTIVE_PERSON_DRAWN = False
 
 class HiResDraw:
     def __init__(self, image):
@@ -58,192 +59,20 @@ def approved_student_sprite():
     return Image.open(asset).convert("RGBA")
 
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
-    """Render the approved Student Hustler cutout with restrained idle motion."""
-    # Only one canonical Student Hustler per shot. Secondary actor calls in legacy
-    # layouts are suppressed so the approved mascot is never duplicated.
-    if pose != ACTIVE_SCENE_INDEX:
+    """Render one canonical Student Hustler per scene with restrained, grounded idle motion."""
+    global ACTIVE_PERSON_DRAWN
+    if ACTIVE_PERSON_DRAWN:
         return
+    ACTIVE_PERSON_DRAWN=True
     sprite=approved_student_sprite()
-    # Larger, grounded presence; preserve the original baseline while growing upward.
-    h=max(1,int(380*scale))
+    h=max(1,int(410*scale))
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    sway=math.sin(t*.72)*1.2
-    breath=math.sin(t*1.35)*1.0
+    sway=math.sin(t*.48)*.55
+    breath=math.sin(t*1.05)*.55
     px=int((x-w/2+sway)*DRAW_SCALE)
     py=int((y+breath-(h-270*scale))*DRAW_SCALE)
     d.image.paste(frame,(px,py),frame)
-    return
-    emotion=emotion or ACTIVE_EMOTION
-    # Character acting: grounded idle first, with short purposeful step bursts.
-    # Avoid the constant treadmill-like leg loop that makes the mascot feel synthetic.
-    phase=t*6.8+pose*.83
-    gait_gate=max(0.0,min(1.0,(math.sin(t*.72+pose*.9)-.72)/.22))
-    stride=math.sin(phase)*gait_gate
-    idle_sway=math.sin(t*1.05+pose*.7)
-    breath=math.sin(t*1.65+pose*.4)
-    bounce=abs(stride)*2.0 + abs(breath)*.65
-    worried=emotion in ("worried","sad","overwhelmed")
-    hopeful=emotion in ("hopeful","relieved")
-    if worried: bounce*=.55
-    # Slightly larger on-screen presence; keep proportions and existing staging intact.
-    s=scale*1.68
-    # Keep feet planted during dialogue; weight shifts are subtle, not lateral sliding.
-    x=float(x)+idle_sway*.65*s
-    y=float(y)+bounce
-    body_lean=idle_sway*1.15 + (1.8 if hopeful else 0.0) - (1.6 if worried else 0.0)
-    head_nod=math.sin(t*1.25+pose*.6)*1.25
-    ink=(28,29,34); hoodie=(25,27,34); hoodie_hi=(47,50,59)
-    seam=(78,80,87); orange=(244,170,59); cream=(248,246,238)
-    skin=(190,132,103); skin_light=(211,155,125); skin_shadow=(151,99,79)
-    hair=(31,25,25); hair_hi=(66,48,43); sole=(237,164,58)
-    head=21*s
-    hip_y=y+89*s; foot_y=y+148*s
-    d.ellipse((x-34*s,y+151*s,x+34*s,y+159*s),fill=(205,202,192))
-    # Dark trousers and modern sneakers.
-    for side in (-1,1):
-        swing=stride*13*s*side
-        ankle_x=x+side*15*s+swing
-        knee_x=x+side*12*s+swing*.3
-        knee_y=y+118*s-abs(stride)*3*s
-        ankle_y=foot_y-abs(stride)*6*s*(1 if side*stride>0 else .2)
-        d.line((x+side*10*s,hip_y,knee_x,knee_y),fill=(38,39,47),width=max(5,int(10*s)))
-        d.line((knee_x,knee_y,ankle_x,ankle_y),fill=(34,35,43),width=max(5,int(10*s)))
-        d.rounded_rectangle((ankle_x-13*s,ankle_y-5*s,ankle_x+20*s,ankle_y+11*s),radius=6*s,fill=cream,outline=ink,width=2)
-        d.line((ankle_x-11*s,ankle_y+9*s,ankle_x+18*s,ankle_y+9*s),fill=sole,width=max(3,int(4*s)))
-        d.line((ankle_x+10*s,ankle_y-3*s,ankle_x+16*s,ankle_y+5*s),fill=orange,width=max(2,int(3*s)))
-    # Backpack sits behind the shoulders and remains a stable character identifier.
-    d.rounded_rectangle((x-37*s,y+24*s,x+39*s,y+91*s),radius=13*s,fill=(32,34,43),outline=ink,width=2)
-    d.rounded_rectangle((x-31*s,y+34*s,x-24*s,y+79*s),radius=4*s,fill=(62,65,75))
-    d.arc((x-28*s,y+13*s,x+28*s,y+67*s),180,355,fill=(91,92,101),width=max(2,int(3*s)))
-    # Black hoodie with natural folds, drawstrings and a small gold WF mark.
-    lean=(stride*2.0+body_lean)*s
-    torso=(x-31*s+lean*.1+body_lean*s*.12,y+14*s,x+31*s+lean*.1+body_lean*s*.12,y+98*s)
-    d.rounded_rectangle(torso,radius=13*s,fill=hoodie,outline=ink,width=3)
-    d.polygon([(x-26*s,y+26*s),(x-18*s,y+22*s),(x-19*s,y+85*s),(x-27*s,y+89*s)],fill=(36,38,47))
-    d.polygon([(x+20*s,y+23*s),(x+28*s,y+29*s),(x+27*s,y+87*s),(x+19*s,y+89*s)],fill=(18,20,27))
-    d.arc((x-15*s,y+4*s,x+15*s,y+40*s),180,360,fill=hoodie_hi,width=max(3,int(4*s)))
-    d.line((x-5*s,y+31*s,x-8*s,y+50*s),fill=(170,166,157),width=max(1,int(1.3*s)))
-    d.line((x+5*s,y+31*s,x+8*s,y+50*s),fill=(170,166,157),width=max(1,int(1.3*s)))
-    d.rounded_rectangle((x-18*s,y+71*s,x+18*s,y+88*s),radius=5*s,fill=(31,33,41),outline=seam,width=1)
-    # Discreet WF rising-bars chest emblem.
-    d.rectangle((x+11*s,y+51*s,x+14*s,y+65*s),fill=orange)
-    d.rectangle((x+16*s,y+45*s,x+19*s,y+65*s),fill=orange)
-    d.rectangle((x+21*s,y+39*s,x+24*s,y+65*s),fill=orange)
-    # Head, neck and softly shaded warm caramel complexion.
-    head_x=x+(stride*.7+body_lean*.18)*s; head_y=y-24*s+head_nod*s
-    d.rounded_rectangle((head_x-7*s,y+1*s,head_x+7*s,y+27*s),radius=5*s,fill=skin_shadow)
-    d.ellipse((head_x-head-4*s,head_y+2*s,head_x-head+5*s,head_y+18*s),fill=skin,outline=(100,69,57),width=1)
-    d.ellipse((head_x+head-5*s,head_y+2*s,head_x+head+4*s,head_y+18*s),fill=skin,outline=(100,69,57),width=1)
-    d.ellipse((head_x-head,head_y-head,head_x+head,head_y+head*1.08),fill=skin_light,outline=(91,62,53),width=1)
-    d.ellipse((head_x+3*s,head_y-8*s,head_x+head-1*s,head_y+head*.95),fill=skin)
-    d.ellipse((head_x+10*s,head_y+2*s,head_x+head-1*s,head_y+head*.95),fill=skin_shadow)
-    # Dense natural curls: rounded silhouette with individually varied curl highlights.
-    d.ellipse((head_x-head-3*s,head_y-head-9*s,head_x+head+3*s,head_y+head*.40),fill=hair)
-    curls=[(-18,-28),(-10,-34),(-1,-36),(9,-33),(18,-27),(-24,-19),(-14,-22),(-4,-25),(7,-24),(19,-20),(25,-13),(-25,-8),(-17,-12),(-7,-15),(4,-15),(15,-12),(24,-6)]
-    for j,(cx,cy) in enumerate(curls):
-        rr=(5.4 if j%3 else 6.4)*s
-        d.ellipse((head_x+cx*s-rr,head_y+cy*s-rr,head_x+cx*s+rr,head_y+cy*s+rr),fill=hair_hi if j%4==0 else hair,outline=(48,35,33),width=1)
-        if j%2==0:
-            d.arc((head_x+cx*s-rr*.65,head_y+cy*s-rr*.65,head_x+cx*s+rr*.65,head_y+cy*s+rr*.65),195,305,fill=(92,65,55),width=max(1,int(.9*s)))
-    # Mature, proportionate eyes and restrained facial acting.
-    blink=abs(math.sin(t*2.5+pose))>.982
-    eye_y=head_y+2*s
-    eye_w=6.5*s; eye_h=6.3*s
-    for side in (-1,1):
-        ex=head_x+side*9*s
-        if blink:
-            d.arc((ex-eye_w,eye_y-2*s,ex+eye_w,eye_y+4*s),5,175,fill=(67,48,42),width=max(2,int(1.5*s)))
-        else:
-            d.ellipse((ex-eye_w,eye_y-eye_h/2,ex+eye_w,eye_y+eye_h),fill=(246,238,222),outline=(78,54,46),width=1)
-            iris_y=eye_y+(1.1*s if worried else .3*s)
-            d.ellipse((ex-2.5*s,iris_y-2.8*s,ex+2.5*s,iris_y+2.8*s),fill=(74,48,35))
-            d.ellipse((ex-1.3*s,iris_y-2*s,ex+1.3*s,iris_y+2*s),fill=(28,25,23))
-            d.ellipse((ex-1*s,iris_y-1.8*s,ex,iris_y-.8*s),fill=cream)
-    brow=(55,38,34)
-    if worried:
-        d.line((head_x-15*s,eye_y-7*s,head_x-4*s,eye_y-4*s),fill=brow,width=max(2,int(2*s)))
-        d.line((head_x+4*s,eye_y-4*s,head_x+15*s,eye_y-7*s),fill=brow,width=max(2,int(2*s)))
-    else:
-        d.line((head_x-15*s,eye_y-7*s,head_x-4*s,eye_y-8*s),fill=brow,width=max(2,int(2*s)))
-        d.line((head_x+4*s,eye_y-8*s,head_x+15*s,eye_y-7*s),fill=brow,width=max(2,int(2*s)))
-    d.line((head_x,head_y+3*s,head_x-1.2*s,head_y+11*s),fill=skin_shadow,width=max(1,int(1.1*s)))
-    d.arc((head_x-4*s,head_y+8*s,head_x+4*s,head_y+14*s),5,165,fill=skin_shadow,width=max(1,int(1.2*s)))
-    if ACTIVE_SPEAKING:
-        d.ellipse((head_x-3.5*s,head_y+15*s,head_x+3.5*s,head_y+22*s),fill=(91,42,42),outline=(126,72,65),width=1)
-        d.line((head_x-2*s,head_y+16*s,head_x+2*s,head_y+16*s),fill=(249,224,202),width=1)
-    elif worried:
-        d.arc((head_x-5*s,head_y+16*s,head_x+5*s,head_y+24*s),195,345,fill=(105,57,53),width=max(2,int(1.8*s)))
-    elif hopeful:
-        d.arc((head_x-6*s,head_y+12*s,head_x+6*s,head_y+23*s),8,172,fill=(105,57,53),width=max(2,int(1.8*s)))
-    else:
-        d.line((head_x-4*s,head_y+18*s,head_x+4*s,head_y+18*s),fill=(105,57,53),width=max(1,int(1.3*s)))
-    # Anatomically connected arms: each sleeve is a continuous shoulder-to-wrist form.
-    # Joint caps overlap the segments so there are no visible gaps or floating hands.
-    gesture_mode=int((t*0.26+pose*0.61))%5
-    if worried:
-        gesture_mode=0
-    drift=math.sin(t*1.05+pose)*1.0*s
-
-    def draw_arm(side, elbow, wrist, hand, pointing=False, hand_on_chin=False):
-        shoulder=(x+side*25*s,y+35*s)
-        elbow=(x+elbow[0]*s,y+elbow[1]*s)
-        wrist=(x+wrist[0]*s,y+wrist[1]*s)
-        hand=(x+hand[0]*s,y+hand[1]*s)
-        # Upper sleeve: rounded, overlapping strokes create one solid limb.
-        d.line((shoulder,elbow),fill=ink,width=max(9,int(19*s)),joint="curve")
-        d.line((shoulder,elbow),fill=hoodie_hi,width=max(8,int(16*s)),joint="curve")
-        d.line((shoulder,elbow),fill=hoodie,width=max(5,int(11*s)),joint="curve")
-        # Elbow is a soft bend, not a sharp hinge.
-        rr=7*s
-        d.ellipse((elbow[0]-rr,elbow[1]-rr,elbow[0]+rr,elbow[1]+rr),fill=hoodie_hi,outline=ink,width=1)
-        # Forearm sleeve remains connected all the way to a defined cuff.
-        d.line((elbow,wrist),fill=ink,width=max(9,int(18*s)),joint="curve")
-        d.line((elbow,wrist),fill=hoodie_hi,width=max(7,int(15*s)),joint="curve")
-        d.line((elbow,wrist),fill=hoodie,width=max(5,int(10*s)),joint="curve")
-        # Cuff sits at the wrist; the hand begins directly beyond it.
-        dx,dy=hand[0]-wrist[0],hand[1]-wrist[1]
-        mag=max(1.0,math.hypot(dx,dy)); ux,uy=dx/mag,dy/mag
-        cuff_r=5.0*s
-        d.ellipse((wrist[0]-cuff_r,wrist[1]-cuff_r,wrist[0]+cuff_r,wrist[1]+cuff_r),fill=(59,61,69),outline=ink,width=1)
-        palm_c=(wrist[0]+ux*5*s,wrist[1]+uy*5*s)
-        palm_r=6.2*s
-        d.ellipse((palm_c[0]-palm_r,palm_c[1]-palm_r,palm_c[0]+palm_r,palm_c[1]+palm_r),fill=skin_light,outline=ink,width=1)
-        if pointing:
-            # Index finger grows from the palm, with the remaining fingers kept curled.
-            d.line((palm_c[0],palm_c[1],palm_c[0]+ux*15*s,palm_c[1]+uy*15*s),fill=skin,width=max(3,int(4*s)))
-            d.ellipse((palm_c[0]+ux*12*s-2*s,palm_c[1]+uy*12*s-2*s,
-                       palm_c[0]+ux*12*s+2*s,palm_c[1]+uy*12*s+2*s),fill=skin_light)
-        elif hand_on_chin:
-            d.line((palm_c[0],palm_c[1],palm_c[0]+4*s,palm_c[1]-8*s),fill=skin,width=max(3,int(4*s)))
-        else:
-            # Subtle curled fingers, attached to the palm rather than detached dots.
-            for k in (-1,0,1):
-                fx=palm_c[0]+ux*3*s+k*2.4*s
-                fy=palm_c[1]+uy*3*s+abs(k)*1.2*s
-                d.line((fx,fy,fx+ux*2.2*s,fy+uy*2.2*s),fill=skin_shadow,width=max(1,int(1.3*s)))
-
-    if gesture_mode==4:
-        # Crossed arms rest against the chest. Draw the far arm first, then the near arm.
-        draw_arm(-1,(-15,59),(-3,67),(8,70))
-        draw_arm(1,(15,59),(3,72),(-9,69))
-    else:
-        # Both shoulders stay anchored to the hoodie; only the forearms change pose.
-        left_elbow=(-36,64); left_wrist=(-31,85); left_hand=(-30,91)
-        right_elbow=(36,64); right_wrist=(31,85); right_hand=(30,91)
-        left_wrist=(left_wrist[0],left_wrist[1]+drift/s)
-        left_hand=(left_hand[0],left_hand[1]+drift/s)
-        right_wrist=(right_wrist[0],right_wrist[1]+drift/s)
-        right_hand=(right_hand[0],right_hand[1]+drift/s)
-        if gesture_mode==1:
-            right_elbow=(39,57); right_wrist=(31,75); right_hand=(29,81)
-        elif gesture_mode==2:
-            right_elbow=(42,57); right_wrist=(55,45); right_hand=(64,40)
-        elif gesture_mode==3:
-            left_elbow=(-39,61); left_wrist=(-28,31); left_hand=(-21,22)
-        # Draw the arm closer to the body first so overlaps look physically plausible.
-        draw_arm(-1,left_elbow,left_wrist,left_hand,hand_on_chin=(gesture_mode==3))
-        draw_arm(1,right_elbow,right_wrist,right_hand,pointing=(gesture_mode==2))
 
 def coin(d,x,y,r,t):
     y+=math.sin(t*5+x)*9
@@ -405,16 +234,18 @@ def money_visual_index(phrase, index=2):
     return max(2, min(10, index))
 
 def specific_visual_kind(phrase):
-    """Choose a concrete prop-led visual from the current spoken beat."""
-    s = phrase.lower()
-    if any(k in s for k in ("first $100", "one hundred dollars", "first one hundred", "first payment", "first income", "revenue", "profit", "expenses", "expense", "tax", "supplies", "software", "platform fee", "payment fee", "reinvest", "pay yourself", "your own pay", "money left", "record the sale", "business money", "costs linked", "customer pays", "record the amount", "list every cost", "upcoming costs", "review the numbers", "every dollar went", "save this plan")):
-        return "money"
-    if any(k in s for k in ("first client", "first customer", "potential customer", "contact", "outreach", "send a message", "personalized message", "reply", "follow up", "paid customer", "first sale", "three people")):
-        return "client"
-    if any(k in s for k in ("tutoring", "editing", "designing", "design", "website", "portfolio", "skill", "service", "video editing", "online presence")):
-        return "skill"
-    if any(k in s for k in ("student", "studies", "studying", "school", "college", "university", "class", "exam", "homework", "study session")):
-        return "student"
+    """Map each narration beat to a concrete, non-generic visual treatment."""
+    s=phrase.lower()
+    if any(k in s for k in ("first $100","one hundred dollars","first one hundred","first payment","first income","revenue","profit","expenses","expense","tax","supplies","software","platform fee","payment fee","reinvest","pay yourself","your own pay","money left","record the sale","business money","costs linked","customer pays","record the amount","list every cost","upcoming costs","review the numbers","every dollar","track every dollar","keep your costs low")): return "money"
+    if any(k in s for k in ("first client","first customer","one customer","one owner","potential customer","contact","outreach","send a message","personalized message","reply","follow up","paid customer","paying customers","talk to one","local shop","ask what wastes")): return "client"
+    if any(k in s for k in ("deliver","delivery","deadline","reliably","carefully","show the owner","what changed")): return "delivery"
+    if any(k in s for k in ("one clear offer","one specific result","one price","agree on the price","offer:","one deadline","clear offer")): return "offer"
+    if any(k in s for k in ("feedback","what still needs improvement","ask what could be improved","improve the next","still needs","what could be improved")): return "feedback"
+    if any(k in s for k in ("repeat","consistently","before adding","next delivery","make the next")): return "process"
+    if any(k in s for k in ("website","bookings","product photos","outdated website","confusing bookings","weak product photos","local business")): return "service"
+    if any(k in s for k in ("boring problem","boring","flashy idea","complicated app","viral product","trends fade","trend","problem people already have","solve a problem")): return "problem"
+    if any(k in s for k in ("tutoring","editing","designing","design","portfolio","skill","service","video editing","online presence")): return "skill"
+    if any(k in s for k in ("student","studies","studying","school","college","university","class","exam","homework","study session")): return "student"
     return None
 
 def draw_money_scene(d,t,index,phrase):
@@ -604,6 +435,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         proc=writer
     for n in range(frames):
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
+        ACTIVE_PERSON_DRAWN=False
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
         # Continue into the full animated scene compositor; the old early exit
@@ -748,6 +580,62 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.polygon([(260,470),(247,459),(247,481)],fill=ORANGE)
             person(d,130,650,t,.72,index,BLUE)
             tag(d,"ONE REAL CUSTOMER",255,650,t,GREEN)
+        elif specific_visual == "service":
+            if "booking" in low:
+                text(d,"BOOKING FLOW",(42,190),21,INK); rounded(d,(48,270,492,620),(255,255,255),BLUE,22,4)
+                text(d,"APPOINTMENTS",(78,295),19,BLUE)
+                for row,(day,hour,name) in enumerate((("MON","09:00","CUT"),("TUE","11:30","CONSULT"),("WED","14:00","OPEN"))):
+                    yy=355+row*76; rounded(d,(76,yy,462,yy+58),(240,246,241),GREEN,12,2)
+                    text(d,day,(94,yy+17),14,INK); text(d,hour,(176,yy+17),15,BLUE); text(d,name,(300,yy+17),14,GREEN)
+                tag(d,"LESS CONFUSION",145,650,t,GREEN)
+            elif "photo" in low:
+                text(d,"PRODUCT PHOTOS",(42,190),21,INK); d.rectangle((0,580,SW,690),fill=(227,218,201))
+                rounded(d,(62,280,478,590),(255,255,255),ORANGE,22,4)
+                d.ellipse((185,340,355,510),fill=(237,225,205),outline=INK,width=4)
+                d.rectangle((220,390,320,500),fill=(76,139,184),outline=INK,width=3)
+                d.ellipse((245,415,295,465),fill=(247,171,76),outline=INK,width=3)
+                d.ellipse((365,300,435,370),fill=(247,171,76),outline=INK,width=3)
+                tag(d,"CLEARER PRODUCT",145,650,t,ORANGE)
+            else:
+                text(d,"WEBSITE: BEFORE / AFTER",(34,190),19,INK)
+                rounded(d,(35,280,250,610),(255,255,255),RED,18,3); rounded(d,(290,280,505,610),(255,255,255),GREEN,18,3)
+                text(d,"BEFORE",(85,300),15,RED); text(d,"AFTER",(355,300),15,GREEN)
+                d.rectangle((55,345,230,390),fill=(226,231,229)); d.rectangle((310,345,485,390),fill=(214,237,221))
+                for yy in (420,465,510): d.line((58,yy,220,yy),fill=(185,190,185),width=7); d.line((315,yy,465,yy),fill=GREEN,width=7)
+                tag(d,"ONE CLEAR IMPROVEMENT",100,650,t,GREEN)
+            person(d,440,700,t,.70,index,BLUE)
+        elif specific_visual == "offer":
+            text(d,"ONE CLEAR OFFER",(42,190),21,INK)
+            d.polygon([(90,275),(430,260),(470,630),(120,650)],fill=(232,224,208),outline=INK)
+            d.polygon([(75,260),(415,245),(455,615),(105,635)],fill=(255,253,247),outline=INK)
+            text(d,"PROJECT PROPOSAL",(145,295),19,BLUE)
+            for yy,lab in ((365,"RESULT"),(440,"PRICE"),(515,"DEADLINE")): text(d,lab,(135,yy),15,GREEN); d.line((235,yy+12,390,yy+12),fill=(171,183,173),width=4)
+            d.ellipse((365,540,430,605),fill=(220,241,225),outline=GREEN,width=3); d.line((380,572,397,588,418,557),fill=GREEN,width=6)
+            person(d,90,700,t,.67,index,BLUE)
+        elif specific_visual == "delivery":
+            text(d,"DELIVER WHAT YOU PROMISED",(34,190),19,INK); d.rectangle((0,590,SW,690),fill=(225,217,199))
+            rounded(d,(260,300,485,555),(255,255,255),GREEN,20,4); d.rectangle((286,330,460,470),fill=(226,240,229),outline=GREEN,width=2)
+            text(d,"LIVE",(340,365),25,GREEN); d.line((305,425,340,450,420,385),fill=GREEN,width=8)
+            d.polygon([(95,390),(215,350),(250,520),(125,555)],fill=(232,190,137),outline=INK); d.line((95,390,172,430,250,520),fill=INK,width=3)
+            tag(d,"ON TIME. DONE WELL.",125,650,t,GREEN); person(d,95,700,t,.68,index,BLUE)
+        elif specific_visual == "feedback":
+            text(d,"LISTEN. IMPROVE. REPEAT.",34,190,20,INK); rounded(d,(52,280,488,550),(255,255,255),BLUE,24,4)
+            rounded(d,(85,315,455,455),(231,241,234),GREEN,16,2); text(d,"MUCH EASIER NOW",(112,355),20,GREEN)
+            for k in range(5):
+                x=170+k*43; d.polygon([(x,480),(x+10,502),(x+33,502),(x+15,516),(x+21,540),(x,526),(x-21,540),(x-15,516),(x-33,502),(x-10,502)],fill=ORANGE,outline=INK)
+            tag(d,"USE REAL FEEDBACK",150,620,t,BLUE); person(d,440,700,t,.66,index,BLUE)
+        elif specific_visual == "process":
+            text(d,"A SIMPLE REPEATABLE SYSTEM",(30,190),19,INK); steps=[("1","FIND",BLUE),("2","DELIVER",GREEN),("3","IMPROVE",ORANGE)]
+            for k,(num,lab,col) in enumerate(steps):
+                x=28+k*174; rounded(d,(x,330,x+150,545),(255,255,255),col,18,3)
+                d.ellipse((x+48,365,x+102,419),fill=col,outline=INK,width=2); text(d,num,(x+67,378),22,(255,255,255)); text(d,lab,(x+20,455),15,INK)
+                if k<2: d.line((x+150,438,x+171,438),fill=INK,width=5); d.polygon([(x+171,438),(x+160,429),(x+160,447)],fill=INK)
+            tag(d,"REPEAT WHAT WORKS",145,610,t,GREEN); person(d,270,720,t,.58,index,BLUE)
+        elif specific_visual == "problem":
+            text(d,"START WITH A REAL PROBLEM",(34,190),20,INK); d.rectangle((0,580,SW,690),fill=(225,217,199))
+            rounded(d,(55,300,485,575),(255,255,255),ORANGE,20,4); d.rectangle((90,350,450,470),fill=(232,236,231),outline=INK,width=3)
+            text(d,"LOCAL SHOP",(165,375),23,INK); d.rectangle((90,470,450,530),fill=(205,218,207)); d.line((120,505,420,505),fill=(125,143,130),width=4)
+            tag(d,"FIX ONE THING FIRST",130,620,t,ORANGE); person(d,440,710,t,.66,index,BLUE)
         elif specific_visual == "money":
             visual_index = 1 if kind == "HOOK" else (11 if kind == "CALL TO ACTION" else money_visual_index(phrase, index))
             draw_money_scene(d,t,visual_index,phrase)
