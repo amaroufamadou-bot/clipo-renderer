@@ -56,10 +56,13 @@ def rounded(d,xy,fill,outline=INK,r=16,w=3):
 @lru_cache(maxsize=3)
 def approved_student_sprite(pose="standing"):
     """Load a complete approved mascot sprite; fall back to another approved pose if one file is damaged."""
-    files={"standing":"student-hustler-standing.webp","pointing":"student-hustler-pointing.webp","presenting":"student-hustler-presenting.webp"}
+    files={"standing":"student-hustler-standing-hd.webp","pointing":"student-hustler-pointing-hd.webp","presenting":"student-hustler-presenting-hd.webp"}
+    legacy_files={"standing":"student-hustler-standing.webp","pointing":"student-hustler-pointing.webp","presenting":"student-hustler-presenting.webp"}
     assets_dir=Path(__file__).parent/"assets"
     preferred=files.get(pose,files["standing"])
     candidates=[preferred]+[name for name in files.values() if name != preferred]
+    # Keep older checked-in sprites as a safe fallback until the HD files are uploaded.
+    candidates += [legacy_files.get(pose,legacy_files["standing"])] + [name for name in legacy_files.values() if name != legacy_files.get(pose,legacy_files["standing"])]
     errors=[]
     for name in candidates:
         asset=assets_dir/name
