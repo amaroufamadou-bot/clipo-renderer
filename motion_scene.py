@@ -338,7 +338,7 @@ def money_visual_index(phrase, index=2):
     """Map a complete narration beat to one concrete money scene."""
     s = re.sub(r"[^a-z0-9$ ]+", " ", phrase.lower())
     rules = [
-        (("first $100", "first payment", "first income", "customer paid", "payment received", "revenue"), 2),
+        (("first $100", "one hundred dollars", "first one hundred", "first payment", "first income", "customer paid", "payment received", "revenue"), 2),
         (("write down", "record", "sales log", "who paid", "how much", "transaction", "date"), 3),
         (("supplies", "software", "transport", "payment fee", "platform fee", "subtract the costs", "job possible", "expenses", "expense", "costs"), 4),
         (("tax", "bills", "set aside", "reserve", "obligations"), 7),
@@ -356,7 +356,7 @@ def money_visual_index(phrase, index=2):
 def specific_visual_kind(phrase):
     """Choose a concrete prop-led visual from the current spoken beat."""
     s = phrase.lower()
-    if any(k in s for k in ("first $100", "first payment", "first income", "revenue", "profit", "expenses", "expense", "tax", "supplies", "software", "platform fee", "payment fee", "reinvest", "pay yourself", "money left", "record the sale", "business money", "costs linked", "customer pays", "record the amount", "list every cost", "upcoming costs", "review the numbers", "every dollar went")):
+    if any(k in s for k in ("first $100", "one hundred dollars", "first one hundred", "first payment", "first income", "revenue", "profit", "expenses", "expense", "tax", "supplies", "software", "platform fee", "payment fee", "reinvest", "pay yourself", "your own pay", "money left", "record the sale", "business money", "costs linked", "customer pays", "record the amount", "list every cost", "upcoming costs", "review the numbers", "every dollar went", "save this plan")):
         return "money"
     if any(k in s for k in ("first client", "first customer", "potential customer", "contact", "outreach", "send a message", "personalized message", "reply", "follow up", "paid customer", "first sale", "three people")):
         return "client"
@@ -367,18 +367,28 @@ def specific_visual_kind(phrase):
     return None
 
 def draw_money_scene(d,t,index,phrase):
-    """Nine prop-led compositions; each beat changes camera scale and visual grammar."""
+    """Distinct compositions for the hook, each money beat, and the final CTA."""
     ink=(35,39,42); navy=(25,48,70); orange=(247,143,54); green=(69,151,117)
     blue=(92,139,178); pale=(231,239,228); paper=(255,253,247)
-    visual_index = money_visual_index(phrase, index)
+    visual_index = index if index in (1,11) else money_visual_index(phrase, index)
     titles={
-      2:"THE PAYMENT",3:"THE PAPER TRAIL",4:"THE REAL COST",5:"THE PROFIT SPLIT",
+      1:"YOUR FIRST PAYDAY",2:"THE PAYMENT",3:"THE PAPER TRAIL",4:"THE REAL COST",5:"THE PROFIT SPLIT",
       6:"TWO SEPARATE POTS",7:"MONEY SET ASIDE",8:"UPGRADE YOUR TOOLS",
-      9:"PAY YOURSELF",10:"CHECK THE NUMBERS"
+      9:"PAY YOURSELF",10:"CHECK THE NUMBERS",11:"SAVE THE PLAN"
     }
     text(d,titles.get(visual_index,"YOUR FIRST $100"),(34,190),20,navy)
     # No repeated framed card: the main prop occupies a different part of the frame in every beat.
-    if visual_index==2:
+    if visual_index==1:
+        # Hook: a dramatic first-payday reveal, deliberately distinct from the payment receipt scene.
+        d.rectangle((0,600,SW,690),fill=(229,226,214))
+        d.polygon([(68,300),(390,260),(465,610),(125,660)],fill=(255,253,247),outline=ink)
+        d.polygon([(68,300),(245,395),(390,260)],fill=(238,231,211),outline=ink)
+        text(d,"YOUR FIRST",(145,350),19,blue)
+        text(d,"$100",(155,405),78,green)
+        d.ellipse((355,245,485,375),fill=orange,outline=ink,width=4)
+        text(d,"!",(397,263),70,paper)
+        person(d,270,675,t,.78,index,BLUE)
+    elif visual_index==2:
         # Dramatic payment notification close-up.
         d.rounded_rectangle((38,285,502,565),radius=34,fill=(225,241,229),outline=green,width=5)
         d.ellipse((75,335,175,435),fill=green)
@@ -468,6 +478,14 @@ def draw_money_scene(d,t,index,phrase):
         coin(d,355,520,32,t)
         for k in range(3):
             d.line((110,390+k*35,220,390+k*35),fill=(196,155,119),width=3)
+    elif visual_index==11:
+        # CTA: a large save/bookmark action, visually distinct from the review dashboard.
+        d.rounded_rectangle((70,275,470,655),radius=34,fill=(229,241,231),outline=green,width=5)
+        d.rounded_rectangle((165,325,375,590),radius=22,fill=paper,outline=navy,width=4)
+        d.polygon([(225,325),(315,325),(315,485),(270,450),(225,485)],fill=orange,outline=navy)
+        text(d,"SAVE",(210,505),34,navy)
+        text(d,"THIS PLAN",(178,550),22,green)
+        person(d,95,680,t,.62,index,BLUE)
     else:
         # Review dashboard: full-width chart, checklist and a moving cursor.
         d.rounded_rectangle((38,285,502,640),radius=22,fill=(29,47,62),outline=ink,width=4)
@@ -681,7 +699,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             person(d,130,650,t,.72,index,BLUE)
             tag(d,"ONE REAL CUSTOMER",255,650,t,GREEN)
         elif specific_visual == "money":
-            visual_index = money_visual_index(phrase, index)
+            visual_index = 1 if kind == "HOOK" else (11 if kind == "CALL TO ACTION" else money_visual_index(phrase, index))
             draw_money_scene(d,t,visual_index,phrase)
         elif category=="shopping":
             shot_type=shot%12
