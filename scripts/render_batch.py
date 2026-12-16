@@ -9,7 +9,7 @@ DEST = ROOT / "batch-output"
 CACHE = ROOT / ".cache"
 MUSIC_BED = CACHE / "clipo-music-bed-140s.wav"
 MAX_BATCH = 5
-MAX_WORKERS = 3
+MAX_WORKERS = 1  # One full-resolution renderer at a time; avoids CPU contention on standard runners.
 
 def words(text):
     return re.findall(r"\b[\wÀ-ÿ'-]+\b", text or "")
