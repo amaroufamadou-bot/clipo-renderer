@@ -326,6 +326,7 @@ def specific_visual_kind(phrase):
     if any(k in s for k in ("feedback","what still needs improvement","ask what could be improved","improve the next","still needs","what could be improved")): return "feedback"
     if any(k in s for k in ("repeat","consistently","before adding","next delivery","make the next")): return "process"
     if any(k in s for k in ("website","bookings","product photos","outdated website","confusing bookings","weak product photos","local business")): return "service"
+    if any(k in s for k in ("worth nothing until","someone pays","paying customer","real validation","validate the idea","prove the idea","compliments","people say they love","actual payment","first sale","idea is worth")): return "validation"
     if any(k in s for k in ("boring problem","boring","flashy idea","complicated app","viral product","trends fade","trend","problem people already have","solve a problem")): return "problem"
     if any(k in s for k in ("tutoring","editing","designing","design","portfolio","skill","service","video editing","online presence")): return "skill"
     if any(k in s for k in ("student","studies","studying","school","college","university","class","exam","homework","study session")): return "student"
@@ -559,43 +560,43 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Background motifs vary by shot: store windows, office panels, home interior,
         # abstract studio, factory windows or civic columns.
         if shot%8==0:
-            d.rectangle((0,185,SW,610),fill=(248,250,245),outline=(205,216,205),width=3)
+            d.rectangle((0,185,SW,610),fill=(20,34,51),outline=(57,78,101),width=3)
             for x in (35+shift,205+shift,375+shift):
-                d.rectangle((x,215,x+125,590),fill=(230,238,228),outline=(192,207,193),width=3)
+                d.rectangle((x,215,x+125,590),fill=(29,47,66),outline=(65,91,115),width=3)
                 for yy in (255,355,455):
-                    d.line((x+12,yy,x+112,yy),fill=(205,217,204),width=2)
+                    d.line((x+12,yy,x+112,yy),fill=(67,91,113),width=2)
         elif shot%8==1:
             for x in range(25+shift,SW,105):
-                d.rounded_rectangle((x,100,x+78,570),radius=12,fill=(229,238,244),outline=(197,213,224),width=3)
-                d.line((x+39,110,x+39,560),fill=(197,213,224),width=2)
+                d.rounded_rectangle((x,100,x+78,570),radius=12,fill=(27,43,61),outline=(68,91,115),width=3)
+                d.line((x+39,110,x+39,560),fill=(68,91,115),width=2)
         elif shot%8==2:
-            d.rectangle((0,520,SW,610),fill=(220,207,189))
-            d.rectangle((28,155,512,520),fill=(250,247,239),outline=(215,202,183),width=3)
-            d.ellipse((390,185,475,270),fill=(255,224,160))
+            d.rectangle((0,520,SW,610),fill=(28,34,43))
+            d.rectangle((28,155,512,520),fill=(24,39,56),outline=(67,85,105),width=3)
+            d.ellipse((390,185,475,270),fill=(105,91,68))
         elif shot%8==3:
             for rr in (95,165,235):
                 d.arc((270-rr,260-rr,270+rr,260+rr),190,350,fill=accent_bg,width=5)
         elif shot%8==4:
             for x in (55+shift,190+shift,325+shift,460+shift):
-                d.rectangle((x,155,x+55,590),fill=(224,218,214),outline=(201,188,181),width=2)
-                d.rectangle((x+12,185,x+43,275),fill=(248,244,239))
+                d.rectangle((x,155,x+55,590),fill=(39,43,51),outline=(78,86,99),width=2)
+                d.rectangle((x+12,185,x+43,275),fill=(63,70,82))
         elif shot%8==5:
-            d.rectangle((0,150,SW,590),fill=(245,250,246))
+            d.rectangle((0,150,SW,590),fill=(20,34,49))
             for x in (65,205,345):
-                d.rounded_rectangle((x,205,x+95,560),radius=18,fill=(224,238,228),outline=(194,216,199),width=3)
+                d.rounded_rectangle((x,205,x+95,560),radius=18,fill=(29,48,65),outline=(65,91,115),width=3)
         elif shot%8==6:
-            # Editorial archway and offset display panels create a new camera depth.
-            d.rectangle((0,170,SW,610),fill=(250,247,239))
-            d.rounded_rectangle((65,205,475,625),radius=175,fill=(231,222,204),outline=(204,188,158),width=4)
-            d.rounded_rectangle((115,250,425,625),radius=145,fill=(248,244,234),outline=(219,208,186),width=3)
-            d.ellipse((340,235,465,360),fill=(255,225,164))
+            # Editorial archway and offset display panels in charcoal and navy.
+            d.rectangle((0,170,SW,610),fill=(24,34,48))
+            d.rounded_rectangle((65,205,475,625),radius=175,fill=(36,47,61),outline=(92,103,119),width=4)
+            d.rounded_rectangle((115,250,425,625),radius=145,fill=(25,39,56),outline=(77,91,109),width=3)
+            d.ellipse((340,235,465,360),fill=(105,91,68))
         else:
             # Perspective corridor: converging lines imply a wider, cinematic space.
-            d.rectangle((0,165,SW,610),fill=(246,248,243))
-            d.polygon([(0,180),(SW,180),(430,610),(110,610)],fill=(233,237,226),outline=(205,216,205))
+            d.rectangle((0,165,SW,610),fill=(22,35,51))
+            d.polygon([(0,180),(SW,180),(430,610),(110,610)],fill=(31,46,63),outline=(69,86,106))
             for x in (75,185,355,465):
-                d.line((270,180,x,610),fill=(205,216,205),width=3)
-            d.line((0,420,SW,420),fill=(215,220,211),width=3)
+                d.line((270,180,x,610),fill=(69,86,106),width=3)
+            d.line((0,420,SW,420),fill=(57,73,91),width=3)
         d.rectangle((0,690,SW,SH),fill=floor)
         d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
@@ -826,6 +827,22 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.ellipse((x+48,365,x+102,419),fill=col,outline=INK,width=2); text(d,num,(x+67,378),22,(255,255,255)); text(d,lab,(x+20,455),15,INK)
                 if k<2: d.line((x+150,438,x+171,438),fill=INK,width=5); d.polygon([(x+171,438),(x+160,429),(x+160,447)],fill=INK)
             tag(d,"REPEAT WHAT WORKS",145,610,t,GREEN); person(d,270,720,t,.58,index,BLUE)
+        elif specific_visual == "validation":
+            # Contrast empty praise with a real customer transaction.
+            # Keep the centre band clear for the large, word-by-word captions.
+            text(d,"PRAISE IS NOT PROOF",(34,190),21,(220,229,238))
+            rounded(d,(35,255,245,420),(27,43,59),(104,126,148),18,3)
+            text(d,"“GREAT IDEA!”",(62,282),20,(205,215,226))
+            text(d,"“I WOULD USE IT.”",(62,330),16,(167,184,201))
+            text(d,"$0",(142,365),31,(229,112,105))
+            d.line((270,265,270,420),fill=(83,103,124),width=3)
+            rounded(d,(295,255,505,420),(24,63,61),(82,176,139),18,3)
+            text(d,"ORDER PAID",(325,282),18,(123,219,174))
+            text(d,"+$100",(335,329),31,(242,248,244))
+            d.ellipse((355,375,385,405),outline=(123,219,174),width=4)
+            d.line((362,389,371,398,389,378),fill=(123,219,174),width=4)
+            tag(d,"PAYMENT = EVIDENCE",125,585,t,GREEN)
+            person(d,440,815,t,.48,index,BLUE)
         elif specific_visual == "problem":
             variant=(index + int(t/1.8))%3
             text(d,"START WITH A REAL PROBLEM",(34,190),20,INK)
