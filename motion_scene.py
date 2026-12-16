@@ -355,6 +355,21 @@ def validate_finance_context(context):
     return values
 
 
+def finance_summary_metric(card_index, values):
+    """Return a truthful metric for each finance summary card.
+
+    Revenue and profit are amounts; cash flow is about timing, so never
+    reuse profit as a cash-flow amount when payment timing is unknown.
+    """
+    if card_index == 0:
+        value = values.get("revenue")
+        return f"${value:,}" if value is not None else "—"
+    if card_index == 1:
+        value = values.get("profit")
+        return f"${value:,}" if value is not None else "—"
+    return "PAID LATER"
+
+
 def draw_finance_scene(d, t, phrase, index, context=""):
     """Show explicit narrated figures in progressive, readable finance scenes."""
     s=(phrase or "").lower()
@@ -368,8 +383,8 @@ def draw_finance_scene(d, t, phrase, index, context=""):
             x=22+i*174; rounded(d,(x,300,x+158,510),paper,col,16,3)
             text(d,label,(x+10,345),16,col); text(d,sub,(x+10,410),17,ink)
             if t > .45+i*.35:
-                metric = money(values["revenue"]) if i==0 else (money(values["profit"]) if values["profit"] is not None else "—")
-                text(d,metric,(x+10,462),19,ink)
+                metric = finance_summary_metric(i, values)
+                text(d,metric,(x+10,462),17 if i == 2 else 19,ink)
     elif any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
         heading="PROFIT IS NOT CASH FLOW"
         rounded(d,(35,285,245,565),paper,blue,22,4); text(d,"INVOICE",(75,310),19,blue)
@@ -383,15 +398,16 @@ def draw_finance_scene(d, t, phrase, index, context=""):
         heading="WHAT REMAINS IS PROFIT"
         rounded(d,(40,285,500,585),paper,blue,22,3)
         text(d,"REVENUE",(75,320),19,blue)
-        if t > .35: text(d,money(values["revenue"]),(335,320),21,ink)
+        if values["revenue"] is not None:
+            text(d,money(values["revenue"]),(335,320),21,ink)
         text(d,"− COSTS",(75,385),23,orange)
-        if t > .85: text(d,money(values["total_costs"]),(335,385),21,ink)
+        if values["total_costs"] is not None:
+            text(d,money(values["total_costs"]),(335,385),21,ink)
         d.line((65,440,465,440),fill=ink,width=4)
-        if t > 1.25 and values["revenue"] is not None and values["total_costs"] is not None and values["profit"] is not None:
+        if values["revenue"] is not None and values["total_costs"] is not None and values["profit"] is not None:
             text(d,"= PROFIT",(75,465),25,green)
             text(d,money(values["profit"]),(335,465),25,green)
-            # Make the complete arithmetic explicit; this is the key learning
-            # moment and must remain legible on a phone-sized vertical frame.
+            # Keep the complete arithmetic visible for the full profit beat.
             equation=f"{money(values['revenue'])} - {money(values['total_costs'])} = {money(values['profit'])}"
             text(d,equation,(88,525),19,green)
     elif any(k in s for k in ("materials", "shipping", "wages", "salary", "rent", "expense", "cost")):
@@ -765,16 +781,14 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             person(d,475,900,t,.42,index,BLUE)
             tag(d,"WEALTH FACTORY",165,680,t,ORANGE)
         elif kind=="CALL TO ACTION":
-            # Close with the exact requested action; do not invent a different CTA.
-            rounded(d,(42,230,498,600),(255,253,247),GREEN,26,4)
-            text(d,"WEALTH FACTORY",(78,270),30,GREEN)
-            cta_words=phrase.split()
-            cta_lines=[" ".join(cta_words[i:i+5]) for i in range(0,min(len(cta_words),15),5)]
-            for line_no,line in enumerate(cta_lines):
-                if line:
-                    text(d,line.upper(),(78,345+line_no*48),20 if len(line)<30 else 17,INK if line_no else GREEN)
+            # Keep the end card brand-led; the spoken CTA remains in subtitles.
+            # A short descriptor avoids duplicating the full narration on screen.
+            rounded(d,(42,270,498,535),(255,253,247),GREEN,26,4)
+            text(d,"WEALTH FACTORY",(78,325),30,GREEN)
+            d.line((78,385,462,385),fill=ORANGE,width=4)
+            text(d,"PRACTICAL BUSINESS",(78,420),20,INK)
+            text(d,"LESSONS",(78,455),20,INK)
             person(d,475,900,t,.42,index,GREEN)
-            tag(d,"TAKE THE NEXT STEP",155,650,t,ORANGE)
 
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
