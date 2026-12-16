@@ -40,7 +40,7 @@ jobs:
       - name: Install system renderer
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng imagemagick
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
           ffmpeg -version | head -n 1
 
       - name: Install approved HD mascot sprites from uploaded ZIP
@@ -67,8 +67,9 @@ jobs:
                       raise SystemExit(f'Missing expected HD sprite in {archive}: {source}')
                   source_path = Path('/tmp') / source
                   source_path.write_bytes(z.read(matches[0]))
-                  import subprocess
-                  subprocess.run(['magick', str(source_path), '-quality', '95', str(Path('assets') / target)], check=True)
+                  # Pillow detects the PNG from its file signature; the renderer
+                  # reads the image content, not the filename extension.
+                  (Path('assets') / target).write_bytes(source_path.read_bytes())
                   print(f'Prepared {target}')
           PY
 
