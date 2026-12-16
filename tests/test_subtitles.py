@@ -12,7 +12,8 @@ class NativeSubtitleTests(unittest.TestCase):
     def test_published_metadata_matches_bottom_safe_zone_style(self):
         self.assertIn("72px bottom-aligned", SUBTITLE_DESCRIPTION)
         self.assertIn("semi-opaque dark backing", SUBTITLE_DESCRIPTION)
-        self.assertIn("110px side margins", SUBTITLE_DESCRIPTION)
+        self.assertIn("110px left margin", SUBTITLE_DESCRIPTION)
+        self.assertIn("380px right-side mascot exclusion gutter", SUBTITLE_DESCRIPTION)
         self.assertIn("250px bottom safe margin", SUBTITLE_DESCRIPTION)
         self.assertNotIn("94px centered", SUBTITLE_DESCRIPTION)
         self.assertNotIn("one word at a time", SUBTITLE_DESCRIPTION)
