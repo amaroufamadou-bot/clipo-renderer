@@ -2,7 +2,36 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from scripts.render_batch import validate_video_decode
+from scripts.render_batch import validate_srt, validate_video_decode
+
+
+class SubtitleGroupingValidationTests(unittest.TestCase):
+    def test_accepts_grouped_three_to_four_word_captions(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "captions.srt"
+            path.write_text(
+                "1\\n00:00:00,000 --> 00:00:01,000\\n"
+                "Revenue is not profit\\n\\n"
+                "2\\n00:00:01,000 --> 00:00:02,000\\n"
+                "until costs are subtracted\\n\\n",
+                encoding="utf-8",
+            )
+            validate_srt(path, 2.0, "Revenue is not profit until costs are subtracted")
+
+    def test_rejects_oversized_caption_groups(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "captions.srt"
+            path.write_text(
+                "1\\n00:00:00,000 --> 00:00:01,000\\n"
+                "This caption contains five words\\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(SystemExit, "entre 1 et 4 mots"):
+                validate_srt(path, 2.0, "This caption contains five words")
 
 
 class VideoDecodeValidationTests(unittest.TestCase):
