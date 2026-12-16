@@ -584,7 +584,7 @@ def wrap_ass_caption(caption, max_width=560):
    fnt = font(size, True)
    if all(probe.textbbox((0, 0), item, font=fnt)[2] <= max_width for item in lines):
     break
- return r"\\N".join(lines)
+ return r"\N".join(lines)
 
 def write_ass_subtitles(srt_lines, target):
  header = """[Script Info]
@@ -608,7 +608,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
    continue
   start, end = [part.strip() for part in block[1].split("-->")]
   # Each event preserves the grouped caption phrase and advances with narration.
-  caption = wrap_ass_caption(" ".join(block[2:])).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
+  caption = wrap_ass_caption(" ".join(block[2:])).replace("{", "\\{").replace("}", "\\}")
   events.append("Dialogue: 0,{},{},Default,,110,380,250,,{}".format(ass_stamp(start), ass_stamp(end), caption))
  Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
