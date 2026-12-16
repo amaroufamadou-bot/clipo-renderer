@@ -249,8 +249,9 @@ def semantic(phrase, context=""):
 
     def classify(value):
         if any(k in value for k in ("intérêts composés","interets composes","compound interest")): return "growth"
+        # Business context must win over incidental mentions of price or purchasing.
+        if any(k in value for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client","business","startup","shop","storefront","website","customer","sales","offer","service","first sale","idea","paying customer","local business")): return "business"
         if any(k in value for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket","price","groceries","shopping","purchase")): return "shopping"
-        if any(k in value for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client","business","startup","shop","storefront","website","customer","sales","offer","service","first sale","idea")): return "business"
         if any(k in value for k in ("banque","crédit","prêt","taux","dette","emprunt","intérêt","interet","bank","loan","debt","interest rate")): return "bank"
         if any(k in value for k in ("invest","épargne","capital","rendement","bourse","placement","action","saving","investment","stock","compound")): return "growth"
         if any(k in value for k in ("salaire","emploi","travail","entreprise","revenu","production","salari","salary","job","work","income","student","school","study","budget","money","young people")): return "work"
@@ -262,7 +263,9 @@ def semantic(phrase, context=""):
     contextual=classify(c)
     # Generic verbs ("faire travailler son argent") and isolated mentions of interest
     # must not override a clear topic such as compound interest or investing.
-    if contextual in ("growth","business","shopping","risk","public") and category in ("general","work","bank"):
+    if contextual == "business" and category in ("general","work","bank","shopping"):
+        return "business"
+    if contextual in ("growth","shopping","risk","public") and category in ("general","work","bank"):
         return contextual
     return category
 
@@ -554,18 +557,11 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     labels={"shopping":"PRICES IN ACTION","business":"BUSINESS BASICS","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
     # A specific visual family overrides broad topic labels: the header must describe
     # the current lesson, not a generic customer-acquisition category.
-    if kind == "CALL TO ACTION":
-        scene_label = "YOUR NEXT MONEY MOVE"
-    elif specific_visual == "money":
-        scene_label = "YOUR FIRST $100"
-    elif specific_visual == "student":
-        scene_label = "STUDENT SIDE HUSTLE"
-    elif specific_visual == "skill":
-        scene_label = "START WITH A SKILL"
-    elif specific_visual == "client":
-        scene_label = "FIND YOUR FIRST CLIENT"
-    else:
-        scene_label = labels[category]
+    # Keep every on-screen headline anchored to the actual spoken beat.
+    # Avoid generic money hooks that can contradict the title or narration.
+    scene_label = " ".join(phrase.split()[:6]).upper().strip(" .,!?:;")
+    if len(scene_label) > 34:
+        scene_label = scene_label[:31].rsplit(" ", 1)[0] + "…"
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
@@ -643,22 +639,27 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
         if kind=="HOOK":
-            # Topic-specific cold open: make the promised $100 visible immediately.
-            rounded(d,(66,230,474,500),(255,253,247),ORANGE,28,5)
-            text(d,"YOUR FIRST",(118,270),25,INK)
-            text(d,"$100",(118,320),112,GREEN)
-            d.line((120,455,420,455),fill=(218,211,194),width=4)
-            d.ellipse((365+int(5*math.sin(t*4)),270,420+int(5*math.sin(t*4)),325),fill=ORANGE,outline=INK,width=3)
+            # The opening visual repeats the real hook, not a hard-coded money promise.
+            rounded(d,(42,230,498,500),(255,253,247),ORANGE,28,5)
+            hook_words=phrase.split()
+            hook_lines=[" ".join(hook_words[:4])," ".join(hook_words[4:8])," ".join(hook_words[8:12])]
+            for line_no,line in enumerate(hook_lines):
+                if line:
+                    text(d,line.upper(),(72,280+line_no*58),23 if len(line)<27 else 19,GREEN if line_no==0 else INK)
+            d.line((72,455,455,455),fill=(218,211,194),width=4)
             person(d,270,570,t,1.12,index,BLUE)
-            tag(d,"KEEP MORE OF WHAT YOU EARN",105,735,t,ORANGE)
+            tag(d,"WEALTH FACTORY",165,735,t,ORANGE)
         elif kind=="CALL TO ACTION":
-            # Brand close tied to the lesson, with a clear action rather than a generic slogan.
+            # Close with the exact requested action; do not invent a different CTA.
             rounded(d,(42,230,498,600),(255,253,247),GREEN,26,4)
-            text(d,"WEALTH FACTORY",(78,280),34,GREEN)
-            text(d,"KEEP YOUR FIRST $100",(78,350),25,INK)
-            text(d,"PLAN BEFORE YOU SPEND",(78,395),18,GREEN)
-            person(d,270,535,t,.86,index,GREEN)
-            tag(d,"SAVE BEFORE SPENDING",132,735,t,ORANGE)
+            text(d,"WEALTH FACTORY",(78,270),30,GREEN)
+            cta_words=phrase.split()
+            cta_lines=[" ".join(cta_words[i:i+5]) for i in range(0,min(len(cta_words),15),5)]
+            for line_no,line in enumerate(cta_lines):
+                if line:
+                    text(d,line.upper(),(78,345+line_no*48),20 if len(line)<30 else 17,INK if line_no else GREEN)
+            person(d,270,555,t,.86,index,GREEN)
+            tag(d,"TAKE THE NEXT STEP",155,735,t,ORANGE)
 
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
