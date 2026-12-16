@@ -25,7 +25,7 @@ permissions:
 # New pushes wait behind the active render instead of launching parallel batches.
 concurrency:
   group: clipo-render-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   render-batch:
@@ -49,16 +49,25 @@ jobs:
           from pathlib import Path
           from zipfile import ZipFile
           import io
-          archives = sorted(Path('assets').glob('*.zip'))
+          archives = list(Path('assets').glob('*.zip'))
           if not archives:
               print('No mascot ZIP found; keeping legacy sprites.')
               raise SystemExit(0)
-          archive = archives[-1]
           mapping = {
               'student-hustler-standing-hd.webp': 'student-hustler-standing-hd.png',
               'student-hustler-pointing-hd.webp': 'student-hustler-pointing-hd.png',
               'student-hustler-presenting-hd.webp': 'student-hustler-presenting-hd.png',
           }
+          required = set(mapping.values())
+          matching = []
+          for candidate in archives:
+              with ZipFile(candidate) as z:
+                  names = set(z.namelist())
+                  if all(any(n.endswith('/' + source) or n == source for n in names) for source in required):
+                      matching.append(candidate)
+          if len(matching) != 1:
+              raise SystemExit(f'Expected exactly one complete approved mascot archive; found {len(matching)}: {[p.name for p in matching]}')
+          archive = matching[0]
           with ZipFile(archive) as z:
               names = set(z.namelist())
               for target, source in mapping.items():
