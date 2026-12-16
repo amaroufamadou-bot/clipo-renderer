@@ -305,7 +305,7 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
             for k in range(4):
                 x=88+k*48; y=292+row*75
                 rounded(d,(x,y,x+30,y+48),[MINT,ORANGE,(232,174,164),BLUE][(k+row)%4],ink,5,1)
-        text(d,"PRIX",(128,470),16,burgundy)
+        text(d,"PRICES",(128,470),16,burgundy)
     elif category in ("bank","growth"):
         chart(d,70,260,260,185,t,down=category=="risk")
         text(d,"GROWTH",(112,465),15,green)
@@ -776,7 +776,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 # A giant price tag swings while the displayed amount rises.
                 d.polygon([(90,250),(420,250),(485,380),(420,510),(90,510)],fill=(255,255,255),outline=INK)
                 d.ellipse((390,285,425,320),fill=wall,outline=INK,width=3)
-                text(d,"PRIX",(145,300),35,RED)
+                text(d,"PRICES",(145,300),35,RED)
                 text(d,"+4 %",(145,365),72,RED)
                 d.arc((115,190,455,570),190,350,fill=ORANGE,width=8)
                 coin(d,275,565,38,t)
