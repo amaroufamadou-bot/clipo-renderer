@@ -2,12 +2,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from render import ass_stamp, write_ass_subtitles
+from render import SUBTITLE_DESCRIPTION, ass_stamp, write_ass_subtitles
 
 
 class NativeSubtitleTests(unittest.TestCase):
     def test_ass_timestamp_uses_centiseconds(self):
         self.assertEqual(ass_stamp("00:00:02,349"), "0:00:02.34")
+
+    def test_published_metadata_matches_bottom_safe_zone_style(self):
+        self.assertIn("72px bottom-aligned", SUBTITLE_DESCRIPTION)
+        self.assertIn("semi-opaque dark backing", SUBTITLE_DESCRIPTION)
+        self.assertIn("110px side margins", SUBTITLE_DESCRIPTION)
+        self.assertIn("250px bottom safe margin", SUBTITLE_DESCRIPTION)
+        self.assertNotIn("94px centered", SUBTITLE_DESCRIPTION)
 
     def test_ass_file_declares_portrait_play_resolution(self):
         cues = ["1", "00:00:00,000 --> 00:00:01,250", "Une phrase courte", ""]
