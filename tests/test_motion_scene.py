@@ -5,7 +5,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from motion_scene import semantic, specific_visual_kind, select_student_pose, _speech_activity, fit_headline_lines
+from motion_scene import semantic, specific_visual_kind, select_student_pose, _speech_activity, fit_headline_lines, finance_scene_values
 
 
 class SemanticSceneTests(unittest.TestCase):
@@ -46,6 +46,18 @@ class SemanticSceneTests(unittest.TestCase):
         ):
             with self.subTest(phrase=phrase):
                 self.assertEqual(specific_visual_kind(phrase, "business finance explainer"), "finance")
+
+    def test_finance_visuals_use_only_figures_explicitly_spoken_in_context(self):
+        values = finance_scene_values("A shop sells one hundred products for twenty dollars each. Revenue is two thousand dollars. Costs are eight hundred for materials, three hundred for shipping, four hundred in wages and two hundred in rent. That leaves three hundred dollars. Total costs are one thousand seven hundred dollars.")
+        self.assertEqual(values["units"], 100)
+        self.assertEqual(values["unit_price"], 20)
+        self.assertEqual(values["revenue"], 2000)
+        self.assertEqual(values["materials"], 800)
+        self.assertEqual(values["shipping"], 300)
+        self.assertEqual(values["wages"], 400)
+        self.assertEqual(values["rent"], 200)
+        self.assertEqual(values["total_costs"], 1700)
+        self.assertIsNone(finance_scene_values("Revenue is growing.")["revenue"])
 
     def test_generic_business_proposal_is_not_misclassified_as_finance(self):
         self.assertEqual(specific_visual_kind("Send a proposal to a local shop"), "client")
