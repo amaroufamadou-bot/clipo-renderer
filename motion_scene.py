@@ -532,19 +532,19 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         shift=int(38*math.sin(t*3.1))
         # Warm cream stage and subtle pastel accents echo the supplied retro-anime reference.
         scenes=[
-            ((247,241,225),(235,224,202),(218,229,218)),
-            ((247,241,225),(235,224,202),(205,220,232)),
-            ((247,241,225),(235,224,202),(225,207,181)),
-            ((247,241,225),(235,224,202),(208,211,230)),
-            ((247,241,225),(235,224,202),(215,198,187)),
-            ((247,241,225),(235,224,202),(195,219,207)),
-            ((250,244,229),(232,219,195),(231,194,139)),
-            ((244,239,231),(224,218,208),(190,207,211))
+            ((10,19,34),(7,13,25),(29,62,88)),
+            ((13,22,38),(8,15,28),(39,68,91)),
+            ((18,24,34),(10,15,25),(67,75,88)),
+            ((11,20,35),(8,14,26),(35,54,78)),
+            ((19,23,31),(10,14,22),(73,78,88)),
+            ((10,24,37),(7,16,27),(34,73,83)),
+            ((17,24,37),(9,15,27),(78,69,57)),
+            ((18,22,30),(10,14,22),(55,68,78))
         ]
         wall,floor,accent_bg=scenes[shot%8]
         d.rectangle((0,0,SW,SH),fill=wall)
         # Quiet geometric/music-note wallpaper, a signature feature of the supplied reference.
-        pattern=(226,218,196)
+        pattern=(39,53,72)
         for gy in range(72,690,92):
             for gx in range(24+(gy//92%2)*38,SW,104):
                 d.ellipse((gx,gy,gx+8,gy+8),outline=pattern,width=2)
@@ -604,6 +604,24 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             # accent and the approved mascot staged as the lead character.
             d.ellipse((35,205,505,675),outline=(231,216,188),width=5)
             d.arc((55,225,485,655),190,345,fill=ORANGE,width=9)
+            # Concrete topic cue in the opening: a small visual metaphor accompanies
+            # the hook instead of relying on the headline and mascot alone.
+            if category=="business":
+                rounded(d,(34,535,155,675),(16,34,52),BLUE,16,3)
+                d.rectangle((55,570,134,652),fill=(222,231,231)); d.polygon([(49,570),(94,540),(140,570)],fill=ORANGE)
+                d.rectangle((86,612,105,652),fill=(25,48,70))
+            elif category in ("growth","bank"):
+                chart(d,28,535,145,132,t,down=False); coin(d,130,548,22,t)
+            elif category=="work":
+                rounded(d,(28,545,160,650),(18,36,55),BLUE,12,3)
+                d.rectangle((42,558,146,625),fill=(222,231,231)); d.line((52,579,133,579),fill=GREEN,width=5)
+                d.line((52,594,118,594),fill=BLUE,width=5); d.polygon([(20,650),(168,650),(151,665),(38,665)],fill=(135,151,164))
+            elif category=="shopping":
+                d.polygon([(32,568),(158,568),(143,654),(49,654)],fill=(30,72,76),outline=ORANGE)
+                for bx in (58,88,118): d.rectangle((bx,535,bx+19,594),fill=[GREEN,ORANGE,BLUE][(bx//30)%3])
+            else:
+                rounded(d,(34,545,155,665),(16,34,52),ORANGE,16,3)
+                d.ellipse((63,565,126,628),outline=ORANGE,width=6); text(d,"?",(82,572),38,(245,244,235))
             rounded(d,(28,235,512,505),(255,253,247),ORANGE,28,5)
             hook_lines,hook_size=fit_headline_lines(d,phrase,max_width=410,size=29,max_lines=3)
             for line_no,line in enumerate(hook_lines):
