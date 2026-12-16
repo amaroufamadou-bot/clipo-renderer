@@ -59,6 +59,39 @@ class SemanticSceneTests(unittest.TestCase):
         self.assertEqual(values["total_costs"], 1700)
         self.assertIsNone(finance_scene_values("Revenue is growing.")["revenue"])
 
+    def test_finance_values_derive_totals_and_profit_without_hardcoded_figures(self):
+        from motion_scene import validate_finance_context
+        values = validate_finance_context(
+            "A shop sells one hundred products for twenty dollars each. "
+            "Revenue is two thousand dollars. Costs include eight hundred for materials, "
+            "three hundred for shipping, four hundred in wages and two hundred in rent. "
+            "Total costs are one thousand seven hundred dollars."
+        )
+        self.assertEqual(values["revenue"], 2000)
+        self.assertEqual(values["total_costs"], 1700)
+        self.assertEqual(values["profit"], 300)
+
+    def test_finance_values_accept_digit_based_scripts(self):
+        from motion_scene import finance_scene_values
+        values = finance_scene_values(
+            "A shop sells 100 products for $20 each. Revenue $2,000. "
+            "Materials $800, shipping $300, wages $400, rent $200. Total costs $1,700."
+        )
+        self.assertEqual(values["units"], 100)
+        self.assertEqual(values["unit_price"], 20)
+        self.assertEqual(values["revenue"], 2000)
+        self.assertEqual(values["materials"], 800)
+        self.assertEqual(values["shipping"], 300)
+        self.assertEqual(values["wages"], 400)
+        self.assertEqual(values["rent"], 200)
+        self.assertEqual(values["total_costs"], 1700)
+        self.assertEqual(values["profit"], 300)
+
+    def test_incomplete_itemized_finance_example_is_blocked(self):
+        from motion_scene import validate_finance_context
+        with self.assertRaisesRegex(ValueError, "Finance visual QA blocked"):
+            validate_finance_context("Costs include materials, shipping, wages and rent.")
+
     def test_generic_business_proposal_is_not_misclassified_as_finance(self):
         self.assertEqual(specific_visual_kind("Send a proposal to a local shop"), "client")
 
