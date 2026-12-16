@@ -76,30 +76,12 @@ module.exports = async function handler(req, res) {
       });
       return send(res, 202, { accepted: true, count: items.length, workflow_url: "https://github.com/" + REPO + "/actions/workflows/" + WORKFLOW });
     }
-    const [data, releasesData] = await Promise.all([
-      github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=10"),
-      github("/repos/" + REPO + "/releases?per_page=10")
-    ]);
-    const videos = (releasesData || []).flatMap(release =>
-      (release.assets || [])
-        .filter(asset => /\.mp4$/i.test(asset.name || ""))
-        .map(asset => ({
-          title: (asset.name || "Vidéo").replace(/\.mp4$/i, ""),
-          name: asset.name,
-          created_at: release.created_at,
-          release_name: release.name,
-          tag_name: release.tag_name,
-          release_url: release.html_url,
-          download_url: asset.browser_download_url,
-          size: asset.size
-        }))
-    );
+    const data = await github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=10");
     return send(res, 200, {
       runs: (data.workflow_runs || []).map(x => ({
         id: x.id, status: x.status, conclusion: x.conclusion,
         created_at: x.created_at, html_url: x.html_url
-      })),
-      videos
+      }))
     });
   } catch (error) {
     return send(res, 502, { error: error.message || "Erreur de connexion au moteur cloud." });
