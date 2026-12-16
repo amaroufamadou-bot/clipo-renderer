@@ -198,11 +198,12 @@ class CompositionRegressionTests(unittest.TestCase):
         source = inspect.getsource(render_motion_scene)
         self.assertIn('if specific_visual != "finance" and kind != "CALL TO ACTION":', source)
 
-    def test_intro_and_outro_brand_tags_are_above_the_caption_band(self):
+    def test_intro_tag_is_safe_and_outro_card_avoids_redundant_cta(self):
         from motion_scene import render_motion_scene
         source = inspect.getsource(render_motion_scene)
         self.assertIn('tag(d,"WEALTH FACTORY",165,680,t,ORANGE)', source)
-        self.assertIn('tag(d,"TAKE THE NEXT STEP",155,650,t,ORANGE)', source)
+        self.assertIn('text(d,"PRACTICAL BUSINESS"', source)
+        self.assertNotIn('tag(d,"TAKE THE NEXT STEP"', source)
 
 
 if __name__ == "__main__":
