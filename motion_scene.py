@@ -1354,36 +1354,39 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         for mark in (0.18,0.38,0.70,0.88):
             mx=26+int(488*mark)
             d.line((mx,48,mx,64),fill=(120,125,115),width=2)
-        # Wrap spoken-beat headings into two safe lines instead of clipping them.
-        header_words=scene_label.split()
-        header_lines=[]; header_size=17
-        # Fit the complete short headline into at most two lines using measured
-        # pixel widths. Never append an ellipsis that hides missing words.
-        while header_size >= 12:
-            header_lines=[]; current=""
-            for word in header_words:
-                candidate=(current+" "+word).strip()
-                if d.textbbox((0,0),candidate,font=font(header_size,True))[2] <= 475:
-                    current=candidate
-                else:
-                    if current: header_lines.append(current)
-                    current=word
-            if current: header_lines.append(current)
-            if len(header_lines) <= 2:
-                break
-            header_size -= 1
-        if len(header_lines) > 2:
-            # Defensive fallback for unusually long unbroken words.
-            header_lines=[header_words[0][:22]]
-            header_size=12
-        for line_no,line in enumerate(header_lines):
-            text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
-        # The opening hook should feel like a natural opening, not a production label.
-        # Keep chapter labels for the other beats, but never print the word "HOOK".
-        if kind != "HOOK":
-            f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
-            rounded(d,(27,145,27+role_width,177),role_color,role_color,10,1)
-            text(d,kind,(39,152),15,(255,255,255))
+        # Finance scenes already carry a dedicated semantic heading inside their data panel.
+        # Do not paint the spoken sentence over it: that second layer caused the ghost/double-title effect.
+        if specific_visual != "finance":
+            # Wrap spoken-beat headings into two safe lines instead of clipping them.
+            header_words=scene_label.split()
+            header_lines=[]; header_size=17
+            # Fit the complete short headline into at most two lines using measured
+            # pixel widths. Never append an ellipsis that hides missing words.
+            while header_size >= 12:
+                header_lines=[]; current=""
+                for word in header_words:
+                    candidate=(current+" "+word).strip()
+                    if d.textbbox((0,0),candidate,font=font(header_size,True))[2] <= 475:
+                        current=candidate
+                    else:
+                        if current: header_lines.append(current)
+                        current=word
+                if current: header_lines.append(current)
+                if len(header_lines) <= 2:
+                    break
+                header_size -= 1
+            if len(header_lines) > 2:
+                # Defensive fallback for unusually long unbroken words.
+                header_lines=[header_words[0][:22]]
+                header_size=12
+            for line_no,line in enumerate(header_lines):
+                text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
+            # The opening hook should feel like a natural opening, not a production label.
+            # Keep chapter labels for the other beats, but never print the word "HOOK".
+            if kind != "HOOK":
+                f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
+                rounded(d,(27,145,27+role_width,177),role_color,role_color,10,1)
+                text(d,kind,(39,152),15,(255,255,255))
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
         # The virtual camera is applied by FFmpeg after frame input.
