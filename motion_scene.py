@@ -503,9 +503,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Keep every on-screen headline anchored to the actual spoken beat.
     # Avoid generic money hooks that can contradict the title or narration.
     scene_words = phrase.split()
-    scene_label = " ".join(scene_words[:8]).upper().strip(" .,!?:;")
-    if len(scene_words) > 8:
-        scene_label += "…"
+    # Use a short editorial headline, not a clipped fragment of the narration.
+    # The full spoken sentence remains available in synchronized subtitles.
+    scene_label = " ".join(scene_words[:6]).upper().strip(" .,!?:;")
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
@@ -676,12 +676,37 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tag(d,"LISTEN FIRST",175,630,t,ORANGE); person(d,95,700,t,.68,index,BLUE)
         elif specific_visual == "service":
             if "booking" in low:
-                text(d,"BOOKING FLOW",(42,190),21,INK); rounded(d,(48,270,492,620),(255,255,255),BLUE,22,4)
-                text(d,"APPOINTMENTS",(78,295),19,BLUE)
-                for row,(day,hour,name) in enumerate((("MON","09:00","CUT"),("TUE","11:30","CONSULT"),("WED","14:00","OPEN"))):
-                    yy=355+row*76; rounded(d,(76,yy,462,yy+58),(240,246,241),GREEN,12,2)
-                    text(d,day,(94,yy+17),14,INK); text(d,hour,(176,yy+17),15,BLUE); text(d,name,(300,yy+17),14,GREEN)
-                tag(d,"LESS CONFUSION",145,650,t,GREEN)
+                variant=index%3
+                if variant==0:
+                    text(d,"BOOKING FLOW",(42,190),21,INK)
+                    rounded(d,(48,270,492,620),(255,255,255),BLUE,22,4)
+                    text(d,"APPOINTMENTS",(78,295),19,BLUE)
+                    for row,(day,hour,name) in enumerate((("MON","09:00","CUT"),("TUE","11:30","CONSULT"),("WED","14:00","OPEN"))):
+                        yy=355+row*76; rounded(d,(76,yy,462,yy+58),(240,246,241),GREEN,12,2)
+                        text(d,day,(94,yy+17),14,INK); text(d,hour,(176,yy+17),15,BLUE); text(d,name,(300,yy+17),14,GREEN)
+                    tag(d,"LESS CONFUSION",145,650,t,GREEN)
+                elif variant==1:
+                    text(d,"MOBILE BOOKING",(42,190),21,INK)
+                    d.rounded_rectangle((175,245,365,665),radius=30,fill=(36,46,57),outline=INK,width=5)
+                    d.rounded_rectangle((190,275,350,625),radius=16,fill=(250,250,244),outline=BLUE,width=2)
+                    text(d,"CHOOSE A TIME",(207,300),15,BLUE)
+                    for row,hour in enumerate(("09:00","10:30","13:00","15:30")):
+                        yy=355+row*55
+                        rounded(d,(208,yy,332,yy+39),(232,242,234),GREEN if row==1 else (185,198,188),9,2)
+                        text(d,hour,(232,yy+9),16,INK)
+                    tag(d,"BOOK IN THREE TAPS",140,690,t,GREEN)
+                else:
+                    text(d,"FEWER MISSED BOOKINGS",(35,190),19,INK)
+                    d.rectangle((0,590,SW,690),fill=(225,217,199))
+                    rounded(d,(55,285,485,560),(255,255,255),ORANGE,20,4)
+                    text(d,"WEEKLY SCHEDULE",(92,310),19,INK)
+                    for col,day in enumerate(("MON","TUE","WED","THU")):
+                        xx=82+col*100
+                        text(d,day,(xx,365),13,BLUE)
+                        for row in range(3):
+                            yy=395+row*43
+                            d.rounded_rectangle((xx,yy,xx+70,yy+28),radius=6,fill=(220,239,226) if (row+col)%3 else (249,225,204))
+                    tag(d,"NO DOUBLE BOOKINGS",135,620,t,ORANGE)
             elif "photo" in low:
                 text(d,"PRODUCT PHOTOS",(42,190),21,INK); d.rectangle((0,580,SW,690),fill=(227,218,201))
                 rounded(d,(62,280,478,590),(255,255,255),ORANGE,22,4)
@@ -691,12 +716,33 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.ellipse((365,300,435,370),fill=(247,171,76),outline=INK,width=3)
                 tag(d,"CLEARER PRODUCT",145,650,t,ORANGE)
             else:
-                text(d,"WEBSITE: BEFORE / AFTER",(34,190),19,INK)
-                rounded(d,(35,280,250,610),(255,255,255),RED,18,3); rounded(d,(290,280,505,610),(255,255,255),GREEN,18,3)
-                text(d,"BEFORE",(85,300),15,RED); text(d,"AFTER",(355,300),15,GREEN)
-                d.rectangle((55,345,230,390),fill=(226,231,229)); d.rectangle((310,345,485,390),fill=(214,237,221))
-                for yy in (420,465,510): d.line((58,yy,220,yy),fill=(185,190,185),width=7); d.line((315,yy,465,yy),fill=GREEN,width=7)
-                tag(d,"ONE CLEAR IMPROVEMENT",100,650,t,GREEN)
+                variant=index%3
+                if variant==0:
+                    text(d,"WEBSITE: BEFORE / AFTER",(34,190),19,INK)
+                    rounded(d,(35,280,250,610),(255,255,255),RED,18,3); rounded(d,(290,280,505,610),(255,255,255),GREEN,18,3)
+                    text(d,"BEFORE",(85,300),15,RED); text(d,"AFTER",(355,300),15,GREEN)
+                    d.rectangle((55,345,230,390),fill=(226,231,229)); d.rectangle((310,345,485,390),fill=(214,237,221))
+                    for yy in (420,465,510): d.line((58,yy,220,yy),fill=(185,190,185),width=7); d.line((315,yy,465,yy),fill=GREEN,width=7)
+                    tag(d,"ONE CLEAR IMPROVEMENT",100,650,t,GREEN)
+                elif variant==1:
+                    text(d,"DESKTOP TO MOBILE",(42,190),20,INK)
+                    rounded(d,(55,300,390,540),(36,48,59),INK,18,4)
+                    rounded(d,(72,318,373,515),(250,250,244),BLUE,8,2)
+                    for row in range(3):
+                        d.rounded_rectangle((95,350+row*48,350,380+row*48),radius=6,fill=(221,237,225))
+                    d.polygon([(200,540),(250,540),(270,600),(180,600)],fill=(175,184,184),outline=INK)
+                    d.rounded_rectangle((405,335,500,600),radius=15,fill=(36,48,59),outline=INK,width=4)
+                    d.rounded_rectangle((416,355,489,575),radius=7,fill=(250,250,244))
+                    tag(d,"WORKS ON EVERY SCREEN",105,650,t,BLUE)
+                else:
+                    text(d,"CLEARER FIRST IMPRESSION",(34,190),19,INK)
+                    d.rectangle((0,590,SW,690),fill=(225,217,199))
+                    rounded(d,(65,285,475,575),(255,255,255),GREEN,20,4)
+                    d.rectangle((90,315,450,395),fill=(222,238,226))
+                    d.ellipse((115,420,205,510),fill=(245,190,135))
+                    d.line((235,445,420,445),fill=(150,165,155),width=7)
+                    d.line((235,480,390,480),fill=(190,200,190),width=6)
+                    tag(d,"ONE MESSAGE. ONE ACTION.",120,625,t,GREEN)
             person(d,440,700,t,.70,index,BLUE)
         elif specific_visual == "offer":
             text(d,"ONE CLEAR OFFER",(42,190),21,INK)
@@ -1091,27 +1137,28 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.line((mx,48,mx,64),fill=(120,125,115),width=2)
         # Wrap spoken-beat headings into two safe lines instead of clipping them.
         header_words=scene_label.split()
-        header_lines=[]; current=""
-        for word in header_words:
-            candidate=(current+" "+word).strip()
-            if len(candidate)>21 and current:
-                header_lines.append(current); current=word
-            else:
-                current=candidate
-        if current: header_lines.append(current)
-        if len(header_lines) > 2:
-            tail = " ".join(header_lines[1:])
-            tail_words = tail.split()
-            second = ""
-            for word in tail_words:
-                candidate = (second + " " + word).strip()
-                if d.textbbox((0,0),candidate,font=font(18,True))[2] <= 455:
-                    second = candidate
+        header_lines=[]; header_size=17
+        # Fit the complete short headline into at most two lines using measured
+        # pixel widths. Never append an ellipsis that hides missing words.
+        while header_size >= 12:
+            header_lines=[]; current=""
+            for word in header_words:
+                candidate=(current+" "+word).strip()
+                if d.textbbox((0,0),candidate,font=font(header_size,True))[2] <= 475:
+                    current=candidate
                 else:
-                    break
-            header_lines = [header_lines[0], second.rstrip(" .") + "…"]
-        for line_no,line in enumerate(header_lines[:2]):
-            text(d,line,(27,91+line_no*26),17,INK)
+                    if current: header_lines.append(current)
+                    current=word
+            if current: header_lines.append(current)
+            if len(header_lines) <= 2:
+                break
+            header_size -= 1
+        if len(header_lines) > 2:
+            # Defensive fallback for unusually long unbroken words.
+            header_lines=[header_words[0][:22]]
+            header_size=12
+        for line_no,line in enumerate(header_lines):
+            text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
         # The opening hook should feel like a natural opening, not a production label.
         # Keep chapter labels for the other beats, but never print the word "HOOK".
         if kind != "HOOK":
