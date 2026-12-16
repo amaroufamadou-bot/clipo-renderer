@@ -561,7 +561,7 @@ def ass_stamp(value):
  sec, ms = rest.split(",")
  return f"{int(h)}:{m}:{sec}.{int(ms)//10:02d}"
 
-SUBTITLE_DESCRIPTION = "one word at a time, character-weighted narration timing, 72px bottom-aligned ASS text at 1080x1920, semi-opaque dark backing, 110px side margins and 250px bottom safe margin, high-contrast white text with dark outline and shadow, exact narration-token validation"
+SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, 72px bottom-aligned ASS text at 1080x1920, semi-opaque dark backing, 110px side margins and 250px bottom safe margin, high-contrast white text with dark outline and shadow, exact narration-token validation"
 
 def write_ass_subtitles(srt_lines, target):
  header = """[Script Info]
@@ -646,20 +646,19 @@ def main():
    camera=f"zoompan=z='max(1.15-on*0.0017,1.0)':x='iw/2-(iw/zoom/2)-36*sin(on/29)':y='ih/2-(ih/zoom/2)+20*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   else:
    camera=f"zoompan=z='min(zoom+0.0018,1.14)':x='iw/2-(iw/zoom/2)+42*sin(on/24)':y='ih/2-(ih/zoom/2)+25*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
-  # Build phrase-level captions from the exact spoken text. Never discard words
-  # merely because a short TTS phrase produces a brief cue.
+  # Group short runs of words to reduce subtitle flicker while retaining
+  # character-weighted timing across the exact spoken phrase.
   words=phrase.split()
   usable_duration=max(0.05,dur-(transition if i<total else 0.0))
-  # Display exactly one word at a time. Character-weighted timing gives
-  # longer spoken words proportionally more screen time than short articles.
-  weights=[max(1,len(re.sub(r"[^\\w'-]","",word))) for word in words]
+  groups=[words[j:j+4] for j in range(0,len(words),4)]
+  weights=[sum(max(1,len(re.sub(r"[^\\w'-]","",word))) for word in group) for group in groups]
   total_weight=max(1,sum(weights)); elapsed=0.0
-  for word,weight in zip(words,weights):
+  for group,weight in zip(groups,weights):
    share=usable_duration*weight/total_weight
    cue_start=cursor+elapsed
    cue_end=cursor+min(usable_duration,elapsed+share)
    if cue_end<=cue_start: cue_end=cue_start+0.03
-   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",word,""])
+   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}"," ".join(group),""])
    elapsed+=share
   if motion_only:
    from motion_scene import render_motion_scene
