@@ -5,10 +5,20 @@ import tempfile
 import wave
 from pathlib import Path
 
-from motion_scene import semantic, specific_visual_kind, select_student_pose, _speech_activity
+from motion_scene import semantic, specific_visual_kind, select_student_pose, _speech_activity, fit_headline_lines
 
 
 class SemanticSceneTests(unittest.TestCase):
+    def test_headlines_wrap_without_truncating_the_spoken_beat(self):
+        class FakeDraw:
+            def textbbox(self, xy, value, font):
+                return (0, 0, len(value) * 13, 30)
+        lines, size = fit_headline_lines(FakeDraw(), "SECOND IDENTIFY ONE EXPENSIVE CUSTOMER PROBLEM TODAY")
+        self.assertLessEqual(len(lines), 3)
+        self.assertEqual(" ".join(lines.split() if isinstance(lines, str) else lines),
+                         "SECOND IDENTIFY ONE EXPENSIVE CUSTOMER PROBLEM")
+        self.assertGreaterEqual(size, 18)
+
     def test_renderer_does_not_destroy_native_scene_resolution(self):
         from motion_scene import render_motion_scene
         source = inspect.getsource(render_motion_scene)
