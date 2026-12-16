@@ -305,35 +305,60 @@ def finance_visual_kind(phrase):
 
 
 def finance_scene_values(context):
-    """Extract only figures explicitly present in the full narration context."""
+    """Extract narrated figures and derive totals only from explicit source values."""
     s = re.sub(r"[^a-z0-9$,. ]+", " ", (context or "").lower())
     number_words = {
-        "one hundred": 100, "twenty": 20, "two thousand": 2000,
-        "eight hundred": 800, "three hundred": 300,
-        "four hundred": 400, "two hundred": 200,
-        "one thousand seven hundred": 1700,
+        "one thousand seven hundred": 1700, "two thousand": 2000,
+        "eight hundred": 800, "four hundred": 400, "three hundred": 300,
+        "two hundred": 200, "one hundred": 100, "twenty": 20,
     }
     found = {}
     for words, value in sorted(number_words.items(), key=lambda item: -len(item[0])):
-        if re.search(r"\b" + re.escape(words) + r"\b", s):
+        if re.search(r"\\b" + re.escape(words) + r"\\b", s):
             found[words] = value
-    # Prefer the exact amounts spoken in the narration; never invent missing values.
+
+    def numeric(pattern):
+        match = re.search(pattern, s)
+        return int(match.group(1).replace(",", "").replace(".", "")) if match else None
+
+    units = found.get("one hundred") or numeric(r"\\b(\\d{1,4})\\s+(?:products|units)\\b")
+    unit_price = found.get("twenty") or numeric(r"\\$?\\s*(\\d{1,5})\\s*(?:dollars?\\s*)?(?:each|per unit)\\b")
+    revenue = found.get("two thousand") or numeric(r"\\brevenue\\D{0,24}\\$?\\s*(\\d[\\d,]*)")
+    materials = found.get("eight hundred") or numeric(r"\\bmaterials?\\D{0,20}\\$?\\s*(\\d[\\d,]*)")
+    shipping = found.get("three hundred") or numeric(r"\\bshipping\\D{0,20}\\$?\\s*(\\d[\\d,]*)")
+    wages = found.get("four hundred") or numeric(r"\\bwages?\\D{0,20}\\$?\\s*(\\d[\\d,]*)")
+    rent = found.get("two hundred") or numeric(r"\\brent\\D{0,20}\\$?\\s*(\\d[\\d,]*)")
+    total_costs = found.get("one thousand seven hundred") or numeric(r"\\btotal costs?\\D{0,24}\\$?\\s*(\\d[\\d,]*)")
+
+    if revenue is None and units is not None and unit_price is not None:
+        revenue = units * unit_price
+    cost_items = (materials, shipping, wages, rent)
+    if total_costs is None and all(value is not None for value in cost_items):
+        total_costs = sum(cost_items)
+    profit = revenue - total_costs if revenue is not None and total_costs is not None else None
     return {
-        "units": found.get("one hundred"),
-        "unit_price": found.get("twenty"),
-        "revenue": found.get("two thousand"),
-        "materials": found.get("eight hundred"),
-        "shipping": found.get("three hundred"),
-        "wages": found.get("four hundred"),
-        "rent": found.get("two hundred"),
-        "total_costs": found.get("one thousand seven hundred"),
+        "units": units, "unit_price": unit_price, "revenue": revenue,
+        "materials": materials, "shipping": shipping, "wages": wages,
+        "rent": rent, "total_costs": total_costs, "profit": profit,
     }
+
+
+def validate_finance_context(context):
+    """Fail the render instead of publishing a numerical example with missing figures."""
+    s = (context or "").lower()
+    values = finance_scene_values(context)
+    if all(term in s for term in ("materials", "shipping", "wages", "rent")):
+        required = ("units", "unit_price", "revenue", "materials", "shipping", "wages", "rent", "total_costs", "profit")
+        missing = [key for key in required if values[key] is None]
+        if missing:
+            raise ValueError("Finance visual QA blocked: missing narrated values: " + ", ".join(missing))
+    return values
 
 
 def draw_finance_scene(d, t, phrase, index, context=""):
     """Show explicit narrated figures in progressive, readable finance scenes."""
     s=(phrase or "").lower()
-    values=finance_scene_values(context or phrase)
+    values=validate_finance_context(context or phrase)
     ink=(27,35,43); navy=(25,48,70); orange=(247,143,54); green=(69,151,117)
     blue=(92,139,178); paper=(255,253,247); pale=(231,239,228)
     money=lambda value: f"${value:,}" if value is not None else "—"
@@ -343,7 +368,7 @@ def draw_finance_scene(d, t, phrase, index, context=""):
             x=22+i*174; rounded(d,(x,300,x+158,510),paper,col,16,3)
             text(d,label,(x+10,345),16,col); text(d,sub,(x+10,410),17,ink)
             if t > .45+i*.35:
-                metric = money(values["revenue"]) if i==0 else (money(300) if values["revenue"] and values["total_costs"] else "—")
+                metric = money(values["revenue"]) if i==0 else (money(values["profit"]) if values["profit"] is not None else "—")
                 text(d,metric,(x+10,462),19,ink)
     elif any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
         heading="PROFIT IS NOT CASH FLOW"
