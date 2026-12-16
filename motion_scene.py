@@ -145,54 +145,72 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
         d.arc((head_x-6*s,head_y+12*s,head_x+6*s,head_y+23*s),8,172,fill=(105,57,53),width=max(2,int(1.8*s)))
     else:
         d.line((head_x-4*s,head_y+18*s,head_x+4*s,head_y+18*s),fill=(105,57,53),width=max(1,int(1.3*s)))
-    # Natural, restrained acting: relaxed arms by default, with occasional clear gestures.
-    # Gesture state changes slowly so the character never flaps or holds a permanent presentation pose.
-    gesture_mode=int((t*0.34+pose*0.73))%5
+    # Anatomically connected arms: each sleeve is a continuous shoulder-to-wrist form.
+    # Joint caps overlap the segments so there are no visible gaps or floating hands.
+    gesture_mode=int((t*0.26+pose*0.61))%5
     if worried:
         gesture_mode=0
-    drift=math.sin(t*1.15+pose)*2.0*s
-    shoulder_l=(x-25*s,y+35*s); shoulder_r=(x+25*s,y+35*s)
+    drift=math.sin(t*1.05+pose)*1.0*s
+
+    def draw_arm(side, elbow, wrist, hand, pointing=False, hand_on_chin=False):
+        shoulder=(x+side*25*s,y+35*s)
+        elbow=(x+elbow[0]*s,y+elbow[1]*s)
+        wrist=(x+wrist[0]*s,y+wrist[1]*s)
+        hand=(x+hand[0]*s,y+hand[1]*s)
+        # Upper sleeve: rounded, overlapping strokes create one solid limb.
+        d.line((shoulder,elbow),fill=ink,width=max(9,int(19*s)),joint="curve")
+        d.line((shoulder,elbow),fill=hoodie_hi,width=max(8,int(16*s)),joint="curve")
+        d.line((shoulder,elbow),fill=hoodie,width=max(5,int(11*s)),joint="curve")
+        # Elbow is a soft bend, not a sharp hinge.
+        rr=7*s
+        d.ellipse((elbow[0]-rr,elbow[1]-rr,elbow[0]+rr,elbow[1]+rr),fill=hoodie_hi,outline=ink,width=1)
+        # Forearm sleeve remains connected all the way to a defined cuff.
+        d.line((elbow,wrist),fill=ink,width=max(9,int(18*s)),joint="curve")
+        d.line((elbow,wrist),fill=hoodie_hi,width=max(7,int(15*s)),joint="curve")
+        d.line((elbow,wrist),fill=hoodie,width=max(5,int(10*s)),joint="curve")
+        # Cuff sits at the wrist; the hand begins directly beyond it.
+        dx,dy=hand[0]-wrist[0],hand[1]-wrist[1]
+        mag=max(1.0,math.hypot(dx,dy)); ux,uy=dx/mag,dy/mag
+        cuff_r=5.0*s
+        d.ellipse((wrist[0]-cuff_r,wrist[1]-cuff_r,wrist[0]+cuff_r,wrist[1]+cuff_r),fill=(59,61,69),outline=ink,width=1)
+        palm_c=(wrist[0]+ux*5*s,wrist[1]+uy*5*s)
+        palm_r=6.2*s
+        d.ellipse((palm_c[0]-palm_r,palm_c[1]-palm_r,palm_c[0]+palm_r,palm_c[1]+palm_r),fill=skin_light,outline=ink,width=1)
+        if pointing:
+            # Index finger grows from the palm, with the remaining fingers kept curled.
+            d.line((palm_c[0],palm_c[1],palm_c[0]+ux*15*s,palm_c[1]+uy*15*s),fill=skin,width=max(3,int(4*s)))
+            d.ellipse((palm_c[0]+ux*12*s-2*s,palm_c[1]+uy*12*s-2*s,
+                       palm_c[0]+ux*12*s+2*s,palm_c[1]+uy*12*s+2*s),fill=skin_light)
+        elif hand_on_chin:
+            d.line((palm_c[0],palm_c[1],palm_c[0]+4*s,palm_c[1]-8*s),fill=skin,width=max(3,int(4*s)))
+        else:
+            # Subtle curled fingers, attached to the palm rather than detached dots.
+            for k in (-1,0,1):
+                fx=palm_c[0]+ux*3*s+k*2.4*s
+                fy=palm_c[1]+uy*3*s+abs(k)*1.2*s
+                d.line((fx,fy,fx+ux*2.2*s,fy+uy*2.2*s),fill=skin_shadow,width=max(1,int(1.3*s)))
+
     if gesture_mode==4:
-        # Brief thoughtful / folded-arm pose, kept close to the torso.
-        d.line((shoulder_l,(x-13*s,y+61*s),(x+18*s,y+72*s)),fill=hoodie_hi,width=max(7,int(15*s)))
-        d.line((shoulder_l,(x-13*s,y+61*s),(x+18*s,y+72*s)),fill=hoodie,width=max(4,int(10*s)))
-        d.line((shoulder_r,(x+13*s,y+61*s),(x-18*s,y+72*s)),fill=hoodie_hi,width=max(7,int(15*s)))
-        d.line((shoulder_r,(x+13*s,y+61*s),(x-18*s,y+72*s)),fill=hoodie,width=max(4,int(10*s)))
-        d.ellipse((x-23*s,y+65*s,x-11*s,y+77*s),fill=skin_light,outline=ink,width=1)
-        d.ellipse((x+11*s,y+65*s,x+23*s,y+77*s),fill=skin_light,outline=ink,width=1)
+        # Crossed arms rest against the chest. Draw the far arm first, then the near arm.
+        draw_arm(-1,(-15,59),(-3,67),(8,70))
+        draw_arm(1,(15,59),(3,72),(-9,69))
     else:
-        for side in (-1,1):
-            shoulder=(x+side*25*s,y+35*s)
-            if gesture_mode==1 and side==1:
-                elbow=(x+37*s,y+57*s+drift)
-                wrist=(x+31*s,y+76*s+drift)
-                hand=(x+29*s,y+79*s+drift)
-            elif gesture_mode==2 and side==1:
-                # One concise pointing gesture, directed toward the on-screen graphic.
-                elbow=(x+39*s,y+59*s)
-                wrist=(x+46*s,y+48*s)
-                hand=(x+51*s,y+44*s)
-            elif gesture_mode==3 and side==-1:
-                # Brief hand-to-chin thinking gesture.
-                elbow=(x-37*s,y+64*s)
-                wrist=(x-25*s,y+29*s)
-                hand=(x-19*s,y+17*s)
-            else:
-                # Rest position: sleeves and hands hang naturally close to the hips.
-                elbow=(x+side*34*s,y+63*s+drift)
-                wrist=(x+side*29*s,y+88*s+drift)
-                hand=(x+side*28*s,y+94*s+drift)
-            d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=hoodie_hi,width=max(7,int(15*s)))
-            d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=hoodie,width=max(4,int(10*s)))
-            d.line((elbow[0],elbow[1],wrist[0],wrist[1]),fill=hoodie_hi,width=max(7,int(14*s)))
-            d.line((elbow[0],elbow[1],wrist[0],wrist[1]),fill=hoodie,width=max(4,int(9*s)))
-            d.ellipse((wrist[0]-4*s,wrist[1]-4*s,wrist[0]+4*s,wrist[1]+4*s),fill=skin_shadow,outline=ink,width=1)
-            d.line((wrist[0],wrist[1],hand[0],hand[1]),fill=skin,width=max(5,int(8*s)))
-            d.ellipse((hand[0]-6*s,hand[1]-6*s,hand[0]+6*s,hand[1]+6*s),fill=skin_light,outline=ink,width=1)
-            if gesture_mode==2 and side==1:
-                d.line((hand[0],hand[1],hand[0]+15*s,hand[1]-5*s),fill=skin,width=max(3,int(4*s)))
-            elif gesture_mode==3 and side==-1:
-                d.line((hand[0],hand[1],hand[0]+4*s,hand[1]-9*s),fill=skin,width=max(3,int(4*s)))
+        # Both shoulders stay anchored to the hoodie; only the forearms change pose.
+        left_elbow=(-36,64); left_wrist=(-31,85); left_hand=(-30,91)
+        right_elbow=(36,64); right_wrist=(31,85); right_hand=(30,91)
+        left_wrist=(left_wrist[0],left_wrist[1]+drift/s)
+        left_hand=(left_hand[0],left_hand[1]+drift/s)
+        right_wrist=(right_wrist[0],right_wrist[1]+drift/s)
+        right_hand=(right_hand[0],right_hand[1]+drift/s)
+        if gesture_mode==1:
+            right_elbow=(39,57); right_wrist=(31,75); right_hand=(29,81)
+        elif gesture_mode==2:
+            right_elbow=(42,57); right_wrist=(55,45); right_hand=(64,40)
+        elif gesture_mode==3:
+            left_elbow=(-39,61); left_wrist=(-28,31); left_hand=(-21,22)
+        # Draw the arm closer to the body first so overlaps look physically plausible.
+        draw_arm(-1,left_elbow,left_wrist,left_hand,hand_on_chin=(gesture_mode==3))
+        draw_arm(1,right_elbow,right_wrist,right_hand,pointing=(gesture_mode==2))
 
 def coin(d,x,y,r,t):
     y+=math.sin(t*5+x)*9
