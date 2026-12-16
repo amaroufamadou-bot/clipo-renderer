@@ -334,6 +334,25 @@ def _speech_activity(audio_path, frame_count):
 
 
 
+def money_visual_index(phrase, index=2):
+    """Map a complete narration beat to one concrete money scene."""
+    s = re.sub(r"[^a-z0-9$ ]+", " ", phrase.lower())
+    rules = [
+        (("first $100", "first payment", "first income", "customer paid", "payment received", "revenue"), 2),
+        (("write down", "record", "sales log", "who paid", "how much", "transaction", "date"), 3),
+        (("supplies", "software", "transport", "payment fee", "platform fee", "subtract the costs", "job possible", "expenses", "expense", "costs"), 4),
+        (("tax", "bills", "set aside", "reserve", "obligations"), 7),
+        (("separate", "business account", "personal spending", "envelope"), 6),
+        (("pay yourself", "your own pay", "pay yourself", "take-home pay", "pay yourself"), 9),
+        (("reinvest", "improve the next job", "upgrade", "tools"), 8),
+        (("review", "check the numbers", "explain where", "every dollar", "end of the week"), 10),
+        (("profit", "remaining cash", "what remains", "left over"), 5),
+    ]
+    for terms, visual_index in rules:
+        if any(term in s for term in terms):
+            return visual_index
+    return max(2, min(10, index))
+
 def specific_visual_kind(phrase):
     """Choose a concrete prop-led visual from the current spoken beat."""
     s = phrase.lower()
@@ -351,18 +370,7 @@ def draw_money_scene(d,t,index,phrase):
     """Nine prop-led compositions; each beat changes camera scale and visual grammar."""
     ink=(35,39,42); navy=(25,48,70); orange=(247,143,54); green=(69,151,117)
     blue=(92,139,178); pale=(231,239,228); paper=(255,253,247)
-    p=phrase.lower()
-    # The scene index is tied to the narration beat, while wording selects the precise prop.
-    if "record" in p or "date" in p or "who paid" in p: visual_index=3
-    elif "software" in p or "platform" in p or "payment fee" in p: visual_index=4
-    elif "material" in p or "suppl" in p or "transport" in p or "cost" in p: visual_index=4
-    elif "separate" in p or "personal spending" in p: visual_index=6
-    elif "set aside" in p or "obligations" in p or "tax" in p: visual_index=7
-    elif "reinvest" in p: visual_index=8
-    elif "pay yourself" in p: visual_index=9
-    elif "review" in p or "habit" in p: visual_index=10
-    elif "profit" in p or "what remains" in p: visual_index=5
-    else: visual_index=max(2,min(10,index))
+    visual_index = money_visual_index(phrase, index)
     titles={
       2:"THE PAYMENT",3:"THE PAPER TRAIL",4:"THE REAL COST",5:"THE PROFIT SPLIT",
       6:"TWO SEPARATE POTS",7:"MONEY SET ASIDE",8:"UPGRADE YOUR TOOLS",
@@ -673,17 +681,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             person(d,130,650,t,.72,index,BLUE)
             tag(d,"ONE REAL CUSTOMER",255,650,t,GREEN)
         elif specific_visual == "money":
-            p=phrase.lower()
-            if "record" in p or "date" in p or "who paid" in p: visual_index=3
-            elif "software" in p or "platform" in p or "payment fee" in p: visual_index=4
-            elif "material" in p or "suppl" in p or "transport" in p or "cost" in p: visual_index=4
-            elif "separate" in p or "personal spending" in p: visual_index=6
-            elif "set aside" in p or "obligations" in p or "tax" in p: visual_index=7
-            elif "reinvest" in p: visual_index=8
-            elif "pay yourself" in p: visual_index=9
-            elif "review" in p or "habit" in p: visual_index=10
-            elif "profit" in p or "what remains" in p: visual_index=5
-            else: visual_index=2
+            visual_index = money_visual_index(phrase, index)
             draw_money_scene(d,t,visual_index,phrase)
         elif category=="shopping":
             shot_type=shot%12
