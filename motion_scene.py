@@ -348,63 +348,135 @@ def specific_visual_kind(phrase):
     return None
 
 def draw_money_scene(d,t,index,phrase):
-    """Nine distinct flat-illustration scenes, matching the cream/navy/orange Wealth Factory look."""
-    ink=(35,39,42); navy=(25,48,70); orange=(247,143,54); green=(69,151,117); blue=(92,139,178); pale=(231,239,228)
-    rounded(d,(34,205,506,635),(255,253,247),(218,211,194),24,3)
-    titles=["PAYMENT RECEIVED","RECORD THE PAYMENT","LIST EVERY COST","GIVE EVERY DOLLAR A JOB","KEEP MONEY SEPARATE","SET ASIDE OBLIGATIONS","REINVEST IN BETTER TOOLS","PAY YOURSELF INTENTIONALLY","REVIEW EVERY PROJECT"]
-    text(d,titles[min(max(index-2,0),8)],(58,232),18,navy)
-    if index==2:
-        rounded(d,(260,315,455,440),pale,green,16,3); text(d,"$100",(292,345),48,green); coin(d,355,505,34,t)
-    elif index==3:
-        rounded(d,(270,290,450,535),"white",blue,16,3); d.rectangle((270,290,450,350),fill=pale)
-        for x in (305,410): d.rounded_rectangle((x,275,x+14,310),radius=6,fill=orange)
-        text(d,"MON",(292,370),14,blue); text(d,"15",(300,405),42,navy)
-        for k in range(3): d.line((295,470+k*20,425,470+k*20),fill=(218,211,194),width=4)
-    elif index==4:
-        p=phrase.lower()
-        # Distinct cost examples prevent repeated four-tile artwork across adjacent beats.
-        if "software" in p or "platform" in p:
-            rounded(d,(260,295,445,505),"white",blue,18,3)
-            d.rounded_rectangle((285,320,420,360),radius=8,fill=navy)
-            for k in range(3): d.ellipse((300+k*38,333,310+k*38,343),fill=[RED,ORANGE,GREEN][k])
-            text(d,"MONTHLY PLAN",(280,390),15,blue)
-            text(d,"$ 12",(300,430),34,navy)
-        elif "material" in p or "suppl" in p:
-            for k,(lab,col) in enumerate((("PAPER",blue),("INK",orange),("BOX",green))):
-                x=250+k*70
-                rounded(d,(x,350,x+62,485),"white",col,10,2)
-                d.rectangle((x+13,370,x+49,440),fill=pale,outline=col,width=2)
-                text(d,lab,(x+4,455),9,navy)
-        elif "transport" in p or "travel" in p or "fuel" in p:
-            d.rectangle((245,390,440,490),fill=blue,outline=ink,width=3)
-            d.rectangle((375,345,455,490),fill=(220,235,239),outline=ink,width=3)
-            for x in (285,405): d.ellipse((x-18,470,x+18,506),fill=navy)
-            text(d,"TRAVEL",(285,300),22,blue)
-        else:
-            for x,y,label,col in [(250,300,"TOOLS",blue),(355,300,"MATERIALS",orange),(250,435,"TRAVEL",green),(355,435,"FEES",blue)]:
-                rounded(d,(x,y,x+88,y+90),"white",col,12,2); d.rectangle((x+23,y+25,x+65,y+57),fill=pale,outline=col,width=2); text(d,label,(x+4,y+68),10,navy)
-    elif index==5:
-        for k,(lab,col) in enumerate([("COSTS",blue),("RESERVE",orange),("REINVEST",green),("PAY YOU",(180,190,181))]):
-            x=250+(k%2)*112; y=315+(k//2)*135
-            rounded(d,(x,y,x+96,y+100),"white",col,14,3); d.ellipse((x+28,y+15,x+68,y+55),fill=col); text(d,lab,(x+5,y+67),11,navy)
-    elif index==6:
-        for x,lab,col in [(245,"BUSINESS",green),(365,"PERSONAL",orange)]:
-            rounded(d,(x,320,x+100,500),"white",col,15,3); text(d,"$",(x+35,370),48,col); text(d,lab,(x+4,460),11,navy)
-        d.line((350,330,350,515),fill=(218,211,194),width=3)
-    elif index==7:
-        rounded(d,(255,315,448,520),"white",green,20,3); d.polygon([(350,340),(405,360),(398,430),(350,485),(302,430),(295,360)],fill=pale,outline=green)
-        d.line((325,410,345,430,380,385),fill=green,width=7); text(d,"PLAN AHEAD",(288,495),15,navy)
-    elif index==8:
-        rounded(d,(245,315,455,455),(34,48,61),ink,14,3); rounded(d,(260,330,440,430),(245,248,241),blue,8,2)
-        d.line((280,405,325,380,360,392,420,350),fill=green,width=5); d.polygon([(410,350),(423,348),(420,363)],fill=green)
-        rounded(d,(300,475,410,525),(236,224,204),orange,10,2)
-    elif index==9:
-        rounded(d,(255,350,445,485),(139,91,61),ink,18,3); rounded(d,(280,380,420,465),(191,143,98),orange,12,2); coin(d,350,420,25,t)
+    """Nine prop-led compositions; each beat changes camera scale and visual grammar."""
+    ink=(35,39,42); navy=(25,48,70); orange=(247,143,54); green=(69,151,117)
+    blue=(92,139,178); pale=(231,239,228); paper=(255,253,247)
+    p=phrase.lower()
+    # The scene index is tied to the narration beat, while wording selects the precise prop.
+    if "record" in p or "date" in p or "who paid" in p: visual_index=3
+    elif "software" in p or "platform" in p or "payment fee" in p: visual_index=4
+    elif "material" in p or "suppl" in p or "transport" in p or "cost" in p: visual_index=4
+    elif "separate" in p or "personal spending" in p: visual_index=6
+    elif "set aside" in p or "obligations" in p or "tax" in p: visual_index=7
+    elif "reinvest" in p: visual_index=8
+    elif "pay yourself" in p: visual_index=9
+    elif "review" in p or "habit" in p: visual_index=10
+    elif "profit" in p or "what remains" in p: visual_index=5
+    else: visual_index=max(2,min(10,index))
+    titles={
+      2:"THE PAYMENT",3:"THE PAPER TRAIL",4:"THE REAL COST",5:"THE PROFIT SPLIT",
+      6:"TWO SEPARATE POTS",7:"MONEY SET ASIDE",8:"UPGRADE YOUR TOOLS",
+      9:"PAY YOURSELF",10:"CHECK THE NUMBERS"
+    }
+    text(d,titles.get(visual_index,"YOUR FIRST $100"),(34,190),20,navy)
+    # No repeated framed card: the main prop occupies a different part of the frame in every beat.
+    if visual_index==2:
+        # Dramatic payment notification close-up.
+        d.rounded_rectangle((38,285,502,565),radius=34,fill=(225,241,229),outline=green,width=5)
+        d.ellipse((75,335,175,435),fill=green)
+        d.line((101,385,124,407,151,365),fill=paper,width=12)
+        text(d,"PAYMENT RECEIVED",(195,340),22,green)
+        text(d,"$100",(190,390),76,navy)
+        for k in range(3):
+            d.arc((60-k*13,300-k*13,190+k*13,465+k*13),205,330,fill=(159,207,174),width=3)
+        person(d,270,640,t,.76,index,BLUE)
+    elif visual_index==3:
+        # Overhead ledger and pen: a close-up of recording the transaction.
+        d.polygon([(95,260),(435,235),(480,665),(125,690)],fill=(231,224,208),outline=ink)
+        d.polygon([(115,245),(455,225),(475,640),(135,665)],fill=paper,outline=ink)
+        text(d,"SALES LOG",(165,275),24,navy)
+        for k,(lab,val) in enumerate((("DATE","JUN 12"),("CUSTOMER","FIRST CLIENT"),("SERVICE","EDITING"),("PAID","$100"))):
+            yy=350+k*65
+            text(d,lab,(155,yy),14,blue)
+            text(d,val,(280,yy-3),17,ink)
+            d.line((150,yy+35,425,yy+35),fill=(215,218,210),width=2)
+        d.line((390,610,475,525),fill=orange,width=13)
+        d.polygon([(475,525),(486,510),(465,520)],fill=ink)
+    elif visual_index==4:
+        # Three oversized expense objects, not a repeated grid of mini-cards.
+        d.rectangle((0,610,SW,690),fill=(225,218,202))
+        # laptop/software subscription
+        d.rounded_rectangle((35,320,235,485),radius=18,fill=navy,outline=ink,width=4)
+        d.rectangle((55,342,215,455),fill=(237,244,238))
+        text(d,"APP",(105,365),25,green); text(d,"$12",(90,405),35,navy)
+        d.polygon([(25,490),(245,490),(270,520),(5,520)],fill=(174,184,184),outline=ink)
+        # supplies box
+        d.rectangle((295,385,480,555),fill=(229,188,135),outline=ink,width=4)
+        d.line((295,430,480,430),fill=ink,width=3); d.line((388,385,388,555),fill=ink,width=3)
+        text(d,"SUPPLIES",(315,465),17,navy)
+        # receipt hanging in foreground
+        d.polygon([(355,205),(480,215),(465,365),(340,355)],fill=paper,outline=ink)
+        for k in range(4): d.line((360,245+k*25,450-(k%2)*18,250+k*25),fill=(145,151,145),width=3)
+        text(d,"COST",(375,330),15,RED)
+    elif visual_index==5:
+        # Large flowing allocation diagram; animate the money moving into buckets.
+        coin(d,270,325,72,t)
+        d.line((270,405,270,455),fill=navy,width=8)
+        d.polygon([(270,475),(253,450),(287,450)],fill=navy)
+        buckets=[(28,"COSTS",blue),(155,"RESERVE",orange),(282,"TOOLS",green),(409,"YOU",navy)]
+        for x,label,col in buckets:
+            d.rounded_rectangle((x,500,x+102,650),radius=18,fill=paper,outline=col,width=4)
+            d.rectangle((x+12,570,x+90,635),fill=col)
+            text(d,label,(x+8,520),12,navy)
+            d.ellipse((x+40,580,x+62,602),fill=paper)
+    elif visual_index==6:
+        # Hard split composition: personal and business money cannot be confused.
+        d.rectangle((0,255,270,690),fill=(224,239,230))
+        d.rectangle((270,255,SW,690),fill=(249,230,210))
+        text(d,"BUSINESS",(45,290),21,green); text(d,"PERSONAL",(315,290),21,orange)
+        d.rounded_rectangle((48,375,225,590),radius=26,fill=paper,outline=green,width=5)
+        d.rounded_rectangle((315,375,492,590),radius=26,fill=paper,outline=orange,width=5)
+        text(d,"$",(103,420),88,green); text(d,"$",(370,420),88,orange)
+        d.line((270,270,270,670),fill=navy,width=5)
+        d.ellipse((247,445,293,491),fill=paper,outline=navy,width=4)
+        text(d,"KEEP THEM APART",(142,625),14,navy)
+    elif visual_index==7:
+        # Tax / obligations envelope with money visibly reserved.
+        d.polygon([(55,390),(485,390),(450,645),(90,645)],fill=(236,221,190),outline=ink)
+        d.polygon([(55,390),(270,535),(485,390)],fill=(250,239,216),outline=ink)
+        d.rounded_rectangle((145,280,395,465),radius=20,fill=paper,outline=orange,width=5)
+        text(d,"SET ASIDE",(190,315),20,orange)
+        text(d,"TAX + BILLS",(177,365),27,navy)
+        for k in range(4):
+            d.ellipse((115+k*85,565,165+k*85,615),fill=orange,outline=ink,width=2)
+    elif visual_index==8:
+        # Before/after tool upgrade: phone editing screen replaces primitive coin grid.
+        d.rounded_rectangle((55,280,225,590),radius=28,fill=(40,53,64),outline=ink,width=5)
+        d.rounded_rectangle((72,310,208,545),radius=12,fill=(231,238,231))
+        text(d,"OLD",(110,385),24,RED); text(d,"BASIC",(94,430),17,navy)
+        d.polygon([(245,420),(295,380),(295,460)],fill=orange)
+        d.rounded_rectangle((325,260,485,585),radius=26,fill=navy,outline=ink,width=5)
+        d.rounded_rectangle((341,280,469,555),radius=12,fill=(237,245,238))
+        text(d,"NEW",(370,340),24,green); text(d,"PRO",(370,390),34,navy)
+        for k in range(3):
+            d.rounded_rectangle((360,455+k*25,450,465+k*25),radius=5,fill=[green,blue,orange][k])
+        tag(d,"REINVEST WITH A REASON",105,660,t,green)
+    elif visual_index==9:
+        # Wallet / envelope metaphor, framed as a personal payout rather than a chart.
+        d.rounded_rectangle((72,340,468,590),radius=34,fill=(112,75,54),outline=ink,width=5)
+        d.rounded_rectangle((95,365,445,565),radius=25,fill=(157,111,76),outline=(85,57,43),width=3)
+        d.rounded_rectangle((270,405,485,505),radius=18,fill=(239,231,211),outline=ink,width=4)
+        text(d,"YOUR PAY",(292,432),20,navy)
+        coin(d,355,520,32,t)
+        for k in range(3):
+            d.line((110,390+k*35,220,390+k*35),fill=(196,155,119),width=3)
     else:
-        rounded(d,(250,300,455,520),"white",blue,14,3)
-        for k,h in enumerate((65,105,145,175)): d.rectangle((280+k*38,475-h,303+k*38,475),fill=[blue,green,orange,navy][k])
-        d.line((270,475,440,475),fill=ink,width=3)
-    person(d,118,570,t,.78,index,BLUE)
+        # Review dashboard: full-width chart, checklist and a moving cursor.
+        d.rounded_rectangle((38,285,502,640),radius=22,fill=(29,47,62),outline=ink,width=4)
+        d.rounded_rectangle((58,310,482,615),radius=12,fill=(246,248,241))
+        text(d,"PROJECT REVIEW",(88,335),20,navy)
+        vals=[.35,.58,.48,.77,.68,.9]
+        pts=[]
+        for k,v in enumerate(vals):
+            x=95+k*67; y=510-int(v*115)+math.sin(t*2+k)*5
+            pts.append((x,y))
+        d.line(pts,fill=green,width=7,joint="curve")
+        for x,y in pts: d.ellipse((x-6,y-6,x+6,y+6),fill=orange)
+        for k,lab in enumerate(("INCOME","COSTS","PROFIT")):
+            yy=550+k*20
+            d.ellipse((360,yy,373,yy+13),fill=[green,orange,blue][k])
+            text(d,lab,(385,yy-1),10,navy)
+        person(d,110,650,t,.72,index,BLUE)
 
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context="",writer=None):
     global ACTIVE_EMOTION, ACTIVE_SPEAKING
