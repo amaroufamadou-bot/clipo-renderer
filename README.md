@@ -31,7 +31,7 @@ Cloud-only renderer for original French finance videos. It uses GitHub Actions, 
 - Configure these **Production** environment variables in the Vercel project:
   - `CLIPO_GITHUB_TOKEN`: a GitHub fine-grained token restricted to this repository, with **Actions: Read and write** and repository **Metadata: Read-only**.
   - `CLIPO_ACCESS_KEY`: a private bearer key for the Clipo website. Do not publish it.
-- The API accepts a maximum of two active batch runs and rejects additional launches until capacity is available. Each batch is limited to five videos. This is a bounded free-tier production lane, not unlimited industrial infrastructure.
+- The API accepts one active batch at a time and rejects additional launches until capacity is available. Each batch is limited to five videos; videos render sequentially on a standard runner to avoid CPU oversubscription. This is a bounded free-tier production lane, not unlimited industrial infrastructure.
 - Workflow artifacts are retained for one day to limit storage use. Download the ZIP after completion.
 
 ## Zero-spend safeguards
