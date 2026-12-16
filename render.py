@@ -651,7 +651,7 @@ def main():
   words=phrase.split()
   usable_duration=max(0.05,dur-(transition if i<total else 0.0))
   groups=[words[j:j+4] for j in range(0,len(words),4)]
-  weights=[sum(max(1,len(re.sub(r"[^\\w'-]","",word))) for word in group) for group in groups]
+  weights=[sum(max(1,len(re.sub(r"[^\w'-]","",word))) for word in group) for group in groups]
   total_weight=max(1,sum(weights)); elapsed=0.0
   for group,weight in zip(groups,weights):
    share=usable_duration*weight/total_weight
