@@ -1,1042 +1,750 @@
-"""Dynamic 2D explainer scene renderer with animated staging and semantic visual beats."""
-from PIL import Image, ImageDraw, ImageFont
-import math, re, subprocess, wave, array, sys
-from functools import lru_cache
+#!/usr/bin/env python3
+"""Clipo cloud renderer: polished French narration + animated editorial motion design."""
+from __future__ import annotations
+import json, os, re, subprocess, sys, wave, math, hashlib, shutil
 from pathlib import Path
+from textwrap import wrap
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
-SW, SH, RATE = 540, 960, 30
-DRAW_SCALE = 2
-ACTIVE_EMOTION = "warm"
-ACTIVE_SPEAKING = True
-ACTIVE_SCENE_INDEX = 0
-ACTIVE_PERSON_DRAWN = False
-ACTIVE_POSE = "standing"
+ROOT=Path(__file__).parent
+OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
+KOKORO_MODEL=ROOT/"models"/"kokoro-v1.0.int8.onnx"
+KOKORO_VOICES=ROOT/"models"/"voices-v1.0.bin"
+KOKORO_VOICE=os.environ.get("CLIPO_VOICE_ID","am_michael")
+KOKORO_SPEED=float(os.environ.get("CLIPO_VOICE_SPEED","0.94"))
+KOKORO=None
+W,H,FPS=1080,1920,30
+PHOTO_CACHE={}
+VIDEO_CACHE={}
+PHOTO_USED=set()
+PALETTES={
+ "explainer-2d":((247,246,239),(239,238,229),(35,155,91),(24,25,27)),
+ "navy-gold":((5,12,27),(13,30,52),(226,184,100),(247,244,235)),
+ "editorial":((15,17,23),(38,40,47),(238,224,198),(250,248,242)),
+ "terminal":((3,17,17),(7,37,33),(92,230,174),(230,249,241)),
+}
+def run(args, input_text=None):
+ subprocess.run(args,input=input_text,text=True,check=True)
+def font(size,bold=False):
+ name="DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+ return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}",size)
+def clean(s): return re.sub(r"\s+"," ",s or "").strip()
+def split_script(script):
+ # Preserve sentence-level story beats. Only split unusually long sentences at clause boundaries;
+ # never merge adjacent sentences, because each beat needs its own semantic visual.
+ sentences=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-Z0-9])",script) if clean(x)]
+ out=[]
+ for sentence in sentences:
+  if len(sentence)<=104:
+   out.append(sentence)
+   continue
+  clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",sentence) if clean(x)]
+  current=""
+  for clause in clauses:
+   if current and len(current)+1+len(clause)>104:
+    out.append(current); current=clause
+   else:
+    current=(current+" "+clause).strip()
+  if current: out.append(current)
+ return out
+def story_role(phrase, index, total):
+ # English narrative beats for Wealth Factory shorts.
+ s=phrase.lower()
+ if re.search(r"\b(imagine|example|suppose|for instance)\b",s): return "EXAMPLE"
+ if re.search(r"\b(therefore|result|consequence|this means|in reality|as a result)\b",s): return "CONSEQUENCE"
+ if re.search(r"\b(definition|means|called|is when)\b",s): return "CONCEPT"
+ if re.search(r"\b(because|causes|leads to|mechanism|when)\b",s): return "MECHANISM"
+ p=index/max(total-1,1)
+ if p<.18: return "CONTEXT"
+ if p<.38: return "CONCEPT"
+ if p<.70: return "EXPLANATION"
+ if p<.88: return "CONSEQUENCE"
+ return "KEY TAKEAWAY"
+def fit_lines(draw,text,fnt,max_width):
+ words=text.split(); lines=[]; line=""
+ for word in words:
+  candidate=(line+" "+word).strip()
+  if draw.textbbox((0,0),candidate,font=fnt)[2]<=max_width: line=candidate
+  else:
+   if line: lines.append(line)
+   line=word
+ if line: lines.append(line)
+ return lines
+def draw_person(d,cx,cy,scale,accent,pose=0):
+ # Character illustration with layered silhouette, clothing, expressive face and grounded shadow.
+ skin=(238,185,148);skin_shadow=(194,126,101);hair=(38,30,35)
+ shirt=(63,126,165) if pose%3 else (112,91,157)
+ dark=(27,35,52);white=(250,247,239)
+ head=int(63*scale);body_top=cy+head+int(16*scale);body_bottom=body_top+int(250*scale)
+ # soft ground shadow
+ d.ellipse((cx-150*scale,body_bottom+105*scale,cx+150*scale,body_bottom+145*scale),fill=(0,0,0,65))
+ # neck and ears
+ d.rounded_rectangle((cx-23*scale,cy+head-4*scale,cx+23*scale,cy+head+45*scale),radius=int(14*scale),fill=skin)
+ d.ellipse((cx-head-7*scale,cy-7*scale,cx-head+22*scale,cy+38*scale),fill=skin_shadow)
+ d.ellipse((cx+head-22*scale,cy-7*scale,cx+head+7*scale,cy+38*scale),fill=skin_shadow)
+ # face
+ d.ellipse((cx-head,cy-head,cx+head,cy+head),fill=skin,outline=(255,238,222,255),width=max(2,int(4*scale)))
+ # hair cap and side locks
+ d.pieslice((cx-head-5*scale,cy-head-12*scale,cx+head+5*scale,cy+head+24*scale),180,360,fill=hair)
+ d.polygon([(cx-head,cy-10*scale),(cx-head+8*scale,cy-head*.58),(cx-18*scale,cy-head*.75),(cx+8*scale,cy-head*.95),(cx+36*scale,cy-head*.65),(cx+head,cy-5*scale),(cx+head,cy+25*scale),(cx+head*.7,cy+4*scale),(cx-head*.72,cy+18*scale)],fill=hair)
+ eye=max(4,int(7*scale))
+ d.ellipse((cx-27*scale,cy-5*scale,cx-27*scale+eye,cy+4*scale),fill=dark)
+ d.ellipse((cx+18*scale,cy-5*scale,cx+18*scale+eye,cy+4*scale),fill=dark)
+ d.arc((cx-19*scale,cy+9*scale,cx+20*scale,cy+34*scale),8,168,fill=(139,66,65),width=max(2,int(4*scale)))
+ # torso, jacket panels and collar
+ half=int(104*scale)
+ d.rounded_rectangle((cx-half,body_top,cx+half,body_bottom),radius=int(36*scale),fill=shirt,outline=(255,255,255,210),width=max(2,int(4*scale)))
+ d.polygon([(cx-27*scale,body_top+5*scale),(cx,body_top+66*scale),(cx-7*scale,body_top+135*scale),(cx-65*scale,body_top+38*scale)],fill=(239,233,218,245))
+ d.polygon([(cx+27*scale,body_top+5*scale),(cx,body_top+66*scale),(cx+7*scale,body_top+135*scale),(cx+65*scale,body_top+38*scale)],fill=(225,217,198,245))
+ d.line((cx,body_top+70*scale,cx,body_bottom-15*scale),fill=(255,255,255,90),width=max(2,int(3*scale)))
+ # arms and hands; alternate expressive gestures
+ arm=max(13,int(31*scale))
+ if pose%2==0:
+  d.line((cx-half+5*scale,body_top+55*scale,cx-half-68*scale,body_top-30*scale),fill=skin,width=arm)
+  d.line((cx+half-5*scale,body_top+55*scale,cx+half+75*scale,body_top+155*scale),fill=skin,width=arm)
+  d.ellipse((cx-half-82*scale,body_top-48*scale,cx-half-48*scale,body_top-12*scale),fill=skin)
+ else:
+  d.line((cx-half+5*scale,body_top+55*scale,cx-half-82*scale,body_top+150*scale),fill=skin,width=arm)
+  d.line((cx+half-5*scale,body_top+55*scale,cx+half+65*scale,body_top-90*scale),fill=skin,width=arm)
+  d.ellipse((cx+half+47*scale,body_top-110*scale,cx+half+83*scale,body_top-74*scale),fill=skin)
+ # legs and shoes
+ leg=max(18,int(39*scale))
+ d.line((cx-45*scale,body_bottom-5*scale,cx-58*scale,body_bottom+105*scale),fill=dark,width=leg)
+ d.line((cx+45*scale,body_bottom-5*scale,cx+58*scale,body_bottom+105*scale),fill=dark,width=leg)
+ d.rounded_rectangle((cx-92*scale,body_bottom+88*scale,cx-35*scale,body_bottom+125*scale),radius=int(15*scale),fill=(23,27,38))
+ d.rounded_rectangle((cx+32*scale,body_bottom+88*scale,cx+92*scale,body_bottom+125*scale),radius=int(15*scale),fill=(23,27,38))
+def draw_coin(d,x,y,r,accent):
+ d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
+ f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"$",font=f,fill=(40,35,28))
+def fetch_licensed_photo(phrase,folder,index,context=""):
+ import urllib.request, urllib.parse, html
+ folder.mkdir(parents=True,exist_ok=True)
+ t=phrase.lower()
+ context_text=(context or "").lower()
+ is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
+ if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
+  query="supermarket shopping groceries"; relevant=("supermarket","grocery","groceries","shopping","market","food","retail","store","shop")
+ elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]):
+  query="stock market finance trading"; relevant=("stock","exchange","trading","financial","finance","money","market","economy","currency")
+ elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]):
+  query="bank finance building"; relevant=("bank","financial","finance","credit","money","loan","cash")
+ elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget","emploi"]):
+  query="office workplace business"; relevant=("office","work","workplace","business","employee","meeting","company","factory")
+ elif any(k in t for k in ["shoah","génocide","déport","juif","persécution","extermination","camp de concentration"]):
+  query="Holocaust Jewish deportation World War II archival photograph"; relevant=("holocaust","shoah","jewish","deport","concentration","auschwitz","ghetto","nazi")
+ elif any(k in t for k in ["résistance","résistant","maquis","sabotage","réseau clandestin"]):
+  query="French Resistance World War II maquis archival photograph"; relevant=("resistance","résistant","maquis","france","français","clandestine","sabotage","1944")
+ elif any(k in t for k in ["libération","libéré","paris 1944","débarquement","défaite allemande"]):
+  query="Liberation of France Paris 1944 World War II photograph"; relevant=("liberation","libération","paris","1944","allied","allies","france","débarquement")
+ elif any(k in t for k in ["pologne","polon","invasion","1939"]):
+  query="Invasion of Poland 1939 World War II photograph"; relevant=("poland","pologne","1939","invasion","wehrmacht","german","allemand")
+ elif any(k in t for k in ["occupation","vichy","pénurie","rationnement","collabore","collaboration","france 1940"]):
+  query="France German occupation Vichy 1940 World War II archival photograph"; relevant=("france","french","vichy","occupation","1940","ration","rationnement","collaboration")
+ elif any(k in t for k in ["guerre","naz","allemagne","armée","front","bombard","1945","reconstruction"]):
+  query="World War II Europe 1939 1945 archival photograph"; relevant=("world war","wwii","1939","1940","1941","1942","1943","1944","1945","war","germany","allemagne","france","europe","military")
+ elif any(k in t for k in ["énergie","transport","matières premières","pétrole"]):
+  query="energy oil transport"; relevant=("energy","oil","gas","power","transport","refinery","electricity")
+ elif any(k in t for k in ["risque","perte","baisse","crise"]):
+  query="stock market finance"; relevant=("stock","market","crash","finance","exchange","trading","graph")
+ elif is_wwii:
+  query="World War II Europe 1939 1945 archival photograph soldiers civilians liberation"
+  relevant=("world war","wwii","1939","1940","1941","1942","1943","1944","1945","war","germany","allemagne","france","europe","military","soldier","occupation","liberation")
+ else:
+  return None
+ target=folder/f"photo-{index:03d}.jpg"
+ try:
+  valid=PHOTO_CACHE.get(query)
+  if valid is None:
+   params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:bitmap "+query,"gsrnamespace":6,"gsrlimit":20,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1600,"format":"json"})
+   req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
+   with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
+   valid=[]
+   for page in (data.get("query",{}).get("pages",{}) or {}).values():
+    title=page.get("title","").lower()
+    info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+    description=html.unescape(re.sub("<[^>]+>"," ",meta.get("ImageDescription",{}).get("value",""))).lower()
+    object_name=html.unescape(re.sub("<[^>]+>"," ",meta.get("ObjectName",{}).get("value",""))).lower()
+    haystack=title+" "+description+" "+object_name
+    matches=sum(1 for term in relevant if term in haystack)
+    if matches < 1: continue
+    if any(bad in haystack for bad in ("financial district","manhattan skyline","city of london","stock market","trading floor")): continue
+    license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
+    url=info.get("thumburl") or info.get("url")
+    if re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I) and url and re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)",url,re.I):
+     valid.append((url,info,meta,license_name,page))
+   PHOTO_CACHE[query]=valid
+  if valid:
+   available=[item for item in valid if item[0] not in PHOTO_USED]
+   if not available: return None
+   url,info,meta,license_name,page=available[(index*7)%len(available)]
+   PHOTO_USED.add(url)
+   with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=25) as response: raw=response.read(12_000_000)
+   if len(raw)<12000: return None
+   target.write_bytes(raw)
+   return {"path":str(target),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
+ except Exception as exc: print(f"Photo Commons indisponible scène {index}: {exc}",flush=True)
+ return None
 
-class HiResDraw:
-    def __init__(self, image):
-        self.image = image
-        self.draw = ImageDraw.Draw(image)
-    def _xy(self, xy):
-        if isinstance(xy, (tuple, list)) and xy and isinstance(xy[0], (tuple, list)):
-            return [tuple(round(v*DRAW_SCALE) for v in p) for p in xy]
-        return tuple(round(v*DRAW_SCALE) for v in xy)
-    def rectangle(self, xy, **kw):
-        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
-        self.draw.rectangle(self._xy(xy), **kw)
-    def rounded_rectangle(self, xy, radius=0, **kw):
-        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
-        self.draw.rounded_rectangle(self._xy(xy), radius=round(radius*DRAW_SCALE), **kw)
-    def ellipse(self, xy, **kw):
-        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
-        self.draw.ellipse(self._xy(xy), **kw)
-    def line(self, xy, **kw):
-        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
-        self.draw.line(self._xy(xy), **kw)
-    def polygon(self, xy, **kw):
-        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
-        self.draw.polygon(self._xy(xy), **kw)
-    def pieslice(self, xy, start, end, **kw):
-        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
-        self.draw.pieslice(self._xy(xy), start, end, **kw)
-    def arc(self, xy, start, end, **kw):
-        if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
-        self.draw.arc(self._xy(xy), start, end, **kw)
-    def text(self, xy, value, **kw): self.draw.text(self._xy(xy), value, **kw)
-    def textbbox(self, xy, value, **kw):
-        return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
-INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
-ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
-@lru_cache(maxsize=64)
-def font(n,b=False):
-    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans"+("-Bold" if b else "")+".ttf",n*DRAW_SCALE)
-def text(d,s,xy,n=24,color=INK,b=True):
-    d.text(xy,s,font=font(n,b),fill=color)
-def rounded(d,xy,fill,outline=INK,r=16,w=3):
-    d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
-@lru_cache(maxsize=3)
-def approved_student_sprite(pose="standing"):
-    """Approved full-body Student Hustler poses cropped from the official character sheet."""
-    files={"standing":"student-hustler-standing.webp","pointing":"student-hustler-pointing.webp","presenting":"student-hustler-presenting.webp"}
-    asset=Path(__file__).parent/"assets"/files.get(pose,files["standing"])
-    return Image.open(asset).convert("RGBA")
+def fetch_licensed_video(phrase,folder,index,context=""):
+ import urllib.request, urllib.parse, html
+ if index%2!=0: return None
+ context_text=(context or "").lower()
+ is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
+ folder.mkdir(parents=True,exist_ok=True)
+ t=phrase.lower()
+ if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
+ elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]): query="stock market trading"
+ elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): query="bank finance"
+ elif any(k in t for k in ["shoah","génocide","déport","juif","persécution","extermination","camp de concentration"]): query="Holocaust Jewish deportation World War II"
+ elif any(k in t for k in ["résistance","résistant","maquis","sabotage"]): query="French Resistance World War II"
+ elif any(k in t for k in ["libération","libéré","paris 1944","débarquement"]): query="Liberation of France Paris 1944"
+ elif any(k in t for k in ["pologne","polon","invasion","1939"]): query="Invasion of Poland 1939 World War II"
+ elif any(k in t for k in ["occupation","vichy","pénurie","rationnement","collaboration","1940"]): query="France German occupation Vichy 1940"
+ elif any(k in t for k in ["guerre","naz","allemagne","armée","front","bombard","1945","reconstruction"]): query="World War II Europe 1939 1945"
+ elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): query="office workplace"
+ elif is_wwii: query="World War II Europe archival newsreel 1939 1945"
+ else: return None
+ target=folder/f"footage-{index:03d}"
+ try:
+  valid=VIDEO_CACHE.get(query)
+  if valid is None:
+   params=urllib.parse.urlencode({"action":"query","generator":"search","gsrsearch":"filetype:video "+query,"gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
+   req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+params,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
+   with urllib.request.urlopen(req,timeout=18) as response: data=json.loads(response.read().decode("utf-8"))
+   valid=[]
+   for page in (data.get("query",{}).get("pages",{}) or {}).values():
+    info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+    title=page.get("title","").lower()
+    description=html.unescape(re.sub("<[^>]+>"," ",meta.get("ImageDescription",{}).get("value",""))).lower()
+    object_name=html.unescape(re.sub("<[^>]+>"," ",meta.get("ObjectName",{}).get("value",""))).lower()
+    haystack=title+" "+description+" "+object_name
+    if is_wwii:
+     matches=sum(1 for term in ("world war","wwii","1939","1940","1941","1942","1943","1944","1945","war","germany","allemagne","france","europe","military","soldier","occupation","liberation","resistance","poland","holocaust","jewish","ghetto") if term in haystack)
+     if matches < 1 or any(bad in haystack for bad in ("south america","south american","1700 and on","financial district","stock market")): continue
+    license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
+    url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
+    if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
+    if info.get("size",0)>30_000_000: continue
+    valid.append((url,match.group(1).lower(),info,meta,license_name,page))
+   VIDEO_CACHE[query]=valid
+  if valid:
+   url,ext,info,meta,license_name,page=valid[(index//2-1)%len(valid)]
+   path=target.with_suffix("."+ext)
+   with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=30) as response: raw=response.read(30_000_001)
+   if len(raw)>30_000_000 or len(raw)<100_000: return None
+   path.write_bytes(raw)
+   try: seconds=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(path)],text=True,timeout=12).strip())
+   except Exception: path.unlink(missing_ok=True); return None
+   if seconds<4: path.unlink(missing_ok=True); return None
+   return {"path":str(path),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
+ except Exception as exc: print(f"Vidéo Commons indisponible scène {index}: {exc}",flush=True)
+ return None
 
-def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
-    """Render one canonical Student Hustler per scene with restrained, grounded idle motion."""
-    global ACTIVE_PERSON_DRAWN, ACTIVE_POSE
-    if ACTIVE_PERSON_DRAWN:
-        return
-    ACTIVE_PERSON_DRAWN=True
-    sprite=approved_student_sprite(ACTIVE_POSE)
-    h=max(1,int(450*scale))
-    w=max(1,int(h*sprite.width/sprite.height))
-    frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    sway=math.sin(t*.48)*.55
-    breath=math.sin(t*1.05)*.55
-    px=int((x-w/2+sway)*DRAW_SCALE)
-    py=int((y+breath-(h-270*scale))*DRAW_SCALE)
-    d.image.paste(frame,(px,py),frame)
+def make_explainer_card(path,text,index,total,title,kind):
+ bg=(247,246,239); ink=(24,25,27); green=(35,155,91)
+ im=Image.new("RGB",(W,H),bg); d=ImageDraw.Draw(im,"RGBA")
+ # Consistent pale city backdrop and ground plane.
+ for x in range(0,W,150):
+  hh=220+(x//150%3)*55
+  d.rectangle((x,1190-hh,x+105,1190),fill=(229,231,222,255))
+  for wx in range(x+20,x+90,34):
+   for wy in range(1240-hh,1160,65): d.rectangle((wx,wy,wx+12,wy+22),fill=(247,246,239,220))
+ d.rectangle((0,1320,W,H),fill=(239,238,229,255)); d.line((0,1320,W,1320),fill=ink,width=8)
+ d.text((62,54),"WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=(90,93,88,255))
+ d.rounded_rectangle((62,112,1018,122),radius=5,fill=(218,220,210,255))
+ d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),122),radius=5,fill=green)
+ f=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",76)
+ lines=[]; line=""
+ for word in text.upper().split():
+  candidate=(line+" "+word).strip()
+  if d.textbbox((0,0),candidate,font=f)[2]<940: line=candidate
+  else:
+   if line: lines.append(line)
+   line=word
+ if line: lines.append(line)
+ for j,s in enumerate(lines[:3]):
+  d.text((62,190+j*91),s,font=f,fill=ink)
+  m=re.search(r"\\d+(?:[,.]\\d+)?%?",s)
+  if m:
+   xx=62+d.textbbox((0,0),s[:m.start()],font=f)[2]
+   d.text((xx,190+j*91),m.group(),font=f,fill=green)
+ # Same mascot throughout all scenes.
+ def mascot(cx,base,scale=1):
+  top=base-285*scale; rr=48*scale
+  d.ellipse((cx-rr,top,cx+rr,top+2*rr),fill=(255,224,197,255),outline=ink,width=5)
+  d.pieslice((cx-rr-3,top-9,cx+rr+3,top+45),180,360,fill=ink)
+  for ex in (-18,12): d.ellipse((cx+ex,top+38,cx+ex+8,top+47),fill=ink)
+  d.arc((cx-15,top+50,cx+15,top+70),5,170,fill=(150,70,65,255),width=3)
+  d.rounded_rectangle((cx-63*scale,top+95*scale,cx+63*scale,base-70*scale),radius=24,fill=(38,42,45,255),outline=ink,width=4)
+  d.rectangle((cx-13*scale,top+104*scale,cx+13*scale,top+160*scale),fill="white")
+  d.line((cx-38*scale,base-65*scale,cx-50*scale,base),fill=ink,width=16)
+  d.line((cx+38*scale,base-65*scale,cx+50*scale,base),fill=ink,width=16)
+  d.line((cx-58*scale,top+125*scale,cx-112*scale,top+75*scale),fill=(255,224,197,255),width=18)
+  d.line((cx+58*scale,top+125*scale,cx+115*scale,top+45*scale),fill=(255,224,197,255),width=18)
+ t=text.lower()
+ if any(k in t for k in ["mairie","inscri","recensement","document","attestation","papier","permis","bac","concours","liste"]):
+  d.polygon([(570,760),(850,590),(1130,760)],fill="white",outline=ink)
+  d.rectangle((610,760,1090,1120),fill="white",outline=ink,width=7)
+  for xx in (675,805,935): d.rectangle((xx,820,xx+68,1080),fill=(222,231,220,255),outline=ink,width=5)
+  d.rectangle((810,965,895,1120),fill=(225,231,222,255),outline=ink,width=5)
+  d.rounded_rectangle((330,760,530,1080),radius=12,fill="white",outline=ink,width=6)
+  d.text((355,790),"DOSSIER",font=font(23,True),fill=ink)
+  for yy in (860,915,970): d.line((360,yy,500,yy),fill=(145,150,143,255),width=5)
+  d.line((385,1015,425,1045,485,980),fill=green,width=11)
+ else:
+  d.rounded_rectangle((570,760,1030,1085),radius=35,fill="white",outline=ink,width=7)
+  if any(k in t for k in ["prix","panier","courses","inflation","consomm"]):
+   d.arc((650,810,930,1050),0,180,fill=ink,width=15); d.line((665,930,920,930),fill=ink,width=12)
+  for j,hh in enumerate((90,150,220,290)):
+   xx=650+j*88; d.rounded_rectangle((xx,1030-hh,xx+58,1030),radius=12,fill=(91,165,117,255),outline=ink,width=3)
+  d.line((640,960,980,690),fill=green,width=12)
+ mascot(270,1315,1.05)
+ m=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|$|ans?|dollars?)?",text,re.I)
+ label=m.group() if m else ("À RETENIR" if kind!="HOOK" else "LE SAVAIS-TU ?")
+ d.rounded_rectangle((600,390,970,505),radius=26,fill="white",outline=green,width=5)
+ d.text((635,420),label.upper(),font=font(42,True),fill=green)
+ d.ellipse((125,1305,420,1345),fill=(0,0,0,22))
+ im.save(path,quality=95,optimize=True)
 
-def coin(d,x,y,r,t):
-    y+=math.sin(t*5+x)*9
-    d.ellipse((x-r,y-r,x+r,y+r),fill=ORANGE,outline=INK,width=3)
-    text(d,"$",(x-r*.37,y-r*.73),max(13,int(r*1.1)),INK)
-def chart(d,x,y,w,h,t,down=False):
-    rounded(d,(x,y,x+w,y+h),(255,255,255),INK,14,3)
-    for k in range(1,5):
-        yy=y+int(h*k/5); d.line((x+14,yy,x+w-12,yy),fill=(225,229,224),width=1)
-    vals=[.82,.65,.73,.43,.28,.18] if down else [.2,.31,.26,.48,.61,.88]
-    pts=[]
-    for i,v in enumerate(vals):
-        px=x+20+i*(w-42)/(len(vals)-1)
-        py=y+h-18-v*(h-42)+math.sin(t*4.5+i)*5
-        pts.append((int(px),int(py)))
-    for i,(px,py) in enumerate(pts):
-        d.line((px,py,px,y+h-18),fill=(RED if down else MINT),width=8)
-        d.ellipse((px-5,py-5,px+5,py+5),fill=(RED if down else GREEN))
-    d.line(pts,fill=RED if down else GREEN,width=5,joint="curve")
-def tag(d,s,x,y,t,color=GREEN):
-    f=font(19,True); w=d.textbbox((0,0),s,font=f)[2]+26
-    xx=x+int(5*math.sin(t*4))
-    rounded(d,(xx,y,xx+w,y+42),(255,255,255),color,12,3); text(d,s,(xx+13,y+8),19,color)
-def semantic(phrase, context=""):
-    """Classify a spoken beat while using the full video topic to resolve ambiguous words."""
-    s=phrase.lower()
-    c=context.lower()
+def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path):
+ photo=Image.open(photo_path).convert("RGB")
+ photo=ImageOps.fit(photo,(W,H),method=Image.Resampling.LANCZOS,centering=(.5,.48))
+ photo=ImageEnhance.Color(photo).enhance(1.12)
+ photo=ImageEnhance.Contrast(photo).enhance(1.08)
+ photo=ImageEnhance.Brightness(photo).enhance(.58)
+ im=photo.convert("RGBA")
+ shade=Image.new("RGBA",(W,H),(5,12,22,72))
+ im=Image.alpha_composite(im,shade); d=ImageDraw.Draw(im,"RGBA")
+ accent=(226,184,100,255); white=(250,248,241,255)
+ is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
+ # Stable editorial masthead: consistent margins, restrained archive tag and sequence marker.
+ d.rounded_rectangle((54,58,650,132),radius=22,fill=(5,12,22,205),outline=accent,width=2)
+ d.text((82,80),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=white)
+ d.text((900,82),f"{index:02d} / {total:02d}",font=font(20,True),fill=accent)
+ # A legible three-line maximum headline; never squeeze an entire sentence onto one line.
+ headline=" ".join(text.split()[:14]).upper()
+ f=font(52,True)
+ lines=fit_lines(d,headline,f,840)
+ while len(lines)>3 and f.size>36:
+  f=font(f.size-2,True); lines=fit_lines(d,headline,f,840)
+ d.rounded_rectangle((52,1270,1028,1775),radius=34,fill=(5,12,22,218),outline=(226,184,100,190),width=2)
+ d.text((92,1312),"REPÈRE HISTORIQUE" if is_history else "À COMPRENDRE",font=font(20,True),fill=accent)
+ line_y=1370
+ for line in lines[:3]:
+  d.text((92,line_y),line,font=f,fill=white)
+  line_y += int(f.size*1.28)
+ # Fine progress indicator anchors the sequence without competing with the photograph.
+ d.rounded_rectangle((92,1698,988,1710),radius=6,fill=(255,255,255,65))
+ d.rounded_rectangle((92,1698,92+int(896*index/max(total,1)),1710),radius=6,fill=accent)
+ if not is_history: draw_person(d,850,1220,.38,(226,184,100),index)
+ im.convert("RGB").save(path,quality=95,optimize=True)
 
-    def classify(value):
-        if any(k in value for k in ("intérêts composés","interets composes","compound interest")): return "growth"
-        # Business context must win over incidental mentions of price or purchasing.
-        if any(k in value for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client","business","startup","shop","storefront","website","customer","sales","offer","service","first sale","idea","paying customer","local business")): return "business"
-        if any(k in value for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket","price","groceries","shopping","purchase")): return "shopping"
-        if any(k in value for k in ("banque","crédit","prêt","taux","dette","emprunt","intérêt","interet","bank","loan","debt","interest rate")): return "bank"
-        if any(k in value for k in ("invest","épargne","capital","rendement","bourse","placement","action","saving","investment","stock","compound")): return "growth"
-        if any(k in value for k in ("salaire","emploi","travail","entreprise","revenu","production","salari","salary","job","work","income","student","school","study","budget","money","young people")): return "work"
-        if any(k in value for k in ("risque","perte","crise","baisse","danger","chute","risk","loss","crash","scam","fraud")): return "risk"
-        if any(k in value for k in ("état","service public","impôt","taxe","administration","mairie","collectivité","government","tax","public service")): return "public"
-        return "general"
+def make_card(path,text,index,total,title,style,kind,photo_path=None):
+ if style=="explainer-2d":
+  if photo_path and Path(photo_path).exists():
+   make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
+  else:
+   make_explainer_card(path,text,index,total,title,kind)
+  return
+ top,bottom,accent,fg=PALETTES.get(style,PALETTES["navy-gold"])
+ im=Image.new("RGB",(W,H));px=im.load()
+ for y in range(H):
+  t=y/(H-1);c=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
+  for x in range(W):px[x,y]=c
+ is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
+ if photo_path and Path(photo_path).exists():
+  try:
+   photo=Image.open(photo_path).convert("RGB")
+   photo=ImageOps.fit(photo,(W,H),method=Image.Resampling.LANCZOS,centering=(.5,.48))
+   photo=ImageEnhance.Color(photo).enhance(.92 if is_history else 1.12)
+   photo=ImageEnhance.Contrast(photo).enhance(1.18)
+   photo=ImageEnhance.Brightness(photo).enhance(.72)
+   im=photo
+  except Exception as exc: print(f"Photo plein écran ignorée: {exc}",flush=True); photo_path=None
+ d=ImageDraw.Draw(im,"RGBA")
+ # Atmospheric glow and particle field, not a static text slide.
+ d.ellipse((520,-180,1320,620),fill=(*accent,24));d.ellipse((-380,980,520,1880),fill=(65,132,180,25))
+ rng=__import__("random").Random(index*31+len(text))
+ for _ in range(38):
+  x=rng.randint(30,1050);y=rng.randint(190,1750);r=rng.randint(2,7);d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,rng.randint(25,75)))
+ d.rounded_rectangle((58,62,420,132),radius=25,fill=(255,255,255,17),outline=(*accent,130),width=2)
+ d.ellipse((82,83,108,109),fill=(*accent,255));d.text((128,78),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY",font=font(24,True),fill=(*fg,245))
+ d.text((850,86),f"{index:02d}/{total:02d}",font=font(23,True),fill=(*accent,255))
+ d.rounded_rectangle((62,164,1018,174),radius=5,fill=(255,255,255,35))
+ d.rounded_rectangle((62,164,62+int(956*index/max(total,1)),174),radius=5,fill=(*accent,255))
+ # Semantic shot selection from the actual narration.
+ t=text.lower()
+ if is_history: motif="history"
+ elif any(k in t for k in ["inflation","prix","panier","courses","pouvoir d'achat","coût","cher"]): motif="basket"
+ elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","composé"]): motif="growth"
+ elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): motif="bank"
+ elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): motif="work"
+ elif any(k in t for k in ["risque","perte","baisse","crise","attention"]): motif="risk"
+ else: motif=["growth","basket","work","metric"][index%4]
+ if photo_path and Path(photo_path).exists():
+  d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,35),outline=(*accent,210),width=4)
+  d.rounded_rectangle((86,250,450,304),radius=18,fill=(3,8,18,190))
+  d.text((108,263),"IMAGE DOCUMENTAIRE",font=font(19,True),fill=(*fg,245))
+ else:
+  d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,105),outline=(*accent,65),width=2)
+ if photo_path and Path(photo_path).exists():
+  pass
+ elif motif=="history":
+  # Cinematic archival fallback: layered European skyline, searchlights, film frame and timeline.
+  # Deep atmospheric panel with a restrained sepia light source.
+  d.rounded_rectangle((82,265,998,1195),radius=34,fill=(4,9,18,235),outline=(*accent,145),width=3)
+  d.ellipse((600,315,945,660),fill=(196,151,91,28))
+  # Fine map/grid lines create documentary depth.
+  for gx in range(125,980,85): d.line((gx,300,gx,1155),fill=(190,203,210,18),width=1)
+  for gy in range(340,1150,95): d.line((105,gy,975,gy),fill=(190,203,210,15),width=1)
+  # Searchlight beams and distant smoke layers.
+  d.polygon([(250,475),(520,315),(570,315),(330,520)],fill=(220,190,135,20))
+  d.polygon([(760,460),(900,300),(945,300),(805,500)],fill=(220,190,135,18))
+  for bx,by,br in [(220,440,90),(390,390,125),(720,430,105),(865,390,135)]:
+   d.ellipse((bx-br,by-br,bx+br,by+br),fill=(140,150,155,13))
+  # Ruined city silhouette with varied rooflines, broken walls and window voids.
+  ground=1035
+  buildings=[(110,790,235,ground),(225,700,360,ground),(350,825,465,ground),
+             (455,735,575,ground),(570,815,700,ground),(690,675,830,ground),(820,775,965,ground)]
+  for bi,(x1,y1,x2,y2) in enumerate(buildings):
+   d.rectangle((x1,y1,x2,y2),fill=(24,34,45,255),outline=(93,101,104,210),width=3)
+   if bi in (1,3,5):
+    d.polygon([(x1,y1+30),(x1+24,y1-28),(x1+47,y1+12),(x1+73,y1-18),(x2,y1+22),(x2,y2)],fill=(24,34,45,255))
+   for wx in range(x1+18,x2-12,34):
+    for wy in range(y1+55,y2-25,62):
+     d.rectangle((wx,wy,wx+12,wy+22),fill=(5,10,17,255))
+  d.rectangle((105,1030,975,1050),fill=(4,8,14,255))
+  # Foreground rubble and dust silhouettes.
+  for rx,ry,rw in [(125,1060,85),(285,1080,110),(510,1065,90),(760,1070,130),(900,1080,55)]:
+   d.polygon([(rx,ry),(rx+rw*.45,ry-35),(rx+rw,ry),(rx+rw,ry+45),(rx,ry+45)],fill=(12,19,27,255))
+  # Film-strip perforations and archival frame corners.
+  d.rounded_rectangle((115,300,965,1148),radius=22,outline=(226,184,100,125),width=2)
+  for yy in range(335,1115,58):
+   d.rounded_rectangle((128,yy,142,yy+24),radius=4,fill=(226,184,100,110))
+   d.rounded_rectangle((938,yy,952,yy+24),radius=4,fill=(226,184,100,110))
+  d.text((175,360),"EUROPE",font=font(34,True),fill=(226,184,100,255))
+  d.text((175,410),"1939 — 1945",font=font(62,True),fill=(*fg,255))
+  d.text((175,495),"CHRONIQUE D'UNE GUERRE MONDIALE",font=font(21,True),fill=(220,220,210,220))
+  # Clear timeline with milestones and connecting light.
+  d.line((175,1280,905,1280),fill=(226,184,100,165),width=5)
+  for x,label,sub in [(190,"1939","INVASION"),(420,"1940","OCCUPATION"),(650,"1944","LIBÉRATION"),(875,"1945","CAPITULATION")]:
+   d.ellipse((x-12,1268,x+12,1292),fill=(*accent,255))
+   d.text((x-38,1320),label,font=font(34,True),fill=(*fg,255))
+   d.text((x-48,1368),sub,font=font(15,True),fill=(*accent,235))
+ elif motif=="basket":
+  d.line((230,760,310,960,760,960,835,760),fill=(*fg,245),width=24);d.line((275,820,790,820),fill=(*accent,210),width=12)
+  for x,h in [(350,150),(475,215),(610,175),(720,240)]:
+   d.rounded_rectangle((x,760-h,x+82,760),radius=18,fill=(90,164,133,255),outline=(*fg,130),width=3);d.ellipse((x+15,760-h-32,x+68,760-h+20),fill=(224,100,98,255))
+  draw_coin(d,760,490,105,accent);draw_person(d,250,475,.66,accent,index);draw_person(d,835,620,.48,accent,index+1)
+  d.rounded_rectangle((480,315,845,420),radius=28,fill=(255,255,255,20),outline=(*accent,190),width=3);d.text((520,343),"MÊME PANIER",font=font(29,True),fill=(*fg,255))
+ elif motif=="growth":
+  for j,h in enumerate([150,260,390,540]):
+   x=245+j*150;y=1030-h;d.rounded_rectangle((x,y,x+130,1030),radius=18,fill=(52+j*12,105+j*15,126+j*14,245),outline=(*accent,190),width=3)
+   for k in range(j+1):draw_coin(d,x+28+k*35,y-30,18,accent)
+  draw_person(d,180,690,.58,accent,1);draw_person(d,900,760,.43,accent,0);d.line((260,850,860,340),fill=(*accent,245),width=15);d.polygon([(860,340),(785,358),(842,420)],fill=(*accent,255))
+ elif motif=="bank":
+  d.rounded_rectangle((430,480,870,960),radius=35,fill=(27,48,70,255),outline=(*accent,230),width=5);d.polygon([(390,500),(650,320),(910,500)],fill=(*accent,245))
+  for x in [500,630,760]:d.rounded_rectangle((x,555,x+70,900),radius=18,fill=(207,216,218,230))
+  d.ellipse((575,660,735,820),outline=(*accent,255),width=20);draw_person(d,220,610,.65,accent,0);draw_person(d,905,820,.42,accent,1)
+  for x,y in [(350,420),(880,640),(360,930)]:draw_coin(d,x,y,45,accent)
+ elif motif=="work":
+  draw_person(d,300,480,.68,accent,1);draw_person(d,865,740,.46,accent,0);d.rounded_rectangle((420,760,870,970),radius=24,fill=(38,62,81,255),outline=(*accent,190),width=4)
+  d.rounded_rectangle((520,660,800,820),radius=20,fill=(18,28,44,255),outline=(*fg,190),width=4);d.line((545,775,770,700),fill=(*accent,255),width=12)
+  d.rounded_rectangle((670,410,900,555),radius=22,fill=(255,255,255,22),outline=(*accent,200),width=3);d.text((710,452),"+ $",font=font(55,True),fill=(*accent,255))
+ elif motif=="risk":
+  d.polygon([(570,320),(900,900),(240,900)],fill=(180,73,75,210),outline=(*accent,255));d.text((500,520),"!",font=font(210,True),fill=(255,247,230,255));draw_person(d,220,620,.62,accent,0);draw_person(d,865,760,.45,accent,1)
+  for x,y in [(820,400),(340,1020),(880,1040)]:draw_coin(d,x,y,38,accent)
+ else:
+  draw_person(d,230,620,.72,accent,1);draw_person(d,865,800,.46,accent,0);d.rounded_rectangle((420,460,900,850),radius=42,fill=(255,255,255,20),outline=(*accent,230),width=4)
+  metric=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|$|dollars?)?",text,re.I);value=metric.group(0) if metric else "× 2"
+  mf=font(110,True)
+  while d.textbbox((0,0),value,font=mf)[2]>420 and mf.size>50:mf=font(mf.size-5,True)
+  d.text((475,565),value,font=mf,fill=(*accent,255));d.text((480,730),"LE CHIFFRE CLÉ",font=font(26,True),fill=(*fg,235))
+ d.rounded_rectangle((115,1080,965,1165),radius=25,fill=(255,255,255,16),outline=(*accent,100),width=2)
+ d.text((150,1107),"REPÈRES HISTORIQUES" if is_history else ["DÉCRYPTAGE VISUEL","EXEMPLE CONCRET","À COMPRENDRE"][index%3],font=font(25,True),fill=(*accent,245))
+ # Subtitles are burned once at the final editing stage to avoid duplicate captions.
+ d.text((105,1690),"HISTOIRE • ARCHIVES • 1939–1945" if is_history else "FINANCE • ÉCONOMIE • DÉCRYPTAGE",font=font(22,True),fill=(*fg,175))
+ d.arc((760,1430,1050,1720),190,345,fill=(*accent,130),width=5)
+ # Subtle film grain and vignette add texture and visual depth without obscuring text.
+ noise=Image.effect_noise((W,H),18).convert("L")
+ grain=Image.merge("RGB",(noise,noise,noise))
+ im=Image.blend(im,grain,0.035)
+ vignette=Image.new("L",(W,H),0); vd=ImageDraw.Draw(vignette)
+ vd.ellipse((-180,-120,W+180,H+140),fill=210)
+ vignette=vignette.filter(ImageFilter.GaussianBlur(125))
+ dark=Image.new("RGB",(W,H),(2,5,12))
+ im=Image.composite(im,dark,vignette)
+ im=im.filter(ImageFilter.GaussianBlur(.12));im.save(path,quality=95,optimize=True)
 
-    category=classify(s)
-    contextual=classify(c)
-    # Generic verbs ("faire travailler son argent") and isolated mentions of interest
-    # must not override a clear topic such as compound interest or investing.
-    if contextual == "business" and category in ("general","work","bank","shopping"):
-        return "business"
-    if contextual in ("growth","shopping","risk","public") and category in ("general","work","bank"):
-        return contextual
-    return category
+def make_curve_sequence(folder, seed=1):
+ folder.mkdir(parents=True,exist_ok=True)
+ rng=__import__("random").Random(seed); cw,ch=720,500
+ points=[]
+ for i in range(13):
+  y=max(72,min(ch-105,ch-95-i*19-math.sin(i*.72)*30-rng.randint(-9,9)))
+  points.append((54+i*50,int(y)))
+ for frame in range(120):
+  im=Image.new("RGBA",(cw,ch),(0,0,0,0)); d=ImageDraw.Draw(im,"RGBA")
+  d.rounded_rectangle((0,0,cw-2,ch-2),radius=26,fill=(4,12,25,232),outline=(226,184,100,225),width=3)
+  for j in range(1,6):
+   y=64+j*65
+   d.line((58,y,cw-30,y),fill=(255,255,255,42),width=2)
+   d.text((12,y-11),str(100-j*20),font=font(14,True),fill=(240,240,240,150))
+  d.line((58,54,58,ch-76),fill=(240,240,240,210),width=3)
+  d.line((58,ch-76,cw-25,ch-76),fill=(240,240,240,210),width=3)
+  d.text((76,18),"COURBE D'ÉVOLUTION",font=font(21,True),fill=(247,244,235,240))
+  d.text((cw-180,20),"SIMULATION",font=font(15,True),fill=(226,184,100,235))
+  count=max(2,min(len(points),int(2+min(1,frame/88)*(len(points)-2))))
+  path=points[:count]
+  d.polygon(path+[(path[-1][0],ch-76),(path[0][0],ch-76)],fill=(226,184,100,38))
+  d.line(path,fill=(226,184,100,255),width=11,joint="curve")
+  x1,y1=path[-1]
+  d.ellipse((x1-13,y1-13,x1+13,y1+13),fill=(255,246,216,255),outline=(226,184,100,255),width=4)
+  d.line((x1,y1,x1,ch-76),fill=(226,184,100,120),width=2)
+  d.text((58,ch-58),"PÉRIODE 1",font=font(14,True),fill=(240,240,240,175))
+  d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
+  im.save(folder/f"curve-{frame:03d}.png")
+def synthesize(text,target):
+ # Reuse exact narration WAVs across workflow runs. The cache key includes
+ # the spoken text and voice settings, so edits regenerate only affected lines.
+ cache=ROOT/".cache"/"clipo-voice"
+ key=hashlib.sha256(json.dumps([text,KOKORO_VOICE,KOKORO_SPEED,"kokoro-en-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
+ cached=cache/(key+".wav")
+ target=Path(target); target.parent.mkdir(parents=True,exist_ok=True)
+ if cached.is_file() and cached.stat().st_size>44:
+  shutil.copy2(cached,target)
+  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
+ # Kokoro ONNX: keep one model instance warm for the current render.
+ global KOKORO
+ if KOKORO is None:
+  from kokoro_onnx import Kokoro
+  KOKORO=Kokoro(str(KOKORO_MODEL),str(KOKORO_VOICES))
+ import soundfile as sf
+ samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang="en-us")
+ sf.write(str(target),samples,sample_rate,subtype="PCM_16")
+ cache.mkdir(parents=True,exist_ok=True)
+ shutil.copy2(target,cached)
+ with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
+def write_music_bed(target,duration):
+ # Original low-distraction instrumental bed: evolving four-chord harmony,
+ # soft bass pulse, muted kick, brushed snare and restrained high-frequency ticks.
+ import array, random
+ sr=22050; total=max(1,int(duration*sr)); beat=60.0/96.0
+ chords=((110.00,164.81,220.00),(87.31,130.81,174.61),(130.81,196.00,261.63),(98.00,146.83,196.00))
+ roots=(55.00,43.65,65.41,49.00); rng=random.Random(27); samples=array.array("h")
+ for n in range(total):
+  t=n/sr; beat_pos=(t/beat)%1.0; beat_no=int(t/beat); bar=(beat_no//4)%4
+  chord=chords[bar]; local=t%(beat*4)
+  pad=sum(math.sin(2*math.pi*f*t)+.22*math.sin(2*math.pi*f*2*t) for f in chord)*.018
+  bass=math.sin(2*math.pi*roots[bar]*t)*(.045+.018*math.sin(2*math.pi*.25*t))
+  step=int(local/beat); note=(chord[(step*2)%3]*2)
+  phase=(local%beat)/beat
+  pluck=math.sin(2*math.pi*note*(local%beat))*math.exp(-phase*7)*.035
+  kick_phase=beat_pos
+  kick=math.sin(2*math.pi*(48-24*kick_phase)*kick_phase)*math.exp(-kick_phase*18)*.12 if kick_phase<.22 else 0
+  backbeat=(beat_no%4 in (1,3))
+  snare_phase=beat_pos
+  snare=(rng.random()*2-1)*math.exp(-snare_phase*32)*.022 if backbeat and snare_phase<.16 else 0
+  hat=(rng.random()*2-1)*.008 if beat_pos<.035 else 0
+  fade=min(1.0,t/1.2,max(0.0,(duration-t)/1.8))
+  value=max(-.28,min(.28,(pad+bass+pluck+kick+snare+hat)*fade))
+  samples.append(int(value*32767))
+ with wave.open(str(target),"wb") as w:
+  w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(samples.tobytes())
+ return target
 
-def draw_reference_layout(d, phrase, index, total, kind, category, t, title, context):
-    """Anime-inspired editorial staging based on the user's vertical reference."""
-    ink=(35,34,32); cream=(249,246,235); burgundy=(126,43,53)
-    green=(52,133,91); mustard=(222,168,75); muted=(226,219,201)
-    d.rectangle((0,0,SW,SH),fill=cream)
-    for yy in range(18,SH,34):
-        for xx in range(14,SW,34):
-            d.ellipse((xx,yy,xx+2,yy+2),fill=(226,220,207))
-    rounded(d,(25,24,208,64),(226,239,222),green,15,2)
-    text(d,("THE BIG STORY" if "war" in context.lower() or "history" in context.lower() else "WHAT TO KNOW"),(39,35),15,green)
-    words=phrase.split()
-    headline=" ".join(words[:6]).upper()
-    if len(headline)>28: headline=" ".join(words[:4]).upper()
-    text(d,headline[:34],(26,91),25,ink)
-    d.rectangle((27,132,165,139),fill=burgundy)
-    text(d,f"{index:02d} / {total:02d}",(450,35),13,(105,98,87))
-    rounded(d,(24,174,516,598),(255,253,247),muted,25,3)
-    d.ellipse((355,205,474,324),fill=(247,224,177))
-    d.rectangle((42,500,498,570),fill=(239,231,214))
-    for k in range(5):
-        d.line((55+k*95,195,55+k*95,560),fill=(235,229,216),width=1)
-    if any(w in context.lower() for w in ("histoire","guerre","1939","shoah")):
-        rounded(d,(58,238,330,475),(239,232,212),(151,127,99),12,2)
-        d.polygon([(105,284),(146,263),(177,287),(214,273),(257,311),(239,355),(202,368),(185,414),(143,393),(118,350)],fill=(204,194,169),outline=(125,111,91))
-        for k in range(4): d.line((95,420+k*8,292,420+k*8),fill=(169,153,126),width=2)
-        text(d,"1939–1945",(90,245),18,burgundy)
-        d.line((82,535,455,535),fill=burgundy,width=4)
-        for x,lab in [(95,"1939"),(210,"1942"),(325,"1944"),(440,"1945")]:
-            d.ellipse((x-6,529,x+6,541),fill=mustard,outline=burgundy,width=1)
-            text(d,lab,(x-18,548),10,ink)
-    elif category=="shopping":
-        rounded(d,(70,265,300,455),(247,242,230),ink,12,2)
-        for row in range(2):
-            for k in range(4):
-                x=88+k*48; y=292+row*75
-                rounded(d,(x,y,x+30,y+48),[MINT,ORANGE,(232,174,164),BLUE][(k+row)%4],ink,5,1)
-        text(d,"PRICES",(128,470),16,burgundy)
-    elif category in ("bank","growth"):
-        chart(d,70,260,260,185,t,down=category=="risk")
-        text(d,"GROWTH",(112,465),15,green)
-        coin(d,275,260,27,t)
-    elif category=="work":
-        rounded(d,(75,270,312,435),(227,237,232),green,14,2)
-        d.rectangle((105,310,280,327),fill=green)
-        d.rectangle((105,350,245,363),fill=(173,191,177))
-        d.rectangle((105,385,265,398),fill=(173,191,177))
-        text(d,"ACTIVITY",(116,455),15,green)
-    else:
-        rounded(d,(82,260,310,440),(239,235,222),mustard,18,3)
-        d.ellipse((145,292,245,392),fill=(255,225,143),outline=mustard,width=5)
-        text(d,"IDEA",(166,325),24,burgundy)
-    rounded(d,(25,755,350,905),(255,253,247),muted,20,2)
-    text(d,kind.upper()[:22],(45,778),13,green)
-    caption=" ".join(words[6:13]) if len(words)>6 else phrase
-    if len(caption)>29: caption=caption[:26].rsplit(" ",1)[0]+"…"
-    text(d,caption,(45,814),15,ink,True)
-    d.rectangle((45,875,325,882),fill=(232,226,211))
-    d.rectangle((45,875,45+int(280*index/max(total,1)),882),fill=burgundy)
-    person(d,425,660,t,.78,index,BLUE)
-def _speech_activity(audio_path, frame_count):
-    """Return one voice-activity flag per animation frame from the actual WAV."""
-    try:
-        with wave.open(str(audio_path), "rb") as wav:
-            rate=wav.getframerate()
-            channels=wav.getnchannels()
-            width=wav.getsampwidth()
-            if width != 2:
-                return [True]*frame_count
-            per_frame=max(1,round(rate/RATE))
-            flags=[]
-            levels=[]
-            for _ in range(frame_count):
-                raw=wav.readframes(per_frame)
-                if not raw:
-                    levels.append(0.0)
-                    continue
-                samples=array.array("h")
-                samples.frombytes(raw)
-                if samples and sys.byteorder != "little":
-                    samples.byteswap()
-                rms=math.sqrt(sum(v*v for v in samples)/max(1,len(samples)))
-                levels.append(rms)
-            peak=max(levels,default=0.0)
-            threshold=max(260.0,peak*0.105)
-            flags=[level>=threshold for level in levels]
-            return flags + [False]*max(0,frame_count-len(flags))
-    except Exception:
-        return [True]*frame_count
+def stamp(sec):
+ ms=round(sec*1000); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000)
+ return f"{h:02}:{m:02}:{s:02},{ms:03}"
+def ass_stamp(value):
+ h, m, rest = value.split(":")
+ sec, ms = rest.split(",")
+ return f"{int(h)}:{m}:{sec}.{int(ms)//10:02d}"
 
+def write_ass_subtitles(srt_lines, target):
+ header = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
 
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,48,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,70,70,180,1
 
-def money_visual_index(phrase, index=2):
-    """Map a complete narration beat to one concrete money scene."""
-    s = re.sub(r"[^a-z0-9$ ]+", " ", phrase.lower())
-    rules = [
-        (("first $100", "one hundred dollars", "first one hundred", "first payment", "first income", "customer paid", "payment received", "revenue"), 2),
-        (("write down", "record", "sales log", "who paid", "how much", "transaction", "date"), 3),
-        (("supplies", "software", "transport", "payment fee", "platform fee", "subtract the costs", "job possible", "expenses", "expense", "costs"), 4),
-        (("tax", "bills", "set aside", "reserve", "obligations"), 7),
-        (("separate", "business account", "personal spending", "envelope"), 6),
-        (("pay yourself", "your own pay", "pay yourself", "take-home pay", "pay yourself"), 9),
-        (("reinvest", "improve the next job", "upgrade", "tools"), 8),
-        (("review", "check the numbers", "explain where", "every dollar", "end of the week"), 10),
-        (("profit", "remaining cash", "what remains", "left over"), 5),
-    ]
-    for terms, visual_index in rules:
-        if any(term in s for term in terms):
-            return visual_index
-    return max(2, min(10, index))
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+ events = []
+ for i in range(0, len(srt_lines), 4):
+  block = srt_lines[i:i+4]
+  if len(block) < 3 or "-->" not in block[1]:
+   continue
+  start, end = [part.strip() for part in block[1].split("-->")]
+  caption = " ".join(block[2:]).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
+  events.append("Dialogue: 0,{},{},Default,,0,0,0,,{}".format(ass_stamp(start), ass_stamp(end), caption))
+ Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
-def specific_visual_kind(phrase):
-    """Map each narration beat to a concrete, non-generic visual treatment."""
-    s=phrase.lower()
-    if any(k in s for k in ("first $100","one hundred dollars","first one hundred","first payment","first income","revenue","profit","expenses","expense","tax","supplies","software","platform fee","payment fee","reinvest","pay yourself","your own pay","money left","record the sale","business money","costs linked","customer pays","record the amount","list every cost","upcoming costs","review the numbers","every dollar","track every dollar","keep your costs low")): return "money"
-    if any(k in s for k in ("first client","first customer","one customer","one owner","potential customer","contact","outreach","send a message","personalized message","reply","follow up","paid customer","paying customers","talk to one","local shop","ask what wastes")): return "client"
-    if any(k in s for k in ("deliver","delivery","deadline","reliably","carefully","show the owner","what changed")): return "delivery"
-    if any(k in s for k in ("one clear offer","one specific result","one price","agree on the price","offer:","one deadline","clear offer")): return "offer"
-    if any(k in s for k in ("feedback","what still needs improvement","ask what could be improved","improve the next","still needs","what could be improved")): return "feedback"
-    if any(k in s for k in ("repeat","consistently","before adding","next delivery","make the next")): return "process"
-    if any(k in s for k in ("website","bookings","product photos","outdated website","confusing bookings","weak product photos","local business")): return "service"
-    if any(k in s for k in ("boring problem","boring","flashy idea","complicated app","viral product","trends fade","trend","problem people already have","solve a problem")): return "problem"
-    if any(k in s for k in ("tutoring","editing","designing","design","portfolio","skill","service","video editing","online presence")): return "skill"
-    if any(k in s for k in ("student","studies","studying","school","college","university","class","exam","homework","study session")): return "student"
-    return None
-
-def draw_money_scene(d,t,index,phrase):
-    """Distinct compositions for the hook, each money beat, and the final CTA."""
-    ink=(35,39,42); navy=(25,48,70); orange=(247,143,54); green=(69,151,117)
-    blue=(92,139,178); pale=(231,239,228); paper=(255,253,247)
-    visual_index = index if index in (1,11) else money_visual_index(phrase, index)
-    titles={
-      1:"YOUR FIRST PAYDAY",2:"THE PAYMENT",3:"THE PAPER TRAIL",4:"THE REAL COST",5:"THE PROFIT SPLIT",
-      6:"TWO SEPARATE POTS",7:"MONEY SET ASIDE",8:"UPGRADE YOUR TOOLS",
-      9:"PAY YOURSELF",10:"CHECK THE NUMBERS",11:"SAVE THE PLAN"
-    }
-    text(d,titles.get(visual_index,"YOUR FIRST $100"),(34,190),20,navy)
-    # No repeated framed card: the main prop occupies a different part of the frame in every beat.
-    if visual_index==1:
-        # Hook: a dramatic first-payday reveal, deliberately distinct from the payment receipt scene.
-        d.rectangle((0,600,SW,690),fill=(229,226,214))
-        d.polygon([(68,300),(390,260),(465,610),(125,660)],fill=(255,253,247),outline=ink)
-        d.polygon([(68,300),(245,395),(390,260)],fill=(238,231,211),outline=ink)
-        text(d,"YOUR FIRST",(145,350),19,blue)
-        text(d,"$100",(155,405),78,green)
-        d.ellipse((355,245,485,375),fill=orange,outline=ink,width=4)
-        text(d,"!",(397,263),70,paper)
-        person(d,270,675,t,.78,index,BLUE)
-    elif visual_index==2:
-        # Dramatic payment notification close-up.
-        d.rounded_rectangle((38,285,502,565),radius=34,fill=(225,241,229),outline=green,width=5)
-        d.ellipse((75,335,175,435),fill=green)
-        d.line((101,385,124,407,151,365),fill=paper,width=12)
-        text(d,"PAYMENT RECEIVED",(195,340),22,green)
-        text(d,"$100",(190,390),76,navy)
-        for k in range(3):
-            d.arc((60-k*13,300-k*13,190+k*13,465+k*13),205,330,fill=(159,207,174),width=3)
-        person(d,270,640,t,.76,index,BLUE)
-    elif visual_index==3:
-        # Overhead ledger and pen: a close-up of recording the transaction.
-        d.polygon([(95,260),(435,235),(480,665),(125,690)],fill=(231,224,208),outline=ink)
-        d.polygon([(115,245),(455,225),(475,640),(135,665)],fill=paper,outline=ink)
-        text(d,"SALES LOG",(165,275),24,navy)
-        for k,(lab,val) in enumerate((("DATE","JUN 12"),("CUSTOMER","FIRST CLIENT"),("SERVICE","EDITING"),("PAID","$100"))):
-            yy=350+k*65
-            text(d,lab,(155,yy),14,blue)
-            text(d,val,(280,yy-3),17,ink)
-            d.line((150,yy+35,425,yy+35),fill=(215,218,210),width=2)
-        d.line((390,610,475,525),fill=orange,width=13)
-        d.polygon([(475,525),(486,510),(465,520)],fill=ink)
-    elif visual_index==4:
-        # Three oversized expense objects, not a repeated grid of mini-cards.
-        d.rectangle((0,610,SW,690),fill=(225,218,202))
-        # laptop/software subscription
-        d.rounded_rectangle((35,320,235,485),radius=18,fill=navy,outline=ink,width=4)
-        d.rectangle((55,342,215,455),fill=(237,244,238))
-        text(d,"APP",(105,365),25,green); text(d,"$12",(90,405),35,navy)
-        d.polygon([(25,490),(245,490),(270,520),(5,520)],fill=(174,184,184),outline=ink)
-        # supplies box
-        d.rectangle((295,385,480,555),fill=(229,188,135),outline=ink,width=4)
-        d.line((295,430,480,430),fill=ink,width=3); d.line((388,385,388,555),fill=ink,width=3)
-        text(d,"SUPPLIES",(315,465),17,navy)
-        # receipt hanging in foreground
-        d.polygon([(355,205),(480,215),(465,365),(340,355)],fill=paper,outline=ink)
-        for k in range(4): d.line((360,245+k*25,450-(k%2)*18,250+k*25),fill=(145,151,145),width=3)
-        text(d,"COST",(375,330),15,RED)
-    elif visual_index==5:
-        # Large flowing allocation diagram; animate the money moving into buckets.
-        coin(d,270,325,72,t)
-        d.line((270,405,270,455),fill=navy,width=8)
-        d.polygon([(270,475),(253,450),(287,450)],fill=navy)
-        buckets=[(28,"COSTS",blue),(155,"RESERVE",orange),(282,"TOOLS",green),(409,"YOU",navy)]
-        for x,label,col in buckets:
-            d.rounded_rectangle((x,500,x+102,650),radius=18,fill=paper,outline=col,width=4)
-            d.rectangle((x+12,570,x+90,635),fill=col)
-            text(d,label,(x+8,520),12,navy)
-            d.ellipse((x+40,580,x+62,602),fill=paper)
-    elif visual_index==6:
-        # Hard split composition: personal and business money cannot be confused.
-        d.rectangle((0,255,270,690),fill=(224,239,230))
-        d.rectangle((270,255,SW,690),fill=(249,230,210))
-        text(d,"BUSINESS",(45,290),21,green); text(d,"PERSONAL",(315,290),21,orange)
-        d.rounded_rectangle((48,375,225,590),radius=26,fill=paper,outline=green,width=5)
-        d.rounded_rectangle((315,375,492,590),radius=26,fill=paper,outline=orange,width=5)
-        text(d,"$",(103,420),88,green); text(d,"$",(370,420),88,orange)
-        d.line((270,270,270,670),fill=navy,width=5)
-        d.ellipse((247,445,293,491),fill=paper,outline=navy,width=4)
-        text(d,"KEEP THEM APART",(142,625),14,navy)
-    elif visual_index==7:
-        # Tax / obligations envelope with money visibly reserved.
-        d.polygon([(55,390),(485,390),(450,645),(90,645)],fill=(236,221,190),outline=ink)
-        d.polygon([(55,390),(270,535),(485,390)],fill=(250,239,216),outline=ink)
-        d.rounded_rectangle((145,280,395,465),radius=20,fill=paper,outline=orange,width=5)
-        text(d,"SET ASIDE",(190,315),20,orange)
-        text(d,"TAX + BILLS",(177,365),27,navy)
-        for k in range(4):
-            d.ellipse((115+k*85,565,165+k*85,615),fill=orange,outline=ink,width=2)
-    elif visual_index==8:
-        # Before/after tool upgrade: phone editing screen replaces primitive coin grid.
-        d.rounded_rectangle((55,280,225,590),radius=28,fill=(40,53,64),outline=ink,width=5)
-        d.rounded_rectangle((72,310,208,545),radius=12,fill=(231,238,231))
-        text(d,"OLD",(110,385),24,RED); text(d,"BASIC",(94,430),17,navy)
-        d.polygon([(245,420),(295,380),(295,460)],fill=orange)
-        d.rounded_rectangle((325,260,485,585),radius=26,fill=navy,outline=ink,width=5)
-        d.rounded_rectangle((341,280,469,555),radius=12,fill=(237,245,238))
-        text(d,"NEW",(370,340),24,green); text(d,"PRO",(370,390),34,navy)
-        for k in range(3):
-            d.rounded_rectangle((360,455+k*25,450,465+k*25),radius=5,fill=[green,blue,orange][k])
-        tag(d,"REINVEST WITH A REASON",105,660,t,green)
-    elif visual_index==9:
-        # Wallet / envelope metaphor, framed as a personal payout rather than a chart.
-        d.rounded_rectangle((72,340,468,590),radius=34,fill=(112,75,54),outline=ink,width=5)
-        d.rounded_rectangle((95,365,445,565),radius=25,fill=(157,111,76),outline=(85,57,43),width=3)
-        d.rounded_rectangle((270,405,485,505),radius=18,fill=(239,231,211),outline=ink,width=4)
-        text(d,"YOUR PAY",(292,432),20,navy)
-        coin(d,355,520,32,t)
-        for k in range(3):
-            d.line((110,390+k*35,220,390+k*35),fill=(196,155,119),width=3)
-    elif visual_index==11:
-        # CTA: a large save/bookmark action, visually distinct from the review dashboard.
-        d.rounded_rectangle((70,275,470,655),radius=34,fill=(229,241,231),outline=green,width=5)
-        d.rounded_rectangle((165,325,375,590),radius=22,fill=paper,outline=navy,width=4)
-        d.polygon([(225,325),(315,325),(315,485),(270,450),(225,485)],fill=orange,outline=navy)
-        text(d,"SAVE",(210,505),34,navy)
-        text(d,"THIS PLAN",(178,550),22,green)
-        person(d,95,680,t,.62,index,BLUE)
-    else:
-        # Review dashboard: full-width chart, checklist and a moving cursor.
-        d.rounded_rectangle((38,285,502,640),radius=22,fill=(29,47,62),outline=ink,width=4)
-        d.rounded_rectangle((58,310,482,615),radius=12,fill=(246,248,241))
-        text(d,"PROJECT REVIEW",(88,335),20,navy)
-        vals=[.35,.58,.48,.77,.68,.9]
-        pts=[]
-        for k,v in enumerate(vals):
-            x=95+k*67; y=510-int(v*115)+math.sin(t*2+k)*5
-            pts.append((x,y))
-        d.line(pts,fill=green,width=7,joint="curve")
-        for x,y in pts: d.ellipse((x-6,y-6,x+6,y+6),fill=orange)
-        for k,lab in enumerate(("INCOME","COSTS","PROFIT")):
-            yy=550+k*20
-            d.ellipse((360,yy,373,yy+13),fill=[green,orange,blue][k])
-            text(d,lab,(385,yy-1),10,navy)
-        person(d,110,650,t,.72,index,BLUE)
-
-def render_motion_scene(output,audio,phrase,index,total,duration,kind,context="",writer=None):
-    global ACTIVE_EMOTION, ACTIVE_SPEAKING, ACTIVE_SCENE_INDEX, ACTIVE_PERSON_DRAWN, ACTIVE_POSE
-    ACTIVE_SCENE_INDEX = index
-    out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
-    # Emotion is derived from the current spoken beat, never the entire script.
-    # This prevents one negative word elsewhere in the video from making every scene worried.
-    emotional_text=phrase.lower()
-    # Historical narration: emotion follows the meaning of each beat.
-    if any(k in emotional_text for k in ("shoah","génocide","déport","persécution","massacre","camps de concentration","extermination","victimes civiles")):
-        ACTIVE_EMOTION="sad"
-    elif any(k in emotional_text for k in ("libération","libérés","libérée","fin de la guerre","retour de la paix","reconstruction","espoir retrouvé")):
-        ACTIVE_EMOTION="hopeful"
-    elif any(k in emotional_text for k in ("résistance","résistants","résister","solidarité","courage","sauver des vies","entraide")):
-        ACTIVE_EMOTION="hopeful"
-    elif any(k in emotional_text for k in ("invasion","déclenchement de la guerre","occupation","dictature","nazisme","bombard","front","combats","guerre","mobilisation","armistice")):
-        ACTIVE_EMOTION="worried"
-    elif any(k in emotional_text for k in ("inflation","prix augment","facture","difficile","difficulté","perte","crise","dette","précar","fin de mois","cher","coût de la vie")):
-        ACTIVE_EMOTION="worried"
-    elif kind=="CALL TO ACTION" or any(k in emotional_text for k in ("solution","espoir","progrès","réussite","épargne")):
-        ACTIVE_EMOTION="hopeful"
-    else:
-        ACTIVE_EMOTION="warm"
-    category=semantic(phrase,context)
-    if kind=="HOOK" or any(k in emotional_text for k in ("first customer","one customer","one owner","ask what","problem","pick one")):
-        ACTIVE_POSE="pointing"
-    elif any(k in emotional_text for k in ("website","booking","product photo","offer","deliver","improvement","feedback","repeat")):
-        ACTIVE_POSE="presenting"
-    else:
-        ACTIVE_POSE="standing"
-    specific_visual=specific_visual_kind(phrase)
-    low=phrase.lower()
-    labels={"shopping":"PRICES IN ACTION","business":"BUSINESS BASICS","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
-    # A specific visual family overrides broad topic labels: the header must describe
-    # the current lesson, not a generic customer-acquisition category.
-    # Keep every on-screen headline anchored to the actual spoken beat.
-    # Avoid generic money hooks that can contradict the title or narration.
-    scene_label = " ".join(phrase.split()[:6]).upper().strip(" .,!?:;")
-    if len(scene_label) > 34:
-        scene_label = scene_label[:31].rsplit(" ", 1)[0] + "…"
-    # Every beat gets a distinct shot language, not just a different title on the same backdrop.
-    shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
-    frames=max(1,int(math.ceil(duration*RATE)))
-    speech_flags=_speech_activity(audio,frames)
-    # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
-    # a full PIPE can deadlock both processes on long scenes.
-    own_writer = writer is None
-    if own_writer:
-        proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
-          "-vf",f"zoompan=z='1.006+0.026*on/{frames}+0.0025*sin(on/30*0.85+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.12*sin(on/30*0.52+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.06*cos(on/30*0.46+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
-          "-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
-          stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    else:
-        proc=writer
-    for n in range(frames):
-        ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
-        ACTIVE_PERSON_DRAWN=False
-        t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
-        im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
-        # Continue into the full animated scene compositor; the old early exit
-        # skipped every purpose-built background, prop animation and character beat.
-        # Six distinct environments replace the repeated city skyline.
-        shift=int(38*math.sin(t*3.1))
-        # Warm cream stage and subtle pastel accents echo the supplied retro-anime reference.
-        scenes=[
-            ((247,241,225),(235,224,202),(218,229,218)),
-            ((247,241,225),(235,224,202),(205,220,232)),
-            ((247,241,225),(235,224,202),(225,207,181)),
-            ((247,241,225),(235,224,202),(208,211,230)),
-            ((247,241,225),(235,224,202),(215,198,187)),
-            ((247,241,225),(235,224,202),(195,219,207))
-        ]
-        wall,floor,accent_bg=scenes[shot%6]
-        d.rectangle((0,0,SW,SH),fill=wall)
-        # Quiet geometric/music-note wallpaper, a signature feature of the supplied reference.
-        pattern=(226,218,196)
-        for gy in range(72,690,92):
-            for gx in range(24+(gy//92%2)*38,SW,104):
-                d.ellipse((gx,gy,gx+8,gy+8),outline=pattern,width=2)
-                d.rectangle((gx+27,gy+18,gx+43,gy+25),outline=pattern,width=2)
-                d.line((gx+61,gy+3,gx+61,gy+20),fill=pattern,width=2)
-                d.ellipse((gx+57,gy+16,gx+65,gy+24),fill=pattern)
-        # Subtle moving foreground particles create depth without cluttering captions.
-        for k in range(4):
-            px=(k*173+int(t*54+index*19))%(SW+36)-18
-            py=205+k*92+int(7*math.sin(t*2.5+k))
-            d.ellipse((px,py,px+9,py+9),fill=(255,255,255,115))
-        # Background motifs vary by shot: store windows, office panels, home interior,
-        # abstract studio, factory windows or civic columns.
-        if shot%6==0:
-            d.rectangle((0,185,SW,610),fill=(248,250,245),outline=(205,216,205),width=3)
-            for x in (35+shift,205+shift,375+shift):
-                d.rectangle((x,215,x+125,590),fill=(230,238,228),outline=(192,207,193),width=3)
-                for yy in (255,355,455):
-                    d.line((x+12,yy,x+112,yy),fill=(205,217,204),width=2)
-        elif shot%6==1:
-            for x in range(25+shift,SW,105):
-                d.rounded_rectangle((x,100,x+78,570),radius=12,fill=(229,238,244),outline=(197,213,224),width=3)
-                d.line((x+39,110,x+39,560),fill=(197,213,224),width=2)
-        elif shot%6==2:
-            d.rectangle((0,520,SW,610),fill=(220,207,189))
-            d.rectangle((28,155,512,520),fill=(250,247,239),outline=(215,202,183),width=3)
-            d.ellipse((390,185,475,270),fill=(255,224,160))
-        elif shot%6==3:
-            for rr in (95,165,235):
-                d.arc((270-rr,260-rr,270+rr,260+rr),190,350,fill=accent_bg,width=5)
-        elif shot%6==4:
-            for x in (55+shift,190+shift,325+shift,460+shift):
-                d.rectangle((x,155,x+55,590),fill=(224,218,214),outline=(201,188,181),width=2)
-                d.rectangle((x+12,185,x+43,275),fill=(248,244,239))
-        else:
-            d.rectangle((0,150,SW,590),fill=(245,250,246))
-            for x in (65,205,345):
-                d.rounded_rectangle((x,205,x+95,560),radius=18,fill=(224,238,228),outline=(194,216,199),width=3)
-        d.rectangle((0,690,SW,SH),fill=floor)
-        d.rectangle((0,760,SW,SH),fill=wall)
-        # Story beats get their own visual grammar: opening, explanation, consequence and close.
-        if kind=="HOOK":
-            # The opening visual repeats the real hook, not a hard-coded money promise.
-            rounded(d,(42,230,498,500),(255,253,247),ORANGE,28,5)
-            hook_words=phrase.split()
-            hook_lines=[" ".join(hook_words[:4])," ".join(hook_words[4:8])," ".join(hook_words[8:12])]
-            for line_no,line in enumerate(hook_lines):
-                if line:
-                    text(d,line.upper(),(72,280+line_no*58),23 if len(line)<27 else 19,GREEN if line_no==0 else INK)
-            d.line((72,455,455,455),fill=(218,211,194),width=4)
-            person(d,270,570,t,1.12,index,BLUE)
-            tag(d,"WEALTH FACTORY",165,735,t,ORANGE)
-        elif kind=="CALL TO ACTION":
-            # Close with the exact requested action; do not invent a different CTA.
-            rounded(d,(42,230,498,600),(255,253,247),GREEN,26,4)
-            text(d,"WEALTH FACTORY",(78,270),30,GREEN)
-            cta_words=phrase.split()
-            cta_lines=[" ".join(cta_words[i:i+5]) for i in range(0,min(len(cta_words),15),5)]
-            for line_no,line in enumerate(cta_lines):
-                if line:
-                    text(d,line.upper(),(78,345+line_no*48),20 if len(line)<30 else 17,INK if line_no else GREEN)
-            person(d,270,555,t,.86,index,GREEN)
-            tag(d,"TAKE THE NEXT STEP",155,735,t,ORANGE)
-
-        elif specific_visual == "student":
-            # Student workspace: study calendar, laptop and a bounded focus session.
-            rounded(d,(65,255,475,555),(255,255,255),INK,24,4)
-            d.rounded_rectangle((88,278,452,505),radius=15,fill=(27,43,59),outline=(13,25,36),width=4)
-            d.rounded_rectangle((105,296,435,484),radius=8,fill=(239,245,239),outline=(179,196,185),width=2)
-            text(d,"THIS WEEK",(128,312),19,BLUE)
-            for k,(lab,col) in enumerate((("STUDY",BLUE),("CLIENT WORK",GREEN),("REST",ORANGE))):
-                yy=356+k*39
-                rounded(d,(125,yy,410,yy+28),(255,255,255),col,8,2)
-                text(d,lab,(139,yy+5),14,col)
-                d.rounded_rectangle((315,yy+9,390,yy+18),radius=5,fill=(224,229,222))
-                d.rounded_rectangle((315,yy+9,315+int(75*(.35+.3*abs(math.sin(t*1.2+k)))),yy+18),radius=5,fill=col)
-            d.polygon([(55,510),(485,510),(450,548),(90,548)],fill=(176,188,190),outline=INK)
-            rounded(d,(340,575,485,690),(255,255,255),ORANGE,16,3)
-            text(d,"30 MIN",(358,592),20,ORANGE)
-            text(d,"FOCUS",(363,628),16,INK)
-            person(d,105,600,t,.78,index,BLUE)
-            tag(d,"STUDY FIRST",315,720,t,ORANGE)
-        elif specific_visual == "skill":
-            # Three practical starter skills shown as a visual service portfolio.
-            rounded(d,(48,245,492,635),(255,255,255),INK,24,4)
-            text(d,"YOUR FIRST OFFER",(82,270),23,INK)
-            cards=[(75,"EDIT",BLUE),(218,"DESIGN",ORANGE),(361,"TUTOR",GREEN)]
-            for x,label,col in cards:
-                rounded(d,(x,335,x+112,520),(247,248,243),col,16,3)
-                if label=="EDIT":
-                    d.rounded_rectangle((x+18,365,x+94,420),radius=7,fill=(28,43,58))
-                    for k in range(4):
-                        d.rectangle((x+19+k*19,435,x+33+k*19,451),fill=[BLUE,ORANGE,GREEN,RED][k])
-                    d.line((x+20,465,x+90,465),fill=col,width=4)
-                elif label=="DESIGN":
-                    d.rectangle((x+20,365,x+92,470),fill=(234,241,234),outline=INK,width=2)
-                    d.rectangle((x+29,377,x+83,393),fill=col)
-                    d.ellipse((x+42,407,x+70,435),fill=ORANGE)
-                    d.line((x+30,450,x+82,450),fill=INK,width=3)
-                else:
-                    d.rectangle((x+20,366,x+92,468),fill=(255,255,255),outline=INK,width=2)
-                    for k in range(3):
-                        d.line((x+31,390+k*23,x+80,390+k*23),fill=col,width=4)
-                    d.ellipse((x+53,451,x+67,465),fill=ORANGE)
-                text(d,label,(x+15,485),15,col)
-            person(d,270,650,t,.76,index,BLUE)
-            tag(d,"SELL A SKILL",170,735,t,GREEN)
-        elif specific_visual == "client":
-            # Three distinct customer-interaction shots prevent repeated message-card scenes.
-            variant=index%3
-            if variant==0:
-                rounded(d,(38,245,238,620),(255,255,255),INK,20,4)
-                d.rounded_rectangle((58,268,218,588),radius=15,fill=(238,244,240),outline=(180,194,184),width=2)
-                text(d,"LOCAL SHOP",(77,290),16,INK); d.ellipse((111,333,165,387),fill=(235,201,158),outline=INK,width=2)
-                rounded(d,(76,405,200,474),(255,255,255),BLUE,10,2); text(d,"NEEDS HELP",(87,427),13,BLUE)
-                rounded(d,(270,265,500,425),(255,255,255),GREEN,18,3); text(d,"YOUR MESSAGE",(290,285),16,GREEN)
-                for k in range(3): d.line((292,333+k*23,465-(k%2)*30,333+k*23),fill=(165,179,170),width=4)
-                rounded(d,(270,455,500,555),(230,245,235),GREEN,18,3); text(d,"LET'S TALK",(298,490),23,GREEN)
-                person(d,130,650,t,.76,index,BLUE)
-            elif variant==1:
-                text(d,"FIND ONE OWNER",(42,190),21,INK)
-                rounded(d,(58,285,482,600),(255,255,255),BLUE,22,4)
-                for k,(lab,detail) in enumerate((("LOCAL CAFE","Slow weekday bookings"),("BARBER SHOP","Missed appointments"),("SMALL STORE","Outdated product page"))):
-                    yy=320+k*82; rounded(d,(85,yy,455,yy+62),(241,246,241),GREEN,12,2)
-                    text(d,lab,(105,yy+8),15,INK); text(d,detail,(105,yy+33),12,BLUE)
-                tag(d,"ASK BEFORE YOU SELL",130,635,t,GREEN); person(d,440,700,t,.68,index,BLUE)
-            else:
-                text(d,"A REAL CONVERSATION",(42,190),21,INK)
-                rounded(d,(48,290,492,590),(255,255,255),GREEN,22,4)
-                rounded(d,(75,330,355,410),(229,241,232),GREEN,16,2); text(d,"WHAT WASTES YOUR TIME?",92,350,14,GREEN)
-                rounded(d,(190,435,465,515),(238,241,247),BLUE,16,2); text(d,"BOOKINGS ARE MESSY.",210,458,15,BLUE)
-                tag(d,"LISTEN FIRST",175,630,t,ORANGE); person(d,95,700,t,.68,index,BLUE)
-        elif specific_visual == "service":
-            if "booking" in low:
-                text(d,"BOOKING FLOW",(42,190),21,INK); rounded(d,(48,270,492,620),(255,255,255),BLUE,22,4)
-                text(d,"APPOINTMENTS",(78,295),19,BLUE)
-                for row,(day,hour,name) in enumerate((("MON","09:00","CUT"),("TUE","11:30","CONSULT"),("WED","14:00","OPEN"))):
-                    yy=355+row*76; rounded(d,(76,yy,462,yy+58),(240,246,241),GREEN,12,2)
-                    text(d,day,(94,yy+17),14,INK); text(d,hour,(176,yy+17),15,BLUE); text(d,name,(300,yy+17),14,GREEN)
-                tag(d,"LESS CONFUSION",145,650,t,GREEN)
-            elif "photo" in low:
-                text(d,"PRODUCT PHOTOS",(42,190),21,INK); d.rectangle((0,580,SW,690),fill=(227,218,201))
-                rounded(d,(62,280,478,590),(255,255,255),ORANGE,22,4)
-                d.ellipse((185,340,355,510),fill=(237,225,205),outline=INK,width=4)
-                d.rectangle((220,390,320,500),fill=(76,139,184),outline=INK,width=3)
-                d.ellipse((245,415,295,465),fill=(247,171,76),outline=INK,width=3)
-                d.ellipse((365,300,435,370),fill=(247,171,76),outline=INK,width=3)
-                tag(d,"CLEARER PRODUCT",145,650,t,ORANGE)
-            else:
-                text(d,"WEBSITE: BEFORE / AFTER",(34,190),19,INK)
-                rounded(d,(35,280,250,610),(255,255,255),RED,18,3); rounded(d,(290,280,505,610),(255,255,255),GREEN,18,3)
-                text(d,"BEFORE",(85,300),15,RED); text(d,"AFTER",(355,300),15,GREEN)
-                d.rectangle((55,345,230,390),fill=(226,231,229)); d.rectangle((310,345,485,390),fill=(214,237,221))
-                for yy in (420,465,510): d.line((58,yy,220,yy),fill=(185,190,185),width=7); d.line((315,yy,465,yy),fill=GREEN,width=7)
-                tag(d,"ONE CLEAR IMPROVEMENT",100,650,t,GREEN)
-            person(d,440,700,t,.70,index,BLUE)
-        elif specific_visual == "offer":
-            text(d,"ONE CLEAR OFFER",(42,190),21,INK)
-            d.polygon([(90,275),(430,260),(470,630),(120,650)],fill=(232,224,208),outline=INK)
-            d.polygon([(75,260),(415,245),(455,615),(105,635)],fill=(255,253,247),outline=INK)
-            text(d,"PROJECT PROPOSAL",(145,295),19,BLUE)
-            for yy,lab in ((365,"RESULT"),(440,"PRICE"),(515,"DEADLINE")): text(d,lab,(135,yy),15,GREEN); d.line((235,yy+12,390,yy+12),fill=(171,183,173),width=4)
-            d.ellipse((365,540,430,605),fill=(220,241,225),outline=GREEN,width=3); d.line((380,572,397,588,418,557),fill=GREEN,width=6)
-            person(d,90,700,t,.67,index,BLUE)
-        elif specific_visual == "delivery":
-            variant=index%3
-            text(d,"DELIVER WHAT YOU PROMISED",(34,190),19,INK)
-            if variant==0:
-                d.rectangle((0,590,SW,690),fill=(225,217,199)); rounded(d,(260,300,485,555),(255,255,255),GREEN,20,4)
-                d.rectangle((286,330,460,470),fill=(226,240,229),outline=GREEN,width=2); text(d,"LIVE",(340,365),25,GREEN)
-                d.line((305,425,340,450,420,385),fill=GREEN,width=8)
-                d.polygon([(95,390),(215,350),(250,520),(125,555)],fill=(232,190,137),outline=INK)
-                tag(d,"ON TIME. DONE WELL.",125,650,t,GREEN); person(d,95,700,t,.68,index,BLUE)
-            elif variant==1:
-                rounded(d,(58,285,482,610),(255,255,255),BLUE,20,4); text(d,"FINAL CHECK",(95,310),21,BLUE)
-                for k,lab in enumerate(("LINKS WORK","MOBILE VIEW","BOOKING TEST")):
-                    yy=375+k*66; d.ellipse((95,yy,130,yy+35),fill=(225,241,229),outline=GREEN,width=2)
-                    d.line((103,yy+18,113,yy+27,124,yy+10),fill=GREEN,width=4); text(d,lab,(155,yy+7),16,INK)
-                tag(d,"QUALITY BEFORE SEND",115,650,t,ORANGE); person(d,440,700,t,.66,index,BLUE)
-            else:
-                rounded(d,(60,285,480,590),(255,255,255),ORANGE,20,4); text(d,"HANDOVER",(105,315),21,ORANGE)
-                d.rectangle((105,370,430,515),fill=(226,240,229),outline=GREEN,width=3)
-                for yy in (405,445,485): d.line((130,yy,400,yy),fill=GREEN,width=5)
-                d.ellipse((360,520,440,600),fill=(225,241,229),outline=GREEN,width=3)
-                d.line((380,560,395,575,423,540),fill=GREEN,width=7)
-                tag(d,"SHOW THE RESULT",155,635,t,GREEN); person(d,95,700,t,.66,index,BLUE)
-        elif specific_visual == "feedback":
-            text(d,"LISTEN. IMPROVE. REPEAT.",(34,190),20,INK); rounded(d,(52,280,488,550),(255,255,255),BLUE,24,4)
-            rounded(d,(85,315,455,455),(231,241,234),GREEN,16,2); text(d,"MUCH EASIER NOW",(112,355),20,GREEN)
-            for k in range(5):
-                x=170+k*43; d.polygon([(x,480),(x+10,502),(x+33,502),(x+15,516),(x+21,540),(x,526),(x-21,540),(x-15,516),(x-33,502),(x-10,502)],fill=ORANGE,outline=INK)
-            tag(d,"USE REAL FEEDBACK",150,620,t,BLUE); person(d,440,700,t,.66,index,BLUE)
-        elif specific_visual == "process":
-            text(d,"A SIMPLE REPEATABLE SYSTEM",(30,190),19,INK); steps=[("1","FIND",BLUE),("2","DELIVER",GREEN),("3","IMPROVE",ORANGE)]
-            for k,(num,lab,col) in enumerate(steps):
-                x=28+k*174; rounded(d,(x,330,x+150,545),(255,255,255),col,18,3)
-                d.ellipse((x+48,365,x+102,419),fill=col,outline=INK,width=2); text(d,num,(x+67,378),22,(255,255,255)); text(d,lab,(x+20,455),15,INK)
-                if k<2: d.line((x+150,438,x+171,438),fill=INK,width=5); d.polygon([(x+171,438),(x+160,429),(x+160,447)],fill=INK)
-            tag(d,"REPEAT WHAT WORKS",145,610,t,GREEN); person(d,270,720,t,.58,index,BLUE)
-        elif specific_visual == "problem":
-            variant=index%3
-            text(d,"START WITH A REAL PROBLEM",(34,190),20,INK)
-            if variant==0:
-                d.rectangle((0,580,SW,690),fill=(225,217,199)); rounded(d,(55,300,485,575),(255,255,255),ORANGE,20,4)
-                d.rectangle((90,350,450,470),fill=(232,236,231),outline=INK,width=3); text(d,"LOCAL SHOP",(165,375),23,INK)
-                d.rectangle((90,470,450,530),fill=(205,218,207)); tag(d,"FIX ONE THING FIRST",130,620,t,ORANGE)
-            elif variant==1:
-                rounded(d,(55,285,485,610),(255,255,255),RED,20,4); text(d,"MISSED BOOKINGS",(105,315),21,RED)
-                for k,lab in enumerate(("MON  9:00  —  MISSED","TUE  11:30 —  MISSED","WED  14:00 —  MISSED")):
-                    yy=380+k*65; rounded(d,(85,yy,455,yy+48),(250,235,232),RED,9,2); text(d,lab,(105,yy+13),13,INK)
-                tag(d,"A PROBLEM PEOPLE FEEL",105,650,t,RED)
-            else:
-                rounded(d,(60,285,480,600),(255,255,255),ORANGE,20,4); text(d,"HARD TO FIND PRODUCTS",(90,315),18,INK)
-                for k in range(3):
-                    x=95+k*118; d.rectangle((x,375,x+82,490),fill=(231,235,228),outline=INK,width=2)
-                    d.ellipse((x+18,390,x+64,438),fill=[BLUE,ORANGE,GREEN][k])
-                    d.line((x+12,460,x+70,460),fill=INK,width=3)
-                tag(d,"MAKE IT EASIER TO BUY",110,640,t,GREEN)
-            person(d,440,710,t,.66,index,BLUE)
-        elif specific_visual == "money":
-            visual_index = 1 if kind == "HOOK" else (11 if kind == "CALL TO ACTION" else money_visual_index(phrase, index))
-            draw_money_scene(d,t,visual_index,phrase)
-        elif category=="shopping":
-            shot_type=shot%12
-            if shot_type==0:
-                # Wide supermarket shelves with a trolley crossing the frame.
-                for row in range(3):
-                    yy=205+row*125
-                    d.rectangle((18,yy,522,yy+86),fill=(255,255,255),outline=INK,width=3)
-                    for k in range(6):
-                        xx=35+k*80+int(math.sin(t*4.0+row)*17)
-                        rounded(d,(xx,yy+10,xx+47,yy+73),[MINT,(249,218,172),(231,175,166),BLUE][(k+row)%4],INK,7,2)
-                tx=245+int(t*72)%180
-                d.line((tx-72,590,tx-50,655,tx+82,655,tx+105,590),fill=INK,width=7)
-                person(d,92,555,t,.84,index,BLUE)
-                tag(d,"AISLE",365,180,t)
-            elif shot_type==1:
-                # Checkout close-up with scanner light and a long animated receipt.
-                d.rectangle((25,525,515,635),fill=(171,132,97),outline=INK,width=4)
-                d.rectangle((48,470,285,525),fill=(48,58,60),outline=INK,width=3)
-                d.line((80,465,255,465),fill=RED,width=5)
-                for k in range(5):
-                    xx=55+((k*85+int(t*125))%390)
-                    rounded(d,(xx,390,xx+48,465),[ORANGE,BLUE,MINT,RED][k%4],INK,7,2)
-                d.rectangle((345,205,505,475),fill="white",outline=INK,width=4)
-                for k in range(7): d.line((365,245+k*29,480-(k%2)*36,245+k*29),fill=INK,width=2)
-                tag(d,"RECEIPT",300,485,t,RED)
-            elif shot_type==2:
-                # Split-screen purchasing power: same budget, fewer goods after the rise.
-                for bx,label,count,col in [(22,"BEFORE",5,GREEN),(282,"AFTER",3,RED)]:
-                    rounded(d,(bx,250,bx+235,625),"white",INK,16,3)
-                    text(d,label,(bx+55,275),25,col)
-                    for k in range(count):
-                        xx=bx+22+(k%3)*64; yy=355+(k//3)*88
-                        rounded(d,(xx,yy,xx+50,yy+68),[MINT,ORANGE,BLUE,RED][k%4],INK,7,2)
-                    tag(d,"$100",bx+65,555,t,col)
-                person(d,105,620,t,.84,index,BLUE)
-                person(d,440,620,t,.84,index+1,GREEN)
-            elif shot_type==3:
-                # Household budget with an animated spending meter.
-                rounded(d,(32,285,508,620),(220,194,158),INK,20,4)
-                rounded(d,(70,360,470,570),"white",INK,12,3)
-                text(d,"MONTHLY BUDGET",(105,310),24)
-                for k in range(5):
-                    xx=100+k*76; yy=430+int(9*math.sin(t*6+k))
-                    d.ellipse((xx,yy,xx+44,yy+48),fill=[RED,GREEN,ORANGE,BLUE,MINT][k],outline=INK,width=2)
-                d.rounded_rectangle((105,520,420,548),radius=12,fill=(225,229,224))
-                d.rounded_rectangle((105,520,105+int(315*(.35+.5*abs(math.sin(t*1.6)))),548),radius=12,fill=RED)
-                person(d,90,620,t,.76,index,BLUE)
-            elif shot_type==4:
-                # A giant price tag swings while the displayed amount rises.
-                d.polygon([(90,250),(420,250),(485,380),(420,510),(90,510)],fill=(255,255,255),outline=INK)
-                d.ellipse((390,285,425,320),fill=wall,outline=INK,width=3)
-                text(d,"PRICES",(145,300),35,RED)
-                text(d,"+4 %",(145,365),72,RED)
-                d.arc((115,190,455,570),190,350,fill=ORANGE,width=8)
-                coin(d,275,565,38,t)
-                tag(d,"PRICE RISE",200,580,t,RED)
-            elif shot_type==5:
-                # A home scene: bills and groceries compete for a limited envelope.
-                rounded(d,(35,290,250,575),(255,255,255),INK,18,3)
-                rounded(d,(285,290,505,575),(255,255,255),INK,18,3)
-                text(d,"BILLS",(62,325),23,RED)
-                text(d,"GROCERIES",(315,325),23,GREEN)
-                for k in range(3):
-                    coin(d,90+k*62,440+int(12*math.sin(t*4+k)),22,t)
-                    rounded(d,(320+k*55,410,360+k*55,500),[MINT,ORANGE,BLUE][k],INK,8,2)
-                person(d,270,605,t,.84,index,BLUE)
-            elif shot_type==6:
-                # A delivery scene: packages travel from a van to a front door.
-                d.rectangle((35,445,330,590),fill=BLUE,outline=INK,width=4)
-                d.rectangle((245,490,355,590),fill=(205,225,235),outline=INK,width=4)
-                d.ellipse((75,565,145,635),fill=INK); d.ellipse((265,565,335,635),fill=INK)
-                for k in range(3):
-                    xx=355+int((t*85+k*65)%145)
-                    rounded(d,(xx,390,xx+55,450),[ORANGE,MINT,RED][k],INK,7,3)
-                person(d,105,585,t,.84,index,GREEN); tag(d,"DELIVERY",320,280,t,BLUE)
-            elif shot_type==7:
-                # Price comparison: two competing labels slide in from opposite sides.
-                for bx,price,col in [(35,"$2.40",GREEN),(285,"$3.10",RED)]:
-                    rounded(d,(bx,315,bx+220,535),"white",INK,18,4)
-                    text(d,"SAME PRODUCT",(bx+20,350),18,INK)
-                    text(d,price,(bx+18,420),42,col)
-                d.line((270,390,270,520),fill=ORANGE,width=7)
-                person(d,270,610,t,.84,index,BLUE)
-            elif shot_type==8:
-                # A receipt unfurls vertically as each line item is added.
-                receipt_y=245+int(35*abs(math.sin(t*1.7)))
-                d.rectangle((125,receipt_y,415,640),fill=(255,255,255),outline=INK,width=4)
-                for k in range(8):
-                    yy=receipt_y+38+k*39
-                    if yy<625:
-                        d.line((155,yy,365-(k%3)*32,yy),fill=(135,143,137),width=3)
-                text(d,"TOTAL",(165,570),22,INK); text(d,"+ 18 %",(250,570),30,RED)
-                tag(d,"TOTAL COST",185,660,t,RED)
-            elif shot_type==9:
-                # A shrinking shopping basket makes purchasing power tangible.
-                for k in range(5):
-                    xx=55+k*88
-                    d.rectangle((xx,390,xx+62,520),fill=[MINT,ORANGE,BLUE,RED,GREEN][k],outline=INK,width=3)
-                d.line((65,520,475,520),fill=INK,width=8)
-                d.line((95,385,445,385),fill=INK,width=7)
-                for k in range(3):
-                    xx=120+k*135+int(15*math.sin(t*3+k))
-                    d.ellipse((xx,300,xx+58,358),fill=ORANGE,outline=INK,width=3)
-                person(d,270,610,t,.86,index,BLUE)
-            elif shot_type==10:
-                # A household budget pie is drawn progressively around a central total.
-                cx,cy=270,450
-                for k,(start,end,col) in enumerate([(0,105,RED),(105,230,GREEN),(230,360,ORANGE)]):
-                    d.pieslice((cx-150,cy-150,cx+150,cy+150),start+int(t*16),end+int(t*16),fill=col,outline=INK,width=3)
-                d.ellipse((cx-72,cy-72,cx+72,cy+72),fill="white",outline=INK,width=3)
-                text(d,"$100",(210,430),30,INK); tag(d,"BREAKDOWN",165,650,t,GREEN)
-            else:
-                # An animated supermarket queue with people, baskets and a moving belt.
-                for k in range(3):
-                    person(d,100+k*165,500,t,.78,index+k,[BLUE,GREEN,RED][k])
-                d.rectangle((25,620,515,665),fill=(90,100,105),outline=INK,width=3)
-                for k in range(5):
-                    xx=(k*105+int(t*100))%510
-                    rounded(d,(xx,570,xx+48,620),[ORANGE,MINT,BLUE][k%3],INK,7,2)
-                tag(d,"AT CHECKOUT",185,300,t,ORANGE)
-            if shot_type not in (2,4,10): coin(d,465,205,22,t)
-        elif category in ("growth","bank"):
-            if shot%3==0:
-                chart(d,245,275,260,300,t,False); person(d,100,570,t,.98,index,GREEN)
-                for k in range(4): coin(d,280+k*58,220-int((t*70+k*42)%90),18,t)
-                tag(d,"SAVINGS",45,245,t)
-            elif shot%3==1:
-                # Bank façade and animated transaction between customer and advisor.
-                d.polygon([(230,330),(370,220),(510,330)],fill=ORANGE,outline=INK)
-                d.rectangle((245,330,495,600),fill=(255,255,255),outline=INK,width=4)
-                for x in (270,340,410): rounded(d,(x,375,x+42,560),(210,224,219),INK,8,2)
-                person(d,95,585,t,.92,index,BLUE); person(d,440,585,t,.82,index+1,GREEN)
-                coin(d,270+int(110*math.sin(t*3.4)),410,29,t)
-                tag(d,"TRANSACTION",175,250,t)
-            else:
-                chart(d,35,330,300,270,t,category=="bank")
-                rounded(d,(355,365,510,590),(255,255,255),INK,15,4)
-                text(d,"RATE",(385,405),22); text(d,"%",(390,470),70,GREEN)
-                person(d,420,600,t,.82,index,BLUE)
-        elif category=="business":
-            if shot%3==0:
-                # A local storefront: the hero spots an opportunity and approaches it.
-                d.rectangle((35,255,505,610),fill=(244,232,210),outline=INK,width=4)
-                d.rectangle((55,285,485,365),fill=(126,43,53),outline=INK,width=3)
-                text(d,"SMALL BUSINESS",(145,302),27,(255,255,255))
-                d.rectangle((75,385,465,595),fill=(220,235,229),outline=INK,width=3)
-                d.rectangle((105,410,245,565),fill=(173,205,204),outline=INK,width=3)
-                d.rectangle((280,410,435,565),fill=(248,247,241),outline=INK,width=3)
-                for k in range(3):
-                    d.rectangle((300,430+k*39,410,438+k*39),fill=(180,193,181))
-                person(d,115,625,t,.88,index,BLUE)
-                tag(d,"LOCAL OPPORTUNITY",245,665,t,GREEN)
-            elif shot%3==1:
-                # A responsive website mock-up, with elements animating into place.
-                rounded(d,(80,265,470,555),(34,43,53),INK,22,4)
-                rounded(d,(98,285,452,525),(250,249,242),INK,10,2)
-                d.rectangle((98,285,452,330),fill=(33,48,68))
-                for k in range(3): d.ellipse((112+k*18,300,120+k*18,308),fill=[RED,ORANGE,GREEN][k])
-                d.rounded_rectangle((125,355,425,405),radius=10,fill=(229,237,226))
-                d.rectangle((130,370,310,380),fill=GREEN)
-                d.rectangle((130,390,260,397),fill=(180,190,181))
-                for k in range(3):
-                    xx=130+k*96
-                    d.rounded_rectangle((xx,425,xx+78,485),radius=8,fill=[(224,236,227),(245,228,207),(225,232,240)][k],outline=(190,198,188),width=1)
-                progress=int(190*(.25+.75*abs(math.sin(t*1.1))))
-                d.rounded_rectangle((130,500,130+progress,510),radius=5,fill=ORANGE)
-                person(d,270,625,t,.82,index,BLUE)
-                tag(d,"BUSINESS WEBSITE",180,675,t,BLUE)
-            else:
-                # A client presentation: two people, a proposal and a clear agreement.
-                rounded(d,(95,285,445,505),(255,255,255),INK,18,3)
-                text(d,"PROPOSAL",(135,310),24,GREEN)
-                for k in range(3):
-                    d.line((140,365+k*35,395-(k%2)*65,365+k*35),fill=(170,181,173),width=4)
-                rounded(d,(190,520,350,600),(246,231,201),ORANGE,12,3)
-                text(d,"QUOTE",(220,543),21,INK)
-                person(d,100,650,t,.76,index,BLUE)
-                person(d,440,650,t,.76,index+1,GREEN)
-                tag(d,"DEAL",195,710,t,GREEN)
-        elif category=="work":
-            if shot%3==0:
-                # Conveyor belt: packages move continuously across a factory.
-                d.rectangle((30,570,510,635),fill=(91,103,109),outline=INK,width=4)
-                for k in range(5):
-                    xx=35+((k*112+int(t*95))%480)
-                    rounded(d,(xx,490,xx+58,570),[ORANGE,BLUE,MINT,RED][k%4],INK,8,3)
-                person(d,105,585,t,.95,index,GREEN); tag(d,"PRODUCTION",300,300,t)
-            elif shot%3==1:
-                rounded(d,(230,300,505,565),(255,255,255),INK,15,4)
-                text(d,"PAYSLIP",(255,335),23)
-                for k in range(5): d.line((260,395+k*30,470-(k%2)*55,395+k*30),fill=GREEN,width=4)
-                coin(d,430,245,32,t); person(d,110,590,t,.98,index,BLUE)
-            else:
-                person(d,150,560,t,1.05,index,BLUE); person(d,385,575,t,.98,index+1,GREEN)
-                rounded(d,(235,300,500,455),(255,255,255),INK,14,3)
-                text(d,"GOAL",(275,335),24); tag(d,"TEAM",315,465,t)
-        elif category=="public":
-            d.polygon([(210,345),(370,220),(520,345)],fill=GREEN,outline=INK)
-            d.rectangle((230,345,500,600),fill="white",outline=INK,width=4)
-            for x in (260,340,420): rounded(d,(x,395,x+42,565),(225,233,226),INK,5,2)
-            if shot%2:
-                rounded(d,(25,380,190,570),"white",INK,12,3)
-                for k in range(5): d.line((48,420+k*27,165,420+k*27),fill=GREEN,width=3)
-                iconx=190+int(35*math.sin(t*3)); coin(d,iconx,330,25,t)
-            else:
-                person(d,95,590,t,.92,index,BLUE); person(d,425,590,t,.92,index+1,GREEN)
-                tag(d,"PUBLIC SERVICE",255,250,t)
-        elif category=="risk":
-            variant=shot%6
-            if variant==0:
-                chart(d,265,350,240,240,t,True)
-                d.polygon([(125,280),(225,475),(25,475)],fill=ORANGE,outline=INK)
-                text(d,"!",(91,330),100,INK)
-                person(d,115,590,t,.98,index,BLUE); tag(d,"ALERT",315,265,t,RED)
-            elif variant==1:
-                # A safety gauge swings from green to red.
-                d.arc((90,260,450,620),180,360,fill=GREEN,width=34)
-                d.arc((90,260,450,620),275,360,fill=RED,width=34)
-                angle=math.radians(220+105*abs(math.sin(t*1.3)))
-                ex=270+145*math.cos(angle); ey=440+145*math.sin(angle)
-                d.line((270,440,ex,ey),fill=INK,width=13); d.ellipse((250,420,290,460),fill=ORANGE,outline=INK,width=3)
-                text(d,"RISK",(175,500),29,RED); tag(d,"STAY ALERT",170,650,t,ORANGE)
-            elif variant==2:
-                # Falling blocks show a chain reaction.
-                for k in range(5):
-                    xx=42+k*92; yy=300+k*43+int(10*math.sin(t*4+k))
-                    d.rectangle((xx,yy,xx+64,yy+64),fill=[GREEN,ORANGE,RED,RED,INK][k],outline=INK,width=3)
-                d.line((50,280,490,630),fill=RED,width=7)
-                person(d,260,610,t,.98,index,BLUE)
-            elif variant==3:
-                # A protective shield absorbs incoming warning signals.
-                d.polygon([(270,270),(430,330),(405,510),(270,640),(135,510),(110,330)],fill=(220,239,229),outline=GREEN)
-                d.line((205,445,250,490,345,380),fill=GREEN,width=18)
-                for k in range(4):
-                    xx=30+int((t*110+k*130)%480); yy=330+k*55
-                    d.ellipse((xx,yy,xx+22,yy+22),fill=RED,outline=INK,width=2)
-                tag(d,"PROTECTION",160,690,t,GREEN)
-            elif variant==4:
-                # A warning light pulses over a damaged balance scale.
-                d.line((270,330,270,570),fill=INK,width=12)
-                d.line((125,390,415,390),fill=INK,width=9)
-                d.line((160,390,120,520,205,520,160,390),fill=RED,width=5)
-                d.line((380,390,340,520,425,520,380,390),fill=GREEN,width=5)
-                d.ellipse((220,245,320,345),fill=ORANGE,outline=INK,width=4)
-                text(d,"!",(252,252),65,INK); tag(d,"IMBALANCE",135,650,t,RED)
-            else:
-                # A countdown ring creates urgency without relying on a text card.
-                for rr in (160,125,90):
-                    d.arc((270-rr,430-rr,270+rr,430+rr),-90,int(-90+300*p),fill=RED,width=12)
-                text(d,str(max(1,5-int(t*1.4)%5)),(230,380),80,RED)
-                person(d,270,610,t,.98,index,GREEN)
-        else:
-            # General concepts use six distinct visual metaphors, not a repeated before/after card.
-            variant=shot%6
-            if variant==0:
-                rounded(d,(25,300,255,585),(255,255,255),INK,16,3)
-                rounded(d,(285,300,515,585),(255,255,255),INK,16,3)
-                text(d,"BEFORE",(75,330),24,BLUE); text(d,"AFTER",(340,330),24,GREEN)
-                for k in range(3):
-                    yy=410+k*48
-                    d.rectangle((65,yy,205,yy+20),fill=(215,222,215),outline=INK,width=1)
-                    d.rectangle((325,yy,325+int(150*(.4+.5*p)),yy+20),fill=GREEN,outline=INK,width=1)
-                d.line((235,445,300,445),fill=ORANGE,width=9); d.polygon([(300,445),(275,425),(275,465)],fill=ORANGE)
-                person(d,105,610,t,.98,index,BLUE)
-            elif variant==1:
-                # A large idea bulb illuminates the scene.
-                d.ellipse((185,245,355,415),fill=(255,226,137),outline=ORANGE,width=6)
-                d.rectangle((230,410,310,455),fill=(180,185,177),outline=INK,width=3)
-                for k in range(8):
-                    ang=k*math.pi/4+t*.25
-                    d.line((270+105*math.cos(ang),330+105*math.sin(ang),270+140*math.cos(ang),330+140*math.sin(ang)),fill=ORANGE,width=6)
-                person(d,115,590,t,.92,index,BLUE); tag(d,"KEY IDEA",315,560,t,GREEN)
-            elif variant==2:
-                # A process conveyor links three steps.
-                d.line((80,470,455,470),fill=INK,width=12)
-                for k,(label,col) in enumerate([("1",BLUE),("2",ORANGE),("3",GREEN)]):
-                    xx=95+k*170+int(9*math.sin(t*3+k))
-                    d.ellipse((xx-48,420,xx+48,520),fill=col,outline=INK,width=4)
-                    text(d,label,(xx-14,438),48,(255,255,255))
-                tag(d,"STEPS",195,600,t,BLUE)
-            elif variant==3:
-                # Two forces pull a central balance point.
-                d.line((270,310,270,610),fill=INK,width=10)
-                d.line((100,390,440,390),fill=INK,width=9)
-                for xx,col in [(140,BLUE),(400,ORANGE)]:
-                    d.line((xx,390,xx-35,535,xx+35,535,xx,390),fill=col,width=6)
-                    coin(d,xx,330,27,t)
-                d.polygon([(210,610),(330,610),(270,520)],fill=GREEN,outline=INK)
-                tag(d,"BALANCE",180,670,t,GREEN)
-            elif variant==4:
-                # An animated magnifying glass brings a key figure into focus.
-                d.ellipse((155,260,385,490),outline=BLUE,width=18)
-                d.line((350,460,465,585),fill=INK,width=25)
-                text(d,"?",(215,300),130,ORANGE)
-                tag(d,"WHAT TO KNOW",145,660,t,BLUE)
-            else:
-                # A bridge connects two sides of an idea.
-                d.rectangle((35,500,190,560),fill=BLUE,outline=INK,width=3)
-                d.rectangle((350,500,505,560),fill=GREEN,outline=INK,width=3)
-                d.polygon([(150,500),(390,500),(350,450),(190,450)],fill=ORANGE,outline=INK)
-                for k in range(4):
-                    xx=180+k*58
-                    d.line((xx,450,xx,510),fill=INK,width=3)
-                person(d,270,610,t,.92,index,GREEN); tag(d,"THE CONNECTION",150,690,t,ORANGE)
-        # Subtle editorial lighting gives the flat vector stage more depth.
-        glow=Image.new("RGBA",im.size,(0,0,0,0)); gd=HiResDraw(glow)
-        gx=int((SW*.22)+(SW*.56)*(0.5+0.5*math.sin(t*.42+index)))
-        gd.ellipse((gx-250,120,gx+250,650),fill=(255,255,255,18))
-        im=Image.alpha_composite(im.convert("RGBA"),glow).convert("RGB"); d=HiResDraw(im)
-        # A foreground kinetic object sweeps across the shot to create depth and motion.
-        if shot in (1,4):
-            x=int((t*125+index*47)%(SW+90))-45
-            d.ellipse((x,190,x+34,224),fill=ORANGE,outline=INK,width=2)
-        # Narrative chapter marker: the viewer always knows where the explanation is.
-        role_colors={"HOOK":ORANGE,"CONTEXT":BLUE,"CONCEPT":GREEN,"EXAMPLE":ORANGE,
-                     "MECHANISM":BLUE,"EXPLANATION":GREEN,"CONSEQUENCE":RED,"REMEMBER THIS":GREEN,
-                     "CALL TO ACTION":ORANGE}
-        role_color=role_colors.get(kind,GREEN)
-        text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
-        d.rectangle((26,52,514,59),fill=(220,222,213))
-        d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=role_color)
-        # Five chapter ticks make the progression visible without a cluttered timeline.
-        for mark in (0.18,0.38,0.70,0.88):
-            mx=26+int(488*mark)
-            d.line((mx,48,mx,64),fill=(120,125,115),width=2)
-        # Wrap spoken-beat headings into two safe lines instead of clipping them.
-        header_words=scene_label.split()
-        header_lines=[]; current=""
-        for word in header_words:
-            candidate=(current+" "+word).strip()
-            if len(candidate)>23 and current:
-                header_lines.append(current); current=word
-            else:
-                current=candidate
-        if current: header_lines.append(current)
-        for line_no,line in enumerate(header_lines[:2]):
-            text(d,line,(27,91+line_no*25),18,INK)
-        f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
-        rounded(d,(27,145,27+role_width,177),role_color,role_color,10,1)
-        text(d,kind,(39,152),15,(255,255,255))
-        # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
-        # Tiny animated accents on the floor underline character movement.
-        # The virtual camera is applied by FFmpeg after frame input.
-        # This avoids resizing and cropping a full 1080x1920 PIL image on every frame.
-        # Preserve the native 1080x1920 supersampled render.
-        # The previous 270x480 downsample + 64-colour quantization + nearest-neighbour
-        # upscale destroyed line detail, facial features, typography and gradients.
-        # Keep the full-resolution RGB frame all the way into FFmpeg.
-        if im.size != (SW*DRAW_SCALE, SH*DRAW_SCALE):
-            raise RuntimeError(f"Unexpected scene frame size: {im.size}")
-        proc.stdin.write(im.tobytes())
-    if own_writer:
-        proc.stdin.close(); code=proc.wait()
-        if code: raise RuntimeError(f"FFmpeg motion scene failed with exit code {code}.")
-    return frames
+def main():
+ title=clean(os.environ.get("VIDEO_TITLE","Finance"))
+ hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
+ cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
+ is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
+ if not KOKORO_MODEL.exists() or not KOKORO_VOICES.exists():
+  raise SystemExit(f"Kokoro voice assets missing: {KOKORO_MODEL} / {KOKORO_VOICES}")
+ if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
+ words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
+ total_word_count=len(words)
+ if len(words)<30: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 30.")
+ OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
+ PHOTO_USED.clear()
+ is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","bourse","investissement","épargne","trading","économie","argent","marché"))
+ curve_dir=work/"curve"
+ # The animated chart is only used for finance explainers; don't build 120 PNGs for other subjects.
+ if is_finance_topic and style!="explainer-2d": make_curve_sequence(curve_dir,seed=len(script))
+ beats=split_script(script)
+ segments=[("HOOK",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("CALL TO ACTION",cta)]
+ durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
+ for i,(kind,phrase) in enumerate(segments,1):
+  wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
+  durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
+  # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
+  visual_context=title+" "+hook+" "+script
+  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" else None
+  if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
+  footage.append(video.get("path") if video else None)
+  photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
+  if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})
+  photos.append(photo.get("path") if photo else None)
+  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
+ raw=sum(durations)
+ if raw<20: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : vise au moins 20 secondes de narration.")
+ if raw>75: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : limite du format court fixée à 75 secondes.")
+ 
+ clips=[]; subs=[]; cursor=0.0; transition=0.0
+ motion_only = style=="explainer-2d" and not any(footage)
+ motion_video=work/"motion-scenes-silent.mp4"
+ motion_proc=None
+ if motion_only:
+  from motion_scene import SW, SH, DRAW_SCALE, RATE
+  total_frames=sum(max(1,int(math.ceil(d*RATE))) for d in durations)
+  motion_proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-",
+   "-vf",f"zoompan=z='1.006+0.026*on/{total_frames}+0.0025*sin(on/30*0.85)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.12*sin(on/30*0.52)':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.06*cos(on/30*0.46)':d=1:s={W}x{H}:fps={FPS},format=yuv420p",
+   "-an","-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-crf","18","-maxrate","8M","-bufsize","16M","-pix_fmt","yuv420p",str(motion_video)],
+   stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+ for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
+  clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
+  # Alternate camera movement to avoid every scene feeling like the same still card.
+  # Punchier camera language: faster push/pull, lateral drift and alternating direction.
+  if i % 3 == 1:
+   camera=f"zoompan=z='min(zoom+0.0019,1.15)':x='iw/2-(iw/zoom/2)+34*sin(on/27)':y='ih/2-(ih/zoom/2)-22*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
+  elif i % 3 == 2:
+   camera=f"zoompan=z='max(1.15-on*0.0017,1.0)':x='iw/2-(iw/zoom/2)-36*sin(on/29)':y='ih/2-(ih/zoom/2)+20*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
+  else:
+   camera=f"zoompan=z='min(zoom+0.0018,1.14)':x='iw/2-(iw/zoom/2)+42*sin(on/24)':y='ih/2-(ih/zoom/2)+25*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
+  # Build phrase-level captions from the exact spoken text. Never discard words
+  # merely because a short TTS phrase produces a brief cue.
+  words=phrase.split()
+  usable_duration=max(0.05,dur-(transition if i<total else 0.0))
+  chunks=[]; current=[]
+  for word in words:
+   candidate=" ".join(current+[word])
+   projected=usable_duration*len(current+[word])/max(len(words),1)
+   if current and (len(current)>=5 or len(candidate)>36 or (projected>=0.95 and len(current)>=3)):
+    chunks.append(" ".join(current)); current=[word]
+   else: current.append(word)
+  if current: chunks.append(" ".join(current))
+  if len(chunks)>1:
+   shares=[usable_duration*len(x.split())/max(len(words),1) for x in chunks]
+   k=len(chunks)-1
+   while k>0 and shares[k]<0.70:
+    chunks[k-1]+=" "+chunks[k]; shares[k-1]+=shares[k]; chunks.pop(k); shares.pop(k); k-=1
+  elapsed=0.0
+  for chunk in chunks:
+   share=usable_duration*len(chunk.split())/max(len(words),1)
+   cue_start=cursor+elapsed
+   cue_end=cursor+min(usable_duration,elapsed+share)
+   if cue_end<=cue_start:
+    cue_end=cue_start+0.03
+   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
+   elapsed+=share
+  if motion_only:
+   from motion_scene import render_motion_scene
+   render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script,writer=motion_proc)
+   clips.append(clip); cursor+=dur-transition
+   continue
+  # Explanatory scenes get a growing chart bar, animated by FFmpeg at render time.
+  metrics=re.findall(r"(?<!\w)(?:\d+(?:[.,]\d+)?\s?(?:%|$|\$|k|M|milliards?|millions?)|\d+(?:[.,]\d+)?%?)",phrase,re.I)
+  if is_finance_topic and kind=="EXPLICATION" and not metrics:
+   camera+=",drawbox=x=130:y=1685:w='min(720,max(0,(t-0.15)*150))':h=24:color=0xE2B864@0.95:t=fill"
+  # Animated foreground graphics: floating currency symbols, pulsing markers and a moving ticker.
+  # These overlays move independently from the camera, so the scene is no longer a static card with a zoom.
+  gold="0xE2B864"
+  overlays=(
+   f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text=':fontcolor={gold}@0.96:shadowcolor=black@0.55:shadowx=4:shadowy=5:x='760+95*sin(t*2.2)':y='300+85*cos(t*1.7)'",
+   f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='%':fontsize=76:fontcolor=0x65CFA8@0.94:shadowcolor=black@0.5:shadowx=3:shadowy=4:x='120+65*cos(t*1.8)':y='720+75*sin(t*2.1)'",
+   "drawbox=x='70+abs(95*sin(t*1.6))':y=1840:w='260+180*abs(sin(t*1.4))':h=12:color=0xE2B864@0.82:t=fill"
+  ) if is_finance_topic else (
+   "drawbox=x='70+abs(55*sin(t*1.4))':y=1840:w='180+120*abs(sin(t*1.1))':h=7:color=0xE2B864@0.62:t=fill",
+  )
+  camera+=(","+",".join(overlays) if overlays else "")+",format=yuv420p"
+  live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0008,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=-0.16:saturation=1.18,"+",".join(overlays)+",format=yuv420p"
+  if video_path and Path(video_path).exists():
+   if is_finance_topic and kind=="EXPLICATION" and i%2==0:
+    graph_input=str(curve_dir/"curve-%03d.png")
+    graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=330:y=930:shortest=1,format=yuv420p[v]"
+    run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+   else:
+    run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+  elif not is_history and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
+   graph_input=str(curve_dir/"curve-%03d.png")
+   graph_filter=f"[0:v]{camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
+   run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+  else:
+   run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+  clips.append(clip); cursor+=dur-(transition if i>1 else 0)
+ final=OUT/"clipo-video.mp4"
+ if motion_only and motion_proc is not None:
+  motion_proc.stdin.close()
+  code=motion_proc.wait()
+  if code or not motion_video.exists() or motion_video.stat().st_size==0:
+   raise RuntimeError(f"Continuous FFmpeg motion render failed (exit {code}).")
+ (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
+ # Clean hard cuts between fully composed scenes. Short xfade dissolves produced
+ # visible double-exposure/ghosting on the mascot and on text-heavy cards.
+ concat_inputs="".join(f"[{j}:v][{j}:a]" for j in range(len(clips)))
+ graph=f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
+ vprev="vout"; aprev="aout"
+ audio="highpass=f=75,lowpass=f=9500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
+ ass_file=OUT/'subtitles.ass'
+ write_ass_subtitles(subs,ass_file)
+ shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
+ music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
+ music_input=["-i",str(music_path)]
+ if motion_only:
+  # One continuous scene encoder replaces one H.264 encode per scene.
+  # The final pass burns captions and mixes narration/music; video is decoded once
+  # and encoded once for the publishable master, regardless of scene count.
+  audio_inputs=sum((["-i",str(p)] for p in wavs),[])
+  voice_labels="".join(f"[{j+1}:a]" for j in range(len(wavs)))
+  voice_graph=f"{voice_labels}concat=n={len(wavs)}:v=0:a=1[voice_raw];[voice_raw]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(wavs)+1}:a]volume=0.18[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+  run(["ffmpeg","-y","-i",str(motion_video),*audio_inputs,*music_input,"-filter_complex",f"[0:v]ass=filename={ass_file},format=yuv420p[vsub];{voice_graph}","-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
+ else:
+  all_inputs=sum((["-i",str(p)] for p in clips),[])
+  concat_inputs="".join(f"[{j}:v][{j}:a]" for j in range(len(clips)))
+  graph=f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
+  filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.18[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
+ meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Official Wealth Factory Student Hustler mascot: mature young-adult student with warm caramel complexion, dense dark curls, black hoodie, dark trousers and backpack; consistent facial identity, scene-selected official pointing and presenting poses, restrained breathing and weight shifts, topic-specific animated props, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"3–5-word phrase captions, 48px text, 3px outline, 180px bottom safe margin, minimum 0.55s cue target","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Hard cuts between complete scenes; no crossfade or audio overlap"}
+ (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
+ credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
+ for item in footage_credits+photo_credits:
+  credit_lines.append(f"{item.get('title','Visuel')} — {item.get('artist','auteur non indiqué')} — {item.get('license','licence non indiquée')} — {item.get('source','')}")
+ (OUT/"credits.txt").write_text("\n".join(credit_lines)+"\n",encoding="utf-8")
+ print(json.dumps(meta,ensure_ascii=False,indent=2))
+if __name__=="__main__":
+ try: main()
+ except subprocess.CalledProcessError as e:
+  print(f"Erreur moteur vidéo : {e}",file=sys.stderr)
+  raise
