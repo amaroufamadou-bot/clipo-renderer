@@ -563,10 +563,9 @@ def ass_stamp(value):
 
 SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, adaptive 72px ASS text at 1080x1920, explicit 110px left margin, 380px right-side mascot exclusion gutter, 250px bottom safe margin, adaptive per-caption font scaling and measured two-line wrapping within a conservative safe width, semi-opaque dark backing, high-contrast white text with dark outline and shadow, exact narration-token validation"
 
-def wrap_ass_caption(caption, max_width=520):
- # Measure with the same DejaVu bold face used by the ASS style. Keep a
- # conservative reserve inside the ASS safe area for outline/shadow and
- # renderer metric differences; scale long captions before they can clip.
+def wrap_ass_caption(caption, max_width=590):
+ # Use the same DejaVu bold face as the ASS style. The 590px cap respects
+ # the 110px left margin and 380px mascot gutter in a 1080px portrait frame.
  probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
  words = caption.split()
  for size in (72, 68, 64, 60, 56):
@@ -583,10 +582,9 @@ def wrap_ass_caption(caption, max_width=520):
   if line:
    lines.append(line)
   if len(lines) <= 2 and all(probe.textbbox((0, 0), item, font=fnt)[2] <= max_width for item in lines):
-   prefix = "" if size == 72 else "{\fs" + str(size) + "}"
+   prefix = "" if size == 72 else r"{\fs" + str(size) + "}"
    return prefix + r"\N".join(lines)
- # Very long captions remain wrapped safely; individual oversized tokens shrink
- # to the smallest supported size rather than being allowed to run off-screen.
+ # Long or unusually wide captions still wrap at the smallest supported size.
  fnt = font(56, True)
  lines = []
  line = ""
@@ -599,7 +597,7 @@ def wrap_ass_caption(caption, max_width=520):
    line = candidate
  if line:
   lines.append(line)
- return "{\fs56}" + r"\N".join(lines)
+ return r"{\fs56}" + r"\N".join(lines)
 
 def write_ass_subtitles(srt_lines, target):
  header = """[Script Info]
@@ -623,7 +621,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
    continue
   start, end = [part.strip() for part in block[1].split("-->")]
   # Each event preserves the grouped caption phrase and advances with narration.
-  caption = wrap_ass_caption(" ".join(block[2:])).replace("{", "\\{").replace("}", "\\}")
+  caption = wrap_ass_caption(" ".join(block[2:]))
+  if caption.startswith(r"{\fs"):
+   override, body = caption.split("}", 1)
+   caption = override + "}" + body.replace("{", r"\{").replace("}", r"\}")
+  else:
+   caption = caption.replace("{", r"\{").replace("}", r"\}")
   events.append("Dialogue: 0,{},{},Default,,110,380,250,,{}".format(ass_stamp(start), ass_stamp(end), caption))
  Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
