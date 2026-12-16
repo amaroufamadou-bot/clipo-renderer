@@ -34,8 +34,15 @@ def validate_srt(path, duration, expected_text):
             raise SystemExit("Sous-titres: horodatage invalide, chevauchement ou dépassement vidéo.")
         if end - start < 0.06:
             raise SystemExit(f"Sous-titres: mot affiché trop brièvement ({end-start:.2f}s).")
-        if len(" ".join(lines[2:]).split()) != 1:
-            raise SystemExit("Sous-titres: chaque apparition doit contenir exactement un mot.")
+        caption_word_count = len(words(" ".join(lines[2:])))
+        # The renderer intentionally groups captions into up to four words.
+        # Shorter final groups are valid; exact token-order validation below
+        # still guarantees that no narration words are dropped or rearranged.
+        if not 1 <= caption_word_count <= 4:
+            raise SystemExit(
+                "Sous-titres: chaque segment doit contenir entre 1 et 4 mots "
+                f"(segment détecté: {caption_word_count} mots)."
+            )
         previous_end = end
         count += 1
     if count < 5:
