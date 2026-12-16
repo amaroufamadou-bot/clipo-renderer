@@ -54,9 +54,9 @@ def text(d,s,xy,n=24,color=INK,b=True):
 
 def fit_headline_lines(d, phrase, max_width=488, size=25, max_lines=3):
     """Wrap the scene headline without clipping words at the right edge."""
-    words=(phrase or "").upper().split()[:6]
+    words=(phrase or "").upper().split()
     current_size=size
-    while current_size >= 18:
+    while current_size >= 15:
         f=font(current_size,True)
         lines=[]; line=""
         for word in words:
@@ -70,7 +70,7 @@ def fit_headline_lines(d, phrase, max_width=488, size=25, max_lines=3):
         if len(lines) <= max_lines:
             return lines, current_size
         current_size -= 1
-    return [" ".join(words)], 18
+    return [" ".join(words[:5]) + ("…" if len(words)>5 else "")], 15
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
 @lru_cache(maxsize=3)
@@ -137,7 +137,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     sprite.putalpha(alpha)
     # Keep the mascot secondary to the lesson graphic: never cover the main visual.
     # Preserve the exact source silhouette and proportions across all poses.
-    effective_scale=max(0.30, min(scale, 0.52))
+    effective_scale=max(0.38, min(scale, 0.64))
     talking=1.0 if ACTIVE_SPEAKING else 0.0
     breath_phase=math.sin(t*1.05 + ACTIVE_SCENE_INDEX*.17)
     motion_scale=1.0 + breath_phase*.004 + talking*.0015*math.sin(t*7.2)
@@ -502,9 +502,10 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # the current lesson, not a generic customer-acquisition category.
     # Keep every on-screen headline anchored to the actual spoken beat.
     # Avoid generic money hooks that can contradict the title or narration.
-    scene_label = " ".join(phrase.split()[:6]).upper().strip(" .,!?:;")
-    if len(scene_label) > 34:
-        scene_label = scene_label[:31].rsplit(" ", 1)[0] + "…"
+    scene_words = phrase.split()
+    scene_label = " ".join(scene_words[:8]).upper().strip(" .,!?:;")
+    if len(scene_words) > 8:
+        scene_label += "…"
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
@@ -1093,13 +1094,24 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         header_lines=[]; current=""
         for word in header_words:
             candidate=(current+" "+word).strip()
-            if len(candidate)>23 and current:
+            if len(candidate)>21 and current:
                 header_lines.append(current); current=word
             else:
                 current=candidate
         if current: header_lines.append(current)
+        if len(header_lines) > 2:
+            tail = " ".join(header_lines[1:])
+            tail_words = tail.split()
+            second = ""
+            for word in tail_words:
+                candidate = (second + " " + word).strip()
+                if d.textbbox((0,0),candidate,font=font(18,True))[2] <= 455:
+                    second = candidate
+                else:
+                    break
+            header_lines = [header_lines[0], second.rstrip(" .") + "…"]
         for line_no,line in enumerate(header_lines[:2]):
-            text(d,line,(27,91+line_no*25),18,INK)
+            text(d,line,(27,91+line_no*26),17,INK)
         # The opening hook should feel like a natural opening, not a production label.
         # Keep chapter labels for the other beats, but never print the word "HOOK".
         if kind != "HOOK":
