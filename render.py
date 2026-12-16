@@ -561,15 +561,36 @@ def ass_stamp(value):
  sec, ms = rest.split(",")
  return f"{int(h)}:{m}:{sec}.{int(ms)//10:02d}"
 
-SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, adaptive 72px ASS text at 1080x1920, explicit 110px left margin, 380px right-side mascot exclusion gutter, 250px bottom safe margin, measured wrapping within the safe width, semi-opaque dark backing, high-contrast white text with dark outline and shadow, exact narration-token validation"
+SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, adaptive 72px ASS text at 1080x1920, explicit 110px left margin, 380px right-side mascot exclusion gutter, 250px bottom safe margin, adaptive per-caption font scaling and measured two-line wrapping within a conservative safe width, semi-opaque dark backing, high-contrast white text with dark outline and shadow, exact narration-token validation"
 
-def wrap_ass_caption(caption, max_width=580):
- # Measure with the same DejaVu bold face used by the ASS style.
- fnt = font(72, True)
+def wrap_ass_caption(caption, max_width=520):
+ # Measure with the same DejaVu bold face used by the ASS style. Keep a
+ # conservative reserve inside the ASS safe area for outline/shadow and
+ # renderer metric differences; scale long captions before they can clip.
  probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+ words = caption.split()
+ for size in (72, 68, 64, 60, 56):
+  fnt = font(size, True)
+  lines = []
+  line = ""
+  for word in words:
+   candidate = (line + " " + word).strip()
+   if line and probe.textbbox((0, 0), candidate, font=fnt)[2] > max_width:
+    lines.append(line)
+    line = word
+   else:
+    line = candidate
+  if line:
+   lines.append(line)
+  if len(lines) <= 2 and all(probe.textbbox((0, 0), item, font=fnt)[2] <= max_width for item in lines):
+   prefix = "" if size == 72 else "{\fs" + str(size) + "}"
+   return prefix + r"\N".join(lines)
+ # Very long captions remain wrapped safely; individual oversized tokens shrink
+ # to the smallest supported size rather than being allowed to run off-screen.
+ fnt = font(56, True)
  lines = []
  line = ""
- for word in caption.split():
+ for word in words:
   candidate = (line + " " + word).strip()
   if line and probe.textbbox((0, 0), candidate, font=fnt)[2] > max_width:
    lines.append(line)
@@ -578,13 +599,7 @@ def wrap_ass_caption(caption, max_width=580):
    line = candidate
  if line:
   lines.append(line)
- # Shrink only when an individual word cannot fit in the reserved width.
- if any(probe.textbbox((0, 0), item, font=fnt)[2] > max_width for item in lines):
-  for size in (68, 64, 60, 56):
-   fnt = font(size, True)
-   if all(probe.textbbox((0, 0), item, font=fnt)[2] <= max_width for item in lines):
-    break
- return r"\N".join(lines)
+ return "{\fs56}" + r"\N".join(lines)
 
 def write_ass_subtitles(srt_lines, target):
  header = """[Script Info]
