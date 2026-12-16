@@ -654,7 +654,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             tag(d,"SELL A SKILL",170,735,t,GREEN)
         elif specific_visual == "client":
             # Three distinct customer-interaction shots prevent repeated message-card scenes.
-            variant=index%3
+            variant=(index + int(t/1.8))%3
             if variant==0:
                 rounded(d,(38,245,238,620),(255,255,255),INK,20,4)
                 d.rounded_rectangle((58,268,218,588),radius=15,fill=(238,244,240),outline=(180,194,184),width=2)
@@ -679,7 +679,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tag(d,"LISTEN FIRST",175,630,t,ORANGE); person(d,95,700,t,.68,index,BLUE)
         elif specific_visual == "service":
             if "booking" in low:
-                variant=index%3
+                variant=(index + int(t/1.8))%3
                 if variant==0:
                     text(d,"BOOKING FLOW",(42,190),21,INK)
                     rounded(d,(48,270,492,620),(255,255,255),BLUE,22,4)
@@ -719,7 +719,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.ellipse((365,300,435,370),fill=(247,171,76),outline=INK,width=3)
                 tag(d,"CLEARER PRODUCT",145,650,t,ORANGE)
             else:
-                variant=index%3
+                variant=(index + int(t/1.8))%3
                 if variant==0:
                     text(d,"WEBSITE: BEFORE / AFTER",(34,190),19,INK)
                     rounded(d,(35,280,250,610),(255,255,255),RED,18,3); rounded(d,(290,280,505,610),(255,255,255),GREEN,18,3)
@@ -756,7 +756,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.ellipse((365,540,430,605),fill=(220,241,225),outline=GREEN,width=3); d.line((380,572,397,588,418,557),fill=GREEN,width=6)
             person(d,90,700,t,.67,index,BLUE)
         elif specific_visual == "delivery":
-            variant=index%3
+            variant=(index + int(t/1.8))%3
             text(d,"DELIVER WHAT YOU PROMISED",(34,190),19,INK)
             if variant==0:
                 d.rectangle((0,590,SW,690),fill=(225,217,199)); rounded(d,(260,300,485,555),(255,255,255),GREEN,20,4)
@@ -791,7 +791,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 if k<2: d.line((x+150,438,x+171,438),fill=INK,width=5); d.polygon([(x+171,438),(x+160,429),(x+160,447)],fill=INK)
             tag(d,"REPEAT WHAT WORKS",145,610,t,GREEN); person(d,270,720,t,.58,index,BLUE)
         elif specific_visual == "problem":
-            variant=index%3
+            variant=(index + int(t/1.8))%3
             text(d,"START WITH A REAL PROBLEM",(34,190),20,INK)
             if variant==0:
                 d.rectangle((0,580,SW,690),fill=(225,217,199)); rounded(d,(55,300,485,575),(255,255,255),ORANGE,20,4)
