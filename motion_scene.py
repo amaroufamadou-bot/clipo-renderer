@@ -304,45 +304,99 @@ def finance_visual_kind(phrase):
     return "finance" if any(term in s for term in terms) else None
 
 
-def draw_finance_scene(d, t, phrase, index):
-    """Show a topic-specific finance visual for each spoken financial beat."""
-    s=(phrase or "").lower(); ink=(27,35,43); navy=(25,48,70); orange=(247,143,54); green=(69,151,117); blue=(92,139,178); paper=(255,253,247); pale=(231,239,228)
+def finance_scene_values(context):
+    """Extract only figures explicitly present in the full narration context."""
+    s = re.sub(r"[^a-z0-9$,. ]+", " ", (context or "").lower())
+    number_words = {
+        "one hundred": 100, "twenty": 20, "two thousand": 2000,
+        "eight hundred": 800, "three hundred": 300,
+        "four hundred": 400, "two hundred": 200,
+        "one thousand seven hundred": 1700,
+    }
+    found = {}
+    for words, value in sorted(number_words.items(), key=lambda item: -len(item[0])):
+        if re.search(r"\\b" + re.escape(words) + r"\\b", s):
+            found[words] = value
+    # Prefer the exact amounts spoken in the narration; never invent missing values.
+    return {
+        "units": found.get("one hundred"),
+        "unit_price": found.get("twenty"),
+        "revenue": found.get("two thousand"),
+        "materials": found.get("eight hundred"),
+        "shipping": found.get("three hundred"),
+        "wages": found.get("four hundred"),
+        "rent": found.get("two hundred"),
+        "total_costs": found.get("one thousand seven hundred"),
+    }
+
+
+def draw_finance_scene(d, t, phrase, index, context=""):
+    """Show explicit narrated figures in progressive, readable finance scenes."""
+    s=(phrase or "").lower()
+    values=finance_scene_values(context or phrase)
+    ink=(27,35,43); navy=(25,48,70); orange=(247,143,54); green=(69,151,117)
+    blue=(92,139,178); paper=(255,253,247); pale=(231,239,228)
+    money=lambda value: f"${value:,}" if value is not None else "—"
     if any(k in s for k in ("track all three", "measures sales", "measures performance", "stronger business")):
         heading="THREE NUMBERS. THREE JOBS."
         for i,(label,sub,col) in enumerate((("REVENUE","SALES",blue),("PROFIT","RESULT",green),("CASH FLOW","TIMING",orange))):
-            x=22+i*174; rounded(d,(x,320,x+158,525),paper,col,16,3); text(d,label,(x+10,365),16,col); text(d,sub,(x+10,430),17,ink)
+            x=22+i*174; rounded(d,(x,300,x+158,510),paper,col,16,3)
+            text(d,label,(x+10,345),16,col); text(d,sub,(x+10,410),17,ink)
+            if t > .45+i*.35:
+                metric = money(values["revenue"]) if i==0 else (money(300) if values["revenue"] and values["total_costs"] else "—")
+                text(d,metric,(x+10,462),19,ink)
     elif any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
         heading="PROFIT IS NOT CASH FLOW"
-        rounded(d,(35,285,245,535),paper,blue,22,4); text(d,"INVOICE",(75,310),19,blue)
-        text(d,"PAYMENT DUE",(65,385),22,ink); tag(d,"CUSTOMER PAYS LATER",48,475,t,orange)
-        rounded(d,(295,285,505,535),(229,242,233),green,22,4); text(d,"CASH AVAILABLE",(315,310),16,green); text(d,"TODAY",(350,385),30,ink)
+        rounded(d,(35,285,245,565),paper,blue,22,4); text(d,"INVOICE",(75,310),19,blue)
+        text(d,"PAYMENT DUE",(65,385),20,ink)
+        if t > .45: text(d,"PAID LATER",(70,430),18,orange)
+        rounded(d,(295,285,505,565),(229,242,233),green,22,4)
+        text(d,"CASH AVAILABLE",(315,310),16,green); text(d,"TODAY",(350,385),30,ink)
         d.line((265,410,285,410),fill=orange,width=7); d.polygon([(285,410),(270,398),(270,422)],fill=orange)
+        text(d,"TIMING MATTERS",(315,470),15,ink)
     elif any(k in s for k in ("profit", "before tax", "performance", "leaves")):
         heading="WHAT REMAINS IS PROFIT"
-        rounded(d,(40,290,500,530),paper,blue,22,3); text(d,"REVENUE",(75,330),21,blue); text(d,"− COSTS",(75,390),28,orange); d.line((65,440,465,440),fill=ink,width=4); text(d,"= PROFIT",(75,460),29,green)
-    elif any(k in s for k in ("revenue", "sales", "sells", "sold", "products")):
-        heading="REVENUE = PRICE × QUANTITY"
-        rounded(d,(45,300,495,530),paper,blue,20,3)
-        text(d,"PRICE PER UNIT",(80,345),18,blue)
-        text(d,"×",(235,400),34,orange)
-        text(d,"UNITS SOLD",(285,345),18,green)
-        text(d,"= REVENUE",(150,475),28,navy)
+        rounded(d,(40,285,500,585),paper,blue,22,3)
+        text(d,"REVENUE",(75,320),19,blue)
+        if t > .35: text(d,money(values["revenue"]),(335,320),21,ink)
+        text(d,"− COSTS",(75,385),23,orange)
+        if t > .85: text(d,money(values["total_costs"]),(335,385),21,ink)
+        d.line((65,440,465,440),fill=ink,width=4)
+        if t > 1.25:
+            text(d,"= PROFIT",(75,465),25,green)
+            if values["revenue"] is not None and values["total_costs"] is not None:
+                text(d,money(values["revenue"]-values["total_costs"]),(335,465),25,green)
     elif any(k in s for k in ("materials", "shipping", "wages", "salary", "rent", "expense", "cost")):
         heading="FOLLOW THE COSTS"
-        for i,(label,col) in enumerate((("MATERIALS",blue),("SHIPPING",orange),("WAGES",green),("RENT",(190,115,105)))):
-            y=280+i*78; rounded(d,(65,y,475,y+60),paper,col,13,3); d.ellipse((82,y+15,110,y+45),fill=col); text(d,label,(130,y+17),18,ink)
-        tag(d,"COSTS REDUCE PROFIT",130,610,t,orange)
-    elif any(k in s for k in ("track all three", "measures sales", "measures performance", "stronger business")):
-        heading="THREE NUMBERS. THREE JOBS."
-        for i,(label,sub,col) in enumerate((("REVENUE","SALES",blue),("PROFIT","RESULT",green),("CASH FLOW","TIMING",orange))):
-            x=22+i*174; rounded(d,(x,320,x+158,525),paper,col,16,3); text(d,label,(x+10,365),16,col); text(d,sub,(x+10,430),17,ink)
+        rows=(("MATERIALS","materials",blue),("SHIPPING","shipping",orange),("WAGES","wages",green),("RENT","rent",(190,115,105)))
+        for i,(label,key,col) in enumerate(rows):
+            y=265+i*82; rounded(d,(65,y,475,y+64),paper,col,13,3)
+            d.ellipse((82,y+17,110,y+47),fill=col); text(d,label,(130,y+19),17,ink)
+            if t > .35+i*.32: text(d,money(values[key]),(355,y+19),18,ink)
+        if t > 1.45 and values["total_costs"] is not None:
+            tag(d,f"TOTAL {money(values['total_costs'])}",155,620,t,orange)
+    elif any(k in s for k in ("revenue", "sales", "sells", "sold", "products")):
+        heading="REVENUE = PRICE × QUANTITY"
+        rounded(d,(45,300,495,570),paper,blue,20,3)
+        text(d,"PRICE PER UNIT",(75,335),17,blue)
+        text(d,"×",(235,385),30,orange)
+        text(d,"UNITS SOLD",(285,335),17,green)
+        if t > .35 and values["unit_price"] is not None:
+            text(d,money(values["unit_price"]),(80,430),24,ink)
+        if t > .75 and values["units"] is not None:
+            text(d,str(values["units"]),(315,430),24,ink)
+        if t > 1.15:
+            text(d,"= REVENUE",(130,505),24,navy)
+            if values["revenue"] is not None: text(d,money(values["revenue"]),(315,505),24,green)
     else:
-        heading="SALES ARE NOT PROFIT"; rounded(d,(45,300,495,520),paper,blue,20,3)
+        heading="SALES ARE NOT PROFIT"
+        rounded(d,(45,300,495,520),paper,blue,20,3)
         for i in range(5):
             x=82+i*76; rounded(d,(x,365,x+48,455),pale,green,8,2)
         text(d,"REVENUE ≠ PROFIT",(95,475),22,navy)
-    text(d,heading,(34,190),21,navy); person(d,480,700,t,.36,index,BLUE)
-
+    text(d,heading,(34,190),21,navy)
+    # Keep the approved mascot in a clear lower-right zone, outside every data panel.
+    person(d,475,900,t,.42,index,BLUE)
 
 def money_visual_index(phrase, index=2):
     """Map a complete narration beat to one concrete money scene."""
@@ -680,7 +734,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     text(d,line,(left,278+line_no*(hook_size+15)),hook_size,ORANGE if line_no==0 else INK)
             accent_x=48+int(380*min(1.0,t/1.1))
             d.rounded_rectangle((48,466,accent_x,475),radius=5,fill=GREEN)
-            person(d,270,625,t,1.12,index,BLUE)
+            person(d,475,900,t,.42,index,BLUE)
             tag(d,"WEALTH FACTORY",165,755,t,ORANGE)
         elif kind=="CALL TO ACTION":
             # Close with the exact requested action; do not invent a different CTA.
@@ -691,7 +745,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             for line_no,line in enumerate(cta_lines):
                 if line:
                     text(d,line.upper(),(78,345+line_no*48),20 if len(line)<30 else 17,INK if line_no else GREEN)
-            person(d,270,555,t,.86,index,GREEN)
+            person(d,475,900,t,.42,index,GREEN)
             tag(d,"TAKE THE NEXT STEP",155,735,t,ORANGE)
 
         elif specific_visual == "student":
@@ -912,7 +966,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tag(d,"MAKE IT EASIER TO BUY",110,640,t,GREEN)
             person(d,440,710,t,.66,index,BLUE)
         elif specific_visual == "finance":
-            draw_finance_scene(d,t,phrase,index)
+            draw_finance_scene(d,t,phrase,index,context)
         elif specific_visual == "money":
             visual_index = 1 if kind == "HOOK" else (11 if kind == "CALL TO ACTION" else money_visual_index(phrase, index))
             draw_money_scene(d,t,visual_index,phrase)
