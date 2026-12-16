@@ -27,7 +27,7 @@ class NativeSubtitleTests(unittest.TestCase):
         self.assertIn("PlayResX: 1080", content)
         self.assertIn("PlayResY: 1920", content)
         self.assertIn("Style: Default,DejaVu Sans,72", content)
-        self.assertIn(",2,110,110,250,1", content)
+        self.assertIn(",2,110,380,250,1", content)
         self.assertIn("Dialogue: 0,0:00:00.00,0:00:01.25", content)
         self.assertIn("Une phrase courte", content)
 
