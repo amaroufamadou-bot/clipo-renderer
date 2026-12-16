@@ -608,16 +608,21 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
         if kind=="HOOK":
-            # The opening visual repeats the real hook, not a hard-coded money promise.
-            rounded(d,(42,230,498,500),(255,253,247),ORANGE,28,5)
-            hook_words=phrase.split()
-            hook_lines=[" ".join(hook_words[:4])," ".join(hook_words[4:8])," ".join(hook_words[8:12])]
+            # Strong editorial cold-open: a large measured headline, a moving
+            # accent and the approved mascot staged as the lead character.
+            d.ellipse((35,205,505,675),outline=(231,216,188),width=5)
+            d.arc((55,225,485,655),190,345,fill=ORANGE,width=9)
+            rounded(d,(28,235,512,505),(255,253,247),ORANGE,28,5)
+            hook_lines,hook_size=fit_headline_lines(d,phrase,max_width=410,size=29,max_lines=3)
             for line_no,line in enumerate(hook_lines):
                 if line:
-                    text(d,line.upper(),(72,280+line_no*58),23 if len(line)<27 else 19,GREEN if line_no==0 else INK)
-            d.line((72,455,455,455),fill=(218,211,194),width=4)
-            person(d,270,570,t,1.12,index,BLUE)
-            tag(d,"WEALTH FACTORY",165,735,t,ORANGE)
+                    line_width=d.textbbox((0,0),line,font=font(hook_size,True))[2]
+                    left=max(48,(SW-line_width)//2)
+                    text(d,line,(left,278+line_no*(hook_size+15)),hook_size,ORANGE if line_no==0 else INK)
+            accent_x=48+int(380*min(1.0,t/1.1))
+            d.rounded_rectangle((48,466,accent_x,475),radius=5,fill=GREEN)
+            person(d,270,625,t,1.12,index,BLUE)
+            tag(d,"WEALTH FACTORY",165,755,t,ORANGE)
         elif kind=="CALL TO ACTION":
             # Close with the exact requested action; do not invent a different CTA.
             rounded(d,(42,230,498,600),(255,253,247),GREEN,26,4)
