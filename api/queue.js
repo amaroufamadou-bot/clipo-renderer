@@ -43,7 +43,7 @@ function validateBatch(items) {
     const x = items[i] || {};
     if (typeof x.title !== "string" || !x.title.trim() || x.title.length > 100) return "Vidéo " + (i + 1) + " : titre requis (100 caractères max).";
     if (typeof x.hook !== "string" || !x.hook.trim() || x.hook.length > 250) return "Vidéo " + (i + 1) + " : accroche invalide.";
-    if (typeof x.script !== "string" || x.script.length > 7000 || wordCount(x.hook + " " + x.script + " " + (x.cta || "")) < 110) return "Vidéo " + (i + 1) + " : script trop court ou trop long (110 mots minimum, 7 000 caractères max).";
+    if (typeof x.script !== "string" || x.script.length > 7000 || wordCount(x.hook + " " + x.script + " " + (x.cta || "")) < 30) return "Vidéo " + (i + 1) + " : script trop court ou trop long (30 mots minimum, 7 000 caractères max).";
     if (x.cta !== undefined && (typeof x.cta !== "string" || x.cta.length > 250)) return "Vidéo " + (i + 1) + " : CTA invalide.";
     if (x.style !== undefined && !["explainer-2d", "navy-gold", "editorial", "terminal"].includes(x.style)) return "Vidéo " + (i + 1) + " : style non autorisé.";
   }
@@ -68,7 +68,7 @@ module.exports = async function handler(req, res) {
       if (batchJson.length > 60000) return send(res, 413, { error: "Lot trop volumineux." });
       const activeData = await github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=20");
       const activeRuns = (activeData.workflow_runs || []).filter(x => ["queued", "in_progress", "waiting", "requested"].includes(x.status));
-      if (activeRuns.length >= 2) return send(res, 429, { error: "Capacité maximale atteinte : deux lots sont déjà en cours. Attends qu’un lot se termine avant d’en lancer un autre.", active_runs: activeRuns.length });
+      if (activeRuns.length >= 1) return send(res, 429, { error: "Un lot est déjà en cours. Attends sa fin avant de lancer le suivant.", active_runs: activeRuns.length });
       await github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -76,12 +76,30 @@ module.exports = async function handler(req, res) {
       });
       return send(res, 202, { accepted: true, count: items.length, workflow_url: "https://github.com/" + REPO + "/actions/workflows/" + WORKFLOW });
     }
-    const data = await github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=10");
+    const [data, releasesData] = await Promise.all([
+      github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=10"),
+      github("/repos/" + REPO + "/releases?per_page=10")
+    ]);
+    const videos = (releasesData || []).flatMap(release =>
+      (release.assets || [])
+        .filter(asset => /\\.mp4$/i.test(asset.name || ""))
+        .map(asset => ({
+          title: (asset.name || "Vidéo").replace(/\\.mp4$/i, ""),
+          name: asset.name,
+          created_at: release.created_at,
+          release_name: release.name,
+          tag_name: release.tag_name,
+          release_url: release.html_url,
+          download_url: asset.browser_download_url,
+          size: asset.size
+        }))
+    );
     return send(res, 200, {
       runs: (data.workflow_runs || []).map(x => ({
         id: x.id, status: x.status, conclusion: x.conclusion,
         created_at: x.created_at, html_url: x.html_url
-      }))
+      })),
+      videos
     });
   } catch (error) {
     return send(res, 502, { error: error.message || "Erreur de connexion au moteur cloud." });
