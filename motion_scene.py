@@ -196,6 +196,9 @@ def semantic(phrase, context=""):
         if any(k in value for k in ("état","service public","impôt","taxe","administration","mairie","collectivité","government","tax","public service")): return "public"
         return "general"
 
+    accounting_terms=("revenue","profit","cash flow","cashflow","expenses","expense","costs","cost of","wages","payroll","rent","materials","shipping","gross margin","net income","turnover","chiffre d affaires","chiffre d’affaires","bénéfice","tresorerie","trésorerie","charges","salaires","loyer","matieres","matières","livraison")
+    if any(k in s for k in accounting_terms) or any(k in c for k in accounting_terms):
+        return "accounting"
     category=classify(s)
     contextual=classify(c)
     # Generic verbs ("faire travailler son argent") and isolated mentions of interest
@@ -329,8 +332,34 @@ def specific_visual_kind(phrase):
     if any(k in s for k in ("worth nothing until","someone pays","paying customer","real validation","validate the idea","prove the idea","compliments","people say they love","actual payment","first sale","idea is worth")): return "validation"
     if any(k in s for k in ("boring problem","boring","flashy idea","complicated app","viral product","trends fade","trend","problem people already have","solve a problem")): return "problem"
     if any(k in s for k in ("tutoring","editing","designing","design","portfolio","skill","service","video editing","online presence")): return "skill"
+    if any(k in s for k in ("revenue","profit","cash flow","cashflow","expenses","expense","costs","cost of","wages","payroll","rent","materials","shipping","sales","sold","products","before tax","turnover","chiffre d affaires","chiffre d’affaires","bénéfice","trésorerie","charges","salaires","loyer","livraison")): return "accounting"
     if any(k in s for k in ("student","studies","studying","school","college","university","class","exam","homework","study session")): return "student"
     return None
+
+def draw_accounting_scene(d,t,phrase,index):
+    """Show a concrete bookkeeping/financial concept instead of generic business sales props."""
+    ink=(31,39,48); navy=(25,48,70); green=(48,145,105); orange=(239,151,64); red=(197,83,77); paper=(255,253,247)
+    s=phrase.lower()
+    if any(k in s for k in ("cash flow","cashflow","pay late","paid late","pay today","cash")):
+        title="CASH FLOW"; details=("SALE RECORDED","PAYMENT PENDING","BILLS STILL DUE"); accent=orange
+    elif any(k in s for k in ("profit","benefit","bénéfice","before tax","remaining")):
+        title="PROFIT"; details=("REVENUE IN","COSTS OUT","REMAINDER = PROFIT"); accent=green
+    elif any(k in s for k in ("cost","expense","wage","payroll","rent","materials","shipping","charges","salaires","loyer","livraison")):
+        title="BUSINESS COSTS"; details=("MATERIALS","DELIVERY","WAGES + RENT"); accent=red
+    else:
+        title="REVENUE"; details=("PRODUCTS SOLD","PRICE PER UNIT","TOTAL SALES"); accent=blue
+    rounded(d,(36,220,504,655),paper,accent,24,4)
+    text(d,title,(68,252),27,accent)
+    for row,label in enumerate(details):
+        yy=330+row*82
+        rounded(d,(66,yy,474,yy+58),(239,244,240),green if row==2 else (176,190,185),12,2)
+        text(d,label,(88,yy+17),17,ink)
+        if row<2: d.ellipse((424,yy+17,450,yy+43),fill=accent)
+        else: d.line((421,yy+30,438,yy+44,464,yy+13),fill=green,width=6)
+    cursor_x=85+int(340*(.5+.5*math.sin(t*1.1)))
+    d.line((cursor_x,310,cursor_x+20,310),fill=orange,width=4)
+    person(d,270,720,t,.68,index,BLUE)
+
 
 def draw_money_scene(d,t,index,phrase):
     """Distinct compositions for the hook, each money beat, and the final CTA."""
@@ -863,6 +892,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.line((x+12,460,x+70,460),fill=INK,width=3)
                 tag(d,"MAKE IT EASIER TO BUY",110,640,t,GREEN)
             person(d,440,710,t,.66,index,BLUE)
+        elif specific_visual == "accounting" or category=="accounting":
+            draw_accounting_scene(d,t,phrase,index)
         elif specific_visual == "money":
             visual_index = 1 if kind == "HOOK" else (11 if kind == "CALL TO ACTION" else money_visual_index(phrase, index))
             draw_money_scene(d,t,visual_index,phrase)
