@@ -37,13 +37,17 @@ jobs:
         uses: actions/checkout@v4
 
 
+      - name: Install system renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng imagemagick
+          ffmpeg -version | head -n 1
+
       - name: Install approved HD mascot sprites from uploaded ZIP
         run: |
-          python -m pip install --quiet Pillow==11.1.0
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          from PIL import Image
           import io
           archives = sorted(Path('assets').glob('*.zip'))
           if not archives:
@@ -61,16 +65,13 @@ jobs:
                   matches = [n for n in names if n.endswith('/' + source) or n == source]
                   if not matches:
                       raise SystemExit(f'Missing expected HD sprite in {archive}: {source}')
-                  image = Image.open(io.BytesIO(z.read(matches[0]))).convert('RGBA')
-                  image.save(Path('assets') / target, 'WEBP', quality=95, method=6)
-                  print(f'Prepared {target}: {image.width}x{image.height}')
+                  source_path = Path('/tmp') / source
+                  source_path.write_bytes(z.read(matches[0]))
+                  import subprocess
+                  subprocess.run(['magick', str(source_path), '-quality', '95', str(Path('assets') / target)], check=True)
+                  print(f'Prepared {target}')
           PY
 
-      - name: Install system renderer
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
-          ffmpeg -version | head -n 1
 
       - name: Set up Python
         uses: actions/setup-python@v5
