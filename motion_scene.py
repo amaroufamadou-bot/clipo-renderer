@@ -297,6 +297,42 @@ def _speech_activity(audio_path, frame_count):
 
 
 
+def finance_visual_kind(phrase):
+    """Detect financial beats that must not fall through to generic business art."""
+    s = re.sub(r"[^a-z0-9$ ]+", " ", (phrase or "").lower())
+    terms = ("revenue", "sales", "sells", "sold", "products", "cost", "costs", "expenses", "materials", "shipping", "wages", "salary", "rent", "profit", "cash flow", "cashflow", "pay late", "paid late", "bills", "before tax", "track all three", "measures sales", "measures performance", "stronger business")
+    return "finance" if any(term in s for term in terms) else None
+
+
+def draw_finance_scene(d, t, phrase, index):
+    """Show a topic-specific finance visual for each spoken financial beat."""
+    s=(phrase or "").lower(); ink=(27,35,43); navy=(25,48,70); orange=(247,143,54); green=(69,151,117); blue=(92,139,178); paper=(255,253,247); pale=(231,239,228)
+    if any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
+        heading="PROFIT IS NOT CASH FLOW"
+        rounded(d,(35,285,245,535),paper,blue,22,4); text(d,"INVOICE",(75,310),19,blue)
+        text(d,"PAYMENT DUE",(65,385),22,ink); tag(d,"CUSTOMER PAYS LATER",48,475,t,orange)
+        rounded(d,(295,285,505,535),(229,242,233),green,22,4); text(d,"CASH AVAILABLE",(315,310),16,green); text(d,"TODAY",(350,385),30,ink)
+        d.line((265,410,285,410),fill=orange,width=7); d.polygon([(285,410),(270,398),(270,422)],fill=orange)
+    elif any(k in s for k in ("profit", "before tax", "performance", "leaves")):
+        heading="WHAT REMAINS IS PROFIT"
+        rounded(d,(40,290,500,530),paper,blue,22,3); text(d,"REVENUE",(75,330),21,blue); text(d,"− COSTS",(75,390),28,orange); d.line((65,440,465,440),fill=ink,width=4); text(d,"= PROFIT",(75,460),29,green)
+    elif any(k in s for k in ("materials", "shipping", "wages", "salary", "rent", "expense", "cost")):
+        heading="FOLLOW THE COSTS"
+        for i,(label,col) in enumerate((("MATERIALS",blue),("SHIPPING",orange),("WAGES",green),("RENT",(190,115,105)))):
+            y=280+i*78; rounded(d,(65,y,475,y+60),paper,col,13,3); d.ellipse((82,y+15,110,y+45),fill=col); text(d,label,(130,y+17),18,ink)
+        tag(d,"COSTS REDUCE PROFIT",130,610,t,orange)
+    elif any(k in s for k in ("track all three", "measures sales", "measures performance", "stronger business")):
+        heading="THREE NUMBERS. THREE JOBS."
+        for i,(label,sub,col) in enumerate((("REVENUE","SALES",blue),("PROFIT","RESULT",green),("CASH FLOW","TIMING",orange))):
+            x=22+i*174; rounded(d,(x,320,x+158,525),paper,col,16,3); text(d,label,(x+10,365),16,col); text(d,sub,(x+10,430),17,ink)
+    else:
+        heading="SALES ARE NOT PROFIT"; rounded(d,(45,300,495,520),paper,blue,20,3)
+        for i in range(5):
+            x=82+i*76; rounded(d,(x,365,x+48,455),pale,green,8,2)
+        text(d,"REVENUE ≠ PROFIT",(95,475),22,navy)
+    text(d,heading,(34,190),21,navy); person(d,440,790,t,.52,index,BLUE)
+
+
 def money_visual_index(phrase, index=2):
     """Map a complete narration beat to one concrete money scene."""
     s = re.sub(r"[^a-z0-9$ ]+", " ", phrase.lower())
@@ -316,9 +352,10 @@ def money_visual_index(phrase, index=2):
             return visual_index
     return max(2, min(10, index))
 
-def specific_visual_kind(phrase):
-    """Map each narration beat to a concrete, non-generic visual treatment."""
+def specific_visual_kind(phrase, context=""):
+    """Map each beat to a concrete visual, prioritising explicit financial concepts."""
     s=phrase.lower()
+    if finance_visual_kind(phrase): return "finance"
     if any(k in s for k in ("first $100","one hundred dollars","first one hundred","first payment","first income","revenue","profit","expenses","expense","tax","supplies","software","platform fee","payment fee","reinvest","pay yourself","your own pay","money left","record the sale","business money","costs linked","customer pays","record the amount","list every cost","upcoming costs","review the numbers","every dollar","track every dollar","keep your costs low")): return "money"
     if any(k in s for k in ("first client","first customer","one customer","one owner","potential customer","contact","outreach","send a message","personalized message","reply","follow up","paid customer","paying customers","talk to one","local shop","ask what wastes")): return "client"
     if any(k in s for k in ("deliver","delivery","deadline","reliably","carefully","show the owner","what changed")): return "delivery"
@@ -494,7 +531,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_EMOTION="warm"
     category=semantic(phrase,context)
     ACTIVE_POSE=select_student_pose(kind,phrase,index)
-    specific_visual=specific_visual_kind(phrase)
+    specific_visual=specific_visual_kind(phrase,context)
     low=phrase.lower()
     labels={"shopping":"PRICES IN ACTION","business":"BUSINESS BASICS","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
     # A specific visual family overrides broad topic labels: the header must describe
@@ -863,6 +900,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.line((x+12,460,x+70,460),fill=INK,width=3)
                 tag(d,"MAKE IT EASIER TO BUY",110,640,t,GREEN)
             person(d,440,710,t,.66,index,BLUE)
+        elif specific_visual == "finance":
+            draw_finance_scene(d,t,phrase,index)
         elif specific_visual == "money":
             visual_index = 1 if kind == "HOOK" else (11 if kind == "CALL TO ACTION" else money_visual_index(phrase, index))
             draw_money_scene(d,t,visual_index,phrase)
