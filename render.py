@@ -568,6 +568,7 @@ def wrap_ass_caption(caption, max_width=590):
  # the 110px left margin and 380px mascot gutter in a 1080px portrait frame.
  probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
  words = caption.split()
+ two_line_fallback = None
  for size in (72, 68, 64, 60, 56):
   fnt = font(size, True)
   lines = []
@@ -581,9 +582,15 @@ def wrap_ass_caption(caption, max_width=590):
     line = candidate
   if line:
    lines.append(line)
-  if len(lines) <= 2 and all(probe.textbbox((0, 0), item, font=fnt)[2] <= max_width for item in lines):
+  if all(probe.textbbox((0, 0), item, font=fnt)[2] <= max_width for item in lines):
    prefix = "" if size == 72 else r"{\fs" + str(size) + "}"
-   return prefix + r"\N".join(lines)
+   rendered = prefix + r"\N".join(lines)
+   if len(lines) == 1:
+    return rendered
+   if len(lines) == 2:
+    two_line_fallback = rendered
+ if two_line_fallback is not None:
+  return two_line_fallback
  # Long or unusually wide captions still wrap at the smallest supported size.
  fnt = font(56, True)
  lines = []
