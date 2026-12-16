@@ -39,7 +39,7 @@ on:
         default: explainer-2d
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: clipo-render-${{ github.run_id }}
@@ -123,8 +123,42 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Prepare permanent video-library assets
+        run: |
+          mkdir -p release-assets
+          python - <<'PY'
+          import json, os, re, shutil
+          from pathlib import Path
+          root = Path("output")
+          meta = json.loads((root / "metadata.json").read_text(encoding="utf-8"))
+          slug = re.sub(r"[^a-z0-9]+", "-", meta.get("title", "").lower()).strip("-")[:48] or "video"
+          stem = f"{int(os.environ['GITHUB_RUN_NUMBER']):02d}-{slug}"
+          mapping = [
+              ("clipo-video.mp4", f"{stem}.mp4"),
+              ("subtitles.srt", f"{stem}.srt"),
+              ("metadata.json", f"{stem}.json"),
+              ("credits.txt", f"{stem}.txt"),
+          ]
+          for source, target in mapping:
+              src = root / source
+              if src.exists() and src.stat().st_size:
+                  shutil.copy2(src, Path("release-assets") / target)
+          PY
+
+      - name: Publish video to permanent library
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: clipo-${{ github.run_id }}
+          name: Clipo — vidéo #${{ github.run_number }}
+          draft: false
+          prerelease: false
+          make_latest: false
+          files: |
+            release-assets/*
+
       - name: Report output
         run: |
           echo "## Clipo — rendu terminé" >> "$GITHUB_STEP_SUMMARY"
-          echo "Le MP4 vertical et les sous-titres SRT sont disponibles dans les artefacts de ce run." >> "$GITHUB_STEP_SUMMARY"
+          echo "Le MP4 est aussi publié dans la bibliothèque permanente GitHub Releases." >> "$GITHUB_STEP_SUMMARY"
           ls -lh output/ >> "$GITHUB_STEP_SUMMARY"
