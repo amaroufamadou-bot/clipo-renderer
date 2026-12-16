@@ -30,20 +30,22 @@ def font(size,bold=False):
  return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}",size)
 def clean(s): return re.sub(r"\s+"," ",s or "").strip()
 def split_script(script):
- # Merge short fragments into coherent beats so narration and captions have time to breathe.
+ # Preserve sentence-level story beats. Only split unusually long sentences at clause boundaries;
+ # never merge adjacent sentences, because each beat needs its own semantic visual.
  sentences=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-Z0-9])",script) if clean(x)]
  out=[]
  for sentence in sentences:
-  clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",sentence) if clean(x)] if len(sentence)>112 else [sentence]
+  if len(sentence)<=104:
+   out.append(sentence)
+   continue
+  clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",sentence) if clean(x)]
   current=""
   for clause in clauses:
-   if current and len(current)+1+len(clause)>112:
+   if current and len(current)+1+len(clause)>104:
     out.append(current); current=clause
-   else: current=(current+" "+clause).strip()
+   else:
+    current=(current+" "+clause).strip()
   if current: out.append(current)
- for i in range(len(out)-1,0,-1):
-  if len(out[i])<52 and len(out[i-1])+1+len(out[i])<=125:
-   out[i-1]=(out[i-1]+" "+out[i]).strip(); out.pop(i)
  return out
 def story_role(phrase, index, total):
  # English narrative beats for Wealth Factory shorts.
