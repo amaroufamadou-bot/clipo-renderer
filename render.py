@@ -571,7 +571,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,56,&H00FFFFFF,&H000000FF,&H00101010,&H99000000,-1,0,0,0,100,100,0,0,1,4,2,2,88,88,230,1
+Style: Default,DejaVu Sans,94,&H00FFFFFF,&H00E2B864,&H00060D18,&HCC060D18,-1,0,0,0,100,100,0,0,1,7,3,5,70,70,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -582,6 +582,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   if len(block) < 3 or "-->" not in block[1]:
    continue
   start, end = [part.strip() for part in block[1].split("-->")]
+  # One synchronized word per event: the subtitle advances with the narration.
   caption = " ".join(block[2:]).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
   events.append("Dialogue: 0,{},{},Default,,0,0,0,,{}".format(ass_stamp(start), ass_stamp(end), caption))
  Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
@@ -647,27 +648,16 @@ def main():
   # merely because a short TTS phrase produces a brief cue.
   words=phrase.split()
   usable_duration=max(0.05,dur-(transition if i<total else 0.0))
-  chunks=[]; current=[]
-  for word in words:
-   candidate=" ".join(current+[word])
-   projected=usable_duration*len(current+[word])/max(len(words),1)
-   if current and (len(current)>=5 or len(candidate)>36 or (projected>=0.95 and len(current)>=3)):
-    chunks.append(" ".join(current)); current=[word]
-   else: current.append(word)
-  if current: chunks.append(" ".join(current))
-  if len(chunks)>1:
-   shares=[usable_duration*len(x.split())/max(len(words),1) for x in chunks]
-   k=len(chunks)-1
-   while k>0 and shares[k]<0.70:
-    chunks[k-1]+=" "+chunks[k]; shares[k-1]+=shares[k]; chunks.pop(k); shares.pop(k); k-=1
-  elapsed=0.0
-  for chunk in chunks:
-   share=usable_duration*len(chunk.split())/max(len(words),1)
+  # Display exactly one word at a time. Character-weighted timing gives
+  # longer spoken words proportionally more screen time than short articles.
+  weights=[max(1,len(re.sub(r"[^\\w'-]","",word))) for word in words]
+  total_weight=max(1,sum(weights)); elapsed=0.0
+  for word,weight in zip(words,weights):
+   share=usable_duration*weight/total_weight
    cue_start=cursor+elapsed
    cue_end=cursor+min(usable_duration,elapsed+share)
-   if cue_end<=cue_start:
-    cue_end=cue_start+0.03
-   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
+   if cue_end<=cue_start: cue_end=cue_start+0.03
+   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",word,""])
    elapsed+=share
   if motion_only:
    from motion_scene import render_motion_scene
@@ -736,7 +726,7 @@ def main():
   graph=f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
   filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.18[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
   run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Wealth Factory signature editorial 2D/2.5D direction: warm cream environments, ink typography, orange/green/blue accents, eight background architectures, five distinct business-story compositions, topic-specific animated props, soft moving light, foreground depth accents, contact-shadow compositing, cinematic camera movement, and the approved mature student mascot with consistent proportions, sharper facial detail, restrained whole-body motion and scene-selected official poses","audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"3–5-word phrase captions, 56px ASS text at 1080x1920, 4px dark outline, 230px bottom margin, minimum 0.48s cue duration, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Hard cuts between complete scenes; no crossfade or audio overlap"}
+ meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Wealth Factory signature editorial 2D/2.5D direction: warm cream environments, ink typography, orange/green/blue accents, eight background architectures, five distinct business-story compositions, topic-specific animated props, soft moving light, foreground depth accents, contact-shadow compositing, cinematic camera movement, and the approved mature student mascot with consistent proportions, sharper facial detail, restrained whole-body motion and scene-selected official poses","audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Hard cuts between complete scenes; no crossfade or audio overlap"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
