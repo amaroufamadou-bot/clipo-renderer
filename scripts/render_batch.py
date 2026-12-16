@@ -32,10 +32,10 @@ def validate_srt(path, duration, expected_text):
         start, end = srt_seconds(start_text), srt_seconds(end_text)
         if end <= start or start < previous_end - 0.02 or end > duration + 0.5:
             raise SystemExit("Sous-titres: horodatage invalide, chevauchement ou dépassement vidéo.")
-        if end - start < 0.48:
-            raise SystemExit(f"Sous-titres: segment trop bref ({end-start:.2f}s), lecture mobile insuffisante.")
-        if len(" ".join(lines[2:])) > 72:
-            raise SystemExit("Sous-titres: ligne trop longue (plus de 72 caractères).")
+        if end - start < 0.06:
+            raise SystemExit(f"Sous-titres: mot affiché trop brièvement ({end-start:.2f}s).")
+        if len(" ".join(lines[2:]).split()) != 1:
+            raise SystemExit("Sous-titres: chaque apparition doit contenir exactement un mot.")
         previous_end = end
         count += 1
     if count < 5:
