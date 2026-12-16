@@ -13,12 +13,18 @@ class SubtitleGroupingValidationTests(unittest.TestCase):
             path = Path(folder) / "captions.srt"
             path.write_text(
                 "1\n00:00:00,000 --> 00:00:01,000\n"
-                "Revenue is not profit\n\n"
+                "Revenue is\n\n"
                 "2\n00:00:01,000 --> 00:00:02,000\n"
-                "until costs are subtracted\n\n",
+                "not profit\n\n"
+                "3\n00:00:02,000 --> 00:00:03,000\n"
+                "until costs\n\n"
+                "4\n00:00:03,000 --> 00:00:04,000\n"
+                "are\n\n"
+                "5\n00:00:04,000 --> 00:00:05,000\n"
+                "subtracted\n\n",
                 encoding="utf-8",
             )
-            validate_srt(path, 2.0, "Revenue is not profit until costs are subtracted")
+            validate_srt(path, 5.0, "Revenue is not profit until costs are subtracted")
 
     def test_rejects_oversized_caption_groups(self):
         from pathlib import Path
