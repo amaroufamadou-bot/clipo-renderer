@@ -561,7 +561,7 @@ def ass_stamp(value):
  sec, ms = rest.split(",")
  return f"{int(h)}:{m}:{sec}.{int(ms)//10:02d}"
 
-SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, 72px bottom-aligned ASS text at 1080x1920, semi-opaque dark backing, 110px side margins and 250px bottom safe margin, high-contrast white text with dark outline and shadow, exact narration-token validation"
+SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, 72px bottom-aligned ASS text at 1080x1920, semi-opaque dark backing, 110px left margin, 380px right-side mascot exclusion gutter and 250px bottom safe margin, high-contrast white text with dark outline and shadow, exact narration-token validation"
 
 def write_ass_subtitles(srt_lines, target):
  header = """[Script Info]
@@ -573,7 +573,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,72,&H00FFFFFF,&H00E2B864,&H00060D18,&HDD060D18,-1,0,0,0,100,100,0,0,3,2,1,2,110,110,250,1
+Style: Default,DejaVu Sans,72,&H00FFFFFF,&H00E2B864,&H00060D18,&HDD060D18,-1,0,0,0,100,100,0,0,3,2,1,2,110,380,250,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
