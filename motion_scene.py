@@ -1,5 +1,5 @@
 """Dynamic 2D explainer scene renderer with animated staging and semantic visual beats."""
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 import math, re, subprocess, wave, array, sys
 from functools import lru_cache
 from pathlib import Path
@@ -67,9 +67,22 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
         return
     ACTIVE_PERSON_DRAWN=True
     sprite=approved_student_sprite(ACTIVE_POSE)
-    h=max(1,int(450*scale))
+    # The source pose is a small raster cutout. Avoid excessive enlargement,
+    # restore edge contrast before scaling, then apply a restrained final sharpen.
+    alpha=sprite.getchannel("A")
+    rgb=sprite.convert("RGB")
+    rgb=ImageEnhance.Contrast(rgb).enhance(1.035)
+    rgb=ImageEnhance.Sharpness(rgb).enhance(1.35)
+    rgb=rgb.filter(ImageFilter.UnsharpMask(radius=1.1,percent=145,threshold=3))
+    sprite=rgb.convert("RGBA")
+    sprite.putalpha(alpha)
+    target_h=max(1,int(450*scale))
+    h=min(target_h,max(1,int(sprite.height*1.2)))
     w=max(1,int(h*sprite.width/sprite.height))
     frame=sprite.resize((w*DRAW_SCALE,h*DRAW_SCALE),Image.Resampling.LANCZOS)
+    frame_rgb=frame.convert("RGB").filter(ImageFilter.UnsharpMask(radius=1.2,percent=115,threshold=3))
+    frame=frame_rgb.convert("RGBA")
+    frame.putalpha(sprite.resize(frame.size,Image.Resampling.LANCZOS).getchannel("A"))
     sway=math.sin(t*.48)*.55
     breath=math.sin(t*1.05)*.55
     px=int((x-w/2+sway)*DRAW_SCALE)
