@@ -419,7 +419,7 @@ def draw_finance_scene(d, t, phrase, index, context=""):
         for i in range(5):
             x=82+i*76; rounded(d,(x,365,x+48,455),pale,green,8,2)
         text(d,"REVENUE ≠ PROFIT",(95,475),22,navy)
-    text(d,heading,(34,190),21,navy)
+    text(d,heading,(34,190),21,paper)
     # Keep the approved mascot in a clear lower-right zone, outside every data panel.
     person(d,475,900,t,.42,index,BLUE)
 
