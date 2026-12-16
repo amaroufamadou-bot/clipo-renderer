@@ -341,7 +341,7 @@ def draw_finance_scene(d, t, phrase, index):
         for i in range(5):
             x=82+i*76; rounded(d,(x,365,x+48,455),pale,green,8,2)
         text(d,"REVENUE ≠ PROFIT",(95,475),22,navy)
-    text(d,heading,(34,190),21,navy); person(d,440,790,t,.52,index,BLUE)
+    text(d,heading,(34,190),21,navy); person(d,480,700,t,.36,index,BLUE)
 
 
 def money_visual_index(phrase, index=2):
