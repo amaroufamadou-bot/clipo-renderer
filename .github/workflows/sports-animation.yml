@@ -55,6 +55,7 @@ jobs:
             sports-animation/output/*.mp4
             sports-animation/output/*.jpg
             sports-animation/output/*.json
+            sports-animation/output/*.srt
       - name: Render report
         if: always()
         run: |
