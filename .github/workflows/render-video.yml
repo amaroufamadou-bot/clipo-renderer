@@ -10,23 +10,23 @@ on:
         description: "Titre de la vidéo"
         required: true
         type: string
-        default: "Les intérêts composés"
+        default: "La méthode 50/30/20 pour gérer son argent"
       hook:
         description: "Accroche d'ouverture"
         required: true
         type: string
-        default: "Et si ton argent pouvait travailler pendant que tu dors ?"
+        default: "Tu ne sais pas où part ton argent ? Essaie cette règle simple."
       script:
         description: "Script complet en français (30 mots minimum, format court)"
         required: true
         type: string
         default: |
-          Les intérêts composés font grandir une épargne : les intérêts gagnés produisent eux-mêmes des intérêts. Avec du temps et de la régularité, une petite somme peut progresser. Mais aucun rendement n'est garanti.
+          La méthode 50/30/20 répartit ton revenu en trois parts. Cinquante pour cent couvrent les besoins essentiels. Trente pour cent financent les envies. Vingt pour cent servent à épargner ou rembourser les dettes. Adapte ces proportions à ta situation et suis tes dépenses chaque mois.
       cta:
         description: "Appel à l'action final"
         required: true
         type: string
-        default: "Abonne-toi pour comprendre l'argent."
+        default: "Abonne-toi pour apprendre à mieux gérer ton argent."
       style:
         description: "Style visuel — explainer-2d active les scènes animées et le personnage récurrent"
         required: true
@@ -94,8 +94,8 @@ jobs:
         shell: bash
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            INPUT_TITLE="Clipo — comprendre les intérêts composés"
-            INPUT_HOOK="Et si ton argent pouvait travailler pendant que tu dors ?"
+            INPUT_TITLE="La méthode 50/30/20 pour gérer son argent"
+            INPUT_HOOK="Tu ne sais pas où part ton argent ? Essaie cette règle simple."
             INPUT_SCRIPT="$(cat tests/smoke-script.txt)"
             INPUT_CTA="Abonne-toi pour apprendre à mieux gérer ton argent."
             INPUT_STYLE="explainer-2d"
