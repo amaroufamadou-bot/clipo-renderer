@@ -1,0 +1,62 @@
+name: Wealth Factory Sports — Comics render
+on:
+  workflow_dispatch:
+    inputs:
+      job_json:
+        description: "Video project JSON sent by the Sports Studio"
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: sports-render-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sports branch
+        uses: actions/checkout@v4
+        with:
+          ref: wealth-factory-sports-animation
+      - name: Install FFmpeg and narration
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg ffprobe fonts-dejavu-core espeak-ng
+          python -m pip install --upgrade pip
+          python -m pip install Pillow
+      - name: Validate source and render
+        env:
+          JOB_JSON: ${{ inputs.job_json }}
+        run: |
+          python - <<'PY'
+          import json, os
+          job=json.loads(os.environ["JOB_JSON"])
+          assert isinstance(job,dict) and job.get("title") and job.get("script")
+          assert job.get("style") == "comics"
+          PY
+          python sports-animation/engine/render.py --job-json "$JOB_JSON"
+      - name: Verify generated assets
+        run: |
+          test -s sports-animation/output/*.mp4
+          test -s sports-animation/output/*.jpg
+          test -s sports-animation/output/*.json
+      - name: Publish to Sports permanent library
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sports-${{ github.run_id }}
+          name: Sports Animation — ${{ github.run_number }}
+          body: "Rendu original comics généré par Wealth Factory Sports. Les vidéos sont archivées indépendamment de la bibliothèque finance."
+          draft: false
+          prerelease: false
+          make_latest: false
+          files: |
+            sports-animation/output/*.mp4
+            sports-animation/output/*.jpg
+            sports-animation/output/*.json
+      - name: Render report
+        if: always()
+        run: |
+          echo "## Wealth Factory Sports" >> "$GITHUB_STEP_SUMMARY"
+          echo "Rendu comics isolé ; archive publiée dans une release sports-*." >> "$GITHUB_STEP_SUMMARY"
