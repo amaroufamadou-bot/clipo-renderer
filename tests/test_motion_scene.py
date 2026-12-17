@@ -98,9 +98,12 @@ class SemanticSceneTests(unittest.TestCase):
         from motion_scene import draw_finance_scene, render_motion_scene
         finance = inspect.getsource(draw_finance_scene)
         hook = inspect.getsource(render_motion_scene)
-        self.assertIn('text(d,label,(x+10,345),18,col)', finance)
-        self.assertIn('text(d,metric,(x+10,462),18 if i == 2 else 21,ink)', finance)
-        self.assertIn('text(d,"TODAY",(350,385),33,ink)', finance)
+        self.assertIn('reveal_progress=max(0.0,min(1.0,(t-reveal_start)/.32))', finance)
+        self.assertIn('text(d,label,(x+10,345+reveal_offset),20,col)', finance)
+        self.assertIn('text(d,sub,(x+10,410+reveal_offset),20,ink)', finance)
+        self.assertIn('text(d,metric,(x+10,462+reveal_offset),20 if i==2 else 23,ink)', finance)
+        self.assertIn('text(d,"TODAY",(350,385),35,ink)', finance)
+        self.assertIn('amount_progress=max(0.0,min(1.0,(t-(.28+i*.27))/.30))', finance)
         self.assertIn('intro_progress=min(1.0,max(0.0,t/0.55))', hook)
         self.assertIn('intro_offset=int((1.0-intro_ease)*24)', hook)
 
