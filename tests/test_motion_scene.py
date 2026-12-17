@@ -225,7 +225,8 @@ class CompositionRegressionTests(unittest.TestCase):
         from motion_scene import render_motion_scene
         source = inspect.getsource(render_motion_scene)
         self.assertIn('tag(d,"WEALTH FACTORY",165,680,t,ORANGE)', source)
-        self.assertIn('text(d,"PRACTICAL BUSINESS"', source)
+        self.assertIn('text(d,"MONEY MADE"', source)
+        self.assertIn('text(d,"CLEAR"', source)
         self.assertNotIn('tag(d,"TAKE THE NEXT STEP"', source)
 
 
