@@ -1411,12 +1411,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 header_size=12
             for line_no,line in enumerate(header_lines):
                 text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
-            # The opening hook should feel like a natural opening, not a production label.
-            # Keep chapter labels for the other beats, but never print the word "HOOK".
-            if kind != "HOOK":
-                f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
-                rounded(d,(27,145,27+role_width,177),role_color,role_color,10,1)
-                text(d,kind,(39,152),15,(255,255,255))
+            # No editorial beat labels are rendered on screen.
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
         # The virtual camera is applied by FFmpeg after frame input.
