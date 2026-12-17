@@ -480,6 +480,11 @@ def money_visual_index(phrase, index=2):
 def specific_visual_kind(phrase, context=""):
     """Map each beat to a concrete visual, prioritising explicit financial concepts."""
     s=phrase.lower()
+    c=(context or "").lower()
+    # Inflation is a dedicated topic family: the audience string may mention business,
+    # but it must never redirect an inflation lesson into storefront/customer visuals.
+    if any(k in c for k in ("inflation", "purchasing power", "grocery basket", "price levels")):
+        return "inflation"
     if finance_visual_kind(phrase): return "finance"
     if any(k in s for k in ("first $100","one hundred dollars","first one hundred","first payment","first income","revenue","profit","expenses","expense","tax","supplies","software","platform fee","payment fee","reinvest","pay yourself","your own pay","money left","record the sale","business money","costs linked","customer pays","record the amount","list every cost","upcoming costs","review the numbers","every dollar","track every dollar","keep your costs low")): return "money"
     if any(k in s for k in ("first client","first customer","one customer","one owner","potential customer","contact","outreach","send a message","personalized message","reply","follow up","paid customer","paying customers","talk to one","local shop","ask what wastes")): return "client"
@@ -807,9 +812,45 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             rounded(d,(42,270,498,535),(255,253,247),GREEN,26,4)
             text(d,"WEALTH FACTORY",(78,318),32,GREEN)
             d.line((78,390,462,390),fill=ORANGE,width=4)
-            text(d,"PRACTICAL BUSINESS",(78,425),22,INK)
-            text(d,"LESSONS",(78,466),22,INK)
+            text(d,"MONEY MADE",(78,425),22,INK)
+            text(d,"CLEAR",(78,466),22,INK)
             person(d,475,900,t,.42,index,GREEN)
+
+        elif specific_visual == "inflation":
+            # Dedicated inflation storyboard: keep the same grocery basket while its
+            # price tag changes. Never fall through to unrelated business cutaways.
+            text(d,"THE SAME BASKET COSTS MORE",(28,190),19,INK)
+            rounded(d,(42,260,330,610),(255,253,247),INK,20,4)
+            # Basket rim and woven body.
+            d.rounded_rectangle((76,430,292,570),radius=18,fill=(222,231,220),outline=INK,width=4)
+            d.line((90,448,278,448),fill=INK,width=3)
+            for xx in range(102,282,30):
+                d.line((xx,450,xx-12,560),fill=(145,164,151),width=3)
+            for yy in (478,510,542):
+                d.line((82,yy,286,yy),fill=(145,164,151),width=3)
+            # Everyday groceries remain visually consistent between price beats.
+            d.rounded_rectangle((92,340,143,438),radius=8,fill=(239,180,83),outline=INK,width=3)
+            d.ellipse((154,350,214,410),fill=(201,76,67),outline=INK,width=3)
+            d.ellipse((220,365,273,418),fill=(101,164,102),outline=INK,width=3)
+            d.rounded_rectangle((126,300,188,380),radius=8,fill=(239,239,225),outline=INK,width=3)
+            d.line((137,320,177,320),fill=BLUE,width=4)
+            phrase_low=phrase.lower()
+            if "one hundred and sixteen" in phrase_low or "five years" in phrase_low:
+                amount="$116"
+            elif "one hundred and three" in phrase_low or "next year" in phrase_low:
+                amount="$103"
+            elif "one hundred dollars" in phrase_low or "today" in phrase_low:
+                amount="$100"
+            else:
+                amount="$100 → $116"
+            rounded(d,(350,300,510,485),(255,255,255),ORANGE,20,4)
+            text(d,"BASKET PRICE",(368,326),14,BLUE)
+            text(d,amount,(365,375),35,GREEN)
+            if any(k in phrase_low for k in ("three percent","illustration","illustrative")):
+                tag(d,"ILLUSTRATIVE 3%",335,530,t,ORANGE)
+            else:
+                tag(d,"PURCHASING POWER",330,530,t,GREEN)
+            person(d,435,760,t,.66,index,BLUE)
 
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
@@ -1421,10 +1462,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
             # The opening hook should feel like a natural opening, not a production label.
             # Keep chapter labels for the other beats, but never print the word "HOOK".
-            if kind != "HOOK":
-                f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
-                rounded(d,(27,145,27+role_width,177),role_color,role_color,10,1)
-                text(d,kind,(39,152),15,(255,255,255))
+            # Do not print editorial chapter labels (CONTEXT, EXAMPLE, CONCEPT, etc.).
+            # The narration and scene-specific headline carry the explanation.
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
         # The virtual camera is applied by FFmpeg after frame input.
