@@ -223,6 +223,17 @@ class CompositionRegressionTests(unittest.TestCase):
         self.assertNotIn('text(d,kind,', source)
         self.assertIn("# No editorial beat labels are rendered on screen.", source)
 
+    def test_internal_stage_names_are_not_rendered(self):
+        from motion_scene import draw_reference_layout, render_motion_scene
+        reference = inspect.getsource(draw_reference_layout)
+        renderer = inspect.getsource(render_motion_scene)
+        self.assertNotIn("kind.upper()", reference)
+        self.assertNotIn('tag(d,"TRANSACTION"', renderer)
+        forbidden = ("TRANSACTION", "CONTEXT", "EXAMPLE", "CONCEPT", "EXPLANATION", "CONSEQUENCE", "KEY TAKEAWAY", "SAVINGS")
+        for label in forbidden:
+            with self.subTest(label=label):
+                self.assertNotIn('tag(d,"' + label + '"', renderer)
+
     def test_cta_does_not_repeat_the_spoken_phrase_as_a_second_header(self):
         from motion_scene import render_motion_scene
         source = inspect.getsource(render_motion_scene)
