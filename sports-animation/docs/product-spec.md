@@ -20,7 +20,7 @@ A creator studio that turns sports concepts into original short-form animated vi
 ## Technical output
 - MP4, H.264 video, AAC audio.
 - 24 fps in the first deterministic renderer.
-- 720×1280 vertical, 1280×720 horizontal, 960×960 square in the first MVP; HD 1080p upgrade follows.
+- 1080×1920 vertical, 1920×1080 horizontal, 1080×1080 square.
 - ffprobe validation before archive publication.
 - Poster image and JSON metadata published with each video.
 
