@@ -380,22 +380,32 @@ def draw_finance_scene(d, t, phrase, index, context=""):
     if any(k in s for k in ("track all three", "measures sales", "measures performance", "stronger business")):
         heading="THREE NUMBERS. THREE JOBS."
         for i,(label,sub,col) in enumerate((("REVENUE","SALES",blue),("PROFIT","RESULT",green),("CASH FLOW","TIMING",orange))):
-            x=22+i*174; rounded(d,(x,300,x+158,510),paper,col,16,3)
-            text(d,label,(x+10,345),18,col); text(d,sub,(x+10,410),18,ink)
-            if t > .45+i*.35:
-                metric = finance_summary_metric(i, values)
-                text(d,metric,(x+10,462),18 if i == 2 else 21,ink)
+            x=22+i*174
+            # Stagger each card with a short eased upward settle instead of a
+            # hard visibility threshold. No crossfade: text and mascot stay crisp.
+            reveal_start=.20+i*.28
+            reveal_progress=max(0.0,min(1.0,(t-reveal_start)/.32))
+            if reveal_progress>0:
+                reveal_ease=1.0-(1.0-reveal_progress)**3
+                reveal_offset=int((1.0-reveal_ease)*16)
+                y=300+reveal_offset
+                rounded(d,(x,y,x+158,y+210),paper,col,16,3)
+                text(d,label,(x+10,345+reveal_offset),20,col)
+                text(d,sub,(x+10,410+reveal_offset),20,ink)
+                if reveal_progress>=.72:
+                    metric=finance_summary_metric(i,values)
+                    text(d,metric,(x+10,462+reveal_offset),20 if i==2 else 23,ink)
     elif any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
         heading="PROFIT IS NOT CASH FLOW"
-        rounded(d,(35,285,245,565),paper,blue,22,4); text(d,"CUSTOMER PAYS",(57,310),19,blue)
-        text(d,"PAYMENT",(83,385),22,ink)
-        if t > .45: text(d,"LATER",(100,430),25,orange)
+        rounded(d,(35,285,245,565),paper,blue,22,4); text(d,"CUSTOMER PAYS",(57,310),21,blue)
+        text(d,"PAYMENT",(83,385),24,ink)
+        if t > .45: text(d,"LATER",(100,430),28,orange)
         rounded(d,(295,285,505,565),(229,242,233),green,22,4)
-        text(d,"EXPENSES DUE",(315,310),19,green); text(d,"TODAY",(350,385),33,ink)
+        text(d,"EXPENSES DUE",(315,310),21,green); text(d,"TODAY",(350,385),35,ink)
         # These are opposing cash-flow timings, not a transfer from an unpaid
         # invoice into cash already available. Keep them side by side.
-        text(d,"CASH OUTFLOW",(330,470),17,ink)
-        text(d,"TIMING GAP",(203,600),17,orange)
+        text(d,"CASH OUTFLOW",(330,470),19,ink)
+        text(d,"TIMING GAP",(203,600),20,orange)
     elif any(k in s for k in ("profit", "before tax", "performance", "leaves")):
         heading="WHAT REMAINS IS PROFIT"
         rounded(d,(40,285,500,585),paper,blue,22,3)
@@ -417,8 +427,12 @@ def draw_finance_scene(d, t, phrase, index, context=""):
         rows=(("MATERIALS","materials",blue),("SHIPPING","shipping",orange),("WAGES","wages",green),("RENT","rent",(190,115,105)))
         for i,(label,key,col) in enumerate(rows):
             y=265+i*82; rounded(d,(65,y,475,y+64),paper,col,13,3)
-            d.ellipse((82,y+17,110,y+47),fill=col); text(d,label,(130,y+18),18,ink)
-            if t > .35+i*.32: text(d,money(values[key]),(355,y+18),20,ink)
+            d.ellipse((82,y+17,110,y+47),fill=col); text(d,label,(130,y+18),20,ink)
+            amount_progress=max(0.0,min(1.0,(t-(.28+i*.27))/.30))
+            if amount_progress>0:
+                amount_ease=1.0-(1.0-amount_progress)**3
+                amount_y=y+18+int((1.0-amount_ease)*9)
+                text(d,money(values[key]),(355,amount_y),22,ink)
         if t > 1.45 and values["total_costs"] is not None:
             tag(d,f"TOTAL {money(values['total_costs'])}",155,620,t,orange)
     elif any(k in s for k in ("revenue", "sales", "sells", "sold", "products")):
@@ -791,10 +805,10 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             # Keep the end card brand-led; the spoken CTA remains in subtitles.
             # A short descriptor avoids duplicating the full narration on screen.
             rounded(d,(42,270,498,535),(255,253,247),GREEN,26,4)
-            text(d,"WEALTH FACTORY",(78,325),30,GREEN)
-            d.line((78,385,462,385),fill=ORANGE,width=4)
-            text(d,"PRACTICAL BUSINESS",(78,420),20,INK)
-            text(d,"LESSONS",(78,455),20,INK)
+            text(d,"WEALTH FACTORY",(78,318),32,GREEN)
+            d.line((78,390,462,390),fill=ORANGE,width=4)
+            text(d,"PRACTICAL BUSINESS",(78,425),22,INK)
+            text(d,"LESSONS",(78,466),22,INK)
             person(d,475,900,t,.42,index,GREEN)
 
         elif specific_visual == "student":
