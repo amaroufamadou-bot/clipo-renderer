@@ -94,6 +94,16 @@ class SemanticSceneTests(unittest.TestCase):
         self.assertEqual(finance_summary_metric(2, values), "WHEN PAID")
         self.assertNotEqual(finance_summary_metric(2, values), finance_summary_metric(1, values))
 
+    def test_mobile_finance_labels_are_larger_and_hook_has_a_short_motion_reveal(self):
+        from motion_scene import draw_finance_scene, render_motion_scene
+        finance = inspect.getsource(draw_finance_scene)
+        hook = inspect.getsource(render_motion_scene)
+        self.assertIn('text(d,label,(x+10,345),18,col)', finance)
+        self.assertIn('text(d,metric,(x+10,462),18 if i == 2 else 21,ink)', finance)
+        self.assertIn('text(d,"TODAY",(350,385),33,ink)', finance)
+        self.assertIn('intro_progress=min(1.0,max(0.0,t/0.55))', hook)
+        self.assertIn('intro_offset=int((1.0-intro_ease)*24)', hook)
+
     def test_cash_flow_scene_compares_late_customer_receipts_with_expenses_due_today(self):
         from motion_scene import draw_finance_scene
         source = inspect.getsource(draw_finance_scene)
