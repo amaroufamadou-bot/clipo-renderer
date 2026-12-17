@@ -1,11 +1,11 @@
 [
-    {
-        "title": "TEST — Finance Visual QA (Corrected)",
-        "hook": "High sales do not guarantee a healthy business. Here is the difference.",
-        "script": "A shop sells one hundred products for twenty dollars each. Revenue is two thousand dollars. But the owner must still pay costs: eight hundred for materials, three hundred for shipping, four hundred in wages, and two hundred in rent. That leaves three hundred dollars before tax. This is profit, not revenue. And profit is not cash flow: customers may pay late, leaving the business short of money today. Track all three. Revenue measures sales. Profit measures performance. Cash flow shows whether bills can be paid. More sales do not always mean a stronger business.",
-        "cta": "Follow Wealth Factory for practical business lessons.",
-        "audience": "English-speaking students and early-career beginners aged 18–24 who want to understand business and build their first source of income.",
-        "series": "Business Fundamentals",
-        "style": "explainer-2d"
-    }
+  {
+    "title": "The Paycheck Trap — Why Earning More Doesn't Make You Wealthy",
+    "hook": "A bigger paycheck can still leave you broke. Here is why.",
+    "script": "Income is the money you earn. Wealth is what you keep and build over time. Imagine you earn three thousand dollars a month and spend two thousand eight hundred. You keep two hundred. Now your income rises to four thousand, but your lifestyle expands and you spend three thousand eight hundred. You still keep just two hundred. Your paycheck grew, but your financial position barely changed. The real game is widening the gap between what comes in and what goes out. Track your spending, build a cash buffer, and learn how long-term investing works before chasing quick returns. Wealth is built by what you keep, not just what you earn.",
+    "cta": "Follow Wealth Factory. We make money and business easier to understand, one lesson at a time.",
+    "audience": "English-speaking students and early-career beginners aged 18–24 who want to understand money, business and build long-term financial confidence.",
+    "series": "Wealth Foundations — Episode 1",
+    "style": "explainer-2d"
+  }
 ]
