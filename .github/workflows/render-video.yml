@@ -7,28 +7,28 @@ on:
   workflow_dispatch:
     inputs:
       title:
-        description: "Titre de la vidéo"
+        description: "Video title"
         required: true
         type: string
-        default: "Pourquoi les banques gagnent de l’argent avec ton argent ?"
+        default: "How Banks Make Money From Your Money"
       hook:
-        description: "Accroche d'ouverture"
+        description: "Opening hook"
         required: true
         type: string
-        default: "Quand tu déposes 100 euros à la banque, que devient réellement cet argent ?"
+        default: "When you deposit $100 in a bank, where does that money actually go?"
       script:
-        description: "Script complet en français (30 mots minimum, format court)"
+        description: "Complete English script (at least 30 words, short format)"
         required: true
         type: string
         default: |
-          Quand tu déposes 100 euros à la banque, l’argent ne reste pas simplement dans un coffre. La banque utilise une partie de ses ressources pour financer des crédits, tout en respectant des règles de liquidité et de fonds propres. Elle facture généralement des intérêts aux emprunteurs. Elle peut aussi rémunérer certains dépôts à un taux inférieur. La différence entre les intérêts reçus et versés contribue à sa marge nette d’intérêt. Mais ce n’est pas son seul revenu : elle facture aussi des services, des moyens de paiement et parfois des commissions. Elle supporte également des coûts, des risques de défaut et des exigences réglementaires. Une banque ne transforme donc pas automatiquement chaque dépôt en prêt : elle gère un bilan, des risques et des contraintes. Comprendre ce mécanisme permet de mieux lire son relevé bancaire et de comparer les offres.
+          When you deposit money, the bank does not simply leave it sitting in a vault. It manages deposits and uses funding to support loans and other assets while meeting liquidity and capital requirements. Borrowers pay interest on loans, while some deposit accounts earn interest at a lower rate. The difference contributes to the bank’s net interest income. Banks may also earn fees from payment services, account services and other products. But revenue is not profit: banks must cover operating costs, credit losses, funding costs and regulatory requirements. Their business depends on managing risk, liquidity and the spread between what they earn and what they pay. That is how a bank can make money from deposits without literally lending out every dollar you deposit.
       cta:
-        description: "Appel à l'action final"
+        description: "Final call to action"
         required: true
         type: string
-        default: "Abonne-toi à Wealth Factory pour comprendre les mécanismes de la finance."
+        default: "Subscribe to Wealth Factory for clear explanations of how money works."
       style:
-        description: "Style visuel — explainer-2d active les scènes animées et le personnage récurrent"
+        description: "Visual style — explainer-2d enables animated scenes and the recurring mascot"
         required: true
         type: choice
         options:
@@ -66,22 +66,22 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Cache French voice model
+      - name: Cache English voice model
         uses: actions/cache@v4
         with:
-          path: models/fr_FR-mls-medium.onnx
-          key: clipo-assets-fr-FR-mls-v2
+          path: models/en_US-lessac-medium.onnx
+          key: clipo-assets-en-US-lessac-v1
 
-      - name: Install free French voice engine
+      - name: Install free English voice engine
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           mkdir -p models output
-          if [ ! -s models/fr_FR-mls-medium.onnx ]; then
-            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx" -o models/fr_FR-mls-medium.onnx
+          if [ ! -s models/en_US-lessac-medium.onnx ]; then
+            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx" -o models/en_US-lessac-medium.onnx
           fi
-          if [ ! -s models/fr_FR-mls-medium.onnx.json ]; then
-            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx.json" -o models/fr_FR-mls-medium.onnx.json
+          if [ ! -s models/en_US-lessac-medium.onnx.json ]; then
+            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" -o models/en_US-lessac-medium.onnx.json
           fi
 
       - name: Prepare render inputs
@@ -94,10 +94,10 @@ jobs:
         shell: bash
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            INPUT_TITLE="Pourquoi les banques gagnent de l’argent avec ton argent ?"
-            INPUT_HOOK="Quand tu déposes 100 euros à la banque, que devient réellement cet argent ?"
+            INPUT_TITLE="How Banks Make Money From Your Money"
+            INPUT_HOOK="When you deposit $100 in a bank, where does that money actually go?"
             INPUT_SCRIPT="$(cat tests/smoke-script.txt)"
-            INPUT_CTA="Abonne-toi à Wealth Factory pour comprendre les mécanismes de la finance."
+            INPUT_CTA="Subscribe to Wealth Factory for clear explanations of how money works."
             INPUT_STYLE="explainer-2d"
           fi
           {
