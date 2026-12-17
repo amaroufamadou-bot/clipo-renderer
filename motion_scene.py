@@ -258,7 +258,7 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         d.ellipse((145,292,245,392),fill=(255,225,143),outline=mustard,width=5)
         text(d,"IDEA",(166,325),24,burgundy)
     rounded(d,(25,755,350,905),(255,253,247),muted,20,2)
-    text(d,kind.upper()[:22],(45,778),13,green)
+    # Internal scene-role names are metadata only; never render them as captions.
     caption=" ".join(words[6:13]) if len(words)>6 else phrase
     if len(caption)>29: caption=caption[:26].rsplit(" ",1)[0]+"…"
     text(d,caption,(45,814),15,ink,True)
@@ -1166,7 +1166,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for x in (270,340,410): rounded(d,(x,375,x+42,560),(210,224,219),INK,8,2)
                 person(d,95,585,t,.92,index,BLUE); person(d,440,585,t,.82,index+1,GREEN)
                 coin(d,270+int(110*math.sin(t*3.4)),410,29,t)
-                tag(d,"TRANSACTION",175,250,t)
+                # Do not expose the internal transaction beat label.
             else:
                 chart(d,35,330,300,270,t,category=="bank")
                 rounded(d,(355,365,510,590),(255,255,255),INK,15,4)
