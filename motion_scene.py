@@ -1380,18 +1380,10 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         if shot in (1,4):
             x=int((t*125+index*47)%(SW+90))-45
             d.ellipse((x,190,x+34,224),fill=ORANGE,outline=INK,width=2)
-        # Narrative chapter marker: the viewer always knows where the explanation is.
-        role_colors={"HOOK":ORANGE,"CONTEXT":BLUE,"CONCEPT":GREEN,"EXAMPLE":ORANGE,
-                     "MECHANISM":BLUE,"EXPLANATION":GREEN,"CONSEQUENCE":RED,"REMEMBER THIS":GREEN,
-                     "CALL TO ACTION":ORANGE}
-        role_color=role_colors.get(kind,GREEN)
+        # Clean brand header and subtle progress line; never expose internal story stages.
         text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
         d.rectangle((26,52,514,59),fill=(220,222,213))
-        d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=role_color)
-        # Five chapter ticks make the progression visible without a cluttered timeline.
-        for mark in (0.18,0.38,0.70,0.88):
-            mx=26+int(488*mark)
-            d.line((mx,48,mx,64),fill=(120,125,115),width=2)
+        d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=GREEN)
         # Finance scenes already carry a dedicated semantic heading inside their data panel.
         # Do not paint the spoken sentence over it: that second layer caused the ghost/double-title effect.
         if specific_visual != "finance" and kind != "CALL TO ACTION":
