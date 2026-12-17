@@ -31,7 +31,7 @@ Create a separate Vercel project connected to this repository with root director
 The library reads only GitHub Releases whose tag starts with `sports-`. Each release contains MP4, poster, and JSON metadata. Finance releases and `wealth-factory-english` remain untouched.
 
 ## Limitations and next milestones
-The initial renderer produces animated illustrated comic panels, not photorealistic AI video or realistic full-body athlete motion. The first release is 24 fps and uses 720p-class dimensions; upgrade to 1080p, synchronized burned-in subtitles, editable storyboard/timeline, and richer sport-specific character poses in subsequent iterations. A server-side token is required to launch remote renders from the website.
+The initial renderer produces animated illustrated comic panels, not photorealistic AI video or realistic full-body athlete motion. The first release is 24 fps and uses 1080p dimensions; upgrade to 1080p, synchronized burned-in subtitles, editable storyboard/timeline, and richer sport-specific character poses in subsequent iterations. A server-side token is required to launch remote renders from the website.
 
 ## Rights
 Use fictional athletes and original visual compositions. Do not imitate a named living athlete, copy a protected comic character, or use protected club marks or broadcast footage without permission. Clearly distinguish synthetic scenes and never fabricate real match results or statistics.
