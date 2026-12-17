@@ -387,13 +387,15 @@ def draw_finance_scene(d, t, phrase, index, context=""):
                 text(d,metric,(x+10,462),17 if i == 2 else 19,ink)
     elif any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
         heading="PROFIT IS NOT CASH FLOW"
-        rounded(d,(35,285,245,565),paper,blue,22,4); text(d,"INVOICE",(75,310),19,blue)
-        text(d,"PAYMENT DUE",(65,385),20,ink)
-        if t > .45: text(d,"PAID LATER",(70,430),18,orange)
+        rounded(d,(35,285,245,565),paper,blue,22,4); text(d,"CUSTOMER PAYS",(57,310),17,blue)
+        text(d,"PAYMENT",(83,385),20,ink)
+        if t > .45: text(d,"LATER",(100,430),22,orange)
         rounded(d,(295,285,505,565),(229,242,233),green,22,4)
-        text(d,"CASH AVAILABLE",(315,310),16,green); text(d,"TODAY",(350,385),30,ink)
-        d.line((265,410,285,410),fill=orange,width=7); d.polygon([(285,410),(270,398),(270,422)],fill=orange)
-        text(d,"TIMING MATTERS",(315,470),15,ink)
+        text(d,"EXPENSES DUE",(315,310),17,green); text(d,"TODAY",(350,385),30,ink)
+        # These are opposing cash-flow timings, not a transfer from an unpaid
+        # invoice into cash already available. Keep them side by side.
+        text(d,"CASH OUTFLOW",(330,470),15,ink)
+        text(d,"TIMING GAP",(203,600),15,orange)
     elif any(k in s for k in ("profit", "before tax", "performance", "leaves")):
         heading="WHAT REMAINS IS PROFIT"
         rounded(d,(40,285,500,585),paper,blue,22,3)
