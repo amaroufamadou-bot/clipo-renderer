@@ -216,6 +216,13 @@ class SemanticSceneTests(unittest.TestCase):
 
 
 class CompositionRegressionTests(unittest.TestCase):
+    def test_internal_editorial_labels_are_never_rendered(self):
+        from motion_scene import render_motion_scene
+        source = inspect.getsource(render_motion_scene)
+        self.assertNotIn("role_color", source)
+        self.assertNotIn('text(d,kind,', source)
+        self.assertIn("# No editorial beat labels are rendered on screen.", source)
+
     def test_cta_does_not_repeat_the_spoken_phrase_as_a_second_header(self):
         from motion_scene import render_motion_scene
         source = inspect.getsource(render_motion_scene)
