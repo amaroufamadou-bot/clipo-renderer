@@ -1,72 +1,37 @@
 # Wealth Factory Sports Animation
 
-Dedicated workspace for a second Wealth Factory product: AI-assisted animated videos focused on sport.
+A standalone sports-video product inside the existing repository, isolated under `sports-animation/` and deployed as its own Vercel project.
 
-This project is intentionally isolated from the existing finance/entrepreneurship renderer. Do not edit, rename, delete, or replace the existing renderer, mascot assets, videos, workflows, or the `wealth-factory-english` branch.
+## Product direction
+**Comic-book / graphic-novel animation is the default visual direction.** Original fictional athletes, generic sports kits, strong ink outlines, halftone textures, impact graphics, panel transitions, and high-contrast typography define the product. Other visual styles are not enabled in the first MVP.
 
-## Product goal
+## Implemented foundation
+- Responsive French-first website with Studio and video-library sections.
+- Project form for title, sport, script, duration, language, aspect ratio, and caption preference.
+- Deterministic Pillow + FFmpeg renderer with illustrated comic panels, camera push-in, and espeak-ng narration.
+- H.264 MP4 / AAC audio output and ffprobe validation.
+- Sports-only GitHub Actions workflow.
+- Permanent video archive using GitHub Releases with `sports-` tag prefix.
+- Vercel API for listing sports releases and securely dispatching renders.
 
-Let a creator turn a sports idea, short brief, or script into a polished animated video. The product should support sports storytelling, explainers, training concepts, match-day content, athlete profiles, tactics, and motivational shorts.
+## Local renderer
+Requirements: Python 3.11+, Pillow, FFmpeg/ffprobe, and espeak-ng.
 
-## Target creative formats
-
-- 2D motion design and illustrated animation
-- Anime-inspired sports storytelling (original designs only)
-- Comic-book / graphic-novel animation
-- 2.5D scenes with layered depth and camera movement
-- Stylized 3D animation when a suitable model is available
-- Animated diagrams for tactics, formations, routes, and technique breakdowns
-
-## Planned creation flow
-
-1. Choose a sport (football/soccer, basketball, tennis, combat sports, athletics, rugby, cycling, fitness, or other).
-2. Enter a concept, prompt, or script; optionally add a reference image.
-3. Choose a visual style, video format, duration, language, narration voice, and subtitle treatment.
-4. Generate a storyboard with editable scenes before rendering.
-5. Generate or assemble original visual assets and animate the scenes.
-6. Add narration, sound design, captions, and transitions.
-7. Render and validate the final MP4; provide a preview and downloadable output.
-
-## Initial technical direction
-
-- Keep this project under `sports-animation/`; do not couple it to the finance renderer's content or visual identity.
-- Reuse proven infrastructure patterns only where safe (GitHub Actions, FFmpeg, validation, artifact/release publishing).
-- Keep AI generation behind a provider adapter so models can be changed without rewriting the editor or renderer.
-- Evaluate text-to-video, image-to-video, and image-generation models for sports motion, character consistency, camera control, commercial usage rights, output quality, and cost before selecting a provider.
-- Provide a deterministic local/FFmpeg animation fallback for titles, diagrams, scoreboards, and transitions when generative video is unavailable.
-- Keep secrets in GitHub Actions/Vercel environment variables; never commit API keys or expose them in browser code.
-- Validate codec, resolution, frame rate, duration, audio, captions, and output-file integrity before publishing.
-
-## Proposed repository layout
-
-```text
-sports-animation/
-  README.md
-  docs/
-    product-spec.md
-    generation-pipeline.md
-  app/
-    editor/
-  engine/
-    providers/
-    storyboard/
-    renderer/
-  assets/
-    styles/
-    sports/
-  workflows/
+```bash
+python -m pip install Pillow
+python sports-animation/engine/render.py --job-json '{"title":"La puissance du sprint","sport":"Athlétisme","script":"Le départ donne le rythme. La poussée crée l'accélération. La régularité construit la performance.","duration":15,"format":"9:16","language":"fr","style":"comics"}'
 ```
 
-The layout above is a target structure, not a claim that those components have already been implemented.
+Outputs are written to `sports-animation/output/`.
 
-## Non-negotiable safeguards
+## Deployment
+Create a separate Vercel project connected to this repository with root directory `sports-animation`. The site uses static HTML and Node serverless functions. Set `SPORTS_GITHUB_TOKEN` as a sensitive Vercel environment variable with minimum repository permissions needed to dispatch Actions and publish release assets. Never expose it in browser code.
 
-- Preserve all existing Wealth Factory finance videos and assets.
-- Never overwrite the existing renderer workflows or the current finance website/API.
-- Do not use real athletes' likenesses, club logos, broadcast footage, or copyrighted characters without the required rights.
-- Clearly distinguish generated scenes from real match footage and do not fabricate real match events or statistics.
-- Do not publish a provider integration until its pricing, quotas, licensing, and API requirements have been checked.
+## Archive
+The library reads only GitHub Releases whose tag starts with `sports-`. Each release contains MP4, poster, and JSON metadata. Finance releases and `wealth-factory-english` remain untouched.
 
-## Current status
+## Limitations and next milestones
+The initial renderer produces animated illustrated comic panels, not photorealistic AI video or realistic full-body athlete motion. The first release is 24 fps and uses 720p-class dimensions; upgrade to 1080p, synchronized burned-in subtitles, editable storyboard/timeline, and richer sport-specific character poses in subsequent iterations. A server-side token is required to launch remote renders from the website.
 
-Project scaffold created. This folder currently contains the product brief only; the editor, generation providers, animation engine, and deployment pipeline still need to be implemented and tested.
+## Rights
+Use fictional athletes and original visual compositions. Do not imitate a named living athlete, copy a protected comic character, or use protected club marks or broadcast footage without permission. Clearly distinguish synthetic scenes and never fabricate real match results or statistics.
