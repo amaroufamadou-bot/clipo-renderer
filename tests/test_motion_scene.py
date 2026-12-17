@@ -94,6 +94,16 @@ class SemanticSceneTests(unittest.TestCase):
         self.assertEqual(finance_summary_metric(2, values), "WHEN PAID")
         self.assertNotEqual(finance_summary_metric(2, values), finance_summary_metric(1, values))
 
+    def test_cash_flow_scene_compares_late_customer_receipts_with_expenses_due_today(self):
+        from motion_scene import draw_finance_scene
+        source = inspect.getsource(draw_finance_scene)
+        self.assertIn('text(d,"CUSTOMER PAYS"', source)
+        self.assertIn('text(d,"LATER"', source)
+        self.assertIn('text(d,"EXPENSES DUE"', source)
+        self.assertIn('text(d,"TODAY"', source)
+        self.assertIn('text(d,"CASH OUTFLOW"', source)
+        self.assertNotIn('text(d,"CASH AVAILABLE"', source)
+
     def test_profit_equation_is_not_delayed_or_hidden_during_its_scene(self):
         from motion_scene import draw_finance_scene
         source = inspect.getsource(draw_finance_scene)
