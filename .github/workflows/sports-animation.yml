@@ -6,6 +6,11 @@ on:
         description: "Video project JSON sent by the Sports Studio"
         required: true
         type: string
+  push:
+    branches:
+      - wealth-factory-sports-animation
+    paths:
+      - "sports-animation/jobs/first-video.json"
 permissions:
   contents: write
 concurrency:
