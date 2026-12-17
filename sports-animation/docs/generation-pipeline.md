@@ -1,56 +1,24 @@
-# Generation pipeline — Wealth Factory Sports Animation
+# Sports animation pipeline
 
-## Pipeline stages
+## Implemented first MVP
+1. Website validates and submits the project brief.
+2. Vercel `/api/create` validates inputs and dispatches the sports-only GitHub Actions workflow.
+3. GitHub Actions checks out `wealth-factory-sports-animation`, installs FFmpeg, Pillow, and espeak-ng.
+4. `engine/render.py` splits the script into story beats, draws original comic panels, creates subtle camera push-in frames, synthesizes narration, and composes MP4.
+5. ffprobe verifies H.264 video and AAC audio.
+6. MP4, poster, and metadata are published to a GitHub Release tagged `sports-<run_id>`.
+7. The Vercel library API lists only releases with the sports prefix.
 
-1. **Brief intake** — validate the sport, topic, audience, duration, format, language, and rights declarations for uploaded references.
-2. **Script planning** — draft a concise narration and visual outline; preserve user-supplied facts and flag missing event/statistical details.
-3. **Storyboard** — produce structured scenes with timestamps, narration, visual prompt, camera direction, style, and transition.
-4. **Asset generation** — create original scene images or video clips through a provider adapter; cache assets by project and scene revision.
-5. **Animation fallback** — render diagrams, typography, scoreboards, arrows, transitions, and layered 2D motion with FFmpeg when generated clips are unavailable.
-6. **Audio** — synthesize narration with a licensed voice model; mix only music and effects that are cleared for the intended use.
-7. **Composition** — normalize scene dimensions, frame rate, audio, and subtitle timing; assemble the final MP4.
-8. **Validation** — verify duration, resolution, frame rate, codecs, audio stream, subtitle timing, and file integrity.
-9. **Publication** — store the output in a controlled artifact/release location and return a preview and download link.
+## Provider architecture
+The first MVP does not call a paid video-generation provider. Keep any future image/video AI behind a server-side provider adapter with capability discovery, cost estimate, job submission, status polling, normalized output, and licensing metadata.
 
-## Provider adapter contract
+## Storage
+See [storage-and-library.md](storage-and-library.md). GitHub Releases are the durable MVP archive; Actions artifacts are temporary build diagnostics only.
 
-Each provider integration should expose the same internal operations:
-
-- capability discovery (text-to-video, image-to-video, image generation, duration, aspect ratios)
-- estimate usage/cost before generation
-- submit a generation job
-- poll or receive job completion
-- retrieve generated assets
-- return normalized errors and usage metadata
-
-Provider-specific request/response formats must stay inside the adapter. Do not bind the editor directly to a vendor API.
-
-## Job and storage model
-
-A render job should track:
-- project ID and immutable project revision
-- requested format, duration, language, and style
-- storyboard revision and scene-level job IDs
-- provider/model identifiers and estimated/actual usage
-- status: queued, planning, generating, composing, validating, completed, failed, or cancelled
-- output URLs, checksums, and validation report
-
-Use bounded concurrency, retries with backoff, idempotency keys, and per-user quotas. Never retry a paid generation blindly after an ambiguous timeout.
-
-## Security and operations
-
-- Store provider credentials only in server-side secret storage.
-- Restrict GitHub workflow permissions to the minimum required.
-- Do not log prompts containing private data or credentials.
-- Keep generated assets and published videos in a separate namespace from the existing finance renderer.
-- Apply retention limits and provide deletion controls for user-generated assets.
-- Record provider license and model version for each generated asset.
-
-## Initial implementation order
-
-1. Create the project/editor data model and storyboard schema.
-2. Implement the deterministic 2D motion-graphics fallback.
-3. Add render-job orchestration and technical validation.
-4. Evaluate candidate image/video generation providers against sports motion and character consistency.
-5. Implement one provider adapter only after quality, cost, terms, and API access are verified.
-6. Add narration, captions, and export UX.
+## Operational safeguards
+- Keep the render workflow in the repository-level `.github/workflows/sports-animation.yml` and dispatch only on the dedicated sports branch.
+- Keep Vercel token and future provider keys server-side.
+- Do not retry paid jobs blindly after ambiguous timeouts.
+- Validate output before release publication.
+- Keep sports releases under `sports-*`, never the finance release namespace.
+- Never publish real-athlete likenesses, protected logos, broadcast footage, or fabricated match facts.
