@@ -819,7 +819,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         elif specific_visual == "inflation":
             # Dedicated inflation storyboard: keep the same grocery basket while its
             # price tag changes. Never fall through to unrelated business cutaways.
-            text(d,"THE SAME BASKET COSTS MORE",(28,190),19,INK)
+            text(d,"PRICE CHANGES OVER TIME",(28,190),19,(245,244,235))
             rounded(d,(42,260,330,610),(255,253,247),INK,20,4)
             # Basket rim and woven body.
             d.rounded_rectangle((76,430,292,570),radius=18,fill=(222,231,220),outline=INK,width=4)
@@ -842,15 +842,15 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             elif "one hundred dollars" in phrase_low or "today" in phrase_low:
                 amount="$100"
             else:
-                amount="$100 → $116"
+                amount="$100"
             rounded(d,(350,300,510,485),(255,255,255),ORANGE,20,4)
             text(d,"BASKET PRICE",(368,326),14,BLUE)
             text(d,amount,(365,375),35,GREEN)
             if any(k in phrase_low for k in ("three percent","illustration","illustrative")):
                 tag(d,"ILLUSTRATIVE 3%",335,530,t,ORANGE)
             else:
-                tag(d,"PURCHASING POWER",330,530,t,GREEN)
-            person(d,435,760,t,.66,index,BLUE)
+                tag(d,"REAL VALUE",350,530,t,GREEN)
+            person(d,455,900,t,.48,index,BLUE)
 
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
@@ -1426,7 +1426,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                      "MECHANISM":BLUE,"EXPLANATION":GREEN,"CONSEQUENCE":RED,"REMEMBER THIS":GREEN,
                      "CALL TO ACTION":ORANGE}
         role_color=role_colors.get(kind,GREEN)
-        text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
+        text(d,"WEALTH FACTORY",(26,22),13,(225,225,220))
         d.rectangle((26,52,514,59),fill=(220,222,213))
         d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=role_color)
         # Five chapter ticks make the progression visible without a cluttered timeline.
@@ -1459,7 +1459,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 header_lines=[header_words[0][:22]]
                 header_size=12
             for line_no,line in enumerate(header_lines):
-                text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
+                text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,(245,244,235))
             # The opening hook should feel like a natural opening, not a production label.
             # Keep chapter labels for the other beats, but never print the word "HOOK".
             # Do not print editorial chapter labels (CONTEXT, EXAMPLE, CONCEPT, etc.).
