@@ -1,0 +1,43 @@
+1
+00:00:00,000 --> 00:00:04,500
+Your one hundred dollars did not disappear.
+
+2
+00:00:04,500 --> 00:00:07,500
+It simply buys less than it used to.
+
+3
+00:00:07,500 --> 00:00:12,000
+That is inflation: when prices across the economy rise over time,
+
+4
+00:00:12,000 --> 00:00:15,000
+Each dollar loses some purchasing power.
+
+5
+00:00:15,000 --> 00:00:20,000
+Imagine a basket of everyday groceries costs one hundred dollars today.
+
+6
+00:00:20,000 --> 00:00:24,500
+With three percent inflation, that same basket costs about one hundred and three dollars next year.
+
+7
+00:00:24,500 --> 00:00:30,000
+Keep that rate for five years, and the basket costs about one hundred and sixteen dollars.
+
+8
+00:00:30,000 --> 00:00:34,000
+Three percent here is an illustration, not a current inflation figure.
+
+9
+00:00:34,000 --> 00:00:41,000
+Cash can lose purchasing power when prices rise faster than the interest it earns.
+
+10
+00:00:41,000 --> 00:00:47,000
+The key idea is real return: the growth of your money after inflation.
+
+11
+00:00:47,000 --> 00:00:54,000
+Follow Wealth Factory for clear explanations of how money works.
