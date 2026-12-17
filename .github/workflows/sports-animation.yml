@@ -6,6 +6,11 @@ on:
         description: "Video project JSON sent by the Sports Studio"
         required: true
         type: string
+  push:
+    branches:
+      - wealth-factory-sports-animation
+    paths:
+      - "sports-animation/jobs/first-video.json"
 permissions:
   contents: write
 concurrency:
@@ -30,6 +35,9 @@ jobs:
         env:
           JOB_JSON: ${{ inputs.job_json }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            export JOB_JSON="$(cat sports-animation/jobs/first-video.json)"
+          fi
           python - <<'PY'
           import json, os
           job=json.loads(os.environ["JOB_JSON"])
