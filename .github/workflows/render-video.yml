@@ -94,10 +94,10 @@ jobs:
         shell: bash
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            INPUT_TITLE="La méthode 50/30/20 pour gérer son argent"
-            INPUT_HOOK="Tu ne sais pas où part ton argent ? Essaie cette règle simple."
+            INPUT_TITLE="Pourquoi les banques gagnent de l’argent avec ton argent ?"
+            INPUT_HOOK="Quand tu déposes 100 euros à la banque, que devient réellement cet argent ?"
             INPUT_SCRIPT="$(cat tests/smoke-script.txt)"
-            INPUT_CTA="Abonne-toi pour apprendre à mieux gérer ton argent."
+            INPUT_CTA="Abonne-toi à Wealth Factory pour comprendre les mécanismes de la finance."
             INPUT_STYLE="explainer-2d"
           fi
           {
