@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clipo cloud renderer: polished French narration + animated editorial motion design."""
+"""Clipo cloud renderer: English narration + animated editorial motion design."""
 from __future__ import annotations
 import json, os, re, subprocess, sys, wave, math
 from pathlib import Path
@@ -8,8 +8,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 ROOT=Path(__file__).parent
 OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
-MODEL=ROOT/"models"/"fr_FR-mls-medium.onnx"
-VOICE_SPEAKER=0  # MLS speaker 1840; male French voice
+MODEL=ROOT/"models"/os.environ.get("CLIPO_VOICE_MODEL","en_US-lessac-medium.onnx")
+VOICE_SPEAKER=int(os.environ.get("CLIPO_VOICE_SPEAKER","0"))  # Piper en_US-lessac-medium
 W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
@@ -123,9 +123,9 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
   query="supermarket shopping groceries"; relevant=("supermarket","grocery","groceries","shopping","market","food","retail","store","shop")
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]):
   query="stock market finance trading"; relevant=("stock","exchange","trading","financial","finance","money","market","economy","currency")
- elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]):
+ elif any(k in t for k in ["bank","banks","loan","credit","debt","interest rate","interest"]):
   query="bank finance building"; relevant=("bank","financial","finance","credit","money","loan","cash")
- elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget","emploi"]):
+ elif any(k in t for k in ["business","company","salary","work","income","budget","emploi"]):
   query="office workplace business"; relevant=("office","work","workplace","business","employee","meeting","company","factory")
  elif any(k in t for k in ["shoah","génocide","déport","juif","persécution","extermination","camp de concentration"]):
   query="Holocaust Jewish deportation World War II archival photograph"; relevant=("holocaust","shoah","jewish","deport","concentration","auschwitz","ghetto","nazi")
@@ -191,14 +191,14 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  t=phrase.lower()
  if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]): query="stock market trading"
- elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): query="bank finance"
+ elif any(k in t for k in ["bank","banks","loan","credit","debt","interest rate","interest"]): query="bank finance"
  elif any(k in t for k in ["shoah","génocide","déport","juif","persécution","extermination","camp de concentration"]): query="Holocaust Jewish deportation World War II"
  elif any(k in t for k in ["résistance","résistant","maquis","sabotage"]): query="French Resistance World War II"
  elif any(k in t for k in ["libération","libéré","paris 1944","débarquement"]): query="Liberation of France Paris 1944"
  elif any(k in t for k in ["pologne","polon","invasion","1939"]): query="Invasion of Poland 1939 World War II"
  elif any(k in t for k in ["occupation","vichy","pénurie","rationnement","collaboration","1940"]): query="France German occupation Vichy 1940"
  elif any(k in t for k in ["guerre","naz","allemagne","armée","front","bombard","1945","reconstruction"]): query="World War II Europe 1939 1945"
- elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): query="office workplace"
+ elif any(k in t for k in ["business","company","salary","work","income","budget"]): query="office workplace"
  elif is_wwii: query="World War II Europe archival newsreel 1939 1945"
  else: return None
  target=folder/f"footage-{index:03d}"
@@ -247,7 +247,7 @@ def make_explainer_card(path,text,index,total,title,kind):
   for wx in range(x+20,x+90,34):
    for wy in range(1240-hh,1160,65): d.rectangle((wx,wy,wx+12,wy+22),fill=(247,246,239,220))
  d.rectangle((0,1320,W,H),fill=(239,238,229,255)); d.line((0,1320,W,1320),fill=ink,width=8)
- d.text((62,54),"WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=(90,93,88,255))
+ d.text((62,54),"WEALTH FACTORY  /  EXPLAINED",font=font(22,True),fill=(90,93,88,255))
  d.rounded_rectangle((62,112,1018,122),radius=5,fill=(218,220,210,255))
  d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),122),radius=5,fill=green)
  f=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",76)
@@ -316,7 +316,7 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
  # Stable editorial masthead: consistent margins, restrained archive tag and sequence marker.
  d.rounded_rectangle((54,58,650,132),radius=22,fill=(5,12,22,205),outline=accent,width=2)
- d.text((82,80),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=white)
+ d.text((82,80),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY  /  EXPLAINED",font=font(22,True),fill=white)
  d.text((900,82),f"{index:02d} / {total:02d}",font=font(20,True),fill=accent)
  # A legible three-line maximum headline; never squeeze an entire sentence onto one line.
  headline=" ".join(text.split()[:14]).upper()
@@ -325,7 +325,7 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  while len(lines)>3 and f.size>36:
   f=font(f.size-2,True); lines=fit_lines(d,headline,f,840)
  d.rounded_rectangle((52,1270,1028,1775),radius=34,fill=(5,12,22,218),outline=(226,184,100,190),width=2)
- d.text((92,1312),"REPÈRE HISTORIQUE" if is_history else "À COMPRENDRE",font=font(20,True),fill=accent)
+ d.text((92,1312),"HISTORICAL CONTEXT" if is_history else "KEY TAKEAWAY",font=font(20,True),fill=accent)
  line_y=1370
  for line in lines[:3]:
   d.text((92,line_y),line,font=f,fill=white)
@@ -372,16 +372,16 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  # Semantic shot selection from the actual narration.
  t=text.lower()
  if is_history: motif="history"
- elif any(k in t for k in ["inflation","prix","panier","courses","pouvoir d'achat","coût","cher"]): motif="basket"
- elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","composé"]): motif="growth"
- elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): motif="bank"
- elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): motif="work"
- elif any(k in t for k in ["risque","perte","baisse","crise","attention"]): motif="risk"
+ elif any(k in t for k in ["inflation","price","prices","basket","shopping","purchasing power","cost","expensive"]): motif="basket"
+ elif any(k in t for k in ["interest","capital","invest","return","savings","investment","compound"]): motif="growth"
+ elif any(k in t for k in ["bank","banks","loan","credit","debt","interest rate","interest"]): motif="bank"
+ elif any(k in t for k in ["business","company","salary","work","income","budget"]): motif="work"
+ elif any(k in t for k in ["risk","loss","decline","crisis","warning"]): motif="risk"
  else: motif=["growth","basket","work","metric"][index%4]
  if photo_path and Path(photo_path).exists():
   d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,35),outline=(*accent,210),width=4)
   d.rounded_rectangle((86,250,450,304),radius=18,fill=(3,8,18,190))
-  d.text((108,263),"IMAGE DOCUMENTAIRE",font=font(19,True),fill=(*fg,245))
+  d.text((108,263),"DOCUMENTARY FOOTAGE",font=font(19,True),fill=(*fg,245))
  else:
   d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,105),outline=(*accent,65),width=2)
  if photo_path and Path(photo_path).exists():
@@ -433,7 +433,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   for x,h in [(350,150),(475,215),(610,175),(720,240)]:
    d.rounded_rectangle((x,760-h,x+82,760),radius=18,fill=(90,164,133,255),outline=(*fg,130),width=3);d.ellipse((x+15,760-h-32,x+68,760-h+20),fill=(224,100,98,255))
   draw_coin(d,760,490,105,accent);draw_person(d,250,475,.66,accent,index);draw_person(d,835,620,.48,accent,index+1)
-  d.rounded_rectangle((480,315,845,420),radius=28,fill=(255,255,255,20),outline=(*accent,190),width=3);d.text((520,343),"MÊME PANIER",font=font(29,True),fill=(*fg,255))
+  d.rounded_rectangle((480,315,845,420),radius=28,fill=(255,255,255,20),outline=(*accent,190),width=3);d.text((520,343),"SAME BASKET",font=font(29,True),fill=(*fg,255))
  elif motif=="growth":
   for j,h in enumerate([150,260,390,540]):
    x=245+j*150;y=1030-h;d.rounded_rectangle((x,y,x+130,1030),radius=18,fill=(52+j*12,105+j*15,126+j*14,245),outline=(*accent,190),width=3)
@@ -456,11 +456,11 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   metric=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|€|euros?)?",text,re.I);value=metric.group(0) if metric else "× 2"
   mf=font(110,True)
   while d.textbbox((0,0),value,font=mf)[2]>420 and mf.size>50:mf=font(mf.size-5,True)
-  d.text((475,565),value,font=mf,fill=(*accent,255));d.text((480,730),"LE CHIFFRE CLÉ",font=font(26,True),fill=(*fg,235))
+  d.text((475,565),value,font=mf,fill=(*accent,255));d.text((480,730),"KEY FIGURE",font=font(26,True),fill=(*fg,235))
  d.rounded_rectangle((115,1080,965,1165),radius=25,fill=(255,255,255,16),outline=(*accent,100),width=2)
- d.text((150,1107),"REPÈRES HISTORIQUES" if is_history else ["DÉCRYPTAGE VISUEL","EXEMPLE CONCRET","À COMPRENDRE"][index%3],font=font(25,True),fill=(*accent,245))
+ d.text((150,1107),"HISTORICAL CONTEXT" if is_history else ["VISUAL BREAKDOWN","REAL-WORLD EXAMPLE","KEY TAKEAWAY"][index%3],font=font(25,True),fill=(*accent,245))
  # Subtitles are burned once at the final editing stage to avoid duplicate captions.
- d.text((105,1690),"HISTOIRE • ARCHIVES • 1939–1945" if is_history else "FINANCE • ÉCONOMIE • DÉCRYPTAGE",font=font(22,True),fill=(*fg,175))
+ d.text((105,1690),"HISTOIRE • ARCHIVES • 1939–1945" if is_history else "FINANCE • ECONOMICS • EXPLAINED",font=font(22,True),fill=(*fg,175))
  d.arc((760,1430,1050,1720),190,345,fill=(*accent,130),width=5)
  # Subtle film grain and vignette add texture and visual depth without obscuring text.
  noise=Image.effect_noise((W,H),18).convert("L")
@@ -498,8 +498,8 @@ def make_curve_sequence(folder, seed=1):
   x1,y1=path[-1]
   d.ellipse((x1-13,y1-13,x1+13,y1+13),fill=(255,246,216,255),outline=(226,184,100,255),width=4)
   d.line((x1,y1,x1,ch-76),fill=(226,184,100,120),width=2)
-  d.text((58,ch-58),"PÉRIODE 1",font=font(14,True),fill=(240,240,240,175))
-  d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
+  d.text((58,ch-58),"PERIOD 1",font=font(14,True),fill=(240,240,240,175))
+  d.text((cw-145,ch-58),"PERIOD 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
  # Preserve the synthesized voice waveform: aggressive post-generation time-stretch
@@ -574,16 +574,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 def main():
  title=clean(os.environ.get("VIDEO_TITLE","Finance"))
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
- cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
+ cta=clean(os.environ.get("VIDEO_CTA","Subscribe for more.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
  is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
- if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit("Voix française Piper absente.")
- if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
+ if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit("English Piper voice model is missing.")
+ if not hook or not script or not cta: raise SystemExit("Title, hook, script and CTA are required.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  total_word_count=len(words)
- if len(words)<30: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 30.")
+ if len(words)<30: raise SystemExit(f"Script is too short ({len(words)} words): minimum 30.")
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
  PHOTO_USED.clear()
- is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","bourse","investissement","épargne","trading","économie","argent","marché"))
+ is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","stock market","investment","savings","trading","economics","money","market","bank","loan"))
  curve_dir=work/"curve"
  # The animated chart is only used for finance explainers; don't build 120 PNGs for other subjects.
  if is_finance_topic and style!="explainer-2d": make_curve_sequence(curve_dir,seed=len(script))
@@ -603,8 +603,8 @@ def main():
   photos.append(photo.get("path") if photo else None)
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
- if raw<20: raise SystemExit(f"Voix trop courte ({raw:.1f}s) : vise au moins 20 secondes de narration.")
- if raw>75: raise SystemExit(f"Voix trop longue ({raw:.1f}s) : limite du format court fixée à 75 secondes.")
+ if raw<20: raise SystemExit(f"Voiceover is too short ({raw:.1f}s): at least 20 seconds required.")
+ if raw>75: raise SystemExit(f"Voiceover is too long ({raw:.1f}s): short-form limit is 75 seconds.")
  
  clips=[]; subs=[]; cursor=0.0; transition=0.24
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
@@ -692,9 +692,9 @@ def main():
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-mls-medium, speaker 1840 (speaker_id 0)","voice_attribution":"Piper French MLS multi-speaker model; speaker 1840 selected for French male narration.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":"Piper fr_FR-mls-medium at native length_scale 0.90 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 240 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper en_US-lessac-medium, speaker_id 0","voice_attribution":"Piper English en_US-lessac-medium neural voice.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":"Piper en_US-lessac-medium at native length_scale 0.90 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 240 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.24s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
- credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
+ credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
   credit_lines.append(f"{item.get('title','Visuel')} — {item.get('artist','auteur non indiqué')} — {item.get('license','licence non indiquée')} — {item.get('source','')}")
  (OUT/"credits.txt").write_text("\n".join(credit_lines)+"\n",encoding="utf-8")
