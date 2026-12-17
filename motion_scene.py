@@ -522,7 +522,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 # Price comparison: two competing labels slide in from opposite sides.
                 for bx,price,col in [(35,"2,40 €",GREEN),(285,"3,10 €",RED)]:
                     rounded(d,(bx,315,bx+220,535),"white",INK,18,4)
-                    text(d,"MÊME PRODUIT",(bx+20,350),18,INK)
+                    text(d,"SAME PRODUCT",(bx+20,350),18,INK)
                     text(d,price,(bx+18,420),42,col)
                 d.line((270,390,270,520),fill=ORANGE,width=7)
                 person(d,270,610,t,.84,index,BLUE)
