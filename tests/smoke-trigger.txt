@@ -46,3 +46,5 @@ New video test: French 50-30-20 budget explainer
 50-30-20 narration length and metadata correction
 
 Finance-first production test 2026-12-17
+
+Finance short narration duration-safe rerender 2026-12-17T17:20Z
