@@ -40,3 +40,5 @@ Visual revision 66: six varied compounding metaphors, larger foreground presente
 Revision 67: coin stack grows progressively, not all at once
 
 Quality rollback validation: restore accepted visual staging before any further stylistic changes
+
+New video test: French 50-30-20 budget explainer
