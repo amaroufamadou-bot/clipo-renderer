@@ -381,21 +381,21 @@ def draw_finance_scene(d, t, phrase, index, context=""):
         heading="THREE NUMBERS. THREE JOBS."
         for i,(label,sub,col) in enumerate((("REVENUE","SALES",blue),("PROFIT","RESULT",green),("CASH FLOW","TIMING",orange))):
             x=22+i*174; rounded(d,(x,300,x+158,510),paper,col,16,3)
-            text(d,label,(x+10,345),16,col); text(d,sub,(x+10,410),17,ink)
+            text(d,label,(x+10,345),18,col); text(d,sub,(x+10,410),18,ink)
             if t > .45+i*.35:
                 metric = finance_summary_metric(i, values)
-                text(d,metric,(x+10,462),17 if i == 2 else 19,ink)
+                text(d,metric,(x+10,462),18 if i == 2 else 21,ink)
     elif any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
         heading="PROFIT IS NOT CASH FLOW"
-        rounded(d,(35,285,245,565),paper,blue,22,4); text(d,"CUSTOMER PAYS",(57,310),17,blue)
-        text(d,"PAYMENT",(83,385),20,ink)
-        if t > .45: text(d,"LATER",(100,430),22,orange)
+        rounded(d,(35,285,245,565),paper,blue,22,4); text(d,"CUSTOMER PAYS",(57,310),19,blue)
+        text(d,"PAYMENT",(83,385),22,ink)
+        if t > .45: text(d,"LATER",(100,430),25,orange)
         rounded(d,(295,285,505,565),(229,242,233),green,22,4)
-        text(d,"EXPENSES DUE",(315,310),17,green); text(d,"TODAY",(350,385),30,ink)
+        text(d,"EXPENSES DUE",(315,310),19,green); text(d,"TODAY",(350,385),33,ink)
         # These are opposing cash-flow timings, not a transfer from an unpaid
         # invoice into cash already available. Keep them side by side.
-        text(d,"CASH OUTFLOW",(330,470),15,ink)
-        text(d,"TIMING GAP",(203,600),15,orange)
+        text(d,"CASH OUTFLOW",(330,470),17,ink)
+        text(d,"TIMING GAP",(203,600),17,orange)
     elif any(k in s for k in ("profit", "before tax", "performance", "leaves")):
         heading="WHAT REMAINS IS PROFIT"
         rounded(d,(40,285,500,585),paper,blue,22,3)
@@ -417,23 +417,23 @@ def draw_finance_scene(d, t, phrase, index, context=""):
         rows=(("MATERIALS","materials",blue),("SHIPPING","shipping",orange),("WAGES","wages",green),("RENT","rent",(190,115,105)))
         for i,(label,key,col) in enumerate(rows):
             y=265+i*82; rounded(d,(65,y,475,y+64),paper,col,13,3)
-            d.ellipse((82,y+17,110,y+47),fill=col); text(d,label,(130,y+19),17,ink)
-            if t > .35+i*.32: text(d,money(values[key]),(355,y+19),18,ink)
+            d.ellipse((82,y+17,110,y+47),fill=col); text(d,label,(130,y+18),18,ink)
+            if t > .35+i*.32: text(d,money(values[key]),(355,y+18),20,ink)
         if t > 1.45 and values["total_costs"] is not None:
             tag(d,f"TOTAL {money(values['total_costs'])}",155,620,t,orange)
     elif any(k in s for k in ("revenue", "sales", "sells", "sold", "products")):
         heading="REVENUE = PRICE × QUANTITY"
         rounded(d,(45,300,495,570),paper,blue,20,3)
-        text(d,"PRICE PER UNIT",(75,335),17,blue)
+        text(d,"PRICE PER UNIT",(75,335),19,blue)
         text(d,"×",(235,385),30,orange)
-        text(d,"UNITS SOLD",(285,335),17,green)
+        text(d,"UNITS SOLD",(285,335),19,green)
         if t > .35 and values["unit_price"] is not None:
-            text(d,money(values["unit_price"]),(80,430),24,ink)
+            text(d,money(values["unit_price"]),(80,430),27,ink)
         if t > .75 and values["units"] is not None:
-            text(d,str(values["units"]),(315,430),24,ink)
+            text(d,str(values["units"]),(315,430),27,ink)
         if t > 1.15:
-            text(d,"= REVENUE",(130,505),24,navy)
-            if values["revenue"] is not None: text(d,money(values["revenue"]),(315,505),24,green)
+            text(d,"= REVENUE",(130,505),26,navy)
+            if values["revenue"] is not None: text(d,money(values["revenue"]),(315,505),26,green)
     else:
         heading="SALES ARE NOT PROFIT"
         rounded(d,(45,300,495,520),paper,blue,20,3)
@@ -771,15 +771,20 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             else:
                 rounded(d,(34,545,155,665),(16,34,52),ORANGE,16,3)
                 d.ellipse((63,565,126,628),outline=ORANGE,width=6); text(d,"?",(82,572),38,(245,244,235))
-            rounded(d,(28,235,512,505),(255,253,247),ORANGE,28,5)
+            # Reveal the opening card with a restrained 0.55s upward settle.
+            # This adds motion without a crossfade that could ghost the mascot or text.
+            intro_progress=min(1.0,max(0.0,t/0.55))
+            intro_ease=1.0-(1.0-intro_progress)**3
+            intro_offset=int((1.0-intro_ease)*24)
+            rounded(d,(28,235+intro_offset,512,505+intro_offset),(255,253,247),ORANGE,28,5)
             hook_lines,hook_size=fit_headline_lines(d,phrase,max_width=410,size=29,max_lines=3)
             for line_no,line in enumerate(hook_lines):
                 if line:
                     line_width=d.textbbox((0,0),line,font=font(hook_size,True))[2]
                     left=max(48,(SW-line_width)//2)
-                    text(d,line,(left,278+line_no*(hook_size+15)),hook_size,ORANGE if line_no==0 else INK)
+                    text(d,line,(left,278+intro_offset+line_no*(hook_size+15)),hook_size,ORANGE if line_no==0 else INK)
             accent_x=48+int(380*min(1.0,t/1.1))
-            d.rounded_rectangle((48,466,accent_x,475),radius=5,fill=GREEN)
+            d.rounded_rectangle((48,466+intro_offset,accent_x,475+intro_offset),radius=5,fill=GREEN)
             person(d,475,900,t,.42,index,BLUE)
             tag(d,"WEALTH FACTORY",165,680,t,ORANGE)
         elif kind=="CALL TO ACTION":
