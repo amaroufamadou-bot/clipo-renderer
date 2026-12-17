@@ -47,10 +47,10 @@ def split_script(script):
 def story_role(phrase, index, total):
  # Build an intentional explanatory arc instead of treating every sentence as an equal scene.
  s=phrase.lower()
- if re.search(r"\b(imagine|prenons|exemple|supposons|concrètement|par exemple)\b",s): return "EXEMPLE"
- if re.search(r"\b(donc|résultat|conséquence|cela signifie|au final|en réalité)\b",s): return "CONSÉQUENCE"
- if re.search(r"\b(définition|correspond à|désigne|signifie|on appelle|c'est)\b",s): return "CONCEPT"
- if re.search(r"\b(parce que|car|vient de|provoqu|entraîne|mécanisme|lorsque)\b",s): return "MÉCANISME"
+ if re.search(r"\b(imagine|example|suppose|for instance|let's say)\b",s): return "EXEMPLE"
+ if re.search(r"\b(therefore|result|consequence|this means|ultimately|in reality)\b",s): return "CONSÉQUENCE"
+ if re.search(r"\b(definition|refers to|means|known as|called)\b",s): return "CONCEPT"
+ if re.search(r"\b(because|since|comes from|causes|leads to|mechanism|when)\b",s): return "MÉCANISME"
  p=index/max(total-1,1)
  if p<.18: return "CONTEXTE"
  if p<.38: return "CONCEPT"
@@ -179,7 +179,7 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
    if len(raw)<12000: return None
    target.write_bytes(raw)
    return {"path":str(target),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
- except Exception as exc: print(f"Photo Commons indisponible scène {index}: {exc}",flush=True)
+ except Exception as exc: print(f"Wikimedia photo unavailable for scene {index}: {exc}",flush=True)
  return None
 
 def fetch_licensed_video(phrase,folder,index,context=""):
@@ -234,7 +234,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    except Exception: path.unlink(missing_ok=True); return None
    if seconds<4: path.unlink(missing_ok=True); return None
    return {"path":str(path),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
- except Exception as exc: print(f"Vidéo Commons indisponible scène {index}: {exc}",flush=True)
+ except Exception as exc: print(f"Wikimedia video unavailable for scene {index}: {exc}",flush=True)
  return None
 
 def make_explainer_card(path,text,index,total,title,kind):
@@ -297,7 +297,7 @@ def make_explainer_card(path,text,index,total,title,kind):
   d.line((640,960,980,690),fill=green,width=12)
  mascot(270,1315,1.05)
  m=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|€|ans?|euros?)?",text,re.I)
- label=m.group() if m else ("À RETENIR" if kind!="HOOK" else "LE SAVAIS-TU ?")
+ label=m.group() if m else ("KEY TAKEAWAY" if kind!="HOOK" else "DID YOU KNOW?")
  d.rounded_rectangle((600,390,970,505),radius=26,fill="white",outline=green,width=5)
  d.text((635,420),label.upper(),font=font(42,True),fill=green)
  d.ellipse((125,1305,420,1345),fill=(0,0,0,22))
@@ -357,7 +357,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
    photo=ImageEnhance.Contrast(photo).enhance(1.18)
    photo=ImageEnhance.Brightness(photo).enhance(.72)
    im=photo
-  except Exception as exc: print(f"Photo plein écran ignorée: {exc}",flush=True); photo_path=None
+  except Exception as exc: print(f"Full-screen photo skipped: {exc}",flush=True); photo_path=None
  d=ImageDraw.Draw(im,"RGBA")
  # Atmospheric glow and particle field, not a static text slide.
  d.ellipse((520,-180,1320,620),fill=(*accent,24));d.ellipse((-380,980,520,1880),fill=(65,132,180,25))
@@ -424,7 +424,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   d.text((175,495),"CHRONIQUE D'UNE GUERRE MONDIALE",font=font(21,True),fill=(220,220,210,220))
   # Clear timeline with milestones and connecting light.
   d.line((175,1280,905,1280),fill=(226,184,100,165),width=5)
-  for x,label,sub in [(190,"1939","INVASION"),(420,"1940","OCCUPATION"),(650,"1944","LIBÉRATION"),(875,"1945","CAPITULATION")]:
+  for x,label,sub in [(190,"1939","INVASION"),(420,"1940","OCCUPATION"),(650,"1944","LIBERATION"),(875,"1945","SURRENDER")]:
    d.ellipse((x-12,1268,x+12,1292),fill=(*accent,255))
    d.text((x-38,1320),label,font=font(34,True),fill=(*fg,255))
    d.text((x-48,1368),sub,font=font(15,True),fill=(*accent,235))
@@ -453,7 +453,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   for x,y in [(820,400),(340,1020),(880,1040)]:draw_coin(d,x,y,38,accent)
  else:
   draw_person(d,230,620,.72,accent,1);draw_person(d,865,800,.46,accent,0);d.rounded_rectangle((420,460,900,850),radius=42,fill=(255,255,255,20),outline=(*accent,230),width=4)
-  metric=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|€|euros?)?",text,re.I);value=metric.group(0) if metric else "× 2"
+  metric=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|€|\$|euros?|dollars?)?",text,re.I);value=metric.group(0) if metric else "× 2"
   mf=font(110,True)
   while d.textbbox((0,0),value,font=mf)[2]>420 and mf.size>50:mf=font(mf.size-5,True)
   d.text((475,565),value,font=mf,fill=(*accent,255));d.text((480,730),"KEY FIGURE",font=font(26,True),fill=(*fg,235))
@@ -489,7 +489,7 @@ def make_curve_sequence(folder, seed=1):
    d.text((12,y-11),str(100-j*20),font=font(14,True),fill=(240,240,240,150))
   d.line((58,54,58,ch-76),fill=(240,240,240,210),width=3)
   d.line((58,ch-76,cw-25,ch-76),fill=(240,240,240,210),width=3)
-  d.text((76,18),"COURBE D'ÉVOLUTION",font=font(21,True),fill=(247,244,235,240))
+  d.text((76,18),"GROWTH CURVE",font=font(21,True),fill=(247,244,235,240))
   d.text((cw-180,20),"SIMULATION",font=font(15,True),fill=(226,184,100,235))
   count=max(2,min(len(points),int(2+min(1,frame/88)*(len(points)-2))))
   path=points[:count]
@@ -702,4 +702,4 @@ def main():
 if __name__=="__main__":
  try: main()
  except subprocess.CalledProcessError as e:
-  print(f"Erreur moteur vidéo : {e}",file=sys.stderr); raise
+  print(f"Video renderer error: {e}",file=sys.stderr); raise
