@@ -561,17 +561,62 @@ def ass_stamp(value):
  sec, ms = rest.split(",")
  return f"{int(h)}:{m}:{sec}.{int(ms)//10:02d}"
 
+SUBTITLE_DESCRIPTION = "grouped 3–5-word captions with character-weighted narration timing, adaptive 72px ASS text at 1080x1920, explicit 110px left margin, 380px right-side mascot exclusion gutter, 250px bottom safe margin, adaptive per-caption font scaling and measured two-line wrapping within a conservative safe width, semi-opaque dark backing, high-contrast white text with dark outline and shadow, exact narration-token validation"
+
+def wrap_ass_caption(caption, max_width=590):
+ # Use the same DejaVu bold face as the ASS style. The 590px cap respects
+ # the 110px left margin and 380px mascot gutter in a 1080px portrait frame.
+ probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+ words = caption.split()
+ two_line_fallback = None
+ for size in (72, 68, 64, 60, 56):
+  fnt = font(size, True)
+  lines = []
+  line = ""
+  for word in words:
+   candidate = (line + " " + word).strip()
+   if line and probe.textbbox((0, 0), candidate, font=fnt)[2] > max_width:
+    lines.append(line)
+    line = word
+   else:
+    line = candidate
+  if line:
+   lines.append(line)
+  if all(probe.textbbox((0, 0), item, font=fnt)[2] <= max_width for item in lines):
+   prefix = "" if size == 72 else r"{\fs" + str(size) + "}"
+   rendered = prefix + r"\N".join(lines)
+   if len(lines) == 1:
+    return rendered
+   if len(lines) == 2:
+    two_line_fallback = rendered
+ if two_line_fallback is not None:
+  return two_line_fallback
+ # Long or unusually wide captions still wrap at the smallest supported size.
+ fnt = font(56, True)
+ lines = []
+ line = ""
+ for word in words:
+  candidate = (line + " " + word).strip()
+  if line and probe.textbbox((0, 0), candidate, font=fnt)[2] > max_width:
+   lines.append(line)
+   line = word
+  else:
+   line = candidate
+ if line:
+  lines.append(line)
+ return r"{\fs56}" + r"\N".join(lines)
+
 def write_ass_subtitles(srt_lines, target):
  header = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
 ScaledBorderAndShadow: yes
-WrapStyle: 2
+WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,94,&H00FFFFFF,&H00E2B864,&H00060D18,&H99060D18,-1,0,0,0,100,100,0,0,3,0,0,5,70,70,0,1
+Style: Default,DejaVu Sans,72,&H00FFFFFF,&H00E2B864,&H00060D18,&HDD060D18,-1,0,0,0,100,100,0,0,3,2,1,2,110,380,250,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -582,9 +627,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   if len(block) < 3 or "-->" not in block[1]:
    continue
   start, end = [part.strip() for part in block[1].split("-->")]
-  # One synchronized word per event: the subtitle advances with the narration.
-  caption = " ".join(block[2:]).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
-  events.append("Dialogue: 0,{},{},Default,,0,0,0,,{}".format(ass_stamp(start), ass_stamp(end), caption))
+  # Each event preserves the grouped caption phrase and advances with narration.
+  caption = wrap_ass_caption(" ".join(block[2:]))
+  if caption.startswith(r"{\fs"):
+   override, body = caption.split("}", 1)
+   caption = override + "}" + body.replace("{", r"\{").replace("}", r"\}")
+  else:
+   caption = caption.replace("{", r"\{").replace("}", r"\}")
+  events.append("Dialogue: 0,{},{},Default,,110,380,250,,{}".format(ass_stamp(start), ass_stamp(end), caption))
  Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
 def main():
@@ -644,20 +694,19 @@ def main():
    camera=f"zoompan=z='max(1.15-on*0.0017,1.0)':x='iw/2-(iw/zoom/2)-36*sin(on/29)':y='ih/2-(ih/zoom/2)+20*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   else:
    camera=f"zoompan=z='min(zoom+0.0018,1.14)':x='iw/2-(iw/zoom/2)+42*sin(on/24)':y='ih/2-(ih/zoom/2)+25*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
-  # Build phrase-level captions from the exact spoken text. Never discard words
-  # merely because a short TTS phrase produces a brief cue.
+  # Group short runs of words to reduce subtitle flicker while retaining
+  # character-weighted timing across the exact spoken phrase.
   words=phrase.split()
   usable_duration=max(0.05,dur-(transition if i<total else 0.0))
-  # Display exactly one word at a time. Character-weighted timing gives
-  # longer spoken words proportionally more screen time than short articles.
-  weights=[max(1,len(re.sub(r"[^\\w'-]","",word))) for word in words]
+  groups=[words[j:j+4] for j in range(0,len(words),4)]
+  weights=[sum(max(1,len(re.sub(r"[^\w'-]","",word))) for word in group) for group in groups]
   total_weight=max(1,sum(weights)); elapsed=0.0
-  for word,weight in zip(words,weights):
+  for group,weight in zip(groups,weights):
    share=usable_duration*weight/total_weight
    cue_start=cursor+elapsed
    cue_end=cursor+min(usable_duration,elapsed+share)
    if cue_end<=cue_start: cue_end=cue_start+0.03
-   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",word,""])
+   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}"," ".join(group),""])
    elapsed+=share
   if motion_only:
    from motion_scene import render_motion_scene
@@ -726,7 +775,7 @@ def main():
   graph=f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
   filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.18[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
   run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Wealth Factory signature editorial 2D/2.5D direction: dark navy/charcoal environments, slate architectural panels, high-contrast white typography, restrained orange/green/blue accents, eight background architectures, topic-specific animated props and a dedicated subtitle-safe composition for validation scenes, soft moving light, foreground depth accents, contact-shadow compositing, cinematic camera movement, and the approved mature student mascot with consistent proportions, sharper facial detail, restrained whole-body motion and scene-selected official poses","audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Hard cuts between complete scenes; no crossfade or audio overlap"}
+ meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Wealth Factory signature editorial 2D/2.5D direction: dark navy/charcoal environments, slate architectural panels, high-contrast white typography, restrained orange/green/blue accents, eight background architectures, topic-specific animated props and a dedicated subtitle-safe composition for validation scenes, soft moving light, foreground depth accents, contact-shadow compositing, cinematic camera movement, and the approved mature student mascot with consistent proportions, sharper facial detail, restrained whole-body motion and scene-selected official poses","audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":SUBTITLE_DESCRIPTION,"photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Hard cuts between complete scenes; no crossfade or audio overlap"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:

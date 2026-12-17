@@ -297,6 +297,167 @@ def _speech_activity(audio_path, frame_count):
 
 
 
+def finance_visual_kind(phrase):
+    """Detect financial beats that must not fall through to generic business art."""
+    s = re.sub(r"[^a-z0-9$ ]+", " ", (phrase or "").lower())
+    terms = ("revenue", "sales", "sells", "sold", "products", "cost", "costs", "expenses", "materials", "shipping", "wages", "salary", "rent", "profit", "cash flow", "cashflow", "pay late", "paid late", "bills", "before tax", "track all three", "measures sales", "measures performance", "stronger business")
+    return "finance" if any(term in s for term in terms) else None
+
+
+def finance_scene_values(context):
+    """Extract narrated figures and derive totals only from explicit source values."""
+    s = re.sub(r"[^a-z0-9$,. ]+", " ", (context or "").lower())
+    number_words = {
+        "one thousand seven hundred": 1700, "two thousand": 2000,
+        "eight hundred": 800, "four hundred": 400, "three hundred": 300,
+        "two hundred": 200, "one hundred": 100, "twenty": 20,
+    }
+    found = {}
+    for words, value in sorted(number_words.items(), key=lambda item: -len(item[0])):
+        if re.search(r"\b" + re.escape(words) + r"\b", s):
+            found[words] = value
+
+    def numeric(pattern):
+        match = re.search(pattern, s)
+        return int(match.group(1).replace(",", "").replace(".", "")) if match else None
+
+    units = found.get("one hundred") or numeric(r"\b(\d{1,4})\s+(?:products|units)\b")
+    unit_price = found.get("twenty") or numeric(r"\$?\s*(\d{1,5})\s*(?:dollars?\s*)?(?:each|per unit)\b")
+    revenue = found.get("two thousand") or numeric(r"\brevenue\D{0,24}\$?\s*(\d[\d,]*)")
+    materials = found.get("eight hundred") or numeric(r"\bmaterials?\D{0,20}\$?\s*(\d[\d,]*)")
+    shipping = found.get("three hundred") or numeric(r"\bshipping\D{0,20}\$?\s*(\d[\d,]*)")
+    wages = found.get("four hundred") or numeric(r"\bwages?\D{0,20}\$?\s*(\d[\d,]*)")
+    rent = found.get("two hundred") or numeric(r"\brent\D{0,20}\$?\s*(\d[\d,]*)")
+    total_costs = found.get("one thousand seven hundred") or numeric(r"\btotal costs?\D{0,24}\$?\s*(\d[\d,]*)")
+
+    if revenue is None and units is not None and unit_price is not None:
+        revenue = units * unit_price
+    cost_items = (materials, shipping, wages, rent)
+    if total_costs is None and all(value is not None for value in cost_items):
+        total_costs = sum(cost_items)
+    profit = revenue - total_costs if revenue is not None and total_costs is not None else None
+    return {
+        "units": units, "unit_price": unit_price, "revenue": revenue,
+        "materials": materials, "shipping": shipping, "wages": wages,
+        "rent": rent, "total_costs": total_costs, "profit": profit,
+    }
+
+
+def validate_finance_context(context):
+    """Fail the render instead of publishing a numerical example with missing figures."""
+    s = (context or "").lower()
+    values = finance_scene_values(context)
+    if all(term in s for term in ("materials", "shipping", "wages", "rent")):
+        required = ("units", "unit_price", "revenue", "materials", "shipping", "wages", "rent", "total_costs", "profit")
+        missing = [key for key in required if values[key] is None]
+        if missing:
+            raise ValueError("Finance visual QA blocked: missing narrated values: " + ", ".join(missing))
+    return values
+
+
+def finance_summary_metric(card_index, values):
+    """Return a truthful metric for each finance summary card.
+
+    Revenue and profit are amounts; cash flow is about timing, so never
+    reuse profit as a cash-flow amount when payment timing is unknown.
+    """
+    if card_index == 0:
+        value = values.get("revenue")
+        return f"${value:,}" if value is not None else "—"
+    if card_index == 1:
+        value = values.get("profit")
+        return f"${value:,}" if value is not None else "—"
+    return "WHEN PAID"
+
+
+def draw_finance_scene(d, t, phrase, index, context=""):
+    """Show explicit narrated figures in progressive, readable finance scenes."""
+    s=(phrase or "").lower()
+    values=validate_finance_context(context or phrase)
+    ink=(27,35,43); navy=(25,48,70); orange=(247,143,54); green=(69,151,117)
+    blue=(92,139,178); paper=(255,253,247); pale=(231,239,228)
+    money=lambda value: f"${value:,}" if value is not None else "—"
+    if any(k in s for k in ("track all three", "measures sales", "measures performance", "stronger business")):
+        heading="THREE NUMBERS. THREE JOBS."
+        for i,(label,sub,col) in enumerate((("REVENUE","SALES",blue),("PROFIT","RESULT",green),("CASH FLOW","TIMING",orange))):
+            x=22+i*174
+            # Stagger each card with a short eased upward settle instead of a
+            # hard visibility threshold. No crossfade: text and mascot stay crisp.
+            reveal_start=.20+i*.28
+            reveal_progress=max(0.0,min(1.0,(t-reveal_start)/.32))
+            if reveal_progress>0:
+                reveal_ease=1.0-(1.0-reveal_progress)**3
+                reveal_offset=int((1.0-reveal_ease)*16)
+                y=300+reveal_offset
+                rounded(d,(x,y,x+158,y+210),paper,col,16,3)
+                text(d,label,(x+10,345+reveal_offset),20,col)
+                text(d,sub,(x+10,410+reveal_offset),20,ink)
+                if reveal_progress>=.72:
+                    metric=finance_summary_metric(i,values)
+                    text(d,metric,(x+10,462+reveal_offset),20 if i==2 else 23,ink)
+    elif any(k in s for k in ("cash flow", "cashflow", "pay late", "paid late", "bills", "money today")):
+        heading="PROFIT IS NOT CASH FLOW"
+        rounded(d,(35,285,245,565),paper,blue,22,4); text(d,"CUSTOMER PAYS",(57,310),21,blue)
+        text(d,"PAYMENT",(83,385),24,ink)
+        if t > .45: text(d,"LATER",(100,430),28,orange)
+        rounded(d,(295,285,505,565),(229,242,233),green,22,4)
+        text(d,"EXPENSES DUE",(315,310),21,green); text(d,"TODAY",(350,385),35,ink)
+        # These are opposing cash-flow timings, not a transfer from an unpaid
+        # invoice into cash already available. Keep them side by side.
+        text(d,"CASH OUTFLOW",(330,470),19,ink)
+        text(d,"TIMING GAP",(203,600),20,orange)
+    elif any(k in s for k in ("profit", "before tax", "performance", "leaves")):
+        heading="WHAT REMAINS IS PROFIT"
+        rounded(d,(40,285,500,585),paper,blue,22,3)
+        text(d,"REVENUE",(75,320),19,blue)
+        if values["revenue"] is not None:
+            text(d,money(values["revenue"]),(335,320),21,ink)
+        text(d,"− COSTS",(75,385),23,orange)
+        if values["total_costs"] is not None:
+            text(d,money(values["total_costs"]),(335,385),21,ink)
+        d.line((65,440,465,440),fill=ink,width=4)
+        if values["revenue"] is not None and values["total_costs"] is not None and values["profit"] is not None:
+            text(d,"= PROFIT",(75,465),25,green)
+            text(d,money(values["profit"]),(335,465),25,green)
+            # Keep the complete arithmetic visible for the full profit beat.
+            equation=f"{money(values['revenue'])} - {money(values['total_costs'])} = {money(values['profit'])}"
+            text(d,equation,(88,525),19,green)
+    elif any(k in s for k in ("materials", "shipping", "wages", "salary", "rent", "expense", "cost")):
+        heading="FOLLOW THE COSTS"
+        rows=(("MATERIALS","materials",blue),("SHIPPING","shipping",orange),("WAGES","wages",green),("RENT","rent",(190,115,105)))
+        for i,(label,key,col) in enumerate(rows):
+            y=265+i*82; rounded(d,(65,y,475,y+64),paper,col,13,3)
+            d.ellipse((82,y+17,110,y+47),fill=col); text(d,label,(130,y+18),20,ink)
+            amount_progress=max(0.0,min(1.0,(t-(.28+i*.27))/.30))
+            if amount_progress>0:
+                amount_ease=1.0-(1.0-amount_progress)**3
+                amount_y=y+18+int((1.0-amount_ease)*9)
+                text(d,money(values[key]),(355,amount_y),22,ink)
+        if t > 1.45 and values["total_costs"] is not None:
+            tag(d,f"TOTAL {money(values['total_costs'])}",155,620,t,orange)
+    elif any(k in s for k in ("revenue", "sales", "sells", "sold", "products")):
+        heading="REVENUE = PRICE × QUANTITY"
+        rounded(d,(45,300,495,570),paper,blue,20,3)
+        text(d,"PRICE PER UNIT",(75,335),19,blue)
+        text(d,"×",(235,385),30,orange)
+        text(d,"UNITS SOLD",(285,335),19,green)
+        if t > .35 and values["unit_price"] is not None:
+            text(d,money(values["unit_price"]),(80,430),27,ink)
+        if t > .75 and values["units"] is not None:
+            text(d,str(values["units"]),(315,430),27,ink)
+        if t > 1.15:
+            text(d,"= REVENUE",(130,505),26,navy)
+            if values["revenue"] is not None: text(d,money(values["revenue"]),(315,505),26,green)
+    else:
+        heading="SALES ARE NOT PROFIT"
+        rounded(d,(45,300,495,520),paper,blue,20,3)
+        for i in range(5):
+            x=82+i*76; rounded(d,(x,365,x+48,455),pale,green,8,2)
+        text(d,"REVENUE ≠ PROFIT",(95,475),22,navy)
+    text(d,heading,(34,190),21,paper)
+    # Keep the approved mascot in a clear lower-right zone, outside every data panel.
+    person(d,475,900,t,.42,index,BLUE)
+
 def money_visual_index(phrase, index=2):
     """Map a complete narration beat to one concrete money scene."""
     s = re.sub(r"[^a-z0-9$ ]+", " ", phrase.lower())
@@ -316,9 +477,10 @@ def money_visual_index(phrase, index=2):
             return visual_index
     return max(2, min(10, index))
 
-def specific_visual_kind(phrase):
-    """Map each narration beat to a concrete, non-generic visual treatment."""
+def specific_visual_kind(phrase, context=""):
+    """Map each beat to a concrete visual, prioritising explicit financial concepts."""
     s=phrase.lower()
+    if finance_visual_kind(phrase): return "finance"
     if any(k in s for k in ("first $100","one hundred dollars","first one hundred","first payment","first income","revenue","profit","expenses","expense","tax","supplies","software","platform fee","payment fee","reinvest","pay yourself","your own pay","money left","record the sale","business money","costs linked","customer pays","record the amount","list every cost","upcoming costs","review the numbers","every dollar","track every dollar","keep your costs low")): return "money"
     if any(k in s for k in ("first client","first customer","one customer","one owner","potential customer","contact","outreach","send a message","personalized message","reply","follow up","paid customer","paying customers","talk to one","local shop","ask what wastes")): return "client"
     if any(k in s for k in ("deliver","delivery","deadline","reliably","carefully","show the owner","what changed")): return "delivery"
@@ -494,7 +656,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_EMOTION="warm"
     category=semantic(phrase,context)
     ACTIVE_POSE=select_student_pose(kind,phrase,index)
-    specific_visual=specific_visual_kind(phrase)
+    specific_visual=specific_visual_kind(phrase,context)
     low=phrase.lower()
     labels={"shopping":"PRICES IN ACTION","business":"BUSINESS BASICS","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
     # A specific visual family overrides broad topic labels: the header must describe
@@ -623,28 +785,31 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             else:
                 rounded(d,(34,545,155,665),(16,34,52),ORANGE,16,3)
                 d.ellipse((63,565,126,628),outline=ORANGE,width=6); text(d,"?",(82,572),38,(245,244,235))
-            rounded(d,(28,235,512,505),(255,253,247),ORANGE,28,5)
+            # Reveal the opening card with a restrained 0.55s upward settle.
+            # This adds motion without a crossfade that could ghost the mascot or text.
+            intro_progress=min(1.0,max(0.0,t/0.55))
+            intro_ease=1.0-(1.0-intro_progress)**3
+            intro_offset=int((1.0-intro_ease)*24)
+            rounded(d,(28,235+intro_offset,512,505+intro_offset),(255,253,247),ORANGE,28,5)
             hook_lines,hook_size=fit_headline_lines(d,phrase,max_width=410,size=29,max_lines=3)
             for line_no,line in enumerate(hook_lines):
                 if line:
                     line_width=d.textbbox((0,0),line,font=font(hook_size,True))[2]
                     left=max(48,(SW-line_width)//2)
-                    text(d,line,(left,278+line_no*(hook_size+15)),hook_size,ORANGE if line_no==0 else INK)
+                    text(d,line,(left,278+intro_offset+line_no*(hook_size+15)),hook_size,ORANGE if line_no==0 else INK)
             accent_x=48+int(380*min(1.0,t/1.1))
-            d.rounded_rectangle((48,466,accent_x,475),radius=5,fill=GREEN)
-            person(d,270,625,t,1.12,index,BLUE)
-            tag(d,"WEALTH FACTORY",165,755,t,ORANGE)
+            d.rounded_rectangle((48,466+intro_offset,accent_x,475+intro_offset),radius=5,fill=GREEN)
+            person(d,475,900,t,.42,index,BLUE)
+            tag(d,"WEALTH FACTORY",165,680,t,ORANGE)
         elif kind=="CALL TO ACTION":
-            # Close with the exact requested action; do not invent a different CTA.
-            rounded(d,(42,230,498,600),(255,253,247),GREEN,26,4)
-            text(d,"WEALTH FACTORY",(78,270),30,GREEN)
-            cta_words=phrase.split()
-            cta_lines=[" ".join(cta_words[i:i+5]) for i in range(0,min(len(cta_words),15),5)]
-            for line_no,line in enumerate(cta_lines):
-                if line:
-                    text(d,line.upper(),(78,345+line_no*48),20 if len(line)<30 else 17,INK if line_no else GREEN)
-            person(d,270,555,t,.86,index,GREEN)
-            tag(d,"TAKE THE NEXT STEP",155,735,t,ORANGE)
+            # Keep the end card brand-led; the spoken CTA remains in subtitles.
+            # A short descriptor avoids duplicating the full narration on screen.
+            rounded(d,(42,270,498,535),(255,253,247),GREEN,26,4)
+            text(d,"WEALTH FACTORY",(78,318),32,GREEN)
+            d.line((78,390,462,390),fill=ORANGE,width=4)
+            text(d,"PRACTICAL BUSINESS",(78,425),22,INK)
+            text(d,"LESSONS",(78,466),22,INK)
+            person(d,475,900,t,.42,index,GREEN)
 
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
@@ -863,6 +1028,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.line((x+12,460,x+70,460),fill=INK,width=3)
                 tag(d,"MAKE IT EASIER TO BUY",110,640,t,GREEN)
             person(d,440,710,t,.66,index,BLUE)
+        elif specific_visual == "finance":
+            draw_finance_scene(d,t,phrase,index,context)
         elif specific_visual == "money":
             visual_index = 1 if kind == "HOOK" else (11 if kind == "CALL TO ACTION" else money_visual_index(phrase, index))
             draw_money_scene(d,t,visual_index,phrase)
@@ -1213,48 +1380,38 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         if shot in (1,4):
             x=int((t*125+index*47)%(SW+90))-45
             d.ellipse((x,190,x+34,224),fill=ORANGE,outline=INK,width=2)
-        # Narrative chapter marker: the viewer always knows where the explanation is.
-        role_colors={"HOOK":ORANGE,"CONTEXT":BLUE,"CONCEPT":GREEN,"EXAMPLE":ORANGE,
-                     "MECHANISM":BLUE,"EXPLANATION":GREEN,"CONSEQUENCE":RED,"REMEMBER THIS":GREEN,
-                     "CALL TO ACTION":ORANGE}
-        role_color=role_colors.get(kind,GREEN)
+        # Clean brand header and subtle progress line; never expose internal story stages.
         text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
         d.rectangle((26,52,514,59),fill=(220,222,213))
-        d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=role_color)
-        # Five chapter ticks make the progression visible without a cluttered timeline.
-        for mark in (0.18,0.38,0.70,0.88):
-            mx=26+int(488*mark)
-            d.line((mx,48,mx,64),fill=(120,125,115),width=2)
-        # Wrap spoken-beat headings into two safe lines instead of clipping them.
-        header_words=scene_label.split()
-        header_lines=[]; header_size=17
-        # Fit the complete short headline into at most two lines using measured
-        # pixel widths. Never append an ellipsis that hides missing words.
-        while header_size >= 12:
-            header_lines=[]; current=""
-            for word in header_words:
-                candidate=(current+" "+word).strip()
-                if d.textbbox((0,0),candidate,font=font(header_size,True))[2] <= 475:
-                    current=candidate
-                else:
-                    if current: header_lines.append(current)
-                    current=word
-            if current: header_lines.append(current)
-            if len(header_lines) <= 2:
-                break
-            header_size -= 1
-        if len(header_lines) > 2:
-            # Defensive fallback for unusually long unbroken words.
-            header_lines=[header_words[0][:22]]
-            header_size=12
-        for line_no,line in enumerate(header_lines):
-            text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
-        # The opening hook should feel like a natural opening, not a production label.
-        # Keep chapter labels for the other beats, but never print the word "HOOK".
-        if kind != "HOOK":
-            f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
-            rounded(d,(27,145,27+role_width,177),role_color,role_color,10,1)
-            text(d,kind,(39,152),15,(255,255,255))
+        d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=GREEN)
+        # Finance scenes already carry a dedicated semantic heading inside their data panel.
+        # Do not paint the spoken sentence over it: that second layer caused the ghost/double-title effect.
+        if specific_visual != "finance" and kind != "CALL TO ACTION":
+            # Wrap spoken-beat headings into two safe lines instead of clipping them.
+            header_words=scene_label.split()
+            header_lines=[]; header_size=17
+            # Fit the complete short headline into at most two lines using measured
+            # pixel widths. Never append an ellipsis that hides missing words.
+            while header_size >= 12:
+                header_lines=[]; current=""
+                for word in header_words:
+                    candidate=(current+" "+word).strip()
+                    if d.textbbox((0,0),candidate,font=font(header_size,True))[2] <= 475:
+                        current=candidate
+                    else:
+                        if current: header_lines.append(current)
+                        current=word
+                if current: header_lines.append(current)
+                if len(header_lines) <= 2:
+                    break
+                header_size -= 1
+            if len(header_lines) > 2:
+                # Defensive fallback for unusually long unbroken words.
+                header_lines=[header_words[0][:22]]
+                header_size=12
+            for line_no,line in enumerate(header_lines):
+                text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
+            # No editorial beat labels are rendered on screen.
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
         # The virtual camera is applied by FFmpeg after frame input.

@@ -34,8 +34,15 @@ def validate_srt(path, duration, expected_text):
             raise SystemExit("Sous-titres: horodatage invalide, chevauchement ou dépassement vidéo.")
         if end - start < 0.06:
             raise SystemExit(f"Sous-titres: mot affiché trop brièvement ({end-start:.2f}s).")
-        if len(" ".join(lines[2:]).split()) != 1:
-            raise SystemExit("Sous-titres: chaque apparition doit contenir exactement un mot.")
+        caption_word_count = len(words(" ".join(lines[2:])))
+        # The renderer intentionally groups captions into up to four words.
+        # Shorter final groups are valid; exact token-order validation below
+        # still guarantees that no narration words are dropped or rearranged.
+        if not 1 <= caption_word_count <= 4:
+            raise SystemExit(
+                "Sous-titres: chaque segment doit contenir entre 1 et 4 mots "
+                f"(segment détecté: {caption_word_count} mots)."
+            )
         previous_end = end
         count += 1
     if count < 5:
@@ -56,6 +63,19 @@ def validate_srt(path, duration, expected_text):
             f"(première divergence au mot {mismatch + 1}; "
             f"{len(caption_tokens)} mots affichés / {len(expected_tokens)} attendus)."
         )
+
+def validate_video_decode(video_path, idx):
+    """Decode every frame and audio packet before accepting or publishing an MP4."""
+    result = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-v", "error", "-xerror", "-i", str(video_path),
+         "-f", "null", "-"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    )
+    if result.returncode != 0:
+        diagnostic = " | ".join(result.stdout.splitlines()[-8:]) or "erreur de décodage non détaillée"
+        raise SystemExit(f"Vidéo {idx}: flux audio/vidéo illisible — {diagnostic}")
+    print(f"Vidéo {idx}: décodage intégral audio/vidéo validé", flush=True)
+
 
 def validate_loudness(video_path, idx):
     report = subprocess.run(
@@ -135,6 +155,7 @@ def render_one(pair):
         raise SystemExit(f"Vidéo {idx}: format vidéo incorrect.")
     if not audio or audio.get("sample_rate") != "48000" or not 20 <= duration <= 75:
         raise SystemExit(f"Vidéo {idx}: audio ou durée incorrects.")
+    validate_video_decode(target / "clipo-video.mp4", idx)
     validate_srt(target / "subtitles.srt", duration, hook + " " + script + " " + cta)
     # English Wealth Factory batches must never leak euro-denominated copy or overlays.
     if "€" in (title + " " + hook + " " + script + " " + cta):
