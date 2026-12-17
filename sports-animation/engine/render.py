@@ -69,7 +69,7 @@ def main():
     job=json.loads(a.job_json)
     title=str(job.get("title","Sports story"))[:80]; script=str(job.get("script",""))[:1800]
     sport=str(job.get("sport","Sport"))[:30]; duration=max(15,min(60,int(job.get("duration",15))))
-    ratio=job.get("format","9:16"); size={"9:16":(720,1280),"16:9":(1280,720),"1:1":(960,960)}.get(ratio,(720,1280))
+    ratio=job.get("format","9:16"); size={"9:16":(1080,1920),"16:9":(1920,1080),"1:1":(1080,1080)}.get(ratio,(720,1280))
     captions=job.get("captions",True) is not False
     beats=[x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+",script) if x.strip()]
     if not beats: beats=[script or "Une histoire sportive commence ici."]
