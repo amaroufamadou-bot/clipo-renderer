@@ -12,8 +12,12 @@ class PreflightTests(unittest.TestCase):
             (root / "models").mkdir()
             (root / "models/en_US-lessac-medium.onnx").write_bytes(b"model")
             (root / "models/en_US-lessac-medium.onnx.json").write_text("{}")
+            fonts = root / "assets/fonts"
+            fonts.mkdir(parents=True)
+            (fonts / "DejaVuSans.ttf").write_bytes(b"font")
+            (fonts / "DejaVuSans-Bold.ttf").write_bytes(b"font")
             checks = evaluate_environment(root, {"ffmpeg", "ffprobe"}, {"PIL", "piper"}, 5 * 1024**3)
-            self.assertTrue(all(item["ok"] for item in checks if item["name"] != "DejaVu Sans font"))
+            self.assertTrue(all(item["ok"] for item in checks))
 
     def test_missing_prerequisites_are_blocked(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -22,6 +26,7 @@ class PreflightTests(unittest.TestCase):
             self.assertIn("FFmpeg", failed)
             self.assertIn("Piper TTS", failed)
             self.assertIn("Piper voice model", failed)
+            self.assertIn("Font family (regular + bold)", failed)
             self.assertTrue(any("Free disk space" in name for name in failed))
 
 
