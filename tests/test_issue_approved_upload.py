@@ -23,7 +23,7 @@ class IssueApprovedUploadTests(unittest.TestCase):
         body = (
             "<!-- wf-run-id: 123456 -->\n"
             "<!-- wf-artifact: wealth-factory-episode-4-9 -->\n"
-            f"<!-- wf-made-for-kids: {classification} -->\\n"
+            f"<!-- wf-made-for-kids: {classification} -->\n"
             "<!-- wf-contains-synthetic-media: false -->"
         )
         event = {
