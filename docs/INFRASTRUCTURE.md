@@ -14,11 +14,22 @@ This repository is the production engine, not a hosted SaaS dependency. The oper
 8. **Distribution queue** — `queue-add` validates the complete release gate and schedules an item for manual upload. The local queue supports YouTube Shorts, TikTok, Instagram Reels, Facebook Reels and LinkedIn identifiers, but it does not call any platform API. Use official platform APIs or native upload tools, respecting quotas, policies and disclosure rules. No bypassing rate limits, bot detection or platform restrictions.
 9. **Analytics** — export the channel's CSV from YouTube Studio and run the local summary command. Keep raw exports locally and review results by topic, format and retention before changing the editorial plan.
 
+## Editorial topic scout
+
+The local RSS/Atom scout can poll publisher feeds without AI-video credits or a hosted generation service. Configure `config/editorial-feeds.json` using the example file, explicitly allowlist each HTTPS publisher domain, and add feed URLs with a publisher label. The scout rejects non-HTTPS and non-allowlisted URLs, rejects redirects outside the allowlist, limits feed downloads to 2 MB, and stores candidate records in SQLite.
+
+```bash
+python scripts/scout_topics.py --config config/editorial-feeds.json
+```
+
+Candidates are ranked using transparent keyword relevance and publication recency, then deduplicated against the editorial backlog and previous candidates. This is a discovery aid, not a trend oracle or fact-checker: it does not prove demand, validate claims, or approve scripts. Every candidate requires human selection and source verification before production. No feed is fetched until the owner configures an allowlisted domain and URL.
+
 ## Commands
 
 ```bash
 # Check whether this computer is ready for local rendering
 python scripts/preflight.py
+python scripts/scout_topics.py --config config/editorial-feeds.json
 
 # Validate an evidence-linked brief and build renderer input + research dossier
 python scripts/build_episode.py --brief examples/editorial-brief.example.json
