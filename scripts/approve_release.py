@@ -8,6 +8,11 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+def report_allows_release(report: dict) -> bool:
+    """Require technical PASS while retaining a mandatory human approval step."""
+    return report.get("status") == "PASS" and report.get("human_review_required") is not False
+
+
 REQUIRED = (
     "clipo-video.mp4",
     "verification-report.json",
@@ -36,10 +41,8 @@ def main() -> int:
         raise SystemExit("BLOCKED: required review files are missing: " + ", ".join(missing))
 
     report = json.loads((work / "verification-report.json").read_text(encoding="utf-8"))
-    if report.get("status") != "PASS":
-        raise SystemExit(f"BLOCKED: technical QA status is {report.get('status')!r}, not PASS.")
-    if report.get("human_review_required") is False:
-        raise SystemExit("BLOCKED: unexpected QA report configuration; human review flag is not set.")
+    if not report_allows_release(report):
+        raise SystemExit(f"BLOCKED: QA report is not eligible for release (status={report.get('status')!r}).")
 
     release = ROOT / "releases" / work.name
     release.mkdir(parents=True, exist_ok=True)
