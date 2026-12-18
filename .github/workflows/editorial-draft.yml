@@ -57,9 +57,9 @@ jobs:
           from urllib.parse import urlparse
           if os.environ["EVENT_NAME"] == "issues":
               body = os.environ.get("ISSUE_BODY", "")
-              match = re.search(r"<!-- wf-source-url:(https://[^\\s]+) -->", body)
+              match = re.search(r"<!-- wf-source-url:(https://[^\s]+) -->", body)
               publisher = re.search(r"^- Publisher: (.+)$", body, re.M)
-              title = re.sub(r"^\\[Topic candidate\\]\\s*", "", os.environ.get("ISSUE_TITLE", "")).strip()
+              title = re.sub(r"^\[Topic candidate\]\s*", "", os.environ.get("ISSUE_TITLE", "")).strip()
               url = match.group(1).strip() if match else ""
               publisher = publisher.group(1).strip() if publisher else ""
           else:
@@ -72,9 +72,9 @@ jobs:
           if not publisher or not title:
               raise SystemExit("Publisher and source title are required.")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write(f"url={url}\\n")
-              out.write(f"publisher={publisher}\\n")
-              out.write(f"title={title}\\n")
+              out.write(f"url={url}\n")
+              out.write(f"publisher={publisher}\n")
+              out.write(f"title={title}\n")
           PY
       - name: Install local open-model runtime
         run: |
@@ -92,16 +92,16 @@ jobs:
           SOURCE_PUBLISHER: ${{ steps.source.outputs.publisher }}
           SOURCE_TITLE: ${{ steps.source.outputs.title }}
         run: |
-          python scripts/research_candidate.py \\
-            --url "$SOURCE_URL" \\
-            --publisher "$SOURCE_PUBLISHER" \\
-            --title "$SOURCE_TITLE" \\
+          python scripts/research_candidate.py \
+            --url "$SOURCE_URL" \
+            --publisher "$SOURCE_PUBLISHER" \
+            --title "$SOURCE_TITLE" \
             --output work/research/source.json
       - name: Generate unverified draft with local model
         run: |
-          python scripts/draft_with_local_model.py \\
-            --input work/research/source.json \\
-            --output work/research/editorial-draft.md \\
+          python scripts/draft_with_local_model.py \
+            --input work/research/source.json \
+            --output work/research/editorial-draft.md \
             --model qwen2.5:1.5b
       - name: Upload source snapshot and draft
         if: always()
@@ -120,8 +120,8 @@ jobs:
           PUBLISHER: ${{ steps.source.outputs.publisher }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue create \\
-            --title "Editorial draft review: $SOURCE_TITLE" \\
+          gh issue create \
+            --title "Editorial draft review: $SOURCE_TITLE" \
             --body "## Local-model draft ready for review
 
           - Publisher: $PUBLISHER
