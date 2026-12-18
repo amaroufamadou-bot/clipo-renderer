@@ -1,0 +1,26 @@
+# Local databases and operating state
+data/
+*.sqlite
+*.sqlite3
+*.db
+
+# Rendered media and temporary work
+work/
+releases/
+*.mp4
+*.wav
+*.onnx
+*.srt
+
+# Local models, credentials and environment
+models/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
