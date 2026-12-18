@@ -53,7 +53,7 @@ def validate_loudness(video_path, idx):
     print(f"Vidéo {idx}: audio mesuré à {lufs:.1f} LUFS", flush=True)
 
 def validate_policy_briefs(items):
-    """Fail closed on every batch item before any video starts rendering."""
+    """Validate every brief and bind every render field to that exact brief."""
     for idx, item in enumerate(items, 1):
         if not isinstance(item, dict):
             raise SystemExit(f"Élément {idx}: objet attendu.")
@@ -63,10 +63,24 @@ def validate_policy_briefs(items):
         brief_path = (ROOT / raw_path).resolve()
         if ROOT not in brief_path.parents or not brief_path.is_file():
             raise SystemExit(f"Vidéo {idx}: brief_path doit désigner un fichier existant dans le dépôt.")
-        result = subprocess.run([sys.executable, str(ROOT / "scripts" / "monetization_preflight.py"), "--brief", str(brief_path)], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        print(f"\n=== POLICY PREFLIGHT VIDÉO {idx}: {brief_path.relative_to(ROOT)} ===\n{result.stdout}", flush=True)
+        prep_root = ROOT / "work" / "batch-policy" / f"video-{idx:02d}"
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "prepare_approved_episode.py"),
+             "--brief", str(brief_path), "--output", str(prep_root)],
+            cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+        )
+        print(f"\\n=== APPROVED BRIEF VIDÉO {idx} ===\\n{result.stdout}", flush=True)
         if result.returncode != 0:
             raise SystemExit(f"Vidéo {idx}: brief bloqué; aucun rendu du lot n'est autorisé.")
+        brief = json.loads(brief_path.read_text(encoding="utf-8"))
+        expected_path = prep_root / brief["episode_id"] / "render-input.json"
+        expected = json.loads(expected_path.read_text(encoding="utf-8"))
+        for field in ("title", "hook", "script", "cta", "style"):
+            supplied = item.get(field, "explainer-2d" if field == "style" else None)
+            if supplied != expected[field]:
+                raise SystemExit(
+                    f"Vidéo {idx}: champ '{field}' ne correspond pas au brief approuvé; lot bloqué."
+                )
 
 def render_one(pair):
     idx, item = pair
