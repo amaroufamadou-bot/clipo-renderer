@@ -1,0 +1,96 @@
+{
+  "episode_id": "03-compound-interest",
+  "title": "The Snowball Effect: Why Time Changes the Math",
+  "pillar": "financial-literacy",
+  "audience": "Beginners learning how compound interest works",
+  "angle": "A two-year numerical experiment that makes the extra 25 cents of interest-on-interest visible, followed by a clear distinction between a fixed mathematical illustration and uncertain investment returns.",
+  "hook": "What if the most important part of building wealth isn't how much you start with—but what happens to your gains over time?",
+  "cta": "Try your own assumptions with Investor.gov's compound-interest calculator. A projection is a scenario, not a promise.",
+  "style": "editorial",
+  "video_number": 3,
+  "creative_mode": "EXPERIMENTAL",
+  "experiment_note": "Replace the channel's usual linear explainer with a two-year visual money experiment: show the balance changing in discrete steps, isolate the extra twenty-five cents, and use the snowball metaphor only after the arithmetic is visible.",
+  "distinctive_value": "The viewer sees the exact source of the second year's extra twenty-five cents, rather than receiving only a generic definition of compounding; the ending separates mathematical compounding from uncertain market returns.",
+  "sources": [
+    {
+      "id": "sec-compound-interest",
+      "title": "What is compound interest?",
+      "publisher": "U.S. Securities and Exchange Commission — Investor.gov",
+      "url": "https://www.investor.gov/additional-resources/information/youth/teachers-classroom-resources/what-compound-interest",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-18"
+    },
+    {
+      "id": "sec-introduction-investing",
+      "title": "Introduction to Investing",
+      "publisher": "U.S. Securities and Exchange Commission — Investor.gov",
+      "url": "https://www.investor.gov/introduction-investing",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-18"
+    }
+  ],
+  "claims": [
+    {
+      "id": "compound-math",
+      "type": "financial",
+      "text": "At a fixed hypothetical annual interest rate of 5%, $100 becomes $105 after one year and $110.25 after two years; the extra $0.25 in year two is interest earned on the first year's $5 interest.",
+      "source_ids": [
+        "sec-compound-interest"
+      ]
+    },
+    {
+      "id": "compound-definition",
+      "type": "financial",
+      "text": "Compound growth occurs when a return is earned on the original amount and on returns already accumulated.",
+      "source_ids": [
+        "sec-compound-interest",
+        "sec-introduction-investing"
+      ]
+    },
+    {
+      "id": "investment-risk",
+      "type": "financial",
+      "text": "Investment returns are not fixed or guaranteed; investments involve risk and market fluctuations, and investors can lose money.",
+      "source_ids": [
+        "sec-introduction-investing"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "narration": "Start with one hundred dollars. Imagine it earns a fixed five percent interest each year. After year one, you have one hundred five dollars.",
+      "claim_ids": [
+        "compound-math"
+      ]
+    },
+    {
+      "narration": "In year two, five percent applies to the new balance, not just your original hundred. You end with one hundred ten dollars and twenty-five cents. That extra twenty-five cents is interest earned on the first year's five dollars.",
+      "claim_ids": [
+        "compound-math",
+        "compound-definition"
+      ]
+    },
+    {
+      "narration": "That's compound interest: interest on interest. Over time, compounding can magnify growth. But the result depends on the rate and time, and real investment returns fluctuate. Five percent here is a math example, not a promise; losses are possible.",
+      "claim_ids": [
+        "compound-definition",
+        "investment-risk"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "The arithmetic and cited SEC Investor.gov explanations have been cross-checked as a research draft. A named human fact-checker and timestamp are still required by the production gate."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "Human comparison against all published Wealth Factory videos and confirmation of distinct viewer value remain outstanding."
+  },
+  "asset_rights": [],
+  "rights_review": {
+    "status": "pending",
+    "note": "No final rendered assets exist yet. Commercial-use rights for the voice, music, sound effects, fonts and any external visuals must be documented and reviewed before rendering/release."
+  }
+}
