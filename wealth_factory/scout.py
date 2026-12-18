@@ -52,7 +52,7 @@ def parse_feed(payload: bytes, feed_url: str, publisher: str) -> list[dict[str, 
         root = ET.fromstring(payload)
     except ET.ParseError as exc:
         raise ValueError(f"Feed is not valid RSS/Atom XML: {exc}") from exc
-    entries = root.findall(".//item")
+    entries = [node for node in root.iter() if node.tag.rsplit("}", 1)[-1] == "item"]
     if not entries:
         entries = [node for node in root.iter() if node.tag.rsplit("}", 1)[-1] == "entry"]
     results: list[dict[str, str]] = []
@@ -71,7 +71,7 @@ def parse_feed(payload: bytes, feed_url: str, publisher: str) -> list[dict[str, 
         if not title or not link:
             continue
         parsed_link = urllib.parse.urlparse(link)
-        if parsed_link.scheme not in {"https", "http"} or not parsed_link.netloc:
+        if parsed_link.scheme != "https" or not parsed_link.netloc:
             continue
         results.append({
             "title": title, "summary": summary, "url": link,
