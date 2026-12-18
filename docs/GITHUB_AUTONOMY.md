@@ -6,7 +6,7 @@ The workflow .github/workflows/wealth-factory-autonomous.yml runs on GitHub-host
 
 1. A source-linked editorial brief is committed under the repository (recommended: episodes/inbox/).
 2. The operator dispatches the workflow with the brief path only.
-3. The workflow reads the published-video counter in config/video-cadence.json, assigns the next number and creative mode, and enforces the cadence in the compiler.
+3. The workflow counts durable human-review issues to assign the next episode number and creative mode. The two previously published episodes are preserved as the sequence offset in config/video-cadence.json. A successful render and QA handoff advances the sequence automatically; failed runs do not.
 4. GitHub Actions installs FFmpeg and Python dependencies, downloads the Piper voice model into the ephemeral runner, compiles the episode, renders it and runs technical QA.
 5. The MP4, subtitles, contact sheet, source dossier and QA report are uploaded as a 30-day artifact.
 6. Only after technical QA PASS, the workflow creates a GitHub issue for human fact-check and full-video review.
@@ -23,7 +23,7 @@ Configured sources are official feeds from the Consumer Financial Protection Bur
 - A structured brief must contain source-to-claim links. Financial, legal, statistical and platform-policy claims need primary or official sources.
 - A technical PASS does not prove originality, factual accuracy, mascot consistency, viewer value or monetization eligibility.
 - No video is automatically uploaded or made public. Human fact-check, full playback, release approval and explicit YouTube metadata are still required.
-- The cadence is assigned automatically from config/video-cadence.json. Its published_video_count must be updated only after a confirmed YouTube publication; drafts and failed renders do not increment it. Until a YouTube analytics integration is configured, this counter is a small manual reconciliation step.
+- The cadence is assigned automatically from the sequence offset plus successful human-review handoffs recorded as GitHub issues. Re-running a production run that already created its review issue is blocked to prevent duplicate rendering or sequence drift.
 
 ## Dispatch
 
@@ -87,6 +87,6 @@ The Google OAuth consent must grant `https://www.googleapis.com/auth/youtube.upl
 
 After a cloud render and technical QA PASS, the autonomous production workflow now creates a review issue containing the exact source run and artifact identifiers. A reviewer must download and watch the entire MP4, verify every claim against the source dossier, check originality/viewer value and commercial asset rights, and set the explicit made-for-kids classification.
 
-Only after that review should a human edit the issue marker to exactly `true` or `false` and apply the `youtube-private-approved` label. The issue-triggered workflow checks the label, rejects bot approvals, verifies that the referenced source run is the successful Wealth Factory autonomous workflow, downloads the exact artifact, checks the QA score and MP4 SHA-256, builds a one-time release package, and uploads it to YouTube as PRIVATE. Repeated approvals cannot create a second package for the same issue.
+Only after that review should a human edit the issue marker to exactly `true` or `false` and apply the `youtube-private-approved` label. The issue-triggered workflow checks the label, rejects bot approvals, verifies that the referenced source run is the successful Wealth Factory autonomous workflow, downloads the exact artifact, checks the QA score and MP4 SHA-256, requires explicit made-for-kids and realistic altered/synthetic-media declarations, builds a one-time release package, and uploads it to YouTube as PRIVATE. The uploader sets YouTube's `status.containsSyntheticMedia` field and verifies that the API echoes the requested declaration. Repeated approvals cannot create a second package for the same issue.
 
 The workflow requires the repository Actions secrets `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, and `YOUTUBE_REFRESH_TOKEN`, plus YouTube Data API OAuth permission `youtube.upload`. Missing credentials or any failed check blocks upload. This is a private staging upload, not a public release. Public publishing remains intentionally disabled. A private upload and passing technical QA do not guarantee YPP or ad-suitability approval.
