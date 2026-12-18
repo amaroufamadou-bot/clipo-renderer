@@ -23,13 +23,11 @@ PALETTES={
 }
 def run(args, input_text=None):
  subprocess.run(args,input=input_text,text=True,check=True)
-@lru_cache(maxsize=128)
-def font(size,bold=False):
+def font_path(bold=False):
  name="DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
  candidates=[]
  configured=os.environ.get("WEALTH_FACTORY_FONT_DIR")
- if configured:
-  candidates.append(Path(configured)/name)
+ if configured: candidates.append(Path(configured)/name)
  candidates.extend([
   ROOT/"assets"/"fonts"/name,
   ROOT/"fonts"/name,
@@ -39,11 +37,15 @@ def font(size,bold=False):
  candidates.append(windows_fonts/("arialbd.ttf" if bold else "arial.ttf"))
  candidates.append(Path("/System/Library/Fonts/Supplemental")/("Arial Bold.ttf" if bold else "Arial.ttf"))
  for candidate in candidates:
-  if candidate.is_file():
-   return ImageFont.truetype(str(candidate),size)
- raise RuntimeError(
-  "No compatible font found. Install DejaVu Sans or Arial, or set WEALTH_FACTORY_FONT_DIR."
- )
+  if candidate.is_file(): return candidate
+ raise RuntimeError("No compatible font found. Install DejaVu Sans or Arial, or set WEALTH_FACTORY_FONT_DIR.")
+
+def ffmpeg_font_path():
+ return str(font_path(True)).replace("\\","\\\\").replace(":","\\:").replace("'","\\'")
+
+@lru_cache(maxsize=128)
+def font(size,bold=False):
+ return ImageFont.truetype(str(font_path(bold)),size)
 def clean(s): return re.sub(r"\s+"," ",s or "").strip()
 def split_script(script):
  # Shorter visual beats create more frequent scene changes without chopping words.
@@ -617,7 +619,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,54,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,70,70,330,1
+Style: Default,{('DejaVu Sans' if 'dejavu' in font_path(False).name.lower() else 'Arial')},54,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,70,70,330,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -710,7 +712,7 @@ def main():
   # These overlays move independently from the camera, so the scene is no longer a static card with a zoom.
   gold="0xE2B864"
   overlays=(
-   f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='€':fontsize=104:fontcolor={gold}@0.96:shadowcolor=black@0.55:shadowx=4:shadowy=5:x='760+95*sin(t*2.2)':y='300+85*cos(t*1.7)'",
+   f"drawtext=fontfile='{ffmpeg_font_path()}':text='€':fontsize=104:fontcolor={gold}@0.96:shadowcolor=black@0.55:shadowx=4:shadowy=5:x='760+95*sin(t*2.2)':y='300+85*cos(t*1.7)'",
    f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='%':fontsize=76:fontcolor=0x65CFA8@0.94:shadowcolor=black@0.5:shadowx=3:shadowy=4:x='120+65*cos(t*1.8)':y='720+75*sin(t*2.1)'",
    "drawbox=x='70+abs(95*sin(t*1.6))':y=1840:w='260+180*abs(sin(t*1.4))':h=12:color=0xE2B864@0.82:t=fill"
   ) if is_finance_topic else (
