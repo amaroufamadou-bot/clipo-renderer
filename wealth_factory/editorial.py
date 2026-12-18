@@ -33,6 +33,8 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
     if not isinstance(sources, list):
         errors.append("sources must be a JSON array.")
         sources = []
+    if not sources:
+        errors.append("At least one source is required; unsupported claims cannot enter production.")
     source_by_id: dict[str, dict[str, Any]] = {}
     for index, source in enumerate(sources, 1):
         if not isinstance(source, dict):
@@ -70,6 +72,8 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
     if not isinstance(claims, list):
         errors.append("claims must be a JSON array.")
         claims = []
+    if not claims:
+        errors.append("At least one explicit, source-linked claim is required.")
     claim_by_id: dict[str, dict[str, Any]] = {}
     for index, claim in enumerate(claims, 1):
         if not isinstance(claim, dict):
@@ -120,6 +124,8 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
         if not isinstance(ids, list):
             errors.append(f"Beat #{index}: claim_ids must be an array.")
             continue
+        if not ids:
+            errors.append(f"Beat #{index}: at least one source-linked claim_id is required.")
         for cid in ids:
             if not isinstance(cid, str) or cid not in claim_by_id:
                 errors.append(f"Beat #{index}: unknown claim id '{cid}'.")
@@ -127,7 +133,7 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
                 used_claims.add(cid)
     for cid in claim_by_id:
         if cid not in used_claims:
-            warnings.append(f"Claim {cid} is not attached to a narration beat.")
+            errors.append(f"Claim {cid} is not attached to any narration beat.")
 
     word_count = len(re.findall(r"\b[\w'-]+\b", " ".join(
         [str(brief.get("hook", "")), *(b.get("narration", "") for b in beats if isinstance(b, dict)), str(brief.get("cta", ""))]
