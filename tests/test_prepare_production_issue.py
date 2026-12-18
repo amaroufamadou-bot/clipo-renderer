@@ -9,7 +9,7 @@ CONFIG = {"allowed_domains": ["www.sec.gov"]}
 def valid_payload():
     narration = " ".join(
         f"Sentence {i} explains a distinct financial concept with a useful practical example."
-        for i in range(1, 13)
+        for i in range(1, 12)
     )
     return {
         "source_sha256": SOURCE_SHA,
