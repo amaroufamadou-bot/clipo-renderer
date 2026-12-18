@@ -50,10 +50,10 @@ def main() -> int:
     dest.mkdir()
     for name in required+("subtitles.srt","credits.txt"):
         if (source/name).is_file(): shutil.copy2(source/name,dest/name)
-    (dest/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    (dest/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     now=dt.datetime.now(dt.timezone.utc).isoformat()
-    (dest/"approval.json").write_text(json.dumps({"technical_qa":"PASS","score":qa["score"],"video_sha256":video_hash,"reviewer":a.reviewer,"reviewed_at":now,"approved_via":"human GitHub issue label","source_run_id":run_id,"source_artifact":artifact},indent=2)+"\\n",encoding="utf-8")
-    (dest/"human-review.json").write_text(json.dumps({"approved":True,"reviewer":a.reviewer,"reviewed_at":now,"video_sha256":video_hash,"confirmation":"Reviewer applied youtube-private-approved to the Wealth Factory review issue after reviewing the complete video and source dossier."},indent=2)+"\\n",encoding="utf-8")
+    (dest/"approval.json").write_text(json.dumps({"technical_qa":"PASS","score":qa["score"],"video_sha256":video_hash,"reviewer":a.reviewer,"reviewed_at":now,"approved_via":"human GitHub issue label","source_run_id":run_id,"source_artifact":artifact},indent=2)+"\n",encoding="utf-8")
+    (dest/"human-review.json").write_text(json.dumps({"approved":True,"reviewer":a.reviewer,"reviewed_at":now,"video_sha256":video_hash,"confirmation":"Reviewer applied youtube-private-approved to the Wealth Factory review issue after reviewing the complete video and source dossier."},indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"release_path":str(dest),"video_sha256":video_hash,"source_run_id":run_id,"artifact":artifact},indent=2))
     return 0
 if __name__=="__main__": raise SystemExit(main())
