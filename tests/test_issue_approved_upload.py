@@ -59,6 +59,7 @@ class IssueApprovedUploadTests(unittest.TestCase):
             self.assertTrue(human["approved"])
             self.assertEqual(human["reviewer"], "human-reviewer")
             self.assertIs(metadata["made_for_kids"], False)
+            self.assertTrue((release / "clipo-video.mp4").is_file())
 
     def test_wrong_label_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp, self.assertRaises(SystemExit):
