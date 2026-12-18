@@ -17,6 +17,10 @@ PROFILE=Path(__import__("os").environ.get("CLIPO_QA_PROFILE","quality/wealth-fac
 REPORT=Path(__import__("os").environ.get("CLIPO_QA_REPORT","output/verification-report.json"))
 FRAME_ANALYSIS=[]
 
+def true_peak_within_limit(measured_dbtp: float, maximum_dbtp: float) -> bool:
+    """Return whether measured true peak respects the configured dBTP ceiling."""
+    return measured_dbtp <= maximum_dbtp
+
 def cmd(args):
     return subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
 
@@ -184,7 +188,9 @@ def main():
         try:
             loud=json.loads(matches[-1]); integrated=float(loud.get("input_i","-99")); peak=float(loud.get("input_tp","99"))
             check("Integrated loudness target", -19<=integrated<=-13,f"{integrated:.1f} LUFS; target -16 LUFS ±3","audio")
-            check("True peak headroom",peak<=-1.0,f"{peak:.1f} dBTP; target ≤ -1.5 dBTP","audio")
+            maximum_peak = float(ref["audio"]["true_peak_max_dbtp"])
+            check("True peak headroom",true_peak_within_limit(peak,maximum_peak),
+                  f"{peak:.1f} dBTP; configured ceiling ≤ {maximum_peak:.1f} dBTP","audio")
         except Exception: warnings.append("Could not parse loudness measurement.")
     else: warnings.append("Loudness could not be measured.")
 
