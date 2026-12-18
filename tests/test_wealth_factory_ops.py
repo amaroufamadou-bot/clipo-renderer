@@ -187,5 +187,14 @@ class WealthFactoryOpsTests(unittest.TestCase):
         result = audit_assets(manifest, self.root)
         self.assertEqual(result[0]["status"], "BLOCKED")
 
+    def test_asset_audit_blocks_malformed_license_type(self):
+        (self.root / "asset.mp3").write_bytes(b"asset")
+        manifest = [{
+            "file": "asset.mp3", "source_url": "https://example.com/asset",
+            "creator": "Creator", "license": ["OWNED"], "commercial_use": True
+        }]
+        result = audit_assets(manifest, self.root)
+        self.assertEqual(result[0]["status"], "BLOCKED")
+
 if __name__ == "__main__":
     unittest.main()
