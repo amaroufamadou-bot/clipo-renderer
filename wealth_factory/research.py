@@ -37,12 +37,12 @@ class ArticleText(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         if not self.skip_depth:
-            value = re.sub(r"\\s+", " ", html.unescape(data)).strip()
+            value = re.sub(r"\s+", " ", html.unescape(data)).strip()
             if value:
                 self.parts.append(value)
 
     def text(self) -> str:
-        return re.sub(r"\\s+", " ", " ".join(self.parts)).strip()[:MAX_TEXT_CHARS]
+        return re.sub(r"\s+", " ", " ".join(self.parts)).strip()[:MAX_TEXT_CHARS]
 
 
 def validate_source_url(url: str, allowed_domains: set[str]) -> str:
@@ -89,13 +89,12 @@ def fetch_article(url: str, allowed_domains: set[str], timeout: int = 20) -> dic
         raise ValueError(f"Unable to retrieve source: {exc}") from exc
     if len(raw) > MAX_PAGE_BYTES:
         raise ValueError("Source page exceeds the 3 MB safety limit.")
-    charset = "utf-8"
     try:
-        text = raw.decode(charset)
+        page = raw.decode("utf-8")
     except UnicodeDecodeError:
-        text = raw.decode("utf-8", errors="replace")
+        page = raw.decode("utf-8", errors="replace")
     parser = ArticleText()
-    parser.feed(text)
+    parser.feed(page)
     article_text = parser.text()
     if len(article_text) < 500:
         raise ValueError("Source page yielded too little readable text; manual research is required.")
@@ -124,4 +123,4 @@ def build_research_package(url: str, publisher: str, title: str, config: dict[st
 
 def save_research_package(package: dict[str, Any], output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
