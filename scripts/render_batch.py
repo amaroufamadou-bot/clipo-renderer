@@ -116,6 +116,9 @@ def render_one(pair):
         raise SystemExit(f"Vidéo {idx}: contrôle détaillé Wealth Factory refusé; rapport: {target / 'verification-report.json'}")
 
     meta = json.loads((target / "metadata.json").read_text(encoding="utf-8"))
+    qa_report = json.loads((target / "verification-report.json").read_text(encoding="utf-8"))
+    meta["quality_score"] = qa_report["score"]
+    meta["quality_status"] = qa_report["status"]
     if int(meta.get("word_count", 0)) < 30:
         raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, script trop court.")
     probe = json.loads(subprocess.check_output([
