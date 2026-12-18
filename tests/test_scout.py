@@ -55,6 +55,9 @@ class TopicScoutTests(unittest.TestCase):
         items = parse_feed(atom, "https://agency.example/atom.xml", "Agency")
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["url"], "https://agency.example/saving")
+        result = classify_item(items[0], dt.datetime(2026, 12, 18, 11, 0, tzinfo=dt.timezone.utc))
+        self.assertEqual(result["published_at"], "2026-12-18T10:00:00+00:00")
+        self.assertGreaterEqual(result["score"], 50)
 
     def test_skips_non_https_story_links(self):
         feed = b'''<rss><channel><item><title>Budgeting and savings</title><link>http://agency.example/story</link></item></channel></rss>'''
