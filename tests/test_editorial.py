@@ -39,6 +39,21 @@ class EditorialPipelineTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertTrue(any("fact-check is pending" in item for item in warnings))
 
+    def test_brief_without_sources_or_claims_is_blocked(self):
+        brief = sample_brief()
+        brief["sources"] = []
+        brief["claims"] = []
+        brief["beats"][0]["claim_ids"] = []
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("At least one source is required" in item for item in errors))
+        self.assertTrue(any("At least one explicit" in item for item in errors))
+
+    def test_every_narration_beat_requires_linked_claims(self):
+        brief = sample_brief()
+        brief["beats"][0]["claim_ids"] = []
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("at least one source-linked claim_id" in item for item in errors))
+
     def test_platform_policy_claim_requires_official_source(self):
         brief = sample_brief()
         brief["claims"][0]["type"] = "platform-policy"
