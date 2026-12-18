@@ -19,8 +19,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Render a folder of Wealth Factory video briefs locally.")
     parser.add_argument("--input-dir", required=True, type=Path, help="Folder containing one JSON brief per video.")
     parser.add_argument("--report", type=Path, default=ROOT / "work" / "batch-report.json")
-    parser.add_argument("--approve-human-review", action="store_true",
-                        help="Pass the explicit human-review approval flag to each individual run.")
     args = parser.parse_args()
 
     if not args.input_dir.is_dir():
@@ -33,14 +31,12 @@ def main() -> int:
     results = []
     for index, input_path in enumerate(inputs, start=1):
         command = [sys.executable, str(ROOT / "scripts" / "run_local.py"), "--input", str(input_path)]
-        if args.approve_human_review:
-            command.append("--approve-human-review")
         print(f"[{index}/{len(inputs)}] {input_path.name}", flush=True)
         completed = subprocess.run(command, cwd=ROOT, check=False)
         results.append({
             "input": str(input_path),
             "exit_code": completed.returncode,
-            "status": "PROCESS_COMPLETED" if completed.returncode == 0 else "BLOCKED_OR_FAILED",
+            "status": "TECHNICAL_QA_PASSED_HUMAN_REVIEW_REQUIRED" if completed.returncode == 0 else "BLOCKED_OR_FAILED",
         })
 
     report = {
