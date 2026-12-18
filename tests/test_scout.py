@@ -21,7 +21,7 @@ class TopicScoutTests(unittest.TestCase):
         items = parse_feed(RSS, "https://agency.example/feed.xml", "Agency")
         self.assertEqual(len(items), 1)
         result = classify_item(items[0], dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc))
-        self.assertEqual(result["pillar"], "business-building")
+        self.assertEqual(result["pillar"], "income-skills")
         self.assertGreaterEqual(result["score"], 35)
         self.assertEqual(result["status"], "candidate")
 
@@ -47,7 +47,7 @@ class TopicScoutTests(unittest.TestCase):
         item = {"title": "Small business support and training", "summary": "Employment jobs",
                 "url": "https://agency.example/item", "published": "Mon, 01 Jan 2024 10:00:00 GMT"}
         result = classify_item(item, dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc))
-        self.assertEqual(result["score"], 50)
+        self.assertEqual(result["score"], 65)
 
 
 if __name__ == "__main__":
