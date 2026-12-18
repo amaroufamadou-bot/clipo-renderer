@@ -17,7 +17,7 @@ class YouTubePrivateUploadValidationTests(unittest.TestCase):
         approval = {"technical_qa": "PASS", "score": 90, "video_sha256": digest, "reviewer": "operator"}
         qa = {"status": "PASS", "score": 90, "video_sha256": digest}
         human = {"approved": approved, "reviewer": "operator", "reviewed_at": "2026-12-18T10:00:00+00:00", "video_sha256": digest if matching else "0" * 64}
-        for name, value in (("approval.json", approval), ("verification-report.json", qa), ("human-review.json", human), ("metadata.json", {"title": "Verified title"})):
+        for name, value in (("approval.json", approval), ("verification-report.json", qa), ("human-review.json", human), ("metadata.json", {"title": "Verified title", "made_for_kids": False})):
             (release / name).write_text(json.dumps(value), encoding="utf-8")
         return release
 
