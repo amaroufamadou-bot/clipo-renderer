@@ -10,8 +10,8 @@ This repository is the production engine, not a hosted SaaS dependency. The oper
 4. **Asset rights** — `asset-audit` checks a manifest for source, creator, license, commercial-use permission and attribution. A PASS only validates supplied metadata; it does not independently prove a license.
 5. **Automated QA** — `scripts/verify_video.py` must return PASS. REVIEW and FAIL block release.
 6. **Human review** — inspect the complete MP4, audio, subtitles, factual claims, mascot consistency, pacing and contact sheet. Store a signed-off JSON review record.
-7. **Release gate** — `release-check` validates the MP4, QA report, human review and explicit platform metadata. It only reports readiness for a manual upload; it never uploads.
-8. **Distribution** — use official platform APIs or native upload tools, respecting each platform's quotas, policies and disclosure rules. No bypassing rate limits, bot detection or platform restrictions.
+7. **Release gate** — `release-check` validates the MP4, QA report, human review and explicit platform metadata. It only reports readiness for a manual upload; the queue records a planned slot and never uploads.
+8. **Distribution queue** — `queue-add` validates the complete release gate and schedules an item for manual upload. The local queue supports YouTube Shorts, TikTok, Instagram Reels, Facebook Reels and LinkedIn identifiers, but it does not call any platform API. Use official platform APIs or native upload tools, respecting quotas, policies and disclosure rules. No bypassing rate limits, bot detection or platform restrictions.
 9. **Analytics** — export the channel's CSV from YouTube Studio and run the local summary command. Keep raw exports locally and review results by topic, format and retention before changing the editorial plan.
 
 ## Commands
@@ -22,6 +22,10 @@ python -m wealth_factory.ops topic-add --title "A clear episode title" --angle "
 
 # Audit an asset-rights manifest
 python -m wealth_factory.ops asset-audit config/assets-manifest.example.json
+
+# Queue a fully reviewed release for manual upload (timezone required)
+python -m wealth_factory.ops queue-add --episode-id skills-2027 --platform youtube-shorts --planned-at 2026-12-20T09:00:00+01:00 --video work/episode/final.mp4 --qa work/episode/qa-report.json --human-review work/episode/human-review.json --metadata work/episode/platform-metadata.json
+python -m wealth_factory.ops queue-list
 
 # Summarize a YouTube Studio CSV export
 python -m wealth_factory.ops analytics path/to/youtube-export.csv
