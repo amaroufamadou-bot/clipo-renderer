@@ -52,6 +52,22 @@ def validate_loudness(video_path, idx):
         raise SystemExit(f"Vidéo {idx}: loudness hors cible ({lufs:.1f} LUFS).")
     print(f"Vidéo {idx}: audio mesuré à {lufs:.1f} LUFS", flush=True)
 
+def validate_policy_briefs(items):
+    """Fail closed on every batch item before any video starts rendering."""
+    for idx, item in enumerate(items, 1):
+        if not isinstance(item, dict):
+            raise SystemExit(f"Élément {idx}: objet attendu.")
+        raw_path = item.get("brief_path")
+        if not isinstance(raw_path, str) or not raw_path.strip():
+            raise SystemExit(f"Vidéo {idx}: brief_path obligatoire; aucun rendu sans contrôle éditorial.")
+        brief_path = (ROOT / raw_path).resolve()
+        if ROOT not in brief_path.parents or not brief_path.is_file():
+            raise SystemExit(f"Vidéo {idx}: brief_path doit désigner un fichier existant dans le dépôt.")
+        result = subprocess.run([sys.executable, str(ROOT / "scripts" / "monetization_preflight.py"), "--brief", str(brief_path)], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        print(f"\n=== POLICY PREFLIGHT VIDÉO {idx}: {brief_path.relative_to(ROOT)} ===\n{result.stdout}", flush=True)
+        if result.returncode != 0:
+            raise SystemExit(f"Vidéo {idx}: brief bloqué; aucun rendu du lot n'est autorisé.")
+
 def render_one(pair):
     idx, item = pair
     if not isinstance(item, dict):
@@ -148,6 +164,8 @@ def main():
         raise SystemExit(f"BATCH_JSON invalide: {exc}")
     if not isinstance(BATCH, list) or not 1 <= len(BATCH) <= MAX_BATCH:
         raise SystemExit(f"Le lot doit contenir entre 1 et {MAX_BATCH} vidéos.")
+    # Validate all reviewed briefs before starting any render.
+    validate_policy_briefs(BATCH)
     DEST.mkdir(exist_ok=True)
     CACHE.mkdir(exist_ok=True)
     # One deterministic 140-second music bed is shared by all parallel renders.
