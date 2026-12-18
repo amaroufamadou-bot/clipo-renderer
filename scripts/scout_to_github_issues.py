@@ -7,6 +7,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
@@ -16,11 +17,42 @@ sys.path.insert(0, str(ROOT))
 from wealth_factory.scout import scout
 
 
-def candidate_issue_payload(candidate: dict[str, Any]) -> tuple[str, str]:
+def validate_candidate_source_url(url: str, allowed_domains: set[str]) -> str:
+    """Accept only HTTPS article URLs on an exact, configured hostname."""
+    if not isinstance(url, str) or not url or any(ord(char) < 32 for char in url):
+        raise ValueError("Candidate source URL must be a non-empty, clean HTTPS URL.")
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Candidate source URL contains an invalid port.") from exc
+
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    normalized_allowlist = {domain.strip().lower().rstrip(".") for domain in allowed_domains}
+    if (
+        parsed.scheme.lower() != "https"
+        or not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+        or hostname not in normalized_allowlist
+        or not parsed.path.startswith("/")
+    ):
+        raise ValueError(
+            "Candidate source URL must use HTTPS on port 443, contain no credentials, "
+            "and match an exact hostname in config/editorial-feeds.json."
+        )
+    return url
+
+
+def candidate_issue_payload(
+    candidate: dict[str, Any], allowed_domains: set[str]
+) -> tuple[str, str]:
     title = str(candidate.get("title", "")).strip()
     url = str(candidate.get("url") or candidate.get("source_url") or "").strip()
-    if not title or not url.startswith("https://"):
-        raise ValueError("Candidate must have a title and HTTPS source URL.")
+    if not title:
+        raise ValueError("Candidate must have a non-empty title.")
+    url = validate_candidate_source_url(url, allowed_domains)
     issue_title = f"[Topic candidate] {title[:180]}"
     marker = f"<!-- wf-source-url:{url} -->"
     body = "\n".join([
@@ -59,6 +91,16 @@ def main() -> int:
     args = parser.parse_args()
     try:
         config = json.loads(args.config.read_text(encoding="utf-8"))
+        if not isinstance(config, dict):
+            raise ValueError("Editorial feed config must be a JSON object.")
+        raw_domains = config.get("allowed_domains", [])
+        if (
+            not isinstance(raw_domains, list)
+            or not raw_domains
+            or not all(isinstance(domain, str) and domain.strip() for domain in raw_domains)
+        ):
+            raise ValueError("Configure a non-empty allowed_domains array.")
+        allowed_domains = {domain.strip().lower().rstrip(".") for domain in raw_domains}
         if not config.get("feeds"):
             print("No feeds configured; scout skipped without network requests.")
             return 0
@@ -76,18 +118,26 @@ def main() -> int:
         }
         created = 0
         skipped = 0
+        rejected_sources = 0
         for candidate in result["candidates"]:
             if candidate.get("status") != "candidate":
                 skipped += 1
                 continue
             url = candidate.get("url") or candidate.get("source_url", "")
-            if url in known_urls:
+            try:
+                validated_url = validate_candidate_source_url(url, allowed_domains)
+            except ValueError:
+                rejected_sources += 1
+                continue
+            if validated_url in known_urls:
                 skipped += 1
                 continue
-            title, body = candidate_issue_payload(candidate)
-            subprocess.run(["gh", "issue", "create", "--title", title, "--body", body],
-                           check=True, capture_output=True, text=True)
-            known_urls.add(url)
+            title, body = candidate_issue_payload(candidate, allowed_domains)
+            subprocess.run(
+                ["gh", "issue", "create", "--title", title, "--body", body],
+                check=True, capture_output=True, text=True,
+            )
+            known_urls.add(validated_url)
             created += 1
         print(json.dumps({
             "feeds": result["feeds"],
@@ -95,6 +145,7 @@ def main() -> int:
             "new_candidates": result["new_candidates"],
             "issues_created": created,
             "duplicates_or_manual_review_skipped": skipped,
+            "rejected_sources_not_on_allowlist": rejected_sources,
             "rejected_feeds": result["rejected_feeds"],
         }, indent=2))
         return 0 if not result["rejected_feeds"] else 1
