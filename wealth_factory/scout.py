@@ -129,7 +129,7 @@ def classify_item(item: dict[str, str], now: dt.datetime | None = None) -> dict[
     text = normalize(item.get("title", "") + " " + item.get("summary", ""))
     hits: list[tuple[str, int]] = []
     for pillar, terms in KEYWORDS.items():
-        count = sum(1 for term in terms if normalize(term) in text)
+        count = sum(1 for term in terms if re.search(r"\\b" + re.escape(normalize(term)) + r"\\b", text))
         if count:
             hits.append((pillar, count))
     hits.sort(key=lambda pair: pair[1], reverse=True)
