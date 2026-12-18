@@ -1,0 +1,78 @@
+name: Wealth Factory approved-topic research and drafting
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: wealth-factory-approved-topic-\${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  research-and-draft:
+    if: github.event.label.name == 'research-approved' && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Prepare candidate from issue event
+        run: |
+          python scripts/prepare_candidate_issue.py \
+            --event "$GITHUB_EVENT_PATH" \
+            --config config/editorial-feeds.json \
+            --output work/research/candidate.json
+      - name: Install local open-model runtime
+        run: |
+          curl -fsSLo /tmp/ollama-install.sh https://ollama.com/install.sh
+          bash /tmp/ollama-install.sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          for attempt in $(seq 1 30); do
+            if ollama list >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          ollama pull qwen2.5:1.5b
+      - name: Retrieve and hash approved official source
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          candidate = json.loads(Path("work/research/candidate.json").read_text(encoding="utf-8"))
+          Path("work/research/source-args.json").write_text(json.dumps(candidate), encoding="utf-8")
+          PY
+          python scripts/research_candidate.py \
+            --url "$(python -c 'import json;print(json.load(open("work/research/candidate.json"))["source_url"])')" \
+            --publisher "$(python -c 'import json;print(json.load(open("work/research/candidate.json"))["publisher"])')" \
+            --title "$(python -c 'import json;print(json.load(open("work/research/candidate.json"))["source_title"])')" \
+            --output work/research/source.json
+      - name: Generate unverified draft with local model
+        run: |
+          python scripts/draft_with_local_model.py \
+            --input work/research/source.json \
+            --output work/research/editorial-draft.md \
+            --model qwen2.5:1.5b
+      - name: Upload source snapshot and draft
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-approved-topic-\${{ github.event.issue.number }}-\${{ github.run_number }}
+          path: work/research/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Create deduplicated human-review handoff
+        if: success()
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_URL: \${{ github.server_url }}/\${{ github.repository }}/actions/runs/\${{ github.run_id }}
+        run: |
+          python scripts/create_draft_review_issue.py \
+            --candidate work/research/candidate.json \
+            --run-url "$RUN_URL"
