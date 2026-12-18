@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -10,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 def report_allows_release(report: dict) -> bool:
     """Require technical PASS while retaining a mandatory human approval step."""
-    return report.get("status") == "PASS" and report.get("human_review_required") is not False
+    return report.get("status") == "PASS" and report.get("human_review_required") is True
 
 
 REQUIRED = (
@@ -40,12 +41,28 @@ def main() -> int:
     if missing:
         raise SystemExit("BLOCKED: required review files are missing: " + ", ".join(missing))
 
-    report = json.loads((work / "verification-report.json").read_text(encoding="utf-8"))
-    if not report_allows_release(report):
-        raise SystemExit(f"BLOCKED: QA report is not eligible for release (status={report.get('status')!r}).")
+    try:
+        report = json.loads((work / "verification-report.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError) as exc:
+        raise SystemExit("BLOCKED: QA report is missing or invalid: " + str(exc))
+    if not isinstance(report, dict) or not report_allows_release(report):
+        status = report.get("status") if isinstance(report, dict) else "invalid"
+        raise SystemExit("BLOCKED: QA report is not eligible for release (status=" + repr(status) + ").")
+
+    digest = hashlib.sha256()
+    with (work / "clipo-video.mp4").open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    video_hash = digest.hexdigest()
+    if report.get("video_sha256") != video_hash:
+        raise SystemExit("BLOCKED: QA report does not match this MP4. Re-run automated QA.")
+    if not isinstance(report.get("score"), (int, float)) or isinstance(report.get("score"), bool) or report["score"] < 78:
+        raise SystemExit("BLOCKED: QA score is invalid or below the 78-point release threshold.")
 
     release = ROOT / "releases" / work.name
-    release.mkdir(parents=True, exist_ok=True)
+    if release.exists():
+        shutil.rmtree(release)
+    release.mkdir(parents=True, exist_ok=False)
     copied = []
     for name in ("clipo-video.mp4", "subtitles.srt", "metadata.json",
                  "verification-report.json", "verification-contact-sheet.jpg", "credits.txt"):
@@ -57,6 +74,7 @@ def main() -> int:
     approval = {
         "technical_qa": report.get("status"),
         "score": report.get("score"),
+        "video_sha256": video_hash,
         "human_review": "operator confirmed full-video and contact-sheet review",
         "copied_files": copied,
         "publication": "NOT PUBLISHED — upload remains a separate explicit action",
