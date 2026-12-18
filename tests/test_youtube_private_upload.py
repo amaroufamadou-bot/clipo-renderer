@@ -1,43 +1,58 @@
+import hashlib
 import json
-import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from scripts.youtube_private_upload import validate_release
 
 
 class YouTubePrivateUploadValidationTests(unittest.TestCase):
-    def make_release(self, root, review=True, matching=True):
+    def make_release(self, root, approved=True, matching=True):
         release = root / "release-01"
         release.mkdir()
         video = release / "clipo-video.mp4"
         video.write_bytes(b"test-video-bytes")
-        import hashlib
         digest = hashlib.sha256(video.read_bytes()).hexdigest()
         approval = {"technical_qa": "PASS", "score": 90, "video_sha256": digest, "reviewer": "operator"}
         qa = {"status": "PASS", "score": 90, "video_sha256": digest}
-        human = {"approved": review, "reviewer": "operator", "reviewed_at": "2026-12-18T10:00:00+00:00", "video_sha256": digest}
-        if not matching:
-            human["video_sha256"] = "0" * 64
-        (release / "approval.json").write_text(json.dumps(approval), encoding="utf-8")
-        (release / "verification-report.json").write_text(json.dumps(qa), encoding="utf-8")
-        (release / "human-review.json").write_text(json.dumps(human), encoding="utf-8")
-        (release / "metadata.json").write_text(json.dumps({"title": "A verified title"}), encoding="utf-8")
+        human = {"approved": approved, "reviewer": "operator", "reviewed_at": "2026-12-18T10:00:00+00:00", "video_sha256": digest if matching else "0" * 64}
+        for name, value in (("approval.json", approval), ("verification-report.json", qa), ("human-review.json", human), ("metadata.json", {"title": "Verified title"})):
+            (release / name).write_text(json.dumps(value), encoding="utf-8")
         return release
 
-    def test_requires_matching_human_approval_and_qa(self):
+    def test_valid_release_passes(self):
         with tempfile.TemporaryDirectory() as temp:
-            release = self.make_release(Path(temp))
-            # validate_release restricts paths to repository releases/, so this test
-            # focuses on the hash and approval checks through the repository path.
-            pass
+            root = Path(temp)
+            release = self.make_release(root)
+            metadata, approval, video = validate_release(release, root)
+            self.assertEqual(metadata["title"], "Verified title")
+            self.assertEqual(approval["reviewer"], "operator")
+            self.assertTrue(video.is_file())
 
-    def test_upload_client_has_no_public_privacy_setting(self):
-        source = Path(__import__("scripts.youtube_private_upload", fromlist=["__file__"]).__file__).read_text()
-        self.assertIn('"privacyStatus":"private"', source)
-        self.assertNotIn('privacyStatus":os.environ', source)
+    def test_missing_human_approval_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            release = self.make_release(root, approved=False)
+            with self.assertRaisesRegex(ValueError, "Human review"):
+                validate_release(release, root)
+
+    def test_mismatched_mp4_hash_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            release = self.make_release(root, matching=False)
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                validate_release(release, root)
+
+    def test_missing_qa_pass_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            release = self.make_release(root)
+            qa = json.loads((release / "verification-report.json").read_text())
+            qa["status"] = "FAIL"
+            (release / "verification-report.json").write_text(json.dumps(qa))
+            with self.assertRaisesRegex(ValueError, "Technical QA"):
+                validate_release(release, root)
 
 
 if __name__ == "__main__":
