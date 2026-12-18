@@ -1,6 +1,6 @@
 """Dynamic 2D explainer scene renderer with animated staging and semantic visual beats."""
 from PIL import Image, ImageDraw, ImageFont
-import math, re, subprocess, wave, array, sys
+import math, re, subprocess, wave, array, sys, os
 from functools import lru_cache
 from pathlib import Path
 
@@ -41,9 +41,29 @@ class HiResDraw:
         return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
 INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
 ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
+def font_path(bold=False):
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    candidates = []
+    configured = os.environ.get("WEALTH_FACTORY_FONT_DIR")
+    if configured:
+        candidates.append(Path(configured) / name)
+    root = Path(__file__).resolve().parent
+    candidates.extend([
+        root / "assets" / "fonts" / name,
+        root / "fonts" / name,
+        Path("/usr/share/fonts/truetype/dejavu") / name,
+        Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / ("arialbd.ttf" if bold else "arial.ttf"),
+        Path("/System/Library/Fonts/Supplemental") / ("Arial Bold.ttf" if bold else "Arial.ttf"),
+    ])
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    raise RuntimeError("No compatible regular/bold font found. Install DejaVu Sans or Arial, or set WEALTH_FACTORY_FONT_DIR.")
+
+
 @lru_cache(maxsize=64)
 def font(n,b=False):
-    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans"+("-Bold" if b else "")+".ttf",n*DRAW_SCALE)
+    return ImageFont.truetype(str(font_path(b)),n*DRAW_SCALE)
 def text(d,s,xy,n=24,color=INK,b=True):
     d.text(xy,s,font=font(n,b),fill=color)
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
