@@ -3,6 +3,10 @@ name: Wealth Factory cloud production
 on:
   workflow_dispatch:
     inputs:
+      brief_path:
+        description: "Path to a reviewed, source-linked JSON brief in the repository"
+        required: true
+        type: string
       title:
         description: "Video title"
         required: true
@@ -45,6 +49,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Enforce editorial, factuality and rights preflight
+        env:
+          WF_BRIEF_PATH: ${{ inputs.brief_path }}
+        run: python scripts/monetization_preflight.py --brief "$WF_BRIEF_PATH"
 
       - name: Install system dependencies
         run: |
