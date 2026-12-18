@@ -61,6 +61,8 @@ class IssueApprovedUploadTests(unittest.TestCase):
             self.assertEqual(human["reviewer"], "human-reviewer")
             self.assertIs(metadata["made_for_kids"], False)
             self.assertIs(metadata["contains_synthetic_media"], False)
+            approval = json.loads((release / "approval.json").read_text())
+            self.assertEqual(approval["metadata_sha256"], hashlib.sha256((release / "metadata.json").read_bytes()).hexdigest())
             self.assertTrue((release / "clipo-video.mp4").is_file())
 
     def test_wrong_label_is_rejected(self):
