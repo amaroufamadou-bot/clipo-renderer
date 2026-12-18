@@ -120,10 +120,13 @@ jobs:
           VIDEO_NUMBER: ${{ steps.cadence.outputs.video_number }}
           CREATIVE_MODE: ${{ steps.cadence.outputs.creative_mode }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          ARTIFACT_NAME: wealth-factory-episode-${{ steps.cadence.outputs.video_number }}-${{ github.run_number }}
         run: |
-          gh issue create \
-            --title "Human review required: video #$VIDEO_NUMBER — $EPISODE_TITLE" \
-            --body "## Wealth Factory release candidate
+          gh label create youtube-private-approved --color 0E8A16 --description "Human approved this exact Wealth Factory episode for private YouTube upload" || \
+            gh label edit youtube-private-approved --color 0E8A16 --description "Human approved this exact Wealth Factory episode for private YouTube upload"
+          cat > /tmp/review-issue.md <<EOF
+          ## Wealth Factory release candidate
 
           - Episode: $EPISODE_ID
           - Channel sequence: #$VIDEO_NUMBER
@@ -132,11 +135,16 @@ jobs:
           - Publication: NOT PUBLISHED
           - Human fact-check and full video review: REQUIRED
 
-          Download the run artifact and inspect the complete MP4, audio, subtitles, source dossier and QA report before approving anything.
+          Before approval, download the run artifact and watch the complete MP4. Check every factual claim against the source dossier, confirm original viewer value, review audio/subtitles/visuals, and verify commercial-use rights for every asset. If anything is uncertain, do not approve.
 
           [Open production run]($RUN_URL)
 
-          This issue is a review handoff only. It does not authorize YouTube upload."
+          To authorize an upload, apply the label `youtube-private-approved` only after completing the review above. This triggers a guarded upload as PRIVATE only; it does not make the video public.
+
+          <!-- wf-run-id: $RUN_ID -->
+          <!-- wf-artifact: $ARTIFACT_NAME -->
+          EOF
+          gh issue create --title "Human review required: video #$VIDEO_NUMBER — $EPISODE_TITLE" --body-file /tmp/review-issue.md
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           ## Wealth Factory production
           - Episode: $EPISODE_ID
