@@ -61,19 +61,19 @@ def main() -> int:
             raise RuntimeError(result.stderr.strip() or "Local model returned no draft.")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
-            "# AI-GENERATED EDITORIAL DRAFT — UNVERIFIED\\n\\n"
-            f"- Model: {args.model} (local inference; no paid API)\\n"
-            f"- Source: {package['source']['url']}\\n"
-            f"- Source SHA-256: {package['source']['sha256']}\\n"
-            "- Status: NOT FACT-CHECKED; NOT APPROVED; NOT RENDERABLE; NOT PUBLISHABLE\\n\\n"
-            "## Model output\\n\\n" + result.stdout.strip() + "\\n\\n"
-            "## Mandatory human review\\n\\n"
-            "- [ ] Open the original source and verify it still matches this snapshot.\\n"
-            "- [ ] Check every factual sentence against the source; citation tags are not proof.\\n"
-            "- [ ] Remove unsupported or misleading statements.\\n"
-            "- [ ] Create a structured brief with claim IDs and source mappings.\\n"
-            "- [ ] Add original analysis, examples or demonstration that materially improves viewer value.\\n"
-            "- [ ] Complete human fact-check before rendering.\\n",
+            "# AI-GENERATED EDITORIAL DRAFT — UNVERIFIED\n\n"
+            f"- Model: {args.model} (local inference; no paid API)\n"
+            f"- Source: {package['source']['url']}\n"
+            f"- Source SHA-256: {package['source']['sha256']}\n"
+            "- Status: NOT FACT-CHECKED; NOT APPROVED; NOT RENDERABLE; NOT PUBLISHABLE\n\n"
+            "## Model output\n\n" + result.stdout.strip() + "\n\n"
+            "## Mandatory human review\n\n"
+            "- [ ] Open the original source and verify it still matches this snapshot.\n"
+            "- [ ] Check every factual sentence against the source; citation tags are not proof.\n"
+            "- [ ] Remove unsupported or misleading statements.\n"
+            "- [ ] Create a structured brief with claim IDs and source mappings.\n"
+            "- [ ] Add original analysis, examples or demonstration that materially improves viewer value.\n"
+            "- [ ] Complete human fact-check before rendering.\n",
             encoding="utf-8",
         )
         print(f"UNVERIFIED DRAFT CREATED: {args.output}")
