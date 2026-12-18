@@ -45,7 +45,7 @@ def validate_draft_output(output: str, min_words: int = 90, max_words: int = 130
     sections = {}
     current = None
     for line in output.splitlines():
-        match = __import__("re").match(r"^(TITLE|ANGLE|HOOK|NARRATION|CTA|LIMITATIONS):\\s*(.*)$", line.strip())
+        match = __import__("re").match(r"^(TITLE|ANGLE|HOOK|NARRATION|CTA|LIMITATIONS):\s*(.*)$", line.strip())
         if match:
             current = match.group(1)
             sections[current] = [match.group(2).strip()] if match.group(2).strip() else []
@@ -57,7 +57,7 @@ def validate_draft_output(output: str, min_words: int = 90, max_words: int = 130
         raise ValueError("Model output is missing required sections: " + ", ".join(missing))
     narration_lines = [line for line in sections["NARRATION"] if line]
     narration = " ".join(narration_lines)
-    words = __import__("re").findall(r"\\b[\\w’'-]+\\b", narration)
+    words = __import__("re").findall(r"\b[\w’'-]+\b", narration)
     if not min_words <= len(words) <= max_words:
         raise ValueError(f"Narration must contain {min_words}-{max_words} words; got {len(words)}.")
     uncited = [line for line in narration_lines if not line.endswith("[S1]")]
