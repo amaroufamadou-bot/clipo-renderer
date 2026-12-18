@@ -11,7 +11,7 @@ The workflow .github/workflows/wealth-factory-autonomous.yml runs on GitHub-host
 5. The MP4, subtitles, contact sheet, source dossier and QA report are uploaded as a 30-day artifact.
 6. Only after technical QA PASS, the workflow creates a GitHub issue for human fact-check and full-video review.
 
-## What is deliberately not automatic
+## Scheduled topic discovery\n\nThe workflow .github/workflows/editorial-scout.yml runs on weekdays and can also be started manually. It reads config/editorial-feeds.json, fetches only HTTPS feeds from explicitly allowlisted domains, and creates persistent GitHub issues for new candidates. Existing issue source markers prevent repeat submissions. The default feed list is intentionally empty: no network requests are made until an owner adds approved feed URLs under the allowlisted domains. Feed scores are heuristic and all candidates remain unverified.\n\n## What is deliberately not automatic
 
 - The RSS scout only discovers candidates; it does not prove a claim or create a trustworthy finished script.
 - A structured brief must contain source-to-claim links. Financial, legal, statistical and platform-policy claims need primary or official sources.
