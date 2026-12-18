@@ -7,37 +7,7 @@ on:
         description: "Path to a reviewed, source-linked JSON brief in the repository"
         required: true
         type: string
-      title:
-        description: "Video title"
-        required: true
-        type: string
-        default: "Buy Now, Pay Later: The Real Cost of Four Easy Payments"
-      hook:
-        description: "Opening hook"
-        required: true
-        type: string
-        default: "Four payments may feel painless—but what happens when you miss one?"
-      script:
-        description: "Complete English script (at least 30 words, short format)"
-        required: true
-        type: string
-        default: |
-          When you deposit money, the bank does not simply leave it sitting in a vault. It manages deposits and uses funding to support loans and other assets while meeting liquidity and capital requirements. Borrowers pay interest on loans, while some deposit accounts earn interest at a lower rate. The difference contributes to the bank’s net interest income. Banks may also earn fees from payment services, account services and other products. But revenue is not profit: banks must cover operating costs, credit losses, funding costs and regulatory requirements. Their business depends on managing risk, liquidity and the spread between what they earn and what they pay. That is how a bank can make money from deposits without literally lending out every dollar you deposit.
-      cta:
-        description: "Final call to action"
-        required: true
-        type: string
-        default: "Subscribe to Wealth Factory for clear explanations of the money decisions that shape your life."
-      style:
-        description: "Visual style — explainer-2d enables animated scenes and the recurring mascot"
-        required: true
-        type: choice
-        options:
-          - explainer-2d
-          - navy-gold
-          - editorial
-          - terminal
-        default: explainer-2d
+
 
 permissions:
   contents: write
@@ -55,10 +25,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Enforce editorial, factuality and rights preflight
+      - name: Validate approved brief and compile the only permitted render input
+        id: approved
         env:
           WF_BRIEF_PATH: ${{ inputs.brief_path }}
-        run: python scripts/monetization_preflight.py --brief "$WF_BRIEF_PATH"
+        run: |
+          python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved
+          python - <<'PY'
+          import json, os, uuid
+          from pathlib import Path
+          brief=json.loads(Path(os.environ["WF_BRIEF_PATH"]).read_text(encoding="utf-8"))
+          episode=Path("work/approved")/brief["episode_id"]/"render-input.json"
+          payload=json.loads(episode.read_text(encoding="utf-8"))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              out.write(f"episode_id={brief['episode_id']}\\n")
+          with open(os.environ["GITHUB_ENV"],"a") as out:
+              for key,name in (("title","VIDEO_TITLE"),("hook","VIDEO_HOOK"),("script","VIDEO_SCRIPT"),("cta","VIDEO_CTA"),("style","VIDEO_STYLE")):
+                  value=payload[key]
+                  if name=="VIDEO_STYLE":
+                      out.write(f"{name}={value}\\n")
+                  else:
+                      marker="CLIPO_"+uuid.uuid4().hex
+                      out.write(f"{name}<<{marker}\\n{value}\\n{marker}\\n")
+          PY
 
       - name: Install system renderer
         run: |
@@ -89,38 +78,6 @@ jobs:
           if [ ! -s models/en_US-lessac-medium.onnx.json ]; then
             curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" -o models/en_US-lessac-medium.onnx.json
           fi
-
-      - name: Prepare render inputs
-        env:
-          INPUT_TITLE: ${{ inputs.title }}
-          INPUT_HOOK: ${{ inputs.hook }}
-          INPUT_SCRIPT: ${{ inputs.script }}
-          INPUT_CTA: ${{ inputs.cta }}
-          INPUT_STYLE: ${{ inputs.style }}
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            INPUT_TITLE="Buy Now, Pay Later: The Real Cost of Four Easy Payments"
-            INPUT_HOOK="Four payments may feel painless—but what happens when you miss one?"
-            INPUT_SCRIPT="$(cat tests/smoke-script.txt)"
-            INPUT_CTA="Subscribe to Wealth Factory for clear explanations of the money decisions that shape your life."
-            INPUT_STYLE="explainer-2d"
-          fi
-          {
-            echo "VIDEO_TITLE<<CLIPO_EOF"
-            printf '%s\n' "$INPUT_TITLE"
-            echo "CLIPO_EOF"
-            echo "VIDEO_HOOK<<CLIPO_EOF"
-            printf '%s\n' "$INPUT_HOOK"
-            echo "CLIPO_EOF"
-            echo "VIDEO_SCRIPT<<CLIPO_EOF"
-            printf '%s\n' "$INPUT_SCRIPT"
-            echo "CLIPO_EOF"
-            echo "VIDEO_CTA<<CLIPO_EOF"
-            printf '%s\n' "$INPUT_CTA"
-            echo "CLIPO_EOF"
-            echo "VIDEO_STYLE=$INPUT_STYLE"
-          } >> "$GITHUB_ENV"
 
       - name: Run renderer unit tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
