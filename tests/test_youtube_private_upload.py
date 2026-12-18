@@ -14,10 +14,14 @@ class YouTubePrivateUploadValidationTests(unittest.TestCase):
         video = release / "clipo-video.mp4"
         video.write_bytes(b"test-video-bytes")
         digest = hashlib.sha256(video.read_bytes()).hexdigest()
-        approval = {"technical_qa": "PASS", "score": 90, "video_sha256": digest, "reviewer": "operator"}
+        metadata = {"title": "Verified title", "made_for_kids": False, "contains_synthetic_media": False}
+        metadata_path = release / "metadata.json"
+        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+        metadata_digest = hashlib.sha256(metadata_path.read_bytes()).hexdigest()
+        approval = {"technical_qa": "PASS", "score": 90, "video_sha256": digest, "metadata_sha256": metadata_digest, "reviewer": "operator"}
         qa = {"status": "PASS", "score": 90, "video_sha256": digest}
-        human = {"approved": approved, "reviewer": "operator", "reviewed_at": "2026-12-18T10:00:00+00:00", "video_sha256": digest if matching else "0" * 64}
-        for name, value in (("approval.json", approval), ("verification-report.json", qa), ("human-review.json", human), ("metadata.json", {"title": "Verified title", "made_for_kids": False, "contains_synthetic_media": False})):
+        human = {"approved": approved, "reviewer": "operator", "reviewed_at": "2026-12-18T10:00:00+00:00", "video_sha256": digest if matching else "0" * 64, "metadata_sha256": metadata_digest}
+        for name, value in (("approval.json", approval), ("verification-report.json", qa), ("human-review.json", human)):
             (release / name).write_text(json.dumps(value), encoding="utf-8")
         return release
 
