@@ -7,32 +7,7 @@ on:
         description: "Path to a reviewed, source-linked JSON brief in the repository"
         required: true
         type: string
-      title:
-        description: "Video title"
-        required: true
-        type: string
-      hook:
-        description: "Opening hook"
-        required: true
-        type: string
-      script:
-        description: "Main narration script"
-        required: true
-        type: string
-      cta:
-        description: "Closing call to action"
-        required: true
-        type: string
-      style:
-        description: "Visual style"
-        required: true
-        default: "navy-gold"
-        type: choice
-        options:
-          - navy-gold
-          - explainer-2d
-          - editorial
-          - terminal
+
 
 permissions:
   contents: read
@@ -50,10 +25,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Enforce editorial, factuality and rights preflight
+      - name: Validate approved brief and compile the only permitted render input
+        id: approved
         env:
           WF_BRIEF_PATH: ${{ inputs.brief_path }}
-        run: python scripts/monetization_preflight.py --brief "$WF_BRIEF_PATH"
+        run: |
+          python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          brief=json.loads(Path(os.environ["WF_BRIEF_PATH"]).read_text(encoding="utf-8"))
+          render_input=Path("work/approved")/brief["episode_id"]/"render-input.json"
+          if not render_input.is_file():
+              raise SystemExit("Approved render input missing.")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              out.write(f"render_input={render_input}\\n")
+              out.write(f"episode_id={brief['episode_id']}\\n")
+          PY
 
       - name: Install system dependencies
         run: |
@@ -81,34 +69,12 @@ jobs:
             "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" \
             --output models/en_US-lessac-medium.onnx.json
 
-      - name: Create episode input from workflow parameters
-        env:
-          WF_TITLE: ${{ inputs.title }}
-          WF_HOOK: ${{ inputs.hook }}
-          WF_SCRIPT: ${{ inputs.script }}
-          WF_CTA: ${{ inputs.cta }}
-          WF_STYLE: ${{ inputs.style }}
-        run: |
-          mkdir -p .github/workflow-input
-          python - <<'PY'
-          import json, os
-          payload = {
-              "title": os.environ["WF_TITLE"],
-              "hook": os.environ["WF_HOOK"],
-              "script": os.environ["WF_SCRIPT"],
-              "cta": os.environ["WF_CTA"],
-              "style": os.environ["WF_STYLE"],
-          }
-          with open(".github/workflow-input/episode.json", "w", encoding="utf-8") as f:
-              json.dump(payload, f, ensure_ascii=False, indent=2)
-          PY
-
       - name: Run cloud preflight
         run: python scripts/preflight.py --root .
 
       - name: Render and run mandatory QA
         id: production
-        run: python scripts/run_local.py --input .github/workflow-input/episode.json
+        run: python scripts/run_local.py --input "${{ steps.approved.outputs.render_input }}"
 
       - name: Preserve video, subtitles, contact sheet and QA report
         if: always()
@@ -117,7 +83,7 @@ jobs:
           name: wealth-factory-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             work/
-            .github/workflow-input/episode.json
+            work/approved/
           if-no-files-found: warn
           retention-days: 14
 
