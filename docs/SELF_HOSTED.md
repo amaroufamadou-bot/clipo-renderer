@@ -77,10 +77,10 @@ Watch the entire MP4 and inspect `verification-contact-sheet.jpg`. Rendering and
 After watching the complete video and inspecting the contact sheet, explicitly package that already-rendered output:
 
 ```bash
-python scripts/approve_release.py --work-dir work/five-skills-that-can-make-you-money-in-2027 --confirm-human-review
+python scripts/approve_release.py --work-dir work/five-skills-that-can-make-you-money-in-2027 --confirm-human-review --reviewer "Your name"
 ```
 
-The approval command checks that the existing report says PASS and that the MP4 and contact sheet exist. The approved package is copied to `releases/<video-slug>/`. This is a local release folder, not a YouTube/TikTok/Instagram publication.
+The approval command checks that the existing report says PASS, the report's SHA-256 matches the exact MP4, and the contact sheet exists. After explicit confirmation, it writes `human-review.json` with the reviewer, UTC timestamp and same MP4 hash. This review record can also be supplied to `release-check` and `queue-add`. The approved package is copied to `releases/<video-slug>/`; an existing package is never silently overwritten. This is a local release folder, not a YouTube/TikTok/Instagram publication.
 
 ## Local batch production
 
