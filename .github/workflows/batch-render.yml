@@ -58,6 +58,8 @@ jobs:
           fi
 
       - name: Enforce editorial and rights preflight for every batch item
+        env:
+          BATCH_JSON: ${{ inputs.batch_json }}
         run: |
           python - <<'PY'
           import json, os, subprocess, sys
@@ -76,7 +78,8 @@ jobs:
               subprocess.run([sys.executable,'scripts/monetization_preflight.py','--brief',str(brief)],check=True)
           PY
 
-      - name: Render batch        env:
+      - name: Render batch
+        env:
           BATCH_JSON: ${{ inputs.batch_json }}
         run: |
           python scripts/render_batch.py
