@@ -3,6 +3,8 @@
   "standard_videos_per_cycle": 2,
   "experimental_video_position": 3,
   "sequence_basis": "published_videos_only",
+  "published_video_count": 2,
+  "counter_note": "Update only after a video is confirmed published on the Wealth Factory channel. Drafts, renders, failed QA and cancelled uploads do not count.",
   "mode_formula": "EXPERIMENTAL when video_number % 3 == 0; otherwise STANDARD",
   "modes": {
     "STANDARD": {
