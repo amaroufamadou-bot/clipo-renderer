@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -39,9 +40,12 @@ class WealthFactoryOpsTests(unittest.TestCase):
         video = self.root / "video.mp4"
         video.write_bytes(b"fake-video")
         qa = self.root / "qa.json"
-        qa.write_text(json.dumps({"status": "PASS", "score": 90, "hard_fail": False}))
+        video_hash = hashlib.sha256(video.read_bytes()).hexdigest()
+        qa.write_text(json.dumps({"status": "PASS", "score": 90, "hard_fail": False,
+                                  "human_review_required": True, "video_sha256": video_hash}))
         review = self.root / "review.json"
-        review.write_text(json.dumps({"approved": True, "reviewer": "owner", "reviewed_at": "2026-12-18T10:00:00Z"}))
+        review.write_text(json.dumps({"approved": True, "reviewer": "owner", "reviewed_at": "2026-12-18T10:00:00Z",
+                                      "video_sha256": video_hash}))
         metadata = self.root / "metadata.json"
         metadata.write_text(json.dumps({"title": "Title", "description": "Description", "visibility": "private", "made_for_kids": False}))
         ok, errors = release_gate(video, qa, review, metadata)
@@ -52,7 +56,9 @@ class WealthFactoryOpsTests(unittest.TestCase):
         video = self.root / "video.mp4"
         video.write_bytes(b"fake-video")
         qa = self.root / "qa.json"
-        qa.write_text(json.dumps({"status": "PASS", "score": 90}))
+        video_hash = hashlib.sha256(video.read_bytes()).hexdigest()
+        qa.write_text(json.dumps({"status": "PASS", "score": 90,
+                                  "human_review_required": True, "video_sha256": video_hash}))
         review = self.root / "review.json"
         review.write_text("{}")
         metadata = self.root / "metadata.json"
@@ -92,7 +98,8 @@ class WealthFactoryOpsTests(unittest.TestCase):
         qa = self.root / "qa.json"
         qa.write_text(json.dumps({"status": "PASS", "score": 90}))
         review = self.root / "review.json"
-        review.write_text(json.dumps({"approved": True, "reviewer": "owner", "reviewed_at": "now"}))
+        review.write_text(json.dumps({"approved": True, "reviewer": "owner", "reviewed_at": "now",
+                                      "video_sha256": video_hash}))
         metadata = self.root / "metadata.json"
         metadata.write_text(json.dumps({"title": "Title", "description": "Description", "visibility": "private", "made_for_kids": False}))
         with connect(self.root / "queue.sqlite") as db:
@@ -121,6 +128,35 @@ class WealthFactoryOpsTests(unittest.TestCase):
         self.assertEqual(results[0]["status"], "BLOCKED")
         self.assertIn("valid_https_source_url", results[0]["reason"])
 
+    def test_release_gate_rejects_stale_qa_for_different_video(self):
+        video = self.root / "video.mp4"
+        video.write_bytes(b"first-video")
+        qa = self.root / "qa.json"
+        qa.write_text(json.dumps({"status": "PASS", "score": 95, "human_review_required": True,
+                                  "video_sha256": hashlib.sha256(b"another-video").hexdigest()}))
+        review = self.root / "review.json"
+        review.write_text(json.dumps({"approved": True, "reviewer": "owner",
+                                      "reviewed_at": "2026-12-18T10:00:00Z",
+                                      "video_sha256": hashlib.sha256(video.read_bytes()).hexdigest()}))
+        metadata = self.root / "metadata.json"
+        metadata.write_text(json.dumps({"title": "Title", "description": "Description",
+                                        "visibility": "private", "made_for_kids": False}))
+        ok, errors = release_gate(video, qa, review, metadata)
+        self.assertFalse(ok)
+        self.assertTrue(any("SHA-256 mismatch" in error for error in errors))
+
+    def test_release_gate_handles_json_arrays_without_crashing(self):
+        video = self.root / "video.mp4"
+        video.write_bytes(b"fake-video")
+        qa = self.root / "qa.json"
+        qa.write_text("[]")
+        review = self.root / "review.json"
+        review.write_text("[]")
+        metadata = self.root / "metadata.json"
+        metadata.write_text("[]")
+        ok, errors = release_gate(video, qa, review, metadata)
+        self.assertFalse(ok)
+        self.assertGreaterEqual(len(errors), 3)
 
 if __name__ == "__main__":
     unittest.main()
