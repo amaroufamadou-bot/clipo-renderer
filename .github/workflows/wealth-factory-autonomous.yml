@@ -139,12 +139,12 @@ jobs:
 
           [Open production run]($RUN_URL)
 
-          Before applying the approval label, explicitly classify the video as made for kids or not made for kids by replacing the value below with exactly `true` or `false`. This is a required YouTube audience declaration; do not guess.
+          Before applying the approval label, explicitly classify the video as made for kids or not made for kids by replacing the value below with exactly \`true\` or \`false\`. This is a required YouTube audience declaration; do not guess.
 
-          Made-for-kids classification: `true` or `false`
+          Made-for-kids classification: \`true\` or \`false\`
           <!-- wf-made-for-kids: SET_TRUE_OR_FALSE -->
 
-          To authorize an upload, apply the label `youtube-private-approved` only after completing the review and setting that classification. This triggers a guarded upload as PRIVATE only; it does not make the video public.
+          To authorize an upload, apply the label \`youtube-private-approved\` only after completing the review and setting that classification. This triggers a guarded upload as PRIVATE only; it does not make the video public.
 
           <!-- wf-run-id: $RUN_ID -->
           <!-- wf-artifact: $ARTIFACT_NAME -->
