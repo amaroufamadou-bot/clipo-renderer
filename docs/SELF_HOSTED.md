@@ -13,7 +13,7 @@ This path renders on a computer you control. It does not require vidIQ, a paid v
 
 - Python 3.11
 - FFmpeg with `ffmpeg` and `ffprobe` on PATH
-- DejaVu Sans fonts at `/usr/share/fonts/truetype/dejavu/` (Linux); on another OS, install DejaVu fonts and adjust the font path in the renderer if needed
+- A regular and bold font pair: DejaVu Sans or Arial. The renderer searches common Linux, Windows and macOS locations, plus `assets/fonts/`, `fonts/`, or `WEALTH_FACTORY_FONT_DIR`.
 - Enough free disk space for temporary scene renders and final MP4s
 
 ## One-time setup (Linux / Ubuntu / Debian)
@@ -31,6 +31,24 @@ curl -fL --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/
 ```
 
 Check the Piper model card and license before redistribution. Keep model files local; do not commit them to Git.
+
+## Windows setup (PowerShell)
+
+1. Install Python 3.11 and FFmpeg/FFprobe, then add FFmpeg's `bin` folder to your PATH.
+2. Install the project dependencies:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+New-Item -ItemType Directory -Force models | Out-Null
+Invoke-WebRequest "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx" -OutFile "models/en_US-lessac-medium.onnx"
+Invoke-WebRequest "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" -OutFile "models/en_US-lessac-medium.onnx.json"
+```
+
+3. Windows installations normally provide Arial. If you use another font family, place regular and bold DejaVu Sans files in `assets/fonts/`, or set `WEALTH_FACTORY_FONT_DIR` to their folder.
+4. Run `python scripts/preflight.py` and resolve every BLOCKED check before rendering.
 
 ## Render one video
 
