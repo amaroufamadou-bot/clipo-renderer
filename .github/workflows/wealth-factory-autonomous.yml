@@ -77,18 +77,18 @@ jobs:
           WF_VIDEO_NUMBER: ${{ steps.cadence.outputs.video_number }}
           WF_CREATIVE_MODE: ${{ steps.cadence.outputs.creative_mode }}
         run: |
-          python scripts/prepare_approved_episode.py \\
-            --brief "$WF_BRIEF_PATH" \\
-            --output work/episodes \\
-            --video-number "$WF_VIDEO_NUMBER" \\
+          python scripts/prepare_approved_episode.py \
+            --brief "$WF_BRIEF_PATH" \
+            --output work/episodes \
+            --video-number "$WF_VIDEO_NUMBER" \
             --creative-mode "$WF_CREATIVE_MODE"
           python - <<'PY'
           import json, os
           from pathlib import Path
           brief=json.loads(Path(os.environ["WF_BRIEF_PATH"]).read_text(encoding="utf-8"))
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
-              out.write(f"episode_id={brief['episode_id']}\\n")
-              out.write(f"title={brief['title']}\\n")
+              out.write(f"episode_id={brief['episode_id']}\n")
+              out.write(f"title={brief['title']}\n")
           PY
 
       - name: Run cloud preflight
