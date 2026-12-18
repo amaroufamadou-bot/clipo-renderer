@@ -20,7 +20,7 @@ The runner:
 3. Renders the video locally.
 4. Runs `scripts/verify_video.py`.
 5. Blocks a failed or review-status video.
-6. Requires an explicit human-review approval flag before copying a technical PASS into `releases/`.
+6. Stops after technical PASS and requires a separate approval command after a full human review.
 
 To package after watching the complete MP4 and contact sheet:
 
