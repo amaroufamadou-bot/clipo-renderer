@@ -67,6 +67,8 @@ def add_topic(conn: sqlite3.Connection, title: str, angle: str, pillar: str,
         raise ValueError("Title must be at least 8 characters and angle at least 12.")
     if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0.5 <= threshold <= 1:
         raise ValueError("Duplicate threshold must be between 0.5 and 1.")
+    if source_url is not None and not isinstance(source_url, str):
+        raise ValueError("Topic source URL must be text.")
     if source_url:
         from urllib.parse import urlparse
         parsed = urlparse(source_url)
