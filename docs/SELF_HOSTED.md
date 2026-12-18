@@ -1,0 +1,72 @@
+# Self-hosted Wealth Factory production
+
+This path renders on a computer you control. It does not require vidIQ, a paid video-generation API, GitHub Actions, a Vercel token, or per-video credits.
+
+## What remains external
+
+- Downloading Python packages and the Piper model requires an internet connection during setup.
+- The renderer itself runs locally after dependencies and model files are installed.
+- Your computer's CPU, RAM, disk space and render time are the practical production limits.
+- Publishing still requires the official platform upload APIs and their permissions. This local pipeline deliberately does not upload or publish anything.
+
+## Requirements
+
+- Python 3.11
+- FFmpeg with `ffmpeg` and `ffprobe` on PATH
+- DejaVu Sans fonts at `/usr/share/fonts/truetype/dejavu/` (Linux); on another OS, install DejaVu fonts and adjust the font path in the renderer if needed
+- Enough free disk space for temporary scene renders and final MP4s
+
+## One-time setup (Linux / Ubuntu / Debian)
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ffmpeg fonts-dejavu-core python3.11 python3.11-venv curl
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+mkdir -p models
+curl -fL --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx" -o models/en_US-lessac-medium.onnx
+curl -fL --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" -o models/en_US-lessac-medium.onnx.json
+```
+
+Check the Piper model card and license before redistribution. Keep model files local; do not commit them to Git.
+
+## Render one video
+
+Create a JSON input file. Example:
+
+```json
+{
+  "title": "Five Skills That Can Make You Money in 2027",
+  "hook": "Five skills can help you earn money in 2027 — and you can start learning for free.",
+  "script": "First, video editing. Businesses and creators need short videos every week. Second, copywriting. Write clear product pages, emails and ads that make people take action. Third, web design. Build simple websites for local businesses that need a better online presence. Fourth, automation. Connect everyday tools so businesses save time on repetitive tasks. Fifth, sales. Understand a customer's problem and explain how your service solves it.",
+  "cta": "Pick one skill. Study it, build three sample projects, then show your work to potential clients. Follow Wealth Factory for practical ways to build income.",
+  "style": "explainer-2d"
+}
+```
+
+Then run:
+
+```bash
+python scripts/run_local.py --input examples/wealth-factory-skills-2027.json
+```
+
+The runner executes the test suite, renders the MP4, and invokes `scripts/verify_video.py`. A QA status other than `PASS` blocks the release package. By default, even a technical PASS is held for human viewing because the current automated checks cannot certify factual accuracy, mascot identity, storytelling, or artistic quality.
+
+Watch the entire MP4 and inspect `verification-contact-sheet.jpg`. Only after that review, explicitly package it:
+
+```bash
+python scripts/run_local.py --input examples/wealth-factory-skills-2027.json --approve-human-review
+```
+
+The approved package is copied to `releases/<video-slug>/`. This is a local release folder, not a YouTube/TikTok/Instagram publication.
+
+## Independence and realistic limits
+
+- No paid generation credits are consumed by local rendering.
+- No single external AI-video provider is required.
+- The renderer uses procedural 2D motion design and Piper neural narration; it is not a cinematic text-to-video model.
+- The existing GitHub Actions workflows remain optional convenience runners. They are subject to GitHub plan quotas and are not the foundation of the self-hosted path.
+- Local rendering may be slower than a hosted GPU service, especially on older computers. Batch production should be introduced only after one-video runs are stable.
+- Keep a separate backup of source scripts, mascot assets, voice model license details, and finished release packages.
