@@ -149,8 +149,8 @@ def _aware_iso_datetime(value: Any) -> bool:
 def release_gate(video: Path, qa_path: Path, human_review_path: Path,
                  metadata_path: Path, minimum_score: int = 78) -> tuple[bool, list[str]]:
     errors: list[str] = []
-    if not 0 <= minimum_score <= 100:
-        return False, ["Minimum QA score must be between 0 and 100."]
+    if isinstance(minimum_score, bool) or not isinstance(minimum_score, int) or not 0 <= minimum_score <= 100:
+        return False, ["Minimum QA score must be an integer between 0 and 100."]
     if not video.is_file() or video.stat().st_size == 0:
         errors.append("Rendered MP4 is missing or empty.")
     else:
@@ -215,18 +215,21 @@ def queue_release(conn: sqlite3.Connection, episode_id: str, platform: str, plan
                   minimum_score: int = 78) -> tuple[bool, list[str]]:
     allowed = {"youtube-shorts", "tiktok", "instagram-reels", "facebook-reels", "linkedin"}
     errors: list[str] = []
-    if platform not in allowed:
+    if not isinstance(platform, str) or platform not in allowed:
         errors.append("Unsupported platform identifier.")
     if not isinstance(episode_id, str) or not episode_id.strip():
         errors.append("episode_id must be a non-empty string.")
-    if not 0 <= minimum_score <= 100:
-        errors.append("Minimum QA score must be between 0 and 100.")
-    try:
-        when = dt.datetime.fromisoformat(planned_at.replace("Z", "+00:00"))
-        if when.tzinfo is None:
-            errors.append("planned_at must include an explicit timezone.")
-    except ValueError:
+    if isinstance(minimum_score, bool) or not isinstance(minimum_score, int) or not 0 <= minimum_score <= 100:
+        errors.append("Minimum QA score must be an integer between 0 and 100.")
+    if not isinstance(planned_at, str) or not planned_at.strip():
         errors.append("planned_at must be a valid ISO-8601 datetime.")
+    else:
+        try:
+            when = dt.datetime.fromisoformat(planned_at.replace("Z", "+00:00"))
+            if when.tzinfo is None or when.utcoffset() is None:
+                errors.append("planned_at must include an explicit timezone.")
+        except ValueError:
+            errors.append("planned_at must be a valid ISO-8601 datetime.")
     ready, gate_errors = release_gate(video, qa, human_review, metadata, minimum_score)
     errors.extend(gate_errors)
     if errors or not ready:
