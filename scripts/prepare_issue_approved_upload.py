@@ -48,7 +48,7 @@ def main() -> int:
     dest=dest_root/slug
     if dest.exists(): raise SystemExit("BLOCKED: release package already exists; duplicate upload prevented.")
     dest.mkdir()
-    for name in required+("subtitles.srt","credits.txt"):
+    for name in ("clipo-video.mp4",)+required+("subtitles.srt","credits.txt"):
         if (source/name).is_file(): shutil.copy2(source/name,dest/name)
     (dest/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     now=dt.datetime.now(dt.timezone.utc).isoformat()
