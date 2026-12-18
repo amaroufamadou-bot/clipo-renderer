@@ -9,7 +9,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: wealth-factory-approved-topic-\${{ github.event.issue.number }}
+  group: wealth-factory-approved-topic-${{ github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
@@ -55,15 +55,15 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wealth-factory-approved-topic-\${{ github.event.issue.number }}-\${{ github.run_number }}
+          name: wealth-factory-approved-topic-${{ github.event.issue.number }}-${{ github.run_number }}
           path: work/research/
           if-no-files-found: warn
           retention-days: 30
       - name: Create deduplicated human-review handoff
         if: success()
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_URL: \${{ github.server_url }}/\${{ github.repository }}/actions/runs/\${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python scripts/create_draft_review_issue.py \
             --candidate work/research/candidate.json \
