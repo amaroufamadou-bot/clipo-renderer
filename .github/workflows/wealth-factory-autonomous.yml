@@ -155,6 +155,8 @@ jobs:
 
           Made-for-kids classification: \`true\` or \`false\`
           <!-- wf-made-for-kids: SET_TRUE_OR_FALSE -->
+          Realistic altered/synthetic media disclosure: `true` or `false`
+          <!-- wf-contains-synthetic-media: SET_TRUE_OR_FALSE -->
 
           To authorize an upload, apply the label \`youtube-private-approved\` only after completing the review and setting that classification. This triggers a guarded upload as PRIVATE only; it does not make the video public.
 
