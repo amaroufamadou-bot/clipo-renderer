@@ -23,6 +23,7 @@ def validate_release(release: Path, releases_root: Path | None = None):
     if any(x!=digest for x in (approval.get("video_sha256"),qa.get("video_sha256"),review.get("video_sha256"))): raise ValueError("MP4 SHA-256 mismatch.")
     if review.get("approved") is not True or not str(review.get("reviewer","")).strip() or not str(review.get("reviewed_at","")).strip(): raise ValueError("Human review approval is missing.")
     if not str(metadata.get("title","")).strip(): raise ValueError("YouTube title missing from metadata.json.")
+    if not isinstance(metadata.get("made_for_kids"), bool): raise ValueError("Explicit made_for_kids classification (true/false) is required.")
     return metadata, approval, video
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument("--release-dir",required=True,type=Path); args=parser.parse_args()
@@ -37,7 +38,7 @@ def main():
         youtube=build("youtube","v3",credentials=credentials,cache_discovery=False)
         description=str(metadata.get("description","")).strip() or "Original Wealth Factory educational video. Private upload pending final channel-owner review."
         tags=metadata.get("tags",[]); tags=tags if isinstance(tags,list) else []
-        body={"snippet":{"title":str(metadata["title"]).strip()[:100],"description":description[:5000],"tags":[str(t)[:100] for t in tags[:20]],"categoryId":"27","defaultLanguage":"en"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":False}}
+        body={"snippet":{"title":str(metadata["title"]).strip()[:100],"description":description[:5000],"tags":[str(t)[:100] for t in tags[:20]],"categoryId":"27","defaultLanguage":"en"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":metadata["made_for_kids"]}}
         request=youtube.videos().insert(part="snippet,status",body=body,media_body=MediaFileUpload(str(video),mimetype="video/mp4",chunksize=8*1024*1024,resumable=True))
         response=None
         while response is None: _,response=request.next_chunk()
