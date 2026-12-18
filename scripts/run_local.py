@@ -106,7 +106,9 @@ def main() -> int:
     except (OSError, ValueError) as exc:
         raise SystemExit("QA report is invalid. Output is NOT approved: " + str(exc))
     if not qa_is_approved(report, qa.returncode):
-        raise SystemExit(f"QA BLOCKED: {report.get('status')} — {report.get('score')}/100. Nothing was approved.")
+        status = report.get("status", "invalid") if isinstance(report, dict) else "invalid"
+        score = report.get("score", "n/a") if isinstance(report, dict) else "n/a"
+        raise SystemExit(f"QA BLOCKED: {status} — {score}/100. Nothing was approved.")
     print("TECHNICAL QA: PASS. HUMAN REVIEW: REQUIRED. No release package created.")
     print(f"Watch the complete MP4 and inspect the contact sheet in: {work}")
     print("After reviewing, run scripts/approve_release.py with the matching work folder.")
