@@ -1,67 +1,76 @@
-# Clipo Renderer
+# Clipo Renderer — Wealth Factory
 
-Cloud-only renderer for original French finance videos. It uses GitHub Actions, FFmpeg, Pillow and the open-source Piper French voice model. No local rendering, paid generation API, API key or secret is required.
+A self-hostable renderer for original Wealth Factory short-form videos. The project includes procedural 2D animation, English Piper narration, FFmpeg editing, subtitles, and a mandatory automated quality gate.
 
-## Output
+## Independence first
+
+**The local production path is the primary option.** It does not require vidIQ, paid video-generation credits, GitHub Actions, Vercel, or a third-party video-generation provider. Once Python dependencies, FFmpeg and the Piper voice model are installed, rendering happens on hardware you control.
+
+Start with the complete [self-hosted production guide](docs/SELF_HOSTED.md).
+
+Quick start after one-time setup:
+
+```bash
+python scripts/run_local.py --input examples/wealth-factory-skills-2027.json
+```
+
+The runner:
+1. Checks local prerequisites and the voice model.
+2. Runs the Python test suite.
+3. Renders the video locally.
+4. Runs `scripts/verify_video.py`.
+5. Blocks a failed or review-status video.
+6. Requires an explicit human-review approval flag before copying a technical PASS into `releases/`.
+
+To package after watching the complete MP4 and contact sheet:
+
+```bash
+python scripts/run_local.py --input examples/wealth-factory-skills-2027.json --approve-human-review
+```
+
+This creates a local release package only. It does not upload or publish to any social platform.
+
+## Output format
 
 - Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
-- French neural narration using Piper `fr_FR-mls-medium` (speaker 1840 / speaker_id 0), tuned for concise short-form pacing
-- Anime-inspired 2D character animation with a consistent recurring mascot, expressive facial acting and topic-specific animated scenes
-- Business-story scenes for local storefronts, responsive websites, client presentations and proposals
-- Faster visual beats, varied layouts, stronger camera push/pull and lateral movement
-- Animated subtitle timing and scene-by-scene visual pacing
-- Three-word timed SRT captions, transparent lower-third subtitles and on-screen scene text
-- Three-beat camera language: push-in, pull-out and lateral drift, alternating by scene
-- Voice mastering: rumble removal, EQ, compression, peak limiting and loudness normalization
-- JSON metadata and downloadable Actions artifact (1-day retention)
+- English neural narration using Piper `en_US-lessac-medium`
+- Procedural 2D animated scenes and original motion graphics
+- Phrase-level animated subtitles
+- Voice mastering and original generated instrumental bed
+- JSON metadata, source credits, QA report and contact sheet
 
-## Run a render
+This is procedural 2D motion design, not cinematic AI-generated footage. The renderer does not guarantee that each generated scene perfectly matches the brand mascot or story.
 
-1. Open the **Actions** tab.
-2. Select **Render Clipo video** and click **Run workflow**.
-3. Enter a title, hook, script and CTA. Use at least 30 words total; 35–50 spoken words is a practical target for a 30–45 second short.
-4. Choose `explainer-2d` for the animated anime-inspired scenes (now the default), or select another visual palette.
-5. The MP4, subtitles and metadata are published to the permanent GitHub Releases video library; the `clipo-video-*` artifact remains available for one day as a secondary download.
+## Wealth Factory quality gate
 
-## Batch production and website automation
+Every video must pass `scripts/verify_video.py` before it can enter the local release package.
 
-- The batch workflow accepts 1–5 videos per run and renders them sequentially on one standard GitHub runner.
-- Each video must contain at least 30 words and render between 20 and 75 seconds. The batch gate verifies H.264, 1080×1920, 30 fps, AAC/48 kHz, duration and subtitle-file presence before uploading.
-- The Vercel website calls the private `/api/queue` serverless endpoint. The browser never receives the GitHub token.
-- Configure these **Production** environment variables in the Vercel project:
-  - `CLIPO_GITHUB_TOKEN`: a GitHub fine-grained token restricted to this repository, with **Actions: Read and write** and repository **Metadata: Read-only**.
-  - `CLIPO_ACCESS_KEY`: a private bearer key for the Clipo website. Do not publish it.
-- The API accepts one active batch at a time and rejects additional launches until capacity is available. Each batch is limited to five videos; videos render sequentially on a standard runner to avoid CPU oversubscription. This is a bounded free-tier production lane, not unlimited industrial infrastructure.
-- Workflow artifacts are retained for one day to limit storage use. Download the ZIP after completion.
+- Benchmark: `quality/wealth-factory-reference.json`
+- Technical checks: codecs, resolution, frame rate, duration, audio/video streams and full-file decode
+- Visual proxies: dark/clipped frames, image detail, palette resemblance, scene diversity and subtitle-area activity
+- Audio checks: loudness and true-peak measurements when available
+- Subtitle timing and metadata checks
+- Weighted score out of 100; publication threshold is 78
+- PASS only is accepted. REVIEW and FAIL are blocked.
 
-## Zero-spend safeguards
+**Important:** image statistics cannot certify factual accuracy, originality, exact mascot anatomy, story relevance, or artistic quality. The report flags that human visual review is required. A QA PASS is not a YouTube monetization guarantee.
 
-- Only GitHub-hosted standard runners are used.
-- The workflow has a 45-minute timeout and does not create persistent cloud machines.
-- No third-party paid API, paid AI credits or external paid stock/music assets are used.
-- The public repository contains generic renderer code only. Never commit private scripts, credentials or personal assets.
-- GitHub Actions availability and quotas remain governed by GitHub's plan and current policies. The workflow does not deliberately invoke paid services.
+## Optional GitHub Actions
 
-## Voice attribution
+The existing GitHub Actions workflows can still be used as a convenience runner. They are optional and subject to GitHub plan quotas, concurrency and retention limits. They are not unlimited infrastructure and are not required for local production.
 
-The renderer currently downloads Piper `fr_FR-mls-medium` from the Piper voices repository and selects speaker ID 0 (mapped to speaker 1840 in the model metadata). Check the model card and its bundled license before redistribution.
+## Requirements
 
-## Honest limitations
+- Python 3.11
+- FFmpeg and FFprobe
+- Pillow and Piper dependencies from `requirements.txt`
+- Piper English voice model files installed locally (see `docs/SELF_HOSTED.md`)
+- DejaVu Sans font files at the path used by the renderer
 
-This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. It is anime-inspired motion design, not generative cinematic footage; character consistency and scene choreography are produced procedurally. The narration remains a free open-source neural voice, not a premium voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website exposes a separate `/api/videos` route that reads permanent GitHub Release MP4 assets; `/api/queue` handles batch submission and recent workflow status. GitHub Actions artifacts remain short-lived diagnostics/download bundles. Never put a GitHub token in frontend code or in a chat.
+## Licensing and assets
 
-## Local development
+Review the Piper voice model card and license before redistribution. Keep model weights, credentials and private assets out of the public repository. Use only original or appropriately licensed assets and retain required attributions.
 
-Python 3.11, FFmpeg and the dependencies in `requirements.txt` are required. The workflow downloads the voice model automatically.
+## Publishing
 
-## Wealth Factory video quality gate
-
-Every single-video render and every video in a batch is analysed before it can enter the permanent GitHub Releases library.
-
-- The committed benchmark is `quality/wealth-factory-reference.json`, based on `BRAND_MASCOT.md`: navy / cream / orange identity palette, vertical composition, 30 fps, audio and subtitle standards.
-- `scripts/verify_video.py` probes the complete MP4, checks codecs, dimensions, frame rate, duration, audio loudness/true peak, subtitle timing, and decodes the full file.
-- It samples frames throughout the video to measure near-black frames, image detail, clipping, brand-palette resemblance, lower-third activity and scene/motion diversity.
-- Each video receives a weighted score out of 100 and a JSON report. Below 78/100, or with a technical failure, the video is blocked from release. Scores from 65–77 are marked for review and also blocked.
-- The report is stored beside each MP4 and published with the release assets.
-
-**Important limitation:** automated image statistics cannot prove that the mascot's exact face, hair lock, WF shield, jacket, trainers, gestures, story relevance or factual content are correct. These aspects are explicitly flagged for human visual review; the score is a screening gate, not a guarantee of artistic quality.
+The renderer prepares and verifies local video packages; it does not autonomously publish to YouTube, TikTok, Instagram or other networks. Each platform has its own official API access, account permissions, upload limits and policy requirements. Upload must remain a separate explicit step after QA and metadata review.
