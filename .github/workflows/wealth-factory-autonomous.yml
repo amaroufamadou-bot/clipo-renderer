@@ -62,22 +62,14 @@ jobs:
           python - <<'PY'
           import json, os
           from pathlib import Path
-          from wealth_factory.cadence import next_video_assignment
+          from wealth_factory.cadence import next_assignment_from_review_issues
           config = json.loads(Path("config/video-cadence.json").read_text(encoding="utf-8"))
           issues = json.loads(Path("/tmp/wf-review-issues.json").read_text(encoding="utf-8"))
-          prefix = "Human review required: video #"
-          marker = f"<!-- wf-run-id: {os.environ['WF_RUN_ID']} -->"
-          completed = 0
-          for issue in issues:
-              if str(issue.get("title", "")).startswith(prefix):
-                  completed += 1
-                  if marker in str(issue.get("body", "")):
-                      raise SystemExit("This production run already has a review issue; refusing duplicate rendering on rerun.")
-          assignment = next_video_assignment(config["sequence_offset"] + completed)
+          assignment = next_assignment_from_review_issues(config["sequence_offset"], issues, os.environ["WF_RUN_ID"])
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"video_number={assignment['video_number']}\n")
-              output.write(f"creative_mode={assignment['creative_mode']}\n")
-          print(f"Assigned video #{assignment['video_number']}: {assignment['creative_mode']} (successful prior QA handoffs: {completed})")
+              output.write(f"video_number={assignment['video_number']}\\n")
+              output.write(f"creative_mode={assignment['creative_mode']}\\n")
+          print(f"Assigned video #{assignment['video_number']}: {assignment['creative_mode']} (successful prior QA handoffs: {assignment['completed_episodes']})")
           PY
 
       - name: Validate approved brief, enforce cadence and compile renderer input
