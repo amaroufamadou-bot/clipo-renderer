@@ -1,11 +1,12 @@
 name: Render Clipo video
 
 on:
-  push:
-    paths:
-      - 'tests/smoke-trigger.txt'
   workflow_dispatch:
     inputs:
+      brief_path:
+        description: "Path to a reviewed, source-linked JSON brief in the repository"
+        required: true
+        type: string
       title:
         description: "Video title"
         required: true
@@ -53,6 +54,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Enforce editorial, factuality and rights preflight
+        env:
+          WF_BRIEF_PATH: ${{ inputs.brief_path }}
+        run: python scripts/monetization_preflight.py --brief "$WF_BRIEF_PATH"
 
       - name: Install system renderer
         run: |
