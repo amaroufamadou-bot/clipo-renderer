@@ -1,0 +1,71 @@
+{
+  "profile_name": "Wealth Factory Visual Benchmark",
+  "profile_version": "1.0",
+  "source_of_truth": "BRAND_MASCOT.md",
+  "reference_style": {
+    "palette": {
+      "navy": [
+        25,
+        48,
+        70
+      ],
+      "cream": [
+        250,
+        247,
+        235
+      ],
+      "orange": [
+        247,
+        143,
+        54
+      ],
+      "mint": [
+        185,
+        224,
+        202
+      ]
+    },
+    "palette_tolerance_rgb": 58,
+    "expected_aspect_ratio": "9:16",
+    "expected_resolution": [
+      1080,
+      1920
+    ],
+    "expected_fps": 30,
+    "mascot_identity": [
+      "navy varsity jacket",
+      "cream sleeves and collar",
+      "orange piping",
+      "orange WF shield",
+      "cream high-top trainers with orange sole",
+      "dark swept quiff with orange accent lock",
+      "three cheek freckles",
+      "warm skin palette"
+    ],
+    "composition": [
+      "mascot and scene props remain readable at phone size",
+      "mascot does not obscure important labels or subtitles",
+      "lower-third subtitle safe area",
+      "purposeful animated gestures and scene changes"
+    ],
+    "audio": {
+      "target_integrated_lufs": -16,
+      "true_peak_max_dbtp": -1.5,
+      "codec": "aac"
+    },
+    "video_codec": "h264"
+  },
+  "scoring": {
+    "minimum_publish_score": 78,
+    "minimum_hard_gate_score": 65,
+    "weights": {
+      "technical": 25,
+      "visual_quality": 25,
+      "brand_palette": 20,
+      "scene_diversity": 10,
+      "audio": 10,
+      "subtitles": 10
+    }
+  },
+  "limitations": "Automated visual metrics are proxies. They cannot certify semantic correctness, exact mascot anatomy, storytelling quality, or human-level aesthetic quality; flagged videos require human review."
+}
