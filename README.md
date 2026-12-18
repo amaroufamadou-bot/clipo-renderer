@@ -42,7 +42,11 @@ A technical PASS is not proof of factual accuracy, originality, correct mascot a
 
 ## Publication safeguards
 
-The current cloud workflow **does not upload to YouTube or any other platform**. No publication is performed merely because a render succeeds. Before publication, the system still needs a cloud-native approval record bound to the exact MP4 hash, approved title/description/visibility/audience metadata, and a separately authorized platform-upload workflow.
+Wealth Factory may research, draft, render, run QA and store review candidates without per-video permission. A successful render is never permission to publish. Candidate GitHub Releases remain drafts, and review-ready videos are marked **NOT PUBLISHED — HUMAN REVIEW REQUIRED**.
+
+The optional YouTube workflow is private staging only. It requires the `youtube-private-approved` label from the account configured in `WEALTH_FACTORY_APPROVER`, and the uploader hard-codes and verifies private visibility. This does not authorize public or unlisted publication. No public-publication workflow exists; public release requires separate explicit approval for the exact MP4 and final metadata.
+
+See [PUBLICATION_POLICY.md](PUBLICATION_POLICY.md) for the mandatory repository-wide rule and regression tests.
 
 ## Costs and limits
 
