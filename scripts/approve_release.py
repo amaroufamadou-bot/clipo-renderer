@@ -61,7 +61,7 @@ def main() -> int:
 
     release = ROOT / "releases" / work.name
     if release.exists():
-        shutil.rmtree(release)
+        raise SystemExit("BLOCKED: a release package with this name already exists. Archive it manually before creating a replacement.")
     release.mkdir(parents=True, exist_ok=False)
     copied = []
     for name in ("clipo-video.mp4", "subtitles.srt", "metadata.json",
