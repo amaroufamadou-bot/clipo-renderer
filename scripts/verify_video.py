@@ -5,7 +5,7 @@ The checks are measurable proxies, not a substitute for human judgement of story
 semantic accuracy, exact mascot anatomy or artistic quality.
 """
 from __future__ import annotations
-import json, math, re, shutil, subprocess, sys, tempfile
+import hashlib, json, math, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from statistics import mean
 from PIL import Image, ImageStat, ImageFilter
@@ -207,7 +207,15 @@ def main():
 def finish(checks,warnings,score,profile,scores=None,status=None):
     if status is None:
         status="FAIL"
+    video_hash = None
+    if VIDEO.is_file():
+        digest = hashlib.sha256()
+        with VIDEO.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        video_hash = digest.hexdigest()
     report={"status":status,"score":score,"minimum_publish_score":profile["scoring"]["minimum_publish_score"],
+            "video_path":str(VIDEO.resolve()),"video_sha256":video_hash,
             "category_scores":scores or {},"checks_passed":sum(c["status"]=="PASS" for c in checks),
             "checks_failed":sum(c["status"]=="FAIL" for c in checks),
             "checks_warned":sum(c["status"]=="WARN" for c in checks),
