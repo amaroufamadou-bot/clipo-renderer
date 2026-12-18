@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.monetization_preflight import validate_release_policy
 from wealth_factory.editorial import validate_brief, compile_episode
+from wealth_factory.originality import check_episode_originality
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -29,7 +30,8 @@ def main() -> int:
             brief["creative_mode"] = args.creative_mode
         policy_errors = validate_release_policy(brief)
         structural_errors, warnings = validate_brief(brief)
-        errors = policy_errors + structural_errors
+        originality_errors = check_episode_originality(brief, ROOT / "episodes")
+        errors = policy_errors + structural_errors + originality_errors
         if errors:
             print("APPROVED EPISODE PREPARATION BLOCKED")
             for error in errors:
