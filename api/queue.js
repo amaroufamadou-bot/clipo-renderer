@@ -66,14 +66,21 @@ module.exports = async function handler(req, res) {
       if (error) return send(res, 400, { error });
       const batchJson = JSON.stringify(items);
       if (batchJson.length > 60000) return send(res, 413, { error: "Lot trop volumineux." });
-      const [activeData, individualData] = await Promise.all([
-        github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=20"),
-        github("/repos/" + REPO + "/actions/workflows/render-video.yml/runs?per_page=20")
-      ]);
-      const activeRuns = [
-        ...(activeData.workflow_runs || []),
-        ...(individualData.workflow_runs || [])
-      ].filter(x => ["queued", "in_progress", "waiting", "requested"].includes(x.status));
+      // Check every workflow capable of rendering an episode, not only the two
+      // legacy Clipo entry points. This prevents the dashboard from starting a
+      // batch while another Wealth Factory production is already running.
+      const renderWorkflows = [
+        WORKFLOW,
+        "render-video.yml",
+        "wealth-factory-autonomous.yml",
+        "wealth-factory-cloud.yml",
+        "reviewed-topic-production.yml"
+      ];
+      const workflowData = await Promise.all(renderWorkflows.map(name =>
+        github("/repos/" + REPO + "/actions/workflows/" + name + "/runs?per_page=20")
+      ));
+      const activeRuns = workflowData.flatMap(data => data.workflow_runs || [])
+        .filter(x => ["queued", "in_progress", "waiting", "requested"].includes(x.status));
       if (activeRuns.length >= 1) return send(res, 429, { error: "Un rendu vidéo est déjà en cours. Attends sa fin avant d’en lancer un autre.", active_runs: activeRuns.length });
       await github("/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
         method: "POST",
