@@ -75,6 +75,30 @@ class EditorialPipelineTests(unittest.TestCase):
         errors, _ = validate_brief(brief)
         self.assertTrue(any("episode_id" in item for item in errors))
 
+    def test_rejects_impossible_source_date(self):
+        brief = sample_brief()
+        brief["sources"][0]["accessed_at"] = "2026-02-31"
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("real YYYY-MM-DD date" in item for item in errors))
+
+    def test_rejects_unknown_pillar(self):
+        brief = sample_brief()
+        brief["pillar"] = "get-rich-quick"
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("Unsupported editorial pillar" in item for item in errors))
+
+    def test_malformed_source_id_does_not_crash_validator(self):
+        brief = sample_brief()
+        brief["claims"][0]["source_ids"] = [["nested"]]
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("unknown source id" in item for item in errors))
+
+    def test_malformed_claim_type_does_not_crash_validator(self):
+        brief = sample_brief()
+        brief["claims"][0]["type"] = ["financial"]
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("unsupported claim type" in item for item in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
