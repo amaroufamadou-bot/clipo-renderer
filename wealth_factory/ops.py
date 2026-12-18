@@ -111,7 +111,7 @@ def audit_assets(manifest: Any, base_dir: Path | None = None) -> list[dict[str, 
                 valid_port = False
             if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or not valid_port:
                 missing.append("valid_https_source_url")
-        if not asset.get("commercial_use", False):
+        if asset.get("commercial_use") is not True:
             missing.append("commercial_use=true")
         if asset.get("license") not in {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PUBLIC-DOMAIN", "OWNED"}:
             missing.append("approved_license")
