@@ -67,3 +67,8 @@ Applying the label starts a GitHub-hosted job that:
 5. Creates one deduplicated human-review issue for that source.
 
 The label means "selected for research", not "fact-checked", "approved for rendering" or "approved for publication". A draft never enters the renderer automatically. These issue-triggered workflows become active only after this PR is merged into the default branch.
+
+
+## Mandatory editorial gate on all render entry points
+
+The batch renderer requires a `brief_path` for every item and validates every brief before any item starts rendering. The legacy direct render workflows also require a reviewed JSON brief and run the same fail-closed policy preflight before installing/rendering. The manual local-model draft workflow is separate and is the only issue-independent draft route; it cannot start from the `research-approved` label. The candidate issue label is handled only by `approved-topic-draft.yml`.
