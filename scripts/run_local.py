@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -21,9 +22,29 @@ def slugify(value: str) -> str:
     return slug[:48] or "wealth-factory-video"
 
 
-def qa_is_approved(report: dict, exit_code: int) -> bool:
-    """Only a successful verifier process with an explicit PASS may proceed."""
-    return exit_code == 0 and isinstance(report, dict) and report.get("status") == "PASS"
+def qa_is_approved(report: dict, exit_code: int, video_path: Path | None = None) -> bool:
+    """Only a valid PASS report for this exact MP4 may proceed."""
+    if exit_code != 0 or not isinstance(report, dict) or report.get("status") != "PASS":
+        return False
+    score = report.get("score")
+    threshold = report.get("minimum_publish_score", 78)
+    if (isinstance(score, bool) or not isinstance(score, (int, float))
+            or isinstance(threshold, bool) or not isinstance(threshold, (int, float))
+            or score < threshold or not 0 <= threshold <= 100):
+        return False
+    video_hash = report.get("video_sha256")
+    if report.get("human_review_required") is not True or not isinstance(video_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", video_hash):
+        return False
+    if video_path is not None:
+        if not video_path.is_file():
+            return False
+        digest = hashlib.sha256()
+        with video_path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != video_hash:
+            return False
+    return True
 
 
 def require_environment() -> None:
@@ -105,7 +126,7 @@ def main() -> int:
         report = json.loads(report_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise SystemExit("QA report is invalid. Output is NOT approved: " + str(exc))
-    if not qa_is_approved(report, qa.returncode):
+    if not qa_is_approved(report, qa.returncode, work / "clipo-video.mp4"):
         status = report.get("status", "invalid") if isinstance(report, dict) else "invalid"
         score = report.get("score", "n/a") if isinstance(report, dict) else "n/a"
         raise SystemExit(f"QA BLOCKED: {status} — {score}/100. Nothing was approved.")
