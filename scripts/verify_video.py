@@ -15,6 +15,7 @@ SRT=Path(__import__("os").environ.get("CLIPO_QA_SRT","output/subtitles.srt"))
 META=Path(__import__("os").environ.get("CLIPO_QA_META","output/metadata.json"))
 PROFILE=Path(__import__("os").environ.get("CLIPO_QA_PROFILE","quality/wealth-factory-reference.json"))
 REPORT=Path(__import__("os").environ.get("CLIPO_QA_REPORT","output/verification-report.json"))
+FRAME_ANALYSIS=[]
 
 def cmd(args):
     return subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
@@ -113,10 +114,26 @@ def main():
         if extract.returncode!=0 or len(frames)<5:
             fail("Visual frame sampling","could not extract at least five representative frames")
         else:
-            for f in frames:
-                try: frame_data.append(frame_metrics(f,profile))
+            for frame_index,f in enumerate(frames):
+                try:
+                    metrics=frame_metrics(f,profile)
+                    metrics["sample_second"]=frame_index*2
+                    frame_data.append(metrics)
                 except Exception as e: warnings.append("Frame analysis issue: "+str(e))
+            if frames:
+                thumbs=[]
+                for f in frames:
+                    im=Image.open(f).convert("RGB")
+                    im.thumbnail((180,320))
+                    thumbs.append(im.copy())
+                cols=4; cell_w,cell_h=180,320
+                rows=math.ceil(len(thumbs)/cols)
+                sheet=Image.new("RGB",(cols*cell_w,rows*cell_h),(20,28,40))
+                for i,im in enumerate(thumbs): sheet.paste(im,((i%cols)*cell_w,(i//cols)*cell_h))
+                REPORT.parent.mkdir(parents=True,exist_ok=True)
+                sheet.save(REPORT.parent/"verification-contact-sheet.jpg",quality=88,optimize=True)
     if frame_data:
+        FRAME_ANALYSIS.extend(frame_data)
         dark=max(x["dark_pixel_ratio"] for x in frame_data)
         dark_count=sum(x["dark_pixel_ratio"]>.82 for x in frame_data)
         check("No sustained near-black scenes",dark_count==0,f"{dark_count} sampled frames >82% near-black","visual_quality")
@@ -195,7 +212,7 @@ def finish(checks,warnings,score,profile,scores=None,status=None):
             "checks_failed":sum(c["status"]=="FAIL" for c in checks),
             "checks_warned":sum(c["status"]=="WARN" for c in checks),
             "warnings":warnings,"reference_profile":profile["profile_name"],
-            "checks":checks,"human_review_required":True}
+            "checks":checks,"frame_analysis":FRAME_ANALYSIS,"contact_sheet":str(REPORT.parent / "verification-contact-sheet.jpg"),"human_review_required":True}
     REPORT.parent.mkdir(parents=True,exist_ok=True)
     REPORT.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(json.dumps(report,indent=2,ensure_ascii=False))
