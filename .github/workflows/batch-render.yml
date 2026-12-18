@@ -96,16 +96,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: clipo-${{ github.run_id }}
-          name: Wealth Factory — lot #${{ github.run_number }}
-          draft: false
+          name: Wealth Factory — QA batch candidate #${{ github.run_number }}
+          draft: true
           prerelease: false
-          make_latest: true
+          make_latest: false
           files: |
             release-assets/*
 
       - name: Report batch
         run: |
-          echo "## Clipo — lot terminé" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Clipo — lot rendu, publication bloquée en brouillon" >> "$GITHUB_STEP_SUMMARY"
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           from pathlib import Path
