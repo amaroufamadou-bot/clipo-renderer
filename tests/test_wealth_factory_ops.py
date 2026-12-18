@@ -100,6 +100,27 @@ class WealthFactoryOpsTests(unittest.TestCase):
             self.assertFalse(ok)
             self.assertTrue(any("timezone" in error for error in errors))
 
+    def test_asset_audit_checks_file_exists(self):
+        manifest = [{
+            "file": "approved.mp3", "source_url": "https://example.com/asset",
+            "creator": "Creator", "license": "OWNED", "commercial_use": True
+        }]
+        results = audit_assets(manifest, self.root)
+        self.assertEqual(results[0]["status"], "BLOCKED")
+        (self.root / "approved.mp3").write_bytes(b"audio")
+        results = audit_assets(manifest, self.root)
+        self.assertEqual(results[0]["status"], "PASS")
+
+    def test_asset_audit_rejects_non_https_source(self):
+        manifest = [{
+            "file": "approved.mp3", "source_url": "http://example.com/asset",
+            "creator": "Creator", "license": "OWNED", "commercial_use": True
+        }]
+        (self.root / "approved.mp3").write_bytes(b"audio")
+        results = audit_assets(manifest, self.root)
+        self.assertEqual(results[0]["status"], "BLOCKED")
+        self.assertIn("valid_https_source_url", results[0]["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()
