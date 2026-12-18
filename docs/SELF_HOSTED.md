@@ -1,3 +1,5 @@
+> **Legacy fallback only.** Wealth Factory's intended production path is GitHub-hosted Actions; you do not need to install or run this pipeline on your computer. See [GitHub cloud production](GITHUB_CLOUD.md). The instructions below are retained only for reference and are not the active production workflow.
+
 # Self-hosted Wealth Factory production
 
 This path renders on a computer you control. It does not require vidIQ, a paid video-generation API, GitHub Actions, a Vercel token, or per-video credits.
