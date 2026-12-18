@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   render-reviewed-episode:
-    if: github.event.label.name == 'production-approved' && github.event.issue.state == 'open'
+    # Fail closed until the repository owner configures the one authorized human approver.
+    if: github.event.label.name == 'production-approved' && github.event.issue.state == 'open' && vars.WEALTH_FACTORY_APPROVER != '' && github.event.sender.login == vars.WEALTH_FACTORY_APPROVER
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
