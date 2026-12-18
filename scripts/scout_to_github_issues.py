@@ -18,7 +18,7 @@ from wealth_factory.scout import scout
 
 def candidate_issue_payload(candidate: dict[str, Any]) -> tuple[str, str]:
     title = str(candidate.get("title", "")).strip()
-    url = str(candidate.get("url", "")).strip()
+    url = str(candidate.get("url") or candidate.get("source_url") or "").strip()
     if not title or not url.startswith("https://"):
         raise ValueError("Candidate must have a title and HTTPS source URL.")
     issue_title = f"[Topic candidate] {title[:180]}"
@@ -80,7 +80,7 @@ def main() -> int:
             if candidate.get("status") != "candidate":
                 skipped += 1
                 continue
-            url = candidate.get("url", "")
+            url = candidate.get("url") or candidate.get("source_url", "")
             if url in known_urls:
                 skipped += 1
                 continue
