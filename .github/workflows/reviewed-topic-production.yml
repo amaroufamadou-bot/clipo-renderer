@@ -1,0 +1,121 @@
+name: Wealth Factory autonomous cloud episode
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: wealth-factory-reviewed-production-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  render-reviewed-episode:
+    # Fail closed until the repository owner configures the one authorized human approver.
+    if: github.event.label.name == 'production-approved' && github.event.issue.state == 'open' && vars.WEALTH_FACTORY_APPROVER != '' && github.event.sender.login == vars.WEALTH_FACTORY_APPROVER
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Download Piper voice model
+        run: |
+          mkdir -p models
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx" \
+            --output models/en_US-lessac-medium.onnx
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" \
+            --output models/en_US-lessac-medium.onnx.json
+      - name: Validate human-reviewed issue and monetization declarations
+        env:
+          GH_EVENT_PATH: ${{ github.event_path }}
+        run: |
+          python scripts/prepare_production_issue.py \
+            --event "$GH_EVENT_PATH" \
+            --config config/editorial-feeds.json \
+            --episode-output work/production/episode.json \
+            --policy-output work/production/policy-preflight.json
+      - name: Run renderer preflight and tests
+        run: |
+          python scripts/preflight.py --root .
+          python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Render and run technical QA
+        id: production
+        run: python scripts/run_local.py --input work/production/episode.json
+      - name: Preserve output even when a gate fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-episode-reviewed-${{ github.event.issue.number }}-${{ github.run_number }}
+          path: work/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Create human visual-review handoff
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RUN_ID: ${{ github.run_id }}
+          ARTIFACT_NAME: wealth-factory-episode-reviewed-${{ github.event.issue.number }}-${{ github.run_number }}
+          EPISODE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          gh issue create \
+            --title "Human review required: video #$ISSUE_NUMBER — $EPISODE_TITLE" \
+            --body "## Wealth Factory — rendered video ready for final review
+
+          - Source issue: #$ISSUE_NUMBER
+          - Automated source allowlist and live SHA-256 match: PASSED
+          - Human fact-check, originality and asset-rights declarations: PRESENT (truth not independently proven by automation)
+          - Technical video QA: PASSED
+          - Status: NOT PUBLISHED
+
+          Download the MP4, subtitles, contact sheet and QA report from the workflow artifact.
+
+          Required before any upload:
+          - Watch the complete video and inspect the contact sheet.
+          - Independently verify every factual claim against the cited source and check for misleading omissions.
+          - Confirm the video is meaningfully original, adds genuine viewer value and is not repetitive or mass-produced template content.
+          - Verify commercial rights for every visual, voice, music and sound asset; do not rely only on declarations.
+          - Confirm the title, description, thumbnail, audience setting and visibility.
+          - Approve the exact MP4 SHA-256; any edit invalidates the approval.
+
+          This workflow does not upload or publish anything.
+
+          Made-for-kids classification: replace placeholder with exactly true or false.
+          <!-- wf-made-for-kids: SET_TRUE_OR_FALSE -->
+          Realistic altered/synthetic media disclosure: replace placeholder with exactly true or false.
+          <!-- wf-contains-synthetic-media: SET_TRUE_OR_FALSE -->
+
+          To authorize a private YouTube upload, apply the label `youtube-private-approved` only after watching the complete video and confirming the metadata and declarations.
+
+          <!-- wf-run-id: $RUN_ID -->
+          <!-- wf-artifact: $ARTIFACT_NAME -->
+
+          [Open workflow run]($RUN_URL)"
+      - name: Report release state
+        if: always()
+        run: |
+          {
+            echo "## Wealth Factory reviewed production"
+            echo "- Render: ${{ steps.production.outcome }}"
+            echo "- Platform publication: NOT PUBLISHED"
+            echo "- Final human visual and metadata review: REQUIRED"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -67,4 +67,6 @@ jobs:
         run: |
           python scripts/create_draft_review_issue.py \
             --candidate work/research/candidate.json \
+            --source work/research/source.json \
+            --draft work/research/editorial-draft.md \
             --run-url "$RUN_URL"
