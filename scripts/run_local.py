@@ -6,7 +6,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -40,8 +39,6 @@ def require_environment() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Render and quality-check one Wealth Factory Short locally.")
     parser.add_argument("--input", required=True, type=Path, help="JSON file with title, hook, script, cta and optional style.")
-    parser.add_argument("--approve-human-review", action="store_true",
-                        help="After QA PASS, copy the result into releases/. Only use after watching the full video.")
     args = parser.parse_args()
 
     require_environment()
@@ -92,26 +89,9 @@ def main() -> int:
     report = json.loads(report_path.read_text(encoding="utf-8"))
     if not qa_is_approved(report, qa.returncode):
         raise SystemExit(f"QA BLOCKED: {report.get('status')} — {report.get('score')}/100. Nothing was approved.")
-    if report.get("human_review_required", True) and not args.approve_human_review:
-        print("TECHNICAL QA: PASS. HUMAN REVIEW: REQUIRED. Not copied to releases/.")
-        print(f"Inspect the complete MP4 and contact sheet in: {work}")
-        return 0
-
-    release = ROOT / "releases" / slug
-    release.mkdir(parents=True, exist_ok=True)
-    for name in ("clipo-video.mp4", "subtitles.srt", "metadata.json",
-                 "verification-report.json", "verification-contact-sheet.jpg", "credits.txt"):
-        source = work / name
-        if source.is_file():
-            shutil.copy2(source, release / name)
-    approval = {
-        "technical_qa": report.get("status"),
-        "score": report.get("score"),
-        "human_review": "approved by operator via --approve-human-review",
-        "publication": "NOT PUBLISHED — upload must be a separate explicit action",
-    }
-    (release / "approval.json").write_text(json.dumps(approval, indent=2), encoding="utf-8")
-    print(f"RELEASE PACKAGE READY (not published): {release}")
+    print("TECHNICAL QA: PASS. HUMAN REVIEW: REQUIRED. No release package created.")
+    print(f"Watch the complete MP4 and inspect the contact sheet in: {work}")
+    print("After reviewing, run scripts/approve_release.py with the matching work folder.")
     return 0
 
 
