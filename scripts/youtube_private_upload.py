@@ -24,6 +24,7 @@ def validate_release(release: Path, releases_root: Path | None = None):
     if review.get("approved") is not True or not str(review.get("reviewer","")).strip() or not str(review.get("reviewed_at","")).strip(): raise ValueError("Human review approval is missing.")
     if not str(metadata.get("title","")).strip(): raise ValueError("YouTube title missing from metadata.json.")
     if not isinstance(metadata.get("made_for_kids"), bool): raise ValueError("Explicit made_for_kids classification (true/false) is required.")
+    if not isinstance(metadata.get("contains_synthetic_media"), bool): raise ValueError("Explicit contains_synthetic_media disclosure (true/false) is required.")
     return metadata, approval, video
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument("--release-dir",required=True,type=Path); args=parser.parse_args()
@@ -38,11 +39,13 @@ def main():
         youtube=build("youtube","v3",credentials=credentials,cache_discovery=False)
         description=str(metadata.get("description","")).strip() or "Original Wealth Factory educational video. Private upload pending final channel-owner review."
         tags=metadata.get("tags",[]); tags=tags if isinstance(tags,list) else []
-        body={"snippet":{"title":str(metadata["title"]).strip()[:100],"description":description[:5000],"tags":[str(t)[:100] for t in tags[:20]],"categoryId":"27","defaultLanguage":"en"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":metadata["made_for_kids"]}}
+        body={"snippet":{"title":str(metadata["title"]).strip()[:100],"description":description[:5000],"tags":[str(t)[:100] for t in tags[:20]],"categoryId":"27","defaultLanguage":"en"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":metadata["made_for_kids"],"containsSyntheticMedia":metadata["contains_synthetic_media"]}}
         request=youtube.videos().insert(part="snippet,status",body=body,media_body=MediaFileUpload(str(video),mimetype="video/mp4",chunksize=8*1024*1024,resumable=True))
         response=None
         while response is None: _,response=request.next_chunk()
         if response.get("status",{}).get("privacyStatus")!="private": raise ValueError("YouTube did not confirm private privacy status.")
+        if response.get("status",{}).get("selfDeclaredMadeForKids") is not metadata["made_for_kids"]: raise ValueError("YouTube did not confirm the requested made-for-kids classification.")
+        if response.get("status",{}).get("containsSyntheticMedia") is not metadata["contains_synthetic_media"]: raise ValueError("YouTube did not confirm the requested altered/synthetic media disclosure.")
         receipt={"youtube_video_id":response["id"],"privacy_status":"private","uploaded_at":dt.datetime.now(dt.timezone.utc).isoformat(),"video_sha256":sha256(video),"human_reviewer":approval["reviewer"],"publication":"PRIVATE — not publicly published"}
         (args.release_dir.resolve()/"youtube-upload.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
         print(json.dumps(receipt,indent=2)); return 0
