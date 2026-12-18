@@ -1,0 +1,22 @@
+{
+  "brand": "Wealth Factory",
+  "language": "en",
+  "format_priority": ["youtube-shorts", "instagram-reels", "tiktok"],
+  "pillars": [
+    {"id": "personal-finance", "share": 20, "focus": "Practical money habits, budgeting, saving and financial decisions."},
+    {"id": "business-building", "share": 20, "focus": "Small business systems, offers, customers and operations."},
+    {"id": "income-skills", "share": 25, "focus": "Transferable skills, portfolio building and realistic paths to paid work."},
+    {"id": "entrepreneurship", "share": 15, "focus": "Validating ideas, pricing, sales and low-cost experiments."},
+    {"id": "financial-literacy", "share": 10, "focus": "Clear explanations of financial concepts without individualized investment advice."},
+    {"id": "case-studies", "share": 10, "focus": "Evidence-led business and creator case studies with sources and context."}
+  ],
+  "editorial_rules": {
+    "original_angle_required": true,
+    "primary_sources_required_for_numeric_claims": true,
+    "no_guaranteed_income_claims": true,
+    "no_get_rich_quick_framing": true,
+    "no_repetitive_template_spam": true,
+    "human_fact_check_required": true,
+    "disclose_realistic_synthetic_content_when_platform_rules_require": true
+  }
+}
