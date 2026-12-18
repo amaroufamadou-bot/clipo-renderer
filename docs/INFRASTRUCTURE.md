@@ -1,0 +1,65 @@
+# Wealth Factory — Local-first infrastructure
+
+This repository is the production engine, not a hosted SaaS dependency. The operational toolkit in `wealth_factory/ops.py` uses Python's standard library and runs locally.
+
+## System map
+
+1. **Editorial control** — `config/editorial-pillars.json` defines the six content pillars and editorial guardrails. `topic-add` stores ideas in SQLite and rejects exact or near-duplicate angles.
+2. **Research and fact-checking** — each brief should retain source URLs for material claims. Numeric, financial, legal and platform-policy claims require primary sources and a human fact-check before recording.
+3. **Production** — the existing local renderer, FFmpeg and local Piper TTS model create videos without per-video generation credits. Keep source scripts, subtitles, project files and render logs beside each episode.
+4. **Asset rights** — `asset-audit` checks a manifest for source, creator, license, commercial-use permission and attribution. A PASS only validates supplied metadata; it does not independently prove a license.
+5. **Automated QA** — `scripts/verify_video.py` must return PASS. REVIEW and FAIL block release.
+6. **Human review** — inspect the complete MP4, audio, subtitles, factual claims, mascot consistency, pacing and contact sheet. Store a signed-off JSON review record.
+7. **Release gate** — `release-check` validates the MP4, QA report, human review and explicit platform metadata. It only reports readiness for a manual upload; it never uploads.
+8. **Distribution** — use official platform APIs or native upload tools, respecting each platform's quotas, policies and disclosure rules. No bypassing rate limits, bot detection or platform restrictions.
+9. **Analytics** — export the channel's CSV from YouTube Studio and run the local summary command. Keep raw exports locally and review results by topic, format and retention before changing the editorial plan.
+
+## Commands
+
+```bash
+# Add an idea (near-duplicate detection is local)
+python -m wealth_factory.ops topic-add --title "A clear episode title" --angle "A distinct and useful editorial angle" --pillar income-skills
+
+# Audit an asset-rights manifest
+python -m wealth_factory.ops asset-audit config/assets-manifest.example.json
+
+# Summarize a YouTube Studio CSV export
+python -m wealth_factory.ops analytics path/to/youtube-export.csv
+
+# Check a release (does not publish)
+python -m wealth_factory.ops release-check --video work/episode/final.mp4 --qa work/episode/qa-report.json --human-review work/episode/human-review.json --metadata work/episode/platform-metadata.json
+```
+
+## Release record examples
+
+Human review JSON:
+
+```json
+{
+  "approved": true,
+  "reviewer": "Owner",
+  "reviewed_at": "2026-12-18T12:00:00Z",
+  "notes": "Full video, audio, captions, factual claims and contact sheet reviewed."
+}
+```
+
+Platform metadata JSON (visibility and audience flag must be explicitly chosen):
+
+```json
+{
+  "title": "Five Skills That Can Make You Money in 2027",
+  "description": "Practical, realistic ways to build valuable skills.",
+  "visibility": "private",
+  "made_for_kids": false,
+  "thumbnail": "work/episode/thumbnail.jpg"
+}
+```
+
+## Operating principles
+
+- No automatic public upload. A technical PASS is not human approval.
+- Never store API keys, passwords, OAuth refresh tokens or personal data in Git.
+- Do not use an asset unless commercial-use rights are documented and attribution is included where required.
+- Do not publish mass-produced near-identical videos. Every episode needs a distinct angle, substantive value and fact-check.
+- Do not promise monetization or guaranteed income. Platform eligibility and enforcement remain outside this repository's control.
+- The system can automate repeatable work, not eliminate platform rules, quotas, legal duties or the need for human judgment.
