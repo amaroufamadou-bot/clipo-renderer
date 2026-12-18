@@ -52,6 +52,13 @@ def validate_loudness(video_path, idx):
         raise SystemExit(f"Vidéo {idx}: loudness hors cible ({lufs:.1f} LUFS).")
     print(f"Vidéo {idx}: audio mesuré à {lufs:.1f} LUFS", flush=True)
 
+def render_input_matches_brief(item, expected):
+    """Require the rendered title, narration and CTA to equal the approved brief."""
+    return all(
+        item.get(field, "explainer-2d" if field == "style" else None) == expected[field]
+        for field in ("title", "hook", "script", "cta", "style")
+    )
+
 def validate_policy_briefs(items):
     """Validate every brief and bind every render field to that exact brief."""
     for idx, item in enumerate(items, 1):
@@ -75,12 +82,10 @@ def validate_policy_briefs(items):
         brief = json.loads(brief_path.read_text(encoding="utf-8"))
         expected_path = prep_root / brief["episode_id"] / "render-input.json"
         expected = json.loads(expected_path.read_text(encoding="utf-8"))
-        for field in ("title", "hook", "script", "cta", "style"):
-            supplied = item.get(field, "explainer-2d" if field == "style" else None)
-            if supplied != expected[field]:
-                raise SystemExit(
-                    f"Vidéo {idx}: champ '{field}' ne correspond pas au brief approuvé; lot bloqué."
-                )
+        if not render_input_matches_brief(item, expected):
+            raise SystemExit(
+                f"Vidéo {idx}: les champs de rendu ne correspondent pas exactement au brief approuvé; lot bloqué."
+            )
 
 def render_one(pair):
     idx, item = pair
