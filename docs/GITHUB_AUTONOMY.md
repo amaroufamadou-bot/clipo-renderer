@@ -38,3 +38,18 @@ GitHub-hosted runners are ephemeral and subject to GitHub Actions minutes, stora
 YouTube publishing is not enabled by this workflow. Enabling it requires a properly configured YouTube Data API OAuth application and protected GitHub environment/secrets. Credentials must never be committed to the repository. Public publishing must remain gated by explicit per-video metadata approval and the release record.
 
 No paid vidIQ generation credits are used by this workflow. FFmpeg, Python and Piper are used for rendering and speech synthesis.
+
+
+## Local open-model editorial drafting
+
+The separate workflow .github/workflows/editorial-draft.yml accepts one source URL, publisher and source title. It runs on a GitHub-hosted runner and:
+
+1. Fetches the source only when its HTTPS hostname exactly matches config/editorial-feeds.json allowlist; redirects are checked again.
+2. Rejects non-HTML content, oversized pages and pages with too little readable text.
+3. Saves a timestamped source snapshot with SHA-256 digest.
+4. Runs Qwen2.5 1.5B locally through Ollama on the ephemeral runner. No paid LLM API or vidIQ credits are used.
+5. Saves a clearly marked unverified English draft and creates a human-review issue.
+
+This is a research-and-drafting assistant, not an autonomous fact-checker. Model-generated [S1] markers are only references to the input source; they do not prove that the linked source supports the sentence. The output cannot be passed directly to the renderer. A human must verify the source and each claim, add original analysis and build the structured source-to-claim brief before production.
+
+The model is downloaded for each fresh runner unless GitHub cache is later configured. Download/inference consume Actions time and depend on GitHub runner availability and Ollama/model distribution availability. No paid generation credits are involved.
