@@ -1,4 +1,4 @@
-name: Wealth Factory reviewed-topic automatic production
+name: Wealth Factory autonomous cloud episode
 
 on:
   issues:
@@ -62,7 +62,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wealth-factory-reviewed-production-${{ github.event.issue.number }}-${{ github.run_number }}
+          name: wealth-factory-episode-reviewed-${{ github.event.issue.number }}-${{ github.run_number }}
           path: work/
           if-no-files-found: warn
           retention-days: 30
@@ -72,9 +72,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RUN_ID: ${{ github.run_id }}
+          ARTIFACT_NAME: wealth-factory-episode-reviewed-${{ github.event.issue.number }}-${{ github.run_number }}
+          EPISODE_TITLE: ${{ github.event.issue.title }}
         run: |
           gh issue create \
-            --title "Final video review: issue #$ISSUE_NUMBER" \
+            --title "Human review required: video #$ISSUE_NUMBER — $EPISODE_TITLE" \
             --body "## Wealth Factory — rendered video ready for final review
 
           - Source issue: #$ISSUE_NUMBER
@@ -91,6 +94,16 @@ jobs:
           - Approve the exact MP4 SHA-256; any edit invalidates the approval.
 
           This workflow does not upload or publish anything.
+
+          Made-for-kids classification: replace placeholder with exactly true or false.
+          <!-- wf-made-for-kids: SET_TRUE_OR_FALSE -->
+          Realistic altered/synthetic media disclosure: replace placeholder with exactly true or false.
+          <!-- wf-contains-synthetic-media: SET_TRUE_OR_FALSE -->
+
+          To authorize a private YouTube upload, apply the label `youtube-private-approved` only after watching the complete video and confirming the metadata and declarations.
+
+          <!-- wf-run-id: $RUN_ID -->
+          <!-- wf-artifact: $ARTIFACT_NAME -->
 
           [Open workflow run]($RUN_URL)"
       - name: Report release state
