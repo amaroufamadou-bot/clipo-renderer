@@ -39,8 +39,8 @@ jobs:
           if not render_input.is_file():
               raise SystemExit("Approved render input missing.")
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
-              out.write(f"render_input={render_input}\\n")
-              out.write(f"episode_id={brief['episode_id']}\\n")
+              out.write(f"render_input={render_input}\n")
+              out.write(f"episode_id={brief['episode_id']}\n")
           PY
 
       - name: Install system dependencies
