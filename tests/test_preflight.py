@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from wealth_factory.preflight import evaluate_environment
@@ -21,7 +22,8 @@ class PreflightTests(unittest.TestCase):
 
     def test_missing_prerequisites_are_blocked(self):
         with tempfile.TemporaryDirectory() as temp:
-            checks = evaluate_environment(Path(temp), set(), set(), 100)
+            with patch("wealth_factory.preflight.find_font_pair", return_value=None):
+                checks = evaluate_environment(Path(temp), set(), set(), 100)
             failed = [item["name"] for item in checks if not item["ok"]]
             self.assertIn("FFmpeg", failed)
             self.assertIn("Piper TTS", failed)
