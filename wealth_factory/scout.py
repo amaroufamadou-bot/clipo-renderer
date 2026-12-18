@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import difflib
 import email.utils
 import html
 import json
@@ -16,7 +17,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-from wealth_factory.ops import connect, normalize, VALID_PILLARS
+from wealth_factory.ops import connect, normalize
 
 MAX_FEED_BYTES = 2 * 1024 * 1024
 KEYWORDS = {
@@ -48,6 +49,8 @@ def clean_text(value: str) -> str:
 
 
 def parse_feed(payload: bytes, feed_url: str, publisher: str) -> list[dict[str, str]]:
+    if b"<!DOCTYPE" in payload.upper() or b"<!ENTITY" in payload.upper():
+        raise ValueError("DTD and entity declarations are not permitted in RSS/Atom feeds.")
     try:
         root = ET.fromstring(payload)
     except ET.ParseError as exc:
@@ -59,8 +62,11 @@ def parse_feed(payload: bytes, feed_url: str, publisher: str) -> list[dict[str, 
     for node in entries[:100]:
         def child(*names: str) -> str:
             for element in node:
-                if element.tag.rsplit("}", 1)[-1] in names:
-                    if element.tag.rsplit("}", 1)[-1] == "link":
+                local = element.tag.rsplit("}", 1)[-1]
+                if local in names:
+                    if local == "link":
+                        if element.attrib.get("rel", "alternate") not in {"alternate", ""}:
+                            continue
                         return element.attrib.get("href", element.text or "").strip()
                     return "".join(element.itertext()).strip()
             return ""
@@ -71,7 +77,7 @@ def parse_feed(payload: bytes, feed_url: str, publisher: str) -> list[dict[str, 
         if not title or not link:
             continue
         parsed_link = urllib.parse.urlparse(link)
-        if parsed_link.scheme != "https" or not parsed_link.netloc:
+        if parsed_link.scheme != "https" or not parsed_link.hostname or parsed_link.username or parsed_link.password or parsed_link.port not in (None, 443):
             continue
         results.append({
             "title": title, "summary": summary, "url": link,
@@ -80,23 +86,40 @@ def parse_feed(payload: bytes, feed_url: str, publisher: str) -> list[dict[str, 
     return results
 
 
-def _fetch_feed(url: str, allowed_domains: set[str], timeout: int = 20) -> bytes:
+def _validate_feed_url(url: str, allowed_domains: set[str]) -> None:
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.hostname.lower() not in allowed_domains:
-        raise ValueError("Feed URL must use HTTPS and an explicitly allowed domain.")
-    request = urllib.request.Request(url, headers={"User-Agent": "WealthFactoryResearchScout/1.0"})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            final = urllib.parse.urlparse(response.geturl())
-            if final.scheme != "https" or not final.hostname or final.hostname.lower() not in allowed_domains:
-                raise ValueError("Feed redirected outside the configured HTTPS allowlist.")
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Feed URL contains an invalid port.") from exc
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+            or port not in (None, 443) or parsed.hostname.lower() not in allowed_domains):
+        raise ValueError("Feed URL must use HTTPS on port 443, without credentials, and match an explicitly allowed domain.")
+
+
+class _AllowlistedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def __init__(self, allowed_domains: set[str]):
+        super().__init__()
+        self.allowed_domains = allowed_domains
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validate_feed_url(newurl, self.allowed_domains)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _fetch_feed(url: str, allowed_domains: set[str], timeout: int = 20) -> bytes:
+    _validate_feed_url(url, allowed_domains)
+    request = urllib.request.Request(url, headers={"User-Agent": "WealthFactoryResearchScout/1.0"})
+    opener = urllib.request.build_opener(_AllowlistedRedirectHandler(allowed_domains))
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            _validate_feed_url(response.geturl(), allowed_domains)
             payload = response.read(MAX_FEED_BYTES + 1)
     except urllib.error.URLError as exc:
         raise ValueError(f"Unable to fetch feed: {exc}") from exc
     if len(payload) > MAX_FEED_BYTES:
         raise ValueError("Feed exceeds the 2 MB safety limit.")
     return payload
-
 
 def classify_item(item: dict[str, str], now: dt.datetime | None = None) -> dict[str, Any]:
     text = normalize(item.get("title", "") + " " + item.get("summary", ""))
@@ -117,8 +140,11 @@ def classify_item(item: dict[str, str], now: dt.datetime | None = None) -> dict[
             if parsed_date.tzinfo is None:
                 parsed_date = parsed_date.replace(tzinfo=dt.timezone.utc)
             published_at = parsed_date.astimezone(dt.timezone.utc).isoformat()
-            age_days = max(0, ((now or dt.datetime.now(dt.timezone.utc)) - parsed_date.astimezone(dt.timezone.utc)).total_seconds() / 86400)
-            freshness = 30 if age_days <= 7 else 20 if age_days <= 30 else 10 if age_days <= 90 else 0
+            current = now or dt.datetime.now(dt.timezone.utc)
+            if current.tzinfo is None or current.utcoffset() is None:
+                current = current.replace(tzinfo=dt.timezone.utc)
+            age_days = (current.astimezone(dt.timezone.utc) - parsed_date.astimezone(dt.timezone.utc)).total_seconds() / 86400
+            freshness = 0 if age_days < -1 else 30 if age_days <= 7 else 20 if age_days <= 30 else 10 if age_days <= 90 else 0
         except (TypeError, ValueError, OverflowError):
             published_at = ""
     evidence = 20 if item.get("url", "").startswith("https://") else 0
@@ -178,11 +204,13 @@ def scout(config: dict[str, Any], db_path: Path, now: dt.datetime | None = None)
                 seen += 1
                 item = classify_item(raw, now)
                 fingerprint = normalize(item["title"])
-                existing = conn.execute(
-                    "SELECT 1 FROM topics WHERE fingerprint=? UNION SELECT 1 FROM topic_candidates WHERE fingerprint=?",
-                    (fingerprint, fingerprint),
-                ).fetchone()
-                if existing:
+                existing_titles = [row[0] for row in conn.execute(
+                    "SELECT title FROM topics UNION SELECT title FROM topic_candidates"
+                )]
+                if any(
+                    difflib.SequenceMatcher(None, fingerprint, normalize(existing_title)).ratio() >= 0.90
+                    for existing_title in existing_titles
+                ):
                     continue
                 try:
                     conn.execute("""
