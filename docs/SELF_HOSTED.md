@@ -54,13 +54,25 @@ python scripts/run_local.py --input examples/wealth-factory-skills-2027.json
 
 The runner executes the test suite, renders the MP4, and invokes `scripts/verify_video.py`. A QA status other than `PASS` blocks the release package. By default, even a technical PASS is held for human viewing because the current automated checks cannot certify factual accuracy, mascot identity, storytelling, or artistic quality.
 
-Watch the entire MP4 and inspect `verification-contact-sheet.jpg`. Only after that review, explicitly package it:
+Watch the entire MP4 and inspect `verification-contact-sheet.jpg`. Rendering and approval are deliberately separate operations: the render command cannot approve its own output.
+
+After watching the complete video and inspecting the contact sheet, explicitly package that already-rendered output:
 
 ```bash
-python scripts/run_local.py --input examples/wealth-factory-skills-2027.json --approve-human-review
+python scripts/approve_release.py --work-dir work/five-skills-that-can-make-you-money-in-2027 --confirm-human-review
 ```
 
-The approved package is copied to `releases/<video-slug>/`. This is a local release folder, not a YouTube/TikTok/Instagram publication.
+The approval command checks that the existing report says PASS and that the MP4 and contact sheet exist. The approved package is copied to `releases/<video-slug>/`. This is a local release folder, not a YouTube/TikTok/Instagram publication.
+
+## Local batch production
+
+Put one JSON brief per video in a folder, then run:
+
+```bash
+python scripts/run_batch.py --input-dir episodes
+```
+
+The batch runner processes files sequentially, continues after an individual failure, and writes a JSON summary to `work/batch-report.json`. Every video still requires a separate full human review and explicit approval command. Batch production never publishes automatically.
 
 ## Independence and realistic limits
 
