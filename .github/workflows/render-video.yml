@@ -167,8 +167,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: clipo-${{ github.run_id }}
-          name: Clipo — vidéo #${{ github.run_number }}
-          draft: false
+          name: Wealth Factory — QA candidate #${{ github.run_number }}
+          draft: true
           prerelease: false
           make_latest: false
           files: |
@@ -177,5 +177,5 @@ jobs:
       - name: Report output
         run: |
           echo "## Clipo — rendu terminé" >> "$GITHUB_STEP_SUMMARY"
-          echo "Le MP4 est aussi publié dans la bibliothèque permanente GitHub Releases." >> "$GITHUB_STEP_SUMMARY"
+          echo "Le MP4 est conservé dans une GitHub Release en brouillon, non publique, en attente de revue humaine." >> "$GITHUB_STEP_SUMMARY"
           ls -lh output/ >> "$GITHUB_STEP_SUMMARY"
