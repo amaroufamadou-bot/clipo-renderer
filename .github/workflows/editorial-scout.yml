@@ -31,7 +31,7 @@ jobs:
           import json
           from pathlib import Path
           config = json.loads(Path("config/editorial-feeds.json").read_text(encoding="utf-8"))
-          print("configured=" + str(bool(config.get("feeds"))).lower())
+          import os\n          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:\n              output.write("configured=" + str(bool(config.get("feeds"))).lower() + "\\n")
           PY
       - name: Discover and create GitHub candidate issues
         if: steps.feeds.outputs.configured == 'true'
