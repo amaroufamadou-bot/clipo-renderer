@@ -1,0 +1,177 @@
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+from typing import Any
+
+HIGH_RISK = {"statistic", "financial", "legal", "platform-policy"}
+EPISODE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,47}$")
+
+
+def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    if not isinstance(brief, dict):
+        return ["Brief must be a JSON object."], warnings
+    for key in ("episode_id", "title", "pillar", "audience", "angle", "hook", "cta"):
+        if not isinstance(brief.get(key), str) or not brief[key].strip():
+            errors.append(f"Required non-empty field: {key}.")
+    episode_id = brief.get("episode_id", "")
+    if isinstance(episode_id, str) and not EPISODE_ID.fullmatch(episode_id):
+        errors.append("episode_id must be 3–48 lowercase letters, digits or hyphens.")
+
+    sources = brief.get("sources", [])
+    if not isinstance(sources, list):
+        errors.append("sources must be a JSON array.")
+        sources = []
+    source_by_id: dict[str, dict[str, Any]] = {}
+    for index, source in enumerate(sources, 1):
+        if not isinstance(source, dict):
+            errors.append(f"Source #{index} must be an object.")
+            continue
+        sid = source.get("id")
+        if not isinstance(sid, str) or not sid.strip():
+            errors.append(f"Source #{index} has no id.")
+            continue
+        if sid in source_by_id:
+            errors.append(f"Duplicate source id: {sid}.")
+        source_by_id[sid] = source
+        for key in ("title", "publisher", "url", "source_type", "accessed_at"):
+            if not isinstance(source.get(key), str) or not source[key].strip():
+                errors.append(f"Source {sid}: required field '{key}' is missing.")
+        url = source.get("url", "")
+        if isinstance(url, str) and url:
+            parsed = urlparse(url)
+            if parsed.scheme != "https" or not parsed.netloc:
+                errors.append(f"Source {sid}: URL must be a valid HTTPS URL.")
+        accessed = source.get("accessed_at", "")
+        if isinstance(accessed, str) and accessed and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", accessed):
+            errors.append(f"Source {sid}: accessed_at must use YYYY-MM-DD.")
+
+    claims = brief.get("claims", [])
+    if not isinstance(claims, list):
+        errors.append("claims must be a JSON array.")
+        claims = []
+    claim_by_id: dict[str, dict[str, Any]] = {}
+    for index, claim in enumerate(claims, 1):
+        if not isinstance(claim, dict):
+            errors.append(f"Claim #{index} must be an object.")
+            continue
+        cid = claim.get("id")
+        if not isinstance(cid, str) or not cid.strip():
+            errors.append(f"Claim #{index} has no id.")
+            continue
+        if cid in claim_by_id:
+            errors.append(f"Duplicate claim id: {cid}.")
+        claim_by_id[cid] = claim
+        if not isinstance(claim.get("text"), str) or not claim["text"].strip():
+            errors.append(f"Claim {cid}: text is required.")
+        kind = claim.get("type", "general")
+        if kind not in {"general", "statistic", "financial", "legal", "platform-policy", "historical"}:
+            errors.append(f"Claim {cid}: unsupported claim type '{kind}'.")
+        source_ids = claim.get("source_ids", [])
+        if not isinstance(source_ids, list) or not source_ids:
+            errors.append(f"Claim {cid}: at least one source_id is required.")
+            source_ids = []
+        linked = []
+        for source_id in source_ids:
+            if source_id not in source_by_id:
+                errors.append(f"Claim {cid}: unknown source id '{source_id}'.")
+            else:
+                linked.append(source_by_id[source_id])
+        if kind in HIGH_RISK and linked and not any(
+            source.get("primary") is True or source.get("source_type") in {"primary", "official"}
+            for source in linked
+        ):
+            errors.append(f"Claim {cid}: {kind} claims require a primary or official source.")
+        if kind == "platform-policy" and linked and not any(
+            source.get("source_type") == "official" for source in linked
+        ):
+            errors.append(f"Claim {cid}: platform-policy claims require an official platform source.")
+
+    beats = brief.get("beats", [])
+    if not isinstance(beats, list) or not beats:
+        errors.append("At least one narration beat is required.")
+        beats = []
+    used_claims: set[str] = set()
+    for index, beat in enumerate(beats, 1):
+        if not isinstance(beat, dict) or not isinstance(beat.get("narration"), str) or not beat["narration"].strip():
+            errors.append(f"Beat #{index} needs non-empty narration.")
+            continue
+        ids = beat.get("claim_ids", [])
+        if not isinstance(ids, list):
+            errors.append(f"Beat #{index}: claim_ids must be an array.")
+            continue
+        for cid in ids:
+            if cid not in claim_by_id:
+                errors.append(f"Beat #{index}: unknown claim id '{cid}'.")
+            else:
+                used_claims.add(cid)
+    for cid in claim_by_id:
+        if cid not in used_claims:
+            warnings.append(f"Claim {cid} is not attached to a narration beat.")
+
+    word_count = len(re.findall(r"\b[\w'-]+\b", " ".join(
+        [str(brief.get("hook", "")), *(b.get("narration", "") for b in beats if isinstance(b, dict)), str(brief.get("cta", ""))]
+    )))
+    if word_count < 30:
+        errors.append(f"Script is too short ({word_count} words); minimum is 30.")
+    if word_count > 170:
+        warnings.append(f"Script has {word_count} words; check pacing for a Short.")
+    fact_check = brief.get("fact_check", {})
+    if not isinstance(fact_check, dict) or fact_check.get("status") != "completed":
+        warnings.append("Human fact-check is pending; this package must not be published.")
+    elif not str(fact_check.get("reviewer", "")).strip() or not str(fact_check.get("reviewed_at", "")).strip():
+        errors.append("Completed fact-check requires reviewer and reviewed_at.")
+    return errors, warnings
+
+
+def compile_episode(brief: dict[str, Any], output_root: Path) -> tuple[Path, list[str]]:
+    errors, warnings = validate_brief(brief)
+    if errors:
+        raise ValueError("\n".join(errors))
+    episode_id = brief["episode_id"]
+    destination = (output_root / episode_id).resolve()
+    root = output_root.resolve()
+    if destination == root or root not in destination.parents:
+        raise ValueError("Unsafe episode output path.")
+    destination.mkdir(parents=True, exist_ok=True)
+    renderer_input = {
+        "title": brief["title"].strip(),
+        "hook": brief["hook"].strip(),
+        "script": "\n".join(beat["narration"].strip() for beat in brief["beats"]),
+        "cta": brief["cta"].strip(),
+        "style": brief.get("style", "explainer-2d"),
+    }
+    (destination / "render-input.json").write_text(
+        json.dumps(renderer_input, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    narration = "\n\n".join((renderer_input["hook"], renderer_input["script"], renderer_input["cta"]))
+    (destination / "narration-en.txt").write_text(narration + "\n", encoding="utf-8")
+    lines = [
+        f"# Research dossier — {brief['title']}", "",
+        f"- Episode: {episode_id}",
+        f"- Pillar: {brief['pillar']}",
+        f"- Audience: {brief['audience']}",
+        f"- Editorial angle: {brief['angle']}",
+        "- Status: DRAFT — human fact-check and video QA required", "",
+        "## Claims and evidence", "",
+    ]
+    for claim in brief.get("claims", []):
+        lines.extend([f"### {claim['id']} — {claim['type']}", "", claim["text"], ""])
+        for source_id in claim.get("source_ids", []):
+            source = next(s for s in brief.get("sources", []) if s["id"] == source_id)
+            lines.append(f"- [{source['publisher']}: {source['title']}]({source['url']}) — accessed {source['accessed_at']}")
+        lines.append("")
+    lines.extend(["## Sources", ""])
+    for source in brief.get("sources", []):
+        lines.append(f"- {source['id']}: [{source['title']}]({source['url']}) — {source['publisher']}; type={source['source_type']}; accessed={source['accessed_at']}")
+    lines.extend(["", "## Human checks", "", "- [ ] Verify every factual statement against its source.",
+                  "- [ ] Check that the source is current and supports the exact wording.",
+                  "- [ ] Review financial, legal and platform-policy statements.",
+                  "- [ ] Review narration, subtitles, visual context and disclosures.",
+                  "- [ ] Run automated video QA and inspect the complete render.", ""])
+    (destination / "research-dossier.md").write_text("\n".join(lines), encoding="utf-8")
+    return destination, warnings
