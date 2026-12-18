@@ -50,9 +50,14 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
             parsed = urlparse(url)
             if parsed.scheme != "https" or not parsed.netloc:
                 errors.append(f"Source {sid}: URL must be a valid HTTPS URL.")
+        if not isinstance(source.get("source_type"), str):
+            errors.append(f"Source {sid}: source_type must be text.")
         accessed = source.get("accessed_at", "")
-        if isinstance(accessed, str) and accessed and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", accessed):
-            errors.append(f"Source {sid}: accessed_at must use YYYY-MM-DD.")
+        if isinstance(accessed, str) and accessed:
+            try:
+                dt.date.fromisoformat(accessed)
+            except ValueError:
+                errors.append(f"Source {sid}: accessed_at must be a real YYYY-MM-DD date.")
 
     claims = brief.get("claims", [])
     if not isinstance(claims, list):
@@ -85,7 +90,7 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
                 errors.append(f"Claim {cid}: unknown source id '{source_id}'.")
             else:
                 linked.append(source_by_id[source_id])
-        if kind in HIGH_RISK and linked and not any(
+        if isinstance(kind, str) and kind in HIGH_RISK and linked and not any(
             source.get("primary") is True or source.get("source_type") in {"primary", "official"}
             for source in linked
         ):
