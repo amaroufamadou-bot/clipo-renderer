@@ -48,6 +48,17 @@ class YouTubePrivateUploadValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                 validate_release(release, root)
 
+    def test_metadata_tampering_after_approval_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            release = self.make_release(root)
+            metadata_path = release / "metadata.json"
+            metadata = json.loads(metadata_path.read_text())
+            metadata["contains_synthetic_media"] = True
+            metadata_path.write_text(json.dumps(metadata))
+            with self.assertRaisesRegex(ValueError, "Metadata SHA-256 mismatch"):
+                validate_release(release, root)
+
     def test_missing_qa_pass_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
