@@ -1,0 +1,96 @@
+name: Wealth Factory local-model editorial draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "HTTPS source URL on an explicitly allowlisted official domain"
+        required: true
+        type: string
+      publisher:
+        description: "Publisher name"
+        required: true
+        type: string
+      source_title:
+        description: "Source article or report title"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: wealth-factory-editorial-draft
+  cancel-in-progress: false
+
+jobs:
+  research-and-draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install local open-model runtime
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          for attempt in $(seq 1 30); do
+            if ollama list >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          ollama pull qwen2.5:1.5b
+      - name: Retrieve and hash the official source
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+          SOURCE_PUBLISHER: ${{ inputs.publisher }}
+          SOURCE_TITLE: ${{ inputs.source_title }}
+        run: |
+          python scripts/research_candidate.py \
+            --url "$SOURCE_URL" \
+            --publisher "$SOURCE_PUBLISHER" \
+            --title "$SOURCE_TITLE" \
+            --output work/research/source.json
+      - name: Generate unverified draft with local model
+        run: |
+          python scripts/draft_with_local_model.py \
+            --input work/research/source.json \
+            --output work/research/editorial-draft.md \
+            --model qwen2.5:1.5b
+      - name: Upload source snapshot and draft
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-editorial-draft-${{ github.run_number }}
+          path: work/research/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Create mandatory human-review handoff
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_URL: ${{ inputs.source_url }}
+          SOURCE_TITLE: ${{ inputs.source_title }}
+          PUBLISHER: ${{ inputs.publisher }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create \
+            --title "Editorial draft review: $SOURCE_TITLE" \
+            --body "## Local-model draft ready for review
+
+          - Publisher: $PUBLISHER
+          - Source: $SOURCE_URL
+          - Model: Qwen2.5 1.5B via Ollama, executed on a GitHub-hosted runner
+          - Status: UNVERIFIED — NOT APPROVED, NOT RENDERABLE, NOT PUBLISHABLE
+
+          Download the source snapshot and draft from the workflow artifact.
+
+          [Open workflow run]($RUN_URL)
+
+          Required before rendering: verify the source, fact-check every statement, remove unsupported claims, add original analysis and convert the draft into a structured source-linked brief.
+
+          Model citations are pointers, not evidence. Human review remains mandatory."
