@@ -8,8 +8,8 @@ def mode_for_video_number(video_number: int) -> str:
     return "EXPERIMENTAL" if video_number % 3 == 0 else "STANDARD"
 
 
-def next_video_assignment(published_video_count: int) -> dict[str, int | str]:
-    if isinstance(published_video_count, bool) or not isinstance(published_video_count, int) or published_video_count < 0:
+def next_video_assignment(completed_episode_count: int) -> dict[str, int | str]:
+    if isinstance(completed_episode_count, bool) or not isinstance(published_video_count, int) or published_video_count < 0:
         raise ValueError("published_video_count must be a non-negative integer")
     number = published_video_count + 1
     return {"video_number": number, "creative_mode": mode_for_video_number(number)}
