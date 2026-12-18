@@ -81,7 +81,8 @@ jobs:
             --body "## Wealth Factory — rendered video ready for final review
 
           - Source issue: #$ISSUE_NUMBER
-          - Automated source, fact-check declaration, originality and rights gates: PASSED
+          - Automated source allowlist and live SHA-256 match: PASSED
+          - Human fact-check, originality and asset-rights declarations: PRESENT (truth not independently proven by automation)
           - Technical video QA: PASSED
           - Status: NOT PUBLISHED
 
@@ -89,7 +90,9 @@ jobs:
 
           Required before any upload:
           - Watch the complete video and inspect the contact sheet.
-          - Confirm the video matches the reviewed brief and adds genuine viewer value.
+          - Independently verify every factual claim against the cited source and check for misleading omissions.
+          - Confirm the video is meaningfully original, adds genuine viewer value and is not repetitive or mass-produced template content.
+          - Verify commercial rights for every visual, voice, music and sound asset; do not rely only on declarations.
           - Confirm the title, description, thumbnail, audience setting and visibility.
           - Approve the exact MP4 SHA-256; any edit invalidates the approval.
 
