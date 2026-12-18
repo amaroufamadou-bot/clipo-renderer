@@ -72,7 +72,7 @@ def main() -> int:
         "video_sha256": video_hash,
         "confirmation": "Reviewer confirms full-video playback and contact-sheet inspection.",
     }
-    (work / "human-review.json").write_text(json.dumps(human_review, indent=2) + "\\n", encoding="utf-8")
+    (work / "human-review.json").write_text(json.dumps(human_review, indent=2) + "\n", encoding="utf-8")
 
     release = ROOT / "releases" / work.name
     if release.exists():
