@@ -178,5 +178,14 @@ class WealthFactoryOpsTests(unittest.TestCase):
         finally:
             outside.unlink(missing_ok=True)
 
+    def test_asset_audit_does_not_accept_string_false_as_commercial_permission(self):
+        (self.root / "asset.mp3").write_bytes(b"asset")
+        manifest = [{
+            "file": "asset.mp3", "source_url": "https://example.com/asset",
+            "creator": "Creator", "license": "OWNED", "commercial_use": "false"
+        }]
+        result = audit_assets(manifest, self.root)
+        self.assertEqual(result[0]["status"], "BLOCKED")
+
 if __name__ == "__main__":
     unittest.main()
