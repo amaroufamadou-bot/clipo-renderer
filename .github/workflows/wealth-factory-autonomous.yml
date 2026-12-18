@@ -75,8 +75,8 @@ jobs:
                       raise SystemExit("This production run already has a review issue; refusing duplicate rendering on rerun.")
           assignment = next_video_assignment(config["sequence_offset"] + completed)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"video_number={assignment['video_number']}\\n")
-              output.write(f"creative_mode={assignment['creative_mode']}\\n")
+              output.write(f"video_number={assignment['video_number']}\n")
+              output.write(f"creative_mode={assignment['creative_mode']}\n")
           print(f"Assigned video #{assignment['video_number']}: {assignment['creative_mode']} (successful prior QA handoffs: {completed})")
           PY
 
