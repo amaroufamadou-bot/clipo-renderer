@@ -63,6 +63,11 @@ def main() -> int:
 
     slug = slugify(title)
     work = ROOT / "work" / slug
+    if (work / "clipo-video.mp4").exists():
+        raise SystemExit(
+            f"Output already exists for '{slug}'. Move or archive the previous work folder before rendering again; "
+            "the runner will not overwrite a previously rendered video."
+        )
     work.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env.update({
