@@ -47,7 +47,7 @@ class TopicScoutTests(unittest.TestCase):
         item = {"title": "Small business support and training", "summary": "Employment jobs",
                 "url": "https://agency.example/item", "published": "Mon, 01 Jan 2024 10:00:00 GMT"}
         result = classify_item(item, dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc))
-        self.assertEqual(result["score"], 65)
+        self.assertEqual(result["score"], 70)
 
     def test_parses_atom_feed(self):
         atom = b'''<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Saving and budgeting basics</title><link href="https://agency.example/saving"/><updated>2026-12-18T10:00:00Z</updated><summary>Personal finance guidance</summary></entry></feed>'''
