@@ -77,9 +77,11 @@ The renderer prepares and verifies local video packages; it does not autonomousl
 
 ## Local operations infrastructure
 
-The `wealth_factory` package adds a no-subscription operating layer for editorial planning, duplicate-topic detection, asset-rights checks, release validation and channel analytics. See [the infrastructure guide](docs/INFRASTRUCTURE.md).
+The `wealth_factory` package adds a no-subscription operating layer for editorial planning, duplicate-topic detection, evidence-linked research briefs, asset-rights checks, local preflight, release validation and channel analytics. See [the infrastructure guide](docs/INFRASTRUCTURE.md).
 
 ```bash
+python scripts/preflight.py
+python scripts/build_episode.py --brief examples/editorial-brief.example.json
 python -m wealth_factory.ops topic-add --title "A clear episode title" --angle "A distinct and useful editorial angle" --pillar income-skills
 python -m wealth_factory.ops asset-audit config/assets-manifest.example.json
 python -m wealth_factory.ops queue-list
