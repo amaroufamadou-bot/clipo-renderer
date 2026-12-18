@@ -6,7 +6,7 @@ This repository is the production engine, not a hosted SaaS dependency. The oper
 
 1. **Editorial control** — `config/editorial-pillars.json` defines the six content pillars and editorial guardrails. `topic-add` stores ideas in SQLite and rejects exact or near-duplicate angles.
 2. **Research and fact-checking** — structured briefs map each factual claim to source IDs. Numeric, financial and legal claims require primary/official evidence; platform-policy claims require the platform's own source. The validator rejects missing or invalid evidence links. It cannot prove that a page truly supports a claim: a human fact-check remains mandatory.
-3. **Production** — the existing local renderer, FFmpeg and local Piper TTS model create videos without per-video generation credits. Keep source scripts, subtitles, project files and render logs beside each episode.
+3. **Production preflight** — `scripts/preflight.py` checks Python, FFmpeg/FFprobe, Pillow, Piper, local voice-model files, fonts and free disk space before rendering. The existing local renderer, FFmpeg and local Piper TTS model create videos without per-video generation credits. Keep source scripts, subtitles, project files and render logs beside each episode.
 4. **Asset rights** — `asset-audit` checks a manifest for source, creator, license, commercial-use permission and attribution. A PASS only validates supplied metadata; it does not independently prove a license.
 5. **Automated QA** — `scripts/verify_video.py` must return PASS. REVIEW and FAIL block release.
 6. **Human review** — inspect the complete MP4, audio, subtitles, factual claims, mascot consistency, pacing and contact sheet. Store a signed-off JSON review record.
@@ -15,6 +15,15 @@ This repository is the production engine, not a hosted SaaS dependency. The oper
 9. **Analytics** — export the channel's CSV from YouTube Studio and run the local summary command. Keep raw exports locally and review results by topic, format and retention before changing the editorial plan.
 
 ## Commands
+
+```bash
+# Check whether this computer is ready for local rendering
+python scripts/preflight.py
+
+# Validate an evidence-linked brief and build renderer input + research dossier
+python scripts/build_episode.py --brief examples/editorial-brief.example.json
+```
+
 
 ```bash
 # Validate a sourced brief and create renderer input, narration and evidence dossier
