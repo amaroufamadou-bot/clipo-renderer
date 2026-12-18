@@ -80,7 +80,7 @@ def add_topic(conn: sqlite3.Connection, title: str, angle: str, pillar: str,
     return True, "Topic added to the editorial backlog."
 
 
-def audit_assets(manifest: Any) -> list[dict[str, str]]:
+def audit_assets(manifest: Any, base_dir: Path | None = None) -> list[dict[str, str]]:
     if not isinstance(manifest, list):
         raise ValueError("Asset manifest must be a JSON array.")
     results = []
@@ -89,6 +89,19 @@ def audit_assets(manifest: Any) -> list[dict[str, str]]:
             results.append({"index": str(index), "status": "BLOCKED", "reason": "Asset entry is not an object"})
             continue
         missing = [key for key in ("file", "source_url", "creator", "license") if not str(asset.get(key, "")).strip()]
+        file_value = str(asset.get("file", "")).strip()
+        if file_value:
+            asset_path = Path(file_value)
+            if not asset_path.is_absolute() and base_dir is not None:
+                asset_path = base_dir / asset_path
+            if not asset_path.is_file():
+                missing.append("existing_asset_file")
+        source_url = str(asset.get("source_url", "")).strip()
+        if source_url:
+            from urllib.parse import urlparse
+            parsed = urlparse(source_url)
+            if parsed.scheme != "https" or not parsed.netloc:
+                missing.append("valid_https_source_url")
         if not asset.get("commercial_use", False):
             missing.append("commercial_use=true")
         if asset.get("license") not in {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PUBLIC-DOMAIN", "OWNED"}:
@@ -243,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
             print(message)
             return 0 if ok else 2
         if args.command == "asset-audit":
-            results = audit_assets(json.loads(args.manifest.read_text(encoding="utf-8")))
+            results = audit_assets(json.loads(args.manifest.read_text(encoding="utf-8")), args.manifest.resolve().parent)
             print(json.dumps(results, indent=2))
             return 0 if all(x["status"] == "PASS" for x in results) else 2
         if args.command == "release-check":
