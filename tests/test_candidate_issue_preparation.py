@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from scripts.prepare_candidate_issue import prepare
 
 class CandidateIssuePreparationTests(unittest.TestCase):
@@ -37,6 +38,12 @@ class CandidateIssuePreparationTests(unittest.TestCase):
         self.event["issue"]["body"] = "- Publisher: Unknown\n<!-- wf-source-url:https://www.sec.gov/news/example -->"
         with self.assertRaises(ValueError):
             prepare(self.event, self.config)
+
+    def test_workflow_uses_real_github_context_expressions(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "approved-topic-draft.yml").read_text(encoding="utf-8")
+        self.assertIn("${{ github.token }}", workflow)
+        self.assertIn("${{ github.event.issue.number }}", workflow)
+        self.assertNotIn("\\${{", workflow)
 
 if __name__ == "__main__":
     unittest.main()
