@@ -65,7 +65,7 @@ The existing GitHub Actions workflows can still be used as a convenience runner.
 - FFmpeg and FFprobe
 - Pillow and Piper dependencies from `requirements.txt`
 - Piper English voice model files installed locally (see `docs/SELF_HOSTED.md`)
-- DejaVu Sans font files at the path used by the renderer
+- DejaVu Sans or Arial regular + bold fonts (Windows, Linux and macOS paths are detected; see the self-hosted guide)
 
 ## Licensing and assets
 
