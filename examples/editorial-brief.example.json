@@ -1,0 +1,42 @@
+{
+  "episode_id": "skill-building-basics",
+  "title": "Build One Valuable Skill",
+  "pillar": "income-skills",
+  "audience": "Beginners exploring practical skills",
+  "angle": "A realistic learning path based on proof of work, not quick-money promises.",
+  "hook": "Want to build a skill people actually need?",
+  "cta": "Choose one skill, make a small project, and improve it.",
+  "style": "explainer-2d",
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Small business resources",
+      "publisher": "Official agency",
+      "url": "https://www.sba.gov/business-guide",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-18"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Small businesses can use official resources to learn about starting and managing a business.",
+      "type": "general",
+      "source_ids": [
+        "s1"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "narration": "Small businesses need clear communication, useful websites, and efficient ways to handle repetitive work. Start by choosing one problem you can solve. Learn the basics, build a sample project, and ask for feedback before offering a service.",
+      "claim_ids": [
+        "c1"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending"
+  }
+}
