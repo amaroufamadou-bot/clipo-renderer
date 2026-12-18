@@ -15,8 +15,6 @@ on:
         description: "Source article or report title"
         required: false
         type: string
-  issues:
-    types: [labeled]
 
 permissions:
   contents: read
@@ -28,11 +26,6 @@ concurrency:
 
 jobs:
   research-and-draft:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'issues' &&
-       github.event.label.name == 'research-approved' &&
-       github.event.issue.state == 'open')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -42,39 +35,28 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Resolve approved candidate or manual inputs
+      - name: Validate manual source inputs
         id: source
         env:
-          EVENT_NAME: ${{ github.event_name }}
           INPUT_URL: ${{ inputs.source_url }}
           INPUT_PUBLISHER: ${{ inputs.publisher }}
           INPUT_TITLE: ${{ inputs.source_title }}
-          ISSUE_BODY: ${{ github.event.issue.body }}
-          ISSUE_TITLE: ${{ github.event.issue.title }}
         run: |
           python - <<'PY'
-          import os, re
+          import os
           from urllib.parse import urlparse
-          if os.environ["EVENT_NAME"] == "issues":
-              body = os.environ.get("ISSUE_BODY", "")
-              match = re.search(r"<!-- wf-source-url:(https://[^\s]+) -->", body)
-              publisher = re.search(r"^- Publisher: (.+)$", body, re.M)
-              title = re.sub(r"^\[Topic candidate\]\s*", "", os.environ.get("ISSUE_TITLE", "")).strip()
-              url = match.group(1).strip() if match else ""
-              publisher = publisher.group(1).strip() if publisher else ""
-          else:
-              url = os.environ.get("INPUT_URL", "").strip()
-              publisher = os.environ.get("INPUT_PUBLISHER", "").strip()
-              title = os.environ.get("INPUT_TITLE", "").strip()
+          url = os.environ.get('INPUT_URL', '').strip()
+          publisher = os.environ.get('INPUT_PUBLISHER', '').strip()
+          title = os.environ.get('INPUT_TITLE', '').strip()
           parsed = urlparse(url)
-          if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-              raise SystemExit("A valid HTTPS source URL is required.")
+          if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password:
+              raise SystemExit('A valid HTTPS source URL is required.')
           if not publisher or not title:
-              raise SystemExit("Publisher and source title are required.")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write(f"url={url}\n")
-              out.write(f"publisher={publisher}\n")
-              out.write(f"title={title}\n")
+              raise SystemExit('Publisher and source title are required.')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write(f'url={url}\\n')
+              out.write(f'publisher={publisher}\\n')
+              out.write(f'title={title}\\n')
           PY
       - name: Install local open-model runtime
         run: |
