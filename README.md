@@ -53,3 +53,15 @@ This is a 2D motion-design renderer, not cinematic AI footage. The explainer ren
 ## Local development
 
 Python 3.11, FFmpeg and the dependencies in `requirements.txt` are required. The workflow downloads the voice model automatically.
+
+## Wealth Factory video quality gate
+
+Every single-video render and every video in a batch is analysed before it can enter the permanent GitHub Releases library.
+
+- The committed benchmark is `quality/wealth-factory-reference.json`, based on `BRAND_MASCOT.md`: navy / cream / orange identity palette, vertical composition, 30 fps, audio and subtitle standards.
+- `scripts/verify_video.py` probes the complete MP4, checks codecs, dimensions, frame rate, duration, audio loudness/true peak, subtitle timing, and decodes the full file.
+- It samples frames throughout the video to measure near-black frames, image detail, clipping, brand-palette resemblance, lower-third activity and scene/motion diversity.
+- Each video receives a weighted score out of 100 and a JSON report. Below 78/100, or with a technical failure, the video is blocked from release. Scores from 65–77 are marked for review and also blocked.
+- The report is stored beside each MP4 and published with the release assets.
+
+**Important limitation:** automated image statistics cannot prove that the mascot's exact face, hair lock, WF shield, jacket, trainers, gestures, story relevance or factual content are correct. These aspects are explicitly flagged for human visual review; the score is a screening gate, not a guarantee of artistic quality.
