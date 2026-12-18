@@ -113,9 +113,10 @@ def audit_assets(manifest: Any, base_dir: Path | None = None) -> list[dict[str, 
                 missing.append("valid_https_source_url")
         if asset.get("commercial_use") is not True:
             missing.append("commercial_use=true")
-        if asset.get("license") not in {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PUBLIC-DOMAIN", "OWNED"}:
+        license_name = asset.get("license")
+        if not isinstance(license_name, str) or license_name not in {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PUBLIC-DOMAIN", "OWNED"}:
             missing.append("approved_license")
-        if asset.get("license") in {"CC-BY-4.0", "CC-BY-SA-4.0"} and not str(asset.get("attribution", "")).strip():
+        if license_name in {"CC-BY-4.0", "CC-BY-SA-4.0"} and not str(asset.get("attribution", "")).strip():
             missing.append("attribution")
         results.append({
             "index": str(index),
