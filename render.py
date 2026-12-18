@@ -336,7 +336,7 @@ def make_explainer_card(path,text,index,total,title,kind):
    d.ellipse((cx+(ox-2)*s,top+(oy-2)*s,cx+(ox+2)*s,top+(oy+2)*s),fill=orange)
  mascot(270,1310,1.05)
  # Key takeaway card and recurring brand footer.
- label_match=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|€|years?|euros?)?",text,re.I)
+ label_match=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|€|years?|euros?)?",text,re.I)
  label=label_match.group() if label_match else ("KEY TAKEAWAY" if kind!="HOOK" else "START HERE")
  d.rounded_rectangle((600,390,970,500),radius=26,fill=cream,outline=orange,width=5)
  d.text((635,424),label.upper(),font=font(35,True),fill=navy)
