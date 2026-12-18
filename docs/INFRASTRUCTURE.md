@@ -5,7 +5,7 @@ This repository is the production engine, not a hosted SaaS dependency. The oper
 ## System map
 
 1. **Editorial control** — `config/editorial-pillars.json` defines the six content pillars and editorial guardrails. `topic-add` stores ideas in SQLite and rejects exact or near-duplicate angles.
-2. **Research and fact-checking** — each brief should retain source URLs for material claims. Numeric, financial, legal and platform-policy claims require primary sources and a human fact-check before recording.
+2. **Research and fact-checking** — structured briefs map each factual claim to source IDs. Numeric, financial and legal claims require primary/official evidence; platform-policy claims require the platform's own source. The validator rejects missing or invalid evidence links. It cannot prove that a page truly supports a claim: a human fact-check remains mandatory.
 3. **Production** — the existing local renderer, FFmpeg and local Piper TTS model create videos without per-video generation credits. Keep source scripts, subtitles, project files and render logs beside each episode.
 4. **Asset rights** — `asset-audit` checks a manifest for source, creator, license, commercial-use permission and attribution. A PASS only validates supplied metadata; it does not independently prove a license.
 5. **Automated QA** — `scripts/verify_video.py` must return PASS. REVIEW and FAIL block release.
@@ -15,6 +15,13 @@ This repository is the production engine, not a hosted SaaS dependency. The oper
 9. **Analytics** — export the channel's CSV from YouTube Studio and run the local summary command. Keep raw exports locally and review results by topic, format and retention before changing the editorial plan.
 
 ## Commands
+
+```bash
+# Validate a sourced brief and create renderer input, narration and evidence dossier
+python scripts/build_episode.py --brief examples/editorial-brief.example.json
+```
+
+The compiler writes a draft under `work/<episode_id>/`. A pending human fact-check is surfaced as a warning, and the package remains ineligible for publication.
 
 ```bash
 # Add an idea (near-duplicate detection is local)
