@@ -22,13 +22,13 @@ The runner:
 5. Blocks a failed or review-status video.
 6. Stops after technical PASS and requires a separate approval command after a full human review.
 
-To package after watching the complete MP4 and contact sheet:
+The render command never approves its own output. Watch the complete MP4 and inspect its contact sheet, then run the separate approval command:
 
 ```bash
-python scripts/run_local.py --input examples/wealth-factory-skills-2027.json --approve-human-review
+python scripts/approve_release.py --work-dir work/five-skills-that-can-make-you-money-in-2027 --confirm-human-review
 ```
 
-This creates a local release package only. It does not upload or publish to any social platform.
+This creates a local release package only. It does not upload or publish to any social platform. For sequential local batches, use `python scripts/run_batch.py --input-dir episodes`; every output still requires separate human review and approval.
 
 ## Output format
 
