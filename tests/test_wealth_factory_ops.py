@@ -79,9 +79,13 @@ class WealthFactoryOpsTests(unittest.TestCase):
         video = self.root / "video.mp4"
         video.write_bytes(b"fake-video")
         qa = self.root / "qa.json"
-        qa.write_text(json.dumps({"status": "PASS", "score": 90, "hard_fail": False}))
+        video_hash = hashlib.sha256(video.read_bytes()).hexdigest()
+        qa.write_text(json.dumps({"status": "PASS", "score": 90, "hard_fail": False,
+                                  "human_review_required": True, "video_sha256": video_hash}))
         review = self.root / "review.json"
-        review.write_text(json.dumps({"approved": True, "reviewer": "owner", "reviewed_at": "2026-12-18T10:00:00Z"}))
+        review.write_text(json.dumps({"approved": True, "reviewer": "owner",
+                                      "reviewed_at": "2026-12-18T10:00:00Z",
+                                      "video_sha256": video_hash}))
         metadata = self.root / "metadata.json"
         metadata.write_text(json.dumps({"title": "Title", "description": "Description", "visibility": "private", "made_for_kids": False}))
         with connect(self.root / "queue.sqlite") as db:
@@ -96,7 +100,9 @@ class WealthFactoryOpsTests(unittest.TestCase):
         video = self.root / "video.mp4"
         video.write_bytes(b"fake-video")
         qa = self.root / "qa.json"
-        qa.write_text(json.dumps({"status": "PASS", "score": 90}))
+        video_hash = hashlib.sha256(video.read_bytes()).hexdigest()
+        qa.write_text(json.dumps({"status": "PASS", "score": 90,
+                                  "human_review_required": True, "video_sha256": video_hash}))
         review = self.root / "review.json"
         review.write_text(json.dumps({"approved": True, "reviewer": "owner", "reviewed_at": "now",
                                       "video_sha256": video_hash}))
