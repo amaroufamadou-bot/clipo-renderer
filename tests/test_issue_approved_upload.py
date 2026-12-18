@@ -23,7 +23,8 @@ class IssueApprovedUploadTests(unittest.TestCase):
         body = (
             "<!-- wf-run-id: 123456 -->\n"
             "<!-- wf-artifact: wealth-factory-episode-4-9 -->\n"
-            f"<!-- wf-made-for-kids: {classification} -->"
+            f"<!-- wf-made-for-kids: {classification} -->\\n"
+            "<!-- wf-contains-synthetic-media: false -->"
         )
         event = {
             "label": {"name": label},
@@ -59,6 +60,7 @@ class IssueApprovedUploadTests(unittest.TestCase):
             self.assertTrue(human["approved"])
             self.assertEqual(human["reviewer"], "human-reviewer")
             self.assertIs(metadata["made_for_kids"], False)
+            self.assertIs(metadata["contains_synthetic_media"], False)
             self.assertTrue((release / "clipo-video.mp4").is_file())
 
     def test_wrong_label_is_rejected(self):
@@ -76,6 +78,20 @@ class IssueApprovedUploadTests(unittest.TestCase):
     def test_missing_audience_classification_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp, self.assertRaises(SystemExit):
             self.run_helper(Path(temp), classification="SET_TRUE_OR_FALSE")
+
+    def test_missing_synthetic_media_classification_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            artifact, event = self.fixture(Path(temp))
+            data = json.loads(event.read_text())
+            data["issue"]["body"] = data["issue"]["body"].replace("<!-- wf-contains-synthetic-media: false -->", "<!-- wf-contains-synthetic-media: SET_TRUE_OR_FALSE -->")
+            event.write_text(json.dumps(data))
+            old_argv = sys.argv
+            try:
+                sys.argv = ["prepare_issue_approved_upload.py", "--event", str(event), "--artifact-root", str(artifact), "--release-root", str(Path(temp) / "releases"), "--reviewer", "human-reviewer"]
+                with self.assertRaises(SystemExit):
+                    main()
+            finally:
+                sys.argv = old_argv
 
 
 if __name__ == "__main__":
