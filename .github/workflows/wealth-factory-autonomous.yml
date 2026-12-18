@@ -134,7 +134,7 @@ jobs:
           [Open production run]($RUN_URL)
 
           This issue is a review handoff only. It does not authorize YouTube upload."
-          >> "$GITHUB_STEP_SUMMARY" <<EOF
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           ## Wealth Factory production
           - Episode: $EPISODE_ID
           - Channel sequence: #$VIDEO_NUMBER ($CREATIVE_MODE)
