@@ -91,7 +91,7 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
             else:
                 linked.append(source_by_id[source_id])
         if isinstance(kind, str) and kind in HIGH_RISK and linked and not any(
-            source.get("primary") is True or source.get("source_type") in {"primary", "official"}
+            source.get("primary") is True or (isinstance(source.get("source_type"), str) and source.get("source_type") in {"primary", "official"})
             for source in linked
         ):
             errors.append(f"Claim {cid}: {kind} claims require a primary or official source.")
