@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wealth_factory.ops import add_topic, analytics_summary, audit_assets, connect, release_gate
+from wealth_factory.ops import add_topic, analytics_summary, audit_assets, connect, list_queue, queue_release, release_gate
 
 
 class WealthFactoryOpsTests(unittest.TestCase):
@@ -68,6 +68,37 @@ class WealthFactoryOpsTests(unittest.TestCase):
         self.assertEqual(result["views"], 400)
         self.assertEqual(result["likes"], 40)
         self.assertEqual(result["like_rate"], 0.1)
+
+    def test_queue_requires_release_gate_and_timezone(self):
+        video = self.root / "video.mp4"
+        video.write_bytes(b"fake-video")
+        qa = self.root / "qa.json"
+        qa.write_text(json.dumps({"status": "PASS", "score": 90, "hard_fail": False}))
+        review = self.root / "review.json"
+        review.write_text(json.dumps({"approved": True, "reviewer": "owner", "reviewed_at": "2026-12-18T10:00:00Z"}))
+        metadata = self.root / "metadata.json"
+        metadata.write_text(json.dumps({"title": "Title", "description": "Description", "visibility": "private", "made_for_kids": False}))
+        with connect(self.root / "queue.sqlite") as db:
+            ok, errors = queue_release(db, "episode-001", "youtube-shorts", "2026-12-20T09:00:00+01:00", video, qa, review, metadata)
+            self.assertTrue(ok, errors)
+            self.assertEqual(list_queue(db)[0]["status"], "READY_FOR_MANUAL_UPLOAD")
+            duplicate, duplicate_errors = queue_release(db, "episode-001", "youtube-shorts", "2026-12-21T09:00:00+01:00", video, qa, review, metadata)
+            self.assertFalse(duplicate)
+            self.assertIn("already", duplicate_errors[0])
+
+    def test_queue_rejects_timezone_free_schedule(self):
+        video = self.root / "video.mp4"
+        video.write_bytes(b"fake-video")
+        qa = self.root / "qa.json"
+        qa.write_text(json.dumps({"status": "PASS", "score": 90}))
+        review = self.root / "review.json"
+        review.write_text(json.dumps({"approved": True, "reviewer": "owner", "reviewed_at": "now"}))
+        metadata = self.root / "metadata.json"
+        metadata.write_text(json.dumps({"title": "Title", "description": "Description", "visibility": "private", "made_for_kids": False}))
+        with connect(self.root / "queue.sqlite") as db:
+            ok, errors = queue_release(db, "episode-002", "youtube-shorts", "2026-12-20T09:00:00", video, qa, review, metadata)
+            self.assertFalse(ok)
+            self.assertTrue(any("timezone" in error for error in errors))
 
 
 if __name__ == "__main__":
