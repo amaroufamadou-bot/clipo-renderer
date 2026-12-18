@@ -4,7 +4,7 @@
   "experimental_video_position": 3,
   "sequence_basis": "successful_episodes_handed_to_human_review",
   "sequence_offset": 2,
-  "counter_note": "The offset preserves the two previously published episodes. GitHub Actions counts durable human-review issues automatically; only a successful render and QA handoff advances the sequence. Failed renders and cancelled runs do not count."
+  "counter_note": "The offset preserves the two previously published episodes. GitHub Actions counts durable human-review issues automatically; only a successful render and QA handoff advances the sequence. Failed renders and cancelled runs do not count.",
   "mode_formula": "EXPERIMENTAL when video_number % 3 == 0; otherwise STANDARD",
   "modes": {
     "STANDARD": {
