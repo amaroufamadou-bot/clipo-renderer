@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 from pathlib import Path
@@ -8,6 +9,7 @@ from typing import Any
 
 HIGH_RISK = {"statistic", "financial", "legal", "platform-policy"}
 EPISODE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,47}$")
+VALID_PILLARS = {"personal-finance", "business-building", "income-skills", "entrepreneurship", "financial-literacy", "case-studies"}
 
 
 def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
@@ -18,6 +20,8 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
     for key in ("episode_id", "title", "pillar", "audience", "angle", "hook", "cta"):
         if not isinstance(brief.get(key), str) or not brief[key].strip():
             errors.append(f"Required non-empty field: {key}.")
+    if isinstance(brief.get("pillar"), str) and brief["pillar"] not in VALID_PILLARS:
+        errors.append(f"Unsupported editorial pillar: {brief['pillar']}.")
     episode_id = brief.get("episode_id", "")
     if isinstance(episode_id, str) and not EPISODE_ID.fullmatch(episode_id):
         errors.append("episode_id must be 3–48 lowercase letters, digits or hyphens.")
@@ -69,7 +73,7 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
         if not isinstance(claim.get("text"), str) or not claim["text"].strip():
             errors.append(f"Claim {cid}: text is required.")
         kind = claim.get("type", "general")
-        if kind not in {"general", "statistic", "financial", "legal", "platform-policy", "historical"}:
+        if not isinstance(kind, str) or kind not in {"general", "statistic", "financial", "legal", "platform-policy", "historical"}:
             errors.append(f"Claim {cid}: unsupported claim type '{kind}'.")
         source_ids = claim.get("source_ids", [])
         if not isinstance(source_ids, list) or not source_ids:
@@ -77,7 +81,7 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
             source_ids = []
         linked = []
         for source_id in source_ids:
-            if source_id not in source_by_id:
+            if not isinstance(source_id, str) or source_id not in source_by_id:
                 errors.append(f"Claim {cid}: unknown source id '{source_id}'.")
             else:
                 linked.append(source_by_id[source_id])
@@ -105,7 +109,7 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
             errors.append(f"Beat #{index}: claim_ids must be an array.")
             continue
         for cid in ids:
-            if cid not in claim_by_id:
+            if not isinstance(cid, str) or cid not in claim_by_id:
                 errors.append(f"Beat #{index}: unknown claim id '{cid}'.")
             else:
                 used_claims.add(cid)
