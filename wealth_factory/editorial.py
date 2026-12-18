@@ -149,6 +149,16 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
                 raise ValueError
         except (TypeError, ValueError, OverflowError):
             errors.append("Completed fact-check requires an ISO-8601 timestamp with timezone.")
+    if "video_number" in brief or "creative_mode" in brief:
+        from wealth_factory.cadence import validate_assignment
+        try:
+            validate_assignment(brief.get("video_number"), brief.get("creative_mode"))
+        except (TypeError, ValueError) as exc:
+            errors.append(f"Invalid creative cadence assignment: {exc}")
+        if brief.get("creative_mode") == "EXPERIMENTAL":
+            for key in ("experiment_note", "distinctive_value"):
+                if not isinstance(brief.get(key), str) or len(brief[key].strip()) < 20:
+                    errors.append(f"EXPERIMENTAL brief requires '{key}' with at least 20 characters.")
     return errors, warnings
 
 
@@ -180,9 +190,12 @@ def compile_episode(brief: dict[str, Any], output_root: Path) -> tuple[Path, lis
         f"- Pillar: {brief['pillar']}",
         f"- Audience: {brief['audience']}",
         f"- Editorial angle: {brief['angle']}",
-        "- Status: DRAFT — human fact-check and video QA required", "",
-        "## Claims and evidence", "",
     ]
+    if "video_number" in brief:
+        lines.extend([f"- Channel video number: {brief['video_number']}", f"- Creative mode: {brief['creative_mode']}"])
+    if brief.get("creative_mode") == "EXPERIMENTAL":
+        lines.extend(["", "## Experiment", "", brief["experiment_note"], "", "## Distinctive viewer value", "", brief["distinctive_value"]])
+    lines.extend(["- Status: DRAFT — human fact-check and video QA required", "", "## Claims and evidence", ""])
     for claim in brief.get("claims", []):
         lines.extend([f"### {claim['id']} — {claim.get('type', 'general')}", "", claim["text"], ""])
         for source_id in claim.get("source_ids", []):
