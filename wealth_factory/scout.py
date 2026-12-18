@@ -77,7 +77,11 @@ def parse_feed(payload: bytes, feed_url: str, publisher: str) -> list[dict[str, 
         if not title or not link:
             continue
         parsed_link = urllib.parse.urlparse(link)
-        if parsed_link.scheme != "https" or not parsed_link.hostname or parsed_link.username or parsed_link.password or parsed_link.port not in (None, 443):
+        try:
+            story_port = parsed_link.port
+        except ValueError:
+            continue
+        if parsed_link.scheme != "https" or not parsed_link.hostname or parsed_link.username or parsed_link.password or story_port not in (None, 443):
             continue
         results.append({
             "title": title, "summary": summary, "url": link,
