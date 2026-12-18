@@ -99,6 +99,22 @@ def render_one(pair):
             raise SystemExit(f"Vidéo {idx}: fichier manquant {name}.")
         shutil.copy2(source, target / name)
 
+    # Detailed frame-sampled comparison against the committed Wealth Factory reference profile.
+    qa_env = os.environ.copy()
+    qa_env.update({
+        "CLIPO_QA_VIDEO": str(target / "clipo-video.mp4"),
+        "CLIPO_QA_SRT": str(target / "subtitles.srt"),
+        "CLIPO_QA_META": str(target / "metadata.json"),
+        "CLIPO_QA_REPORT": str(target / "verification-report.json"),
+        "CLIPO_QA_PROFILE": str(ROOT / "quality" / "wealth-factory-reference.json"),
+    })
+    qa = subprocess.run([sys.executable, str(ROOT / "scripts" / "verify_video.py")],
+                        cwd=ROOT, env=qa_env, text=True, stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT)
+    print(qa.stdout, flush=True)
+    if qa.returncode != 0:
+        raise SystemExit(f"Vidéo {idx}: contrôle détaillé Wealth Factory refusé; rapport: {target / 'verification-report.json'}")
+
     meta = json.loads((target / "metadata.json").read_text(encoding="utf-8"))
     if int(meta.get("word_count", 0)) < 30:
         raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, script trop court.")
