@@ -122,6 +122,9 @@ jobs:
       - name: Render video
         run: python render.py
 
+      - name: Verify rendered video (release gate)
+        run: python scripts/verify_video.py
+
       - name: Upload MP4 and subtitles
         uses: actions/upload-artifact@v4
         with:
@@ -130,6 +133,7 @@ jobs:
             output/clipo-video.mp4
             output/subtitles.srt
             output/metadata.json
+            output/verification-report.json
           if-no-files-found: error
           retention-days: 1
 
@@ -147,6 +151,7 @@ jobs:
               ("clipo-video.mp4", f"{stem}.mp4"),
               ("subtitles.srt", f"{stem}.srt"),
               ("metadata.json", f"{stem}.json"),
+              ("verification-report.json", f"{stem}-verification.json"),
               ("credits.txt", f"{stem}.txt"),
           ]
           for source, target in mapping:
