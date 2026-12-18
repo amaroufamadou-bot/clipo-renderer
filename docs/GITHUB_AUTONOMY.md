@@ -72,3 +72,14 @@ The label means "selected for research", not "fact-checked", "approved for rende
 ## Mandatory editorial gate on all render entry points
 
 The batch renderer requires a `brief_path` for every item and validates every brief before any item starts rendering. The legacy direct render workflows also require a reviewed JSON brief and run the same fail-closed policy preflight before installing/rendering. The manual local-model draft workflow is separate and is the only issue-independent draft route; it cannot start from the `research-approved` label. The candidate issue label is handled only by `approved-topic-draft.yml`.
+
+## YouTube upload staging (private by default)
+
+The manual workflow `.github/workflows/youtube-private-upload.yml` uploads only a release package with matching MP4 SHA-256, technical QA PASS, `approval.json`, and `human-review.json`. The upload script hard-codes YouTube privacy to `private`; it has no public or unlisted mode.
+
+Before using it, configure these repository Actions secrets in GitHub Settings → Secrets and variables → Actions:
+- `YOUTUBE_CLIENT_ID`
+- `YOUTUBE_CLIENT_SECRET`
+- `YOUTUBE_REFRESH_TOKEN`
+
+The Google OAuth consent must grant `https://www.googleapis.com/auth/youtube.upload`. Never paste credentials into issues, source files, workflow inputs, or chat. Dispatch the workflow with the exact release folder under `releases/`. It writes a `youtube-upload.json` receipt and leaves the video private. Public release remains a separate deliberate action after channel-level policy review. Upload automation does not guarantee monetization eligibility.
