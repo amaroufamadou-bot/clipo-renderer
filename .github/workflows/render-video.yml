@@ -38,15 +38,15 @@ jobs:
           episode=Path("work/approved")/brief["episode_id"]/"render-input.json"
           payload=json.loads(episode.read_text(encoding="utf-8"))
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
-              out.write(f"episode_id={brief['episode_id']}\\n")
+              out.write(f"episode_id={brief['episode_id']}\n")
           with open(os.environ["GITHUB_ENV"],"a") as out:
               for key,name in (("title","VIDEO_TITLE"),("hook","VIDEO_HOOK"),("script","VIDEO_SCRIPT"),("cta","VIDEO_CTA"),("style","VIDEO_STYLE")):
                   value=payload[key]
                   if name=="VIDEO_STYLE":
-                      out.write(f"{name}={value}\\n")
+                      out.write(f"{name}={value}\n")
                   else:
                       marker="CLIPO_"+uuid.uuid4().hex
-                      out.write(f"{name}<<{marker}\\n{value}\\n{marker}\\n")
+                      out.write(f"{name}<<{marker}\n{value}\n{marker}\n")
           PY
 
       - name: Install system renderer
