@@ -9,9 +9,9 @@ def mode_for_video_number(video_number: int) -> str:
 
 
 def next_video_assignment(completed_episode_count: int) -> dict[str, int | str]:
-    if isinstance(completed_episode_count, bool) or not isinstance(published_video_count, int) or published_video_count < 0:
-        raise ValueError("published_video_count must be a non-negative integer")
-    number = published_video_count + 1
+    if isinstance(completed_episode_count, bool) or not isinstance(completed_episode_count, int) or completed_episode_count < 0:
+        raise ValueError("completed_episode_count must be a non-negative integer")
+    number = completed_episode_count + 1
     return {"video_number": number, "creative_mode": mode_for_video_number(number)}
 
 
