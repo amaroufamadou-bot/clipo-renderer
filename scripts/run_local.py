@@ -21,6 +21,11 @@ def slugify(value: str) -> str:
     return slug[:48] or "wealth-factory-video"
 
 
+def qa_is_approved(report: dict, exit_code: int) -> bool:
+    """Only a successful verifier process with an explicit PASS may proceed."""
+    return exit_code == 0 and report.get("status") == "PASS"
+
+
 def require_environment() -> None:
     missing = [name for name in ("ffmpeg", "ffprobe") if shutil.which(name) is None]
     if missing:
@@ -85,7 +90,7 @@ def main() -> int:
     if not report_path.is_file():
         raise SystemExit("QA report missing. Output is NOT approved.")
     report = json.loads(report_path.read_text(encoding="utf-8"))
-    if qa.returncode != 0 or report.get("status") != "PASS":
+    if not qa_is_approved(report, qa.returncode):
         raise SystemExit(f"QA BLOCKED: {report.get('status')} — {report.get('score')}/100. Nothing was approved.")
     if report.get("human_review_required", True) and not args.approve_human_review:
         print("TECHNICAL QA: PASS. HUMAN REVIEW: REQUIRED. Not copied to releases/.")
