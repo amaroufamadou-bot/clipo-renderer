@@ -1,0 +1,205 @@
+from __future__ import annotations
+
+import argparse
+import csv
+import difflib
+import json
+import re
+import sqlite3
+import sys
+import unicodedata
+from pathlib import Path
+from typing import Any
+
+DEFAULT_DB = Path("data/wealth_factory.sqlite3")
+VALID_PILLARS = {
+    "personal-finance", "business-building", "income-skills",
+    "entrepreneurship", "financial-literacy", "case-studies",
+}
+
+
+def normalize(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+
+
+def connect(db_path: Path) -> sqlite3.Connection:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS topics (
+            id INTEGER PRIMARY KEY,
+            title TEXT NOT NULL,
+            angle TEXT NOT NULL,
+            pillar TEXT NOT NULL,
+            source_url TEXT,
+            fingerprint TEXT NOT NULL UNIQUE,
+            status TEXT NOT NULL DEFAULT 'planned',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.commit()
+    return conn
+
+
+def add_topic(conn: sqlite3.Connection, title: str, angle: str, pillar: str,
+              source_url: str | None = None, threshold: float = 0.84) -> tuple[bool, str]:
+    if pillar not in VALID_PILLARS:
+        raise ValueError(f"Unknown pillar: {pillar}")
+    if len(title.strip()) < 8 or len(angle.strip()) < 12:
+        raise ValueError("Title must be at least 8 characters and angle at least 12.")
+    fingerprint = normalize(title + " " + angle)
+    rows = conn.execute("SELECT id,title,angle,fingerprint FROM topics").fetchall()
+    for row in rows:
+        ratio = difflib.SequenceMatcher(None, fingerprint, row["fingerprint"]).ratio()
+        if ratio >= threshold:
+            return False, f"Possible duplicate of topic #{row['id']}: {row['title']} (similarity {ratio:.0%})"
+    try:
+        conn.execute(
+            "INSERT INTO topics(title,angle,pillar,source_url,fingerprint) VALUES(?,?,?,?,?)",
+            (title.strip(), angle.strip(), pillar, source_url, fingerprint),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        return False, "Exact duplicate: topic already exists."
+    return True, "Topic added to the editorial backlog."
+
+
+def audit_assets(manifest: Any) -> list[dict[str, str]]:
+    if not isinstance(manifest, list):
+        raise ValueError("Asset manifest must be a JSON array.")
+    results = []
+    for index, asset in enumerate(manifest, 1):
+        if not isinstance(asset, dict):
+            results.append({"index": str(index), "status": "BLOCKED", "reason": "Asset entry is not an object"})
+            continue
+        missing = [key for key in ("file", "source_url", "creator", "license") if not str(asset.get(key, "")).strip()]
+        if not asset.get("commercial_use", False):
+            missing.append("commercial_use=true")
+        if asset.get("license") not in {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PUBLIC-DOMAIN", "OWNED"}:
+            missing.append("approved_license")
+        if asset.get("license") in {"CC-BY-4.0", "CC-BY-SA-4.0"} and not str(asset.get("attribution", "")).strip():
+            missing.append("attribution")
+        results.append({
+            "index": str(index),
+            "file": str(asset.get("file", "")),
+            "status": "PASS" if not missing else "BLOCKED",
+            "reason": "Rights metadata complete" if not missing else "Missing/invalid: " + ", ".join(missing),
+        })
+    return results
+
+
+def release_gate(video: Path, qa_path: Path, human_review_path: Path,
+                 metadata_path: Path, minimum_score: int = 78) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    if not video.is_file() or video.stat().st_size == 0:
+        errors.append("Rendered MP4 is missing or empty.")
+    try:
+        qa = json.loads(qa_path.read_text(encoding="utf-8"))
+        if qa.get("status") != "PASS":
+            errors.append("Automated QA status must be PASS.")
+        if int(qa.get("score", -1)) < minimum_score:
+            errors.append(f"QA score must be at least {minimum_score}.")
+        if qa.get("hard_fail", False):
+            errors.append("QA report contains a hard failure.")
+    except (OSError, ValueError, TypeError):
+        errors.append("QA report is missing or invalid JSON.")
+    try:
+        review = json.loads(human_review_path.read_text(encoding="utf-8"))
+        if review.get("approved") is not True or not str(review.get("reviewer", "")).strip():
+            errors.append("A named human reviewer must explicitly approve the complete video.")
+        if not str(review.get("reviewed_at", "")).strip():
+            errors.append("Human review timestamp is required.")
+    except (OSError, ValueError, TypeError):
+        errors.append("Human review record is missing or invalid JSON.")
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        for key in ("title", "description", "visibility", "made_for_kids"):
+            if key not in metadata or metadata[key] in ("", None):
+                errors.append(f"Publication metadata field '{key}' is required.")
+        if metadata.get("visibility") not in {"public", "unlisted", "private"}:
+            errors.append("Visibility must be public, unlisted, or private.")
+        if "made_for_kids" in metadata and not isinstance(metadata["made_for_kids"], bool):
+            errors.append("made_for_kids must be an explicit boolean.")
+        thumbnail = metadata.get("thumbnail")
+        if thumbnail and not Path(thumbnail).is_file():
+            errors.append("Configured thumbnail file does not exist.")
+    except (OSError, ValueError, TypeError):
+        errors.append("Publication metadata file is missing or invalid JSON.")
+    return not errors, errors
+
+
+def analytics_summary(csv_path: Path) -> dict[str, Any]:
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        rows = list(reader)
+        fields = {name.lower().strip(): name for name in (reader.fieldnames or [])}
+    def column(*names: str) -> str | None:
+        return next((fields[n] for n in names if n in fields), None)
+    views_col = column("views", "video views")
+    likes_col = column("likes")
+    comments_col = column("comments")
+    if not views_col:
+        raise ValueError("CSV must contain a 'Views' column (YouTube Studio export).")
+    def total(col: str | None) -> int:
+        return sum(int(float((row.get(col) or "0").replace(",", ""))) for row in rows) if col else 0
+    views, likes, comments = total(views_col), total(likes_col), total(comments_col)
+    return {
+        "videos": len(rows),
+        "views": views,
+        "likes": likes,
+        "comments": comments,
+        "like_rate": round(likes / views, 4) if views else 0,
+        "comment_rate": round(comments / views, 4) if views else 0,
+        "source_file": csv_path.name,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Wealth Factory local-first operations")
+    sub = parser.add_subparsers(dest="command", required=True)
+    topic = sub.add_parser("topic-add", help="Add an editorial idea with duplicate detection")
+    topic.add_argument("--db", type=Path, default=DEFAULT_DB)
+    topic.add_argument("--title", required=True)
+    topic.add_argument("--angle", required=True)
+    topic.add_argument("--pillar", required=True, choices=sorted(VALID_PILLARS))
+    topic.add_argument("--source-url")
+    assets = sub.add_parser("asset-audit", help="Audit asset rights metadata")
+    assets.add_argument("manifest", type=Path)
+    release = sub.add_parser("release-check", help="Check all gates; never uploads")
+    release.add_argument("--video", type=Path, required=True)
+    release.add_argument("--qa", type=Path, required=True)
+    release.add_argument("--human-review", type=Path, required=True)
+    release.add_argument("--metadata", type=Path, required=True)
+    release.add_argument("--minimum-score", type=int, default=78)
+    analytics = sub.add_parser("analytics", help="Summarize a YouTube Studio CSV export")
+    analytics.add_argument("csv_file", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "topic-add":
+            with connect(args.db) as conn:
+                ok, message = add_topic(conn, args.title, args.angle, args.pillar, args.source_url)
+            print(message)
+            return 0 if ok else 2
+        if args.command == "asset-audit":
+            results = audit_assets(json.loads(args.manifest.read_text(encoding="utf-8")))
+            print(json.dumps(results, indent=2))
+            return 0 if all(x["status"] == "PASS" for x in results) else 2
+        if args.command == "release-check":
+            ok, errors = release_gate(args.video, args.qa, args.human_review, args.metadata, args.minimum_score)
+            print("READY FOR MANUAL UPLOAD" if ok else "RELEASE BLOCKED")
+            for error in errors:
+                print(f"- {error}")
+            return 0 if ok else 2
+        if args.command == "analytics":
+            print(json.dumps(analytics_summary(args.csv_file), indent=2))
+            return 0
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
