@@ -13,8 +13,7 @@ class PreflightTests(unittest.TestCase):
             (root / "models/en_US-lessac-medium.onnx").write_bytes(b"model")
             (root / "models/en_US-lessac-medium.onnx.json").write_text("{}")
             checks = evaluate_environment(root, {"ffmpeg", "ffprobe"}, {"PIL", "piper"}, 5 * 1024**3)
-            self.assertTrue(all(item["ok"] for item in checks if item["name"] != "DejaVu Sans font") or
-                            all(item["ok"] for item in checks))
+            self.assertTrue(all(item["ok"] for item in checks if item["name"] != "DejaVu Sans font"))
 
     def test_missing_prerequisites_are_blocked(self):
         with tempfile.TemporaryDirectory() as temp:
