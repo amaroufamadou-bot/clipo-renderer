@@ -70,6 +70,11 @@ jobs:
           print(f"Assigned video #{assignment['video_number']}: {assignment['creative_mode']}")
           PY
 
+      - name: Block unverified facts, weak originality and uncleared assets
+        env:
+          WF_BRIEF_PATH: ${{ inputs.brief_path }}
+        run: python scripts/monetization_preflight.py --brief "$WF_BRIEF_PATH"
+
       - name: Validate cadence and compile evidence-linked brief
         id: compile
         env:
