@@ -22,6 +22,8 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
             errors.append(f"Required non-empty field: {key}.")
     if isinstance(brief.get("pillar"), str) and brief["pillar"] not in VALID_PILLARS:
         errors.append(f"Unsupported editorial pillar: {brief['pillar']}.")
+    if brief.get("style", "explainer-2d") not in {"explainer-2d", "navy-gold", "editorial", "terminal"}:
+        errors.append("Unsupported renderer style.")
     episode_id = brief.get("episode_id", "")
     if isinstance(episode_id, str) and not EPISODE_ID.fullmatch(episode_id):
         errors.append("episode_id must be 3–48 lowercase letters, digits or hyphens.")
@@ -48,8 +50,8 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
         url = source.get("url", "")
         if isinstance(url, str) and url:
             parsed = urlparse(url)
-            if parsed.scheme != "https" or not parsed.netloc:
-                errors.append(f"Source {sid}: URL must be a valid HTTPS URL.")
+            if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+                errors.append(f"Source {sid}: URL must be a valid HTTPS URL without embedded credentials.")
         if not isinstance(source.get("source_type"), str):
             errors.append(f"Source {sid}: source_type must be text.")
         accessed = source.get("accessed_at", "")
@@ -132,8 +134,16 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
     fact_check = brief.get("fact_check", {})
     if not isinstance(fact_check, dict) or fact_check.get("status") != "completed":
         warnings.append("Human fact-check is pending; this package must not be published.")
-    elif not str(fact_check.get("reviewer", "")).strip() or not str(fact_check.get("reviewed_at", "")).strip():
-        errors.append("Completed fact-check requires reviewer and reviewed_at.")
+    else:
+        if not isinstance(fact_check.get("reviewer"), str) or not fact_check["reviewer"].strip():
+            errors.append("Completed fact-check requires a named reviewer.")
+        reviewed_at = fact_check.get("reviewed_at")
+        try:
+            parsed_review = dt.datetime.fromisoformat(reviewed_at.replace("Z", "+00:00")) if isinstance(reviewed_at, str) else None
+            if parsed_review is None or parsed_review.tzinfo is None or parsed_review.utcoffset() is None:
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
+            errors.append("Completed fact-check requires an ISO-8601 timestamp with timezone.")
     return errors, warnings
 
 
@@ -169,7 +179,7 @@ def compile_episode(brief: dict[str, Any], output_root: Path) -> tuple[Path, lis
         "## Claims and evidence", "",
     ]
     for claim in brief.get("claims", []):
-        lines.extend([f"### {claim['id']} — {claim['type']}", "", claim["text"], ""])
+        lines.extend([f"### {claim['id']} — {claim.get('type', 'general')}", "", claim["text"], ""])
         for source_id in claim.get("source_ids", []):
             source = next(s for s in brief.get("sources", []) if s["id"] == source_id)
             lines.append(f"- [{source['publisher']}: {source['title']}]({source['url']}) — accessed {source['accessed_at']}")
