@@ -42,16 +42,8 @@ jobs:
           ollama pull qwen2.5:1.5b
       - name: Retrieve and hash approved official source
         run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          candidate = json.loads(Path("work/research/candidate.json").read_text(encoding="utf-8"))
-          Path("work/research/source-args.json").write_text(json.dumps(candidate), encoding="utf-8")
-          PY
           python scripts/research_candidate.py \
-            --url "$(python -c 'import json;print(json.load(open("work/research/candidate.json"))["source_url"])')" \
-            --publisher "$(python -c 'import json;print(json.load(open("work/research/candidate.json"))["publisher"])')" \
-            --title "$(python -c 'import json;print(json.load(open("work/research/candidate.json"))["source_title"])')" \
+            --candidate work/research/candidate.json \
             --output work/research/source.json
       - name: Generate unverified draft with local model
         run: |
