@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import difflib
+import datetime as dt
 import json
 import re
 import sqlite3
@@ -37,6 +38,19 @@ def connect(db_path: Path) -> sqlite3.Connection:
             fingerprint TEXT NOT NULL UNIQUE,
             status TEXT NOT NULL DEFAULT 'planned',
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS publish_queue (
+            id INTEGER PRIMARY KEY,
+            episode_id TEXT NOT NULL,
+            platform TEXT NOT NULL,
+            planned_at TEXT NOT NULL,
+            video_path TEXT NOT NULL,
+            metadata_path TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'READY_FOR_MANUAL_UPLOAD',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(episode_id, platform)
         )
     """)
     conn.commit()
@@ -130,6 +144,41 @@ def release_gate(video: Path, qa_path: Path, human_review_path: Path,
     return not errors, errors
 
 
+
+def queue_release(conn: sqlite3.Connection, episode_id: str, platform: str, planned_at: str,
+                  video: Path, qa: Path, human_review: Path, metadata: Path,
+                  minimum_score: int = 78) -> tuple[bool, list[str]]:
+    allowed = {"youtube-shorts", "tiktok", "instagram-reels", "facebook-reels", "linkedin"}
+    errors: list[str] = []
+    if platform not in allowed:
+        errors.append("Unsupported platform identifier.")
+    try:
+        when = dt.datetime.fromisoformat(planned_at.replace("Z", "+00:00"))
+        if when.tzinfo is None:
+            errors.append("planned_at must include an explicit timezone.")
+    except ValueError:
+        errors.append("planned_at must be a valid ISO-8601 datetime.")
+    ready, gate_errors = release_gate(video, qa, human_review, metadata, minimum_score)
+    errors.extend(gate_errors)
+    if errors or not ready:
+        return False, errors
+    try:
+        conn.execute(
+            "INSERT INTO publish_queue(episode_id,platform,planned_at,video_path,metadata_path) VALUES(?,?,?,?,?)",
+            (episode_id.strip(), platform, planned_at, str(video), str(metadata)),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        return False, ["This episode already has a queue entry for that platform."]
+    return True, []
+
+
+def list_queue(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    return [dict(row) for row in conn.execute(
+        "SELECT id,episode_id,platform,planned_at,status,video_path FROM publish_queue ORDER BY planned_at"
+    ).fetchall()]
+
+
 def analytics_summary(csv_path: Path) -> dict[str, Any]:
     with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -173,6 +222,17 @@ def main(argv: list[str] | None = None) -> int:
     release.add_argument("--human-review", type=Path, required=True)
     release.add_argument("--metadata", type=Path, required=True)
     release.add_argument("--minimum-score", type=int, default=78)
+    queue_add = sub.add_parser("queue-add", help="Queue a fully approved release for manual upload")
+    queue_add.add_argument("--db", type=Path, default=DEFAULT_DB)
+    queue_add.add_argument("--episode-id", required=True)
+    queue_add.add_argument("--platform", required=True)
+    queue_add.add_argument("--planned-at", required=True, help="ISO-8601 datetime with timezone")
+    queue_add.add_argument("--video", type=Path, required=True)
+    queue_add.add_argument("--qa", type=Path, required=True)
+    queue_add.add_argument("--human-review", type=Path, required=True)
+    queue_add.add_argument("--metadata", type=Path, required=True)
+    queue = sub.add_parser("queue-list", help="List items awaiting manual platform upload")
+    queue.add_argument("--db", type=Path, default=DEFAULT_DB)
     analytics = sub.add_parser("analytics", help="Summarize a YouTube Studio CSV export")
     analytics.add_argument("csv_file", type=Path)
     args = parser.parse_args(argv)
@@ -192,6 +252,21 @@ def main(argv: list[str] | None = None) -> int:
             for error in errors:
                 print(f"- {error}")
             return 0 if ok else 2
+        if args.command == "queue-add":
+            with connect(args.db) as conn:
+                ok, errors = queue_release(conn, args.episode_id, args.platform, args.planned_at,
+                                           args.video, args.qa, args.human_review, args.metadata)
+            if ok:
+                print("Queued for manual upload only; no platform action was performed.")
+                return 0
+            print("QUEUE BLOCKED")
+            for error in errors:
+                print(f"- {error}")
+            return 2
+        if args.command == "queue-list":
+            with connect(args.db) as conn:
+                print(json.dumps(list_queue(conn), indent=2))
+            return 0
         if args.command == "analytics":
             print(json.dumps(analytics_summary(args.csv_file), indent=2))
             return 0
