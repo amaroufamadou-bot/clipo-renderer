@@ -43,6 +43,8 @@ def main() -> int:
     args = parser.parse_args()
 
     require_environment()
+    print("0/3 — Checking complete local prerequisites…", flush=True)
+    subprocess.run([sys.executable, "scripts/preflight.py", "--root", str(ROOT)], cwd=ROOT, check=True)
     payload = json.loads(args.input.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise SystemExit("Input JSON must be an object.")
