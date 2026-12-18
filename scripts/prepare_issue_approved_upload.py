@@ -28,7 +28,9 @@ def main() -> int:
         return body[start:end].strip()
     run_id=marker_value(run_marker); artifact=marker_value(artifact_marker)
     made_for_kids=marker_value("<!-- wf-made-for-kids:")
+    contains_synthetic_media=marker_value("<!-- wf-contains-synthetic-media:")
     if made_for_kids not in ("true","false"): raise SystemExit("BLOCKED: reviewer must set wf-made-for-kids to exactly true or false before approval.")
+    if contains_synthetic_media not in ("true","false"): raise SystemExit("BLOCKED: reviewer must set wf-contains-synthetic-media to exactly true or false before approval.")
     if not run_id.isdigit() or not artifact.startswith("wealth-factory-episode-"): raise SystemExit("BLOCKED: invalid workflow run or artifact reference.")
     root=a.artifact_root.resolve(); matches=list(root.rglob("clipo-video.mp4"))
     if len(matches)!=1: raise SystemExit(f"BLOCKED: expected exactly one rendered MP4 in artifact, found {len(matches)}.")
@@ -42,6 +44,7 @@ def main() -> int:
     if qa.get("video_sha256")!=video_hash: raise SystemExit("BLOCKED: QA report does not match artifact MP4.")
     metadata=json.loads((source/"metadata.json").read_text(encoding="utf-8"))
     metadata["made_for_kids"] = made_for_kids == "true"
+    metadata["contains_synthetic_media"] = contains_synthetic_media == "true"
     if not str(metadata.get("title","")).strip(): raise SystemExit("BLOCKED: video title missing.")
     dest_root=a.release_root.resolve(); dest_root.mkdir(parents=True,exist_ok=True)
     slug="issue-"+str(issue.get("number",""))
