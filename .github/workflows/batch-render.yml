@@ -86,7 +86,7 @@ jobs:
           for item in json.loads((root/'index.json').read_text(encoding='utf-8')):
               folder=root/item['folder']; slug=re.sub(r'[^a-z0-9]+','-',item['title'].lower()).strip('-')[:48] or 'video'
               stem=f"{int(item['index']):02d}-{slug}"
-              for source,ext in [('clipo-video.mp4','.mp4'),('subtitles.srt','.srt'),('metadata.json','.json'),('credits.txt','.txt')]:
+              for source,ext in [('clipo-video.mp4','.mp4'),('subtitles.srt','.srt'),('metadata.json','.json'),('verification-report.json','-verification.json'),('credits.txt','.txt')]:
                   shutil.copy2(folder/source,release/(stem+ext))
           shutil.copy2(root/'index.json',release/'index.json')
           PY
