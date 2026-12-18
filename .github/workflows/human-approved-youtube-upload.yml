@@ -1,4 +1,4 @@
-name: Wealth Factory — human-approved private YouTube upload
+name: Wealth Factory — human-approved PRIVATE YouTube staging
 
 on:
   issues:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   upload-private:
-    # Only the explicitly configured human channel owner may authorize the private upload.
+    # PRIVATE STAGING ONLY. This is not public publication. Fail closed unless the configured channel owner explicitly approves this exact review issue.
     if: github.event.label.name == 'youtube-private-approved' && github.event.issue.state == 'open' && vars.WEALTH_FACTORY_APPROVER != '' && github.event.sender.login == vars.WEALTH_FACTORY_APPROVER
     runs-on: ubuntu-latest
     timeout-minutes: 30
