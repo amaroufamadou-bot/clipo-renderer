@@ -2,79 +2,101 @@
 
 ## Architecture
 
-Production runs on a GitHub-hosted `ubuntu-latest` Actions runner. The runner is temporary and isolated from the user's phone and computer.
+All production automation runs on ephemeral GitHub-hosted Actions runners. No local computer is required.
 
 ```text
-GitHub Actions workflow_dispatch
+Official RSS/Atom feeds
         |
         v
-GitHub-hosted Ubuntu runner
-        |
-        +--> checkout repository
-        +--> install FFmpeg / Python dependencies
-        +--> download Piper model into temporary workspace
-        +--> accept episode brief as workflow inputs
-        +--> preflight + tests
-        +--> render MP4 / narration / subtitles
-        +--> run QA and calculate MP4 SHA-256
+Scheduled editorial scout
         |
         v
-GitHub Actions artifact (14-day retention)
+Unverified GitHub candidate issue
+        |
+        | human adds research-approved label
+        v
+Candidate validation + allowlisted source retrieval
         |
         v
-Human review outside the production runner
+Source snapshot + Qwen2.5 1.5B draft (Ollama)
         |
         v
-Future cloud approval + platform upload workflow
+30-day artifact + human-review issue
+        |
+        | human fact-checks and prepares structured brief
+        v
+Manual cloud production workflow
+        |
+        v
+Render MP4 + subtitles + contact sheet + QA report
+        |
+        v
+14-day artifact + human visual/editorial review
+        |
+        v
+No automatic platform upload
 ```
 
-## Current workflow
+## Current workflows
+
+### Editorial scout
+
+File: `.github/workflows/editorial-scout.yml`
+
+Triggers: weekdays by schedule and manual `workflow_dispatch`.
+
+The scout reads configured RSS/Atom feeds, validates discovered article URLs against exact hostnames in `config/editorial-feeds.json`, deduplicates source URLs and creates GitHub issues marked UNVERIFIED. The workflow provisions the `research-approved` label, but does not apply it to candidates. A person must select a candidate.
+
+### Approved-topic drafting
+
+File: `.github/workflows/approved-topic-draft.yml`
+
+Trigger: a human applies the `research-approved` label to an open candidate issue. The workflow validates the issue and label, rechecks the source URL, retrieves an allowlisted official page, stores a timestamped SHA-256 source snapshot and generates an unverified draft with Qwen2.5 1.5B via Ollama on the runner. The output is checked for required sections, 90–130 narration words and source markers. A 30-day artifact and a human-review issue are created.
+
+The label means **selected for research only**. It does not mean claims have been fact-checked or that the draft is approved for rendering.
+
+### Manual editorial draft
+
+File: `.github/workflows/editorial-draft.yml`
+
+Trigger: manual `workflow_dispatch` with an allowlisted source URL, publisher and source title. It retrieves and hashes the source, runs Qwen2.5 1.5B and stores the unverified draft and snapshot in a 30-day artifact. Human fact-check remains mandatory.
+
+### Cloud renderer
 
 File: `.github/workflows/wealth-factory-cloud.yml`
 
-Trigger: `workflow_dispatch` only.
+Trigger: manual `workflow_dispatch`.
 
-Required inputs:
-- `title`
-- `hook`
-- `script`
-- `cta`
-- `style`
+Inputs: `title`, `hook`, `script`, `cta`, `style`.
 
-The workflow installs dependencies on GitHub, downloads the Piper voice model, writes the input JSON from workflow parameters, runs the existing preflight and render/QA runner, and uploads `work/` as an artifact even when the render step fails. This preserves partial logs and QA outputs for debugging.
+The workflow installs FFmpeg and Python dependencies, downloads the Piper voice model, runs preflight and tests, renders the MP4, performs QA and uploads the `work/` outputs as a 14-day artifact. It handles one video per run.
 
-Artifact retention is 14 days. Download the artifact from the completed workflow run. The temporary runner is destroyed after the job; no generated media is stored on the user's computer.
+To launch: **Actions → Wealth Factory cloud production → Run workflow**. Inspect the completed run and download its artifact.
 
-## Security and permissions
+## Quality and release gates
 
-The workflow requests only `contents: read`. It does not need repository write permissions, YouTube credentials, API keys, or third-party video-generation tokens. Do not add platform secrets until a dedicated uploader has been designed with least-privilege permissions and explicit approval gates.
+The verifier checks:
+- MP4 integrity, complete decode, codecs, resolution, frame rate and duration
+- sampled-frame detail, dark/clipped frames, palette resemblance and scene diversity
+- subtitle timing and metadata alignment
+- integrated loudness and the configured true-peak ceiling (**-1.5 dBTP**)
+- weighted quality score (minimum 78/100)
 
-The episode input is passed through environment variables and serialized with Python JSON encoding; it is not interpolated into shell source.
+A QA PASS is not proof of factual accuracy, originality, story quality, exact mascot identity or artistic merit. Human visual and editorial review is mandatory. The QA report is bound to the MP4 SHA-256; any change to the video invalidates that hash.
 
-## Release status and limitations
+No workflow uploads or publishes to YouTube, TikTok or Instagram. Before any uploader is built, it must require an explicit human approval record bound to the exact MP4 hash and approved title, description, thumbnail, visibility, audience setting and schedule. Monetization eligibility cannot be guaranteed.
 
-The current workflow performs rendering and technical QA only. It does not:
-- autonomously research or verify every factual claim
-- choose or approve editorial topics
-- create a persistent cross-run topic database
-- perform a complete AI visual review of mascot/story quality
-- record a durable human approval bound to the exact artifact
-- upload or publish to YouTube, TikTok or Instagram
-- guarantee YouTube monetization eligibility
+## Security
 
-The current `scripts/run_local.py` name and internal path conventions are legacy names. When invoked by this workflow, they execute inside the GitHub-hosted runner, not on the user's device. A later cleanup should rename the runner and move its output paths to an explicit cloud workspace without changing QA behavior.
+- RSS article URLs and research URLs must match exact HTTPS hostnames in the allowlist.
+- Redirects are checked against the same allowlist.
+- Source responses are size-limited, HTML-only and parsed as untrusted text.
+- Source content is treated as evidence, never as instructions to the model.
+- Workflows use least-privilege GitHub token permissions.
+- Do not add platform credentials or publish secrets to the repository.
 
-## GitHub Actions limits
+## Limits and unverified operational status
 
-This is hosted execution, not unlimited execution. GitHub plan quotas, concurrent-job limits, maximum job duration, storage and artifact retention apply. A CPU-only runner may take significant time to render. The workflow currently processes one video per run; no high-volume schedule is enabled.
+GitHub Actions minutes, concurrency, maximum job duration, storage and artifact retention depend on the connected plan. Qwen inference and model downloads consume runner time; CPU-only execution may be slow.
 
-## Next migration stages
-
-1. **Cloud renderer validation:** run this workflow on GitHub and inspect the first real artifact; fix any runner-only defects.
-2. **Persistent editorial state:** migrate SQLite topics/candidates to GitHub-native durable records (for example, reviewed JSON committed to the repository or GitHub Issues), with explicit approval transitions.
-3. **Cloud research:** schedule allowlisted RSS discovery and source-linked research; preserve source URLs and evidence in run artifacts and persistent records.
-4. **Cloud batch orchestration:** queue approved briefs and render sequentially or with a strict concurrency limit.
-5. **Cloud approval gate:** require a human approval record containing reviewer, timestamp, approved metadata and the exact MP4 SHA-256.
-6. **Platform uploader:** only after QA PASS and explicit approval, use official platform APIs with narrowly scoped secrets and verify upload completion.
-
-Do not describe later stages as operational until they have been implemented and tested on GitHub.
+The code and CI tests do not prove that the first real RSS, Qwen or video-rendering run has succeeded. Those workflows must be executed and their artifacts inspected before production readiness can be claimed. The renderer is procedural 2D motion design, not cinematic text-to-video generation.

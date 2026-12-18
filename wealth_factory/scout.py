@@ -48,7 +48,7 @@ def clean_text(value: str) -> str:
     return parser.text(value)[:1200]
 
 
-def parse_feed(payload: bytes, feed_url: str, publisher: str) -> list[dict[str, str]]:
+def parse_feed(payload: bytes, feed_url: str, publisher: str, allowed_domains: set[str]) -> list[dict[str, str]]:
     if b"<!DOCTYPE" in payload.upper() or b"<!ENTITY" in payload.upper():
         raise ValueError("DTD and entity declarations are not permitted in RSS/Atom feeds.")
     try:
@@ -81,7 +81,12 @@ def parse_feed(payload: bytes, feed_url: str, publisher: str) -> list[dict[str, 
             story_port = parsed_link.port
         except ValueError:
             continue
-        if parsed_link.scheme != "https" or not parsed_link.hostname or parsed_link.username or parsed_link.password or story_port not in (None, 443):
+        story_host = (parsed_link.hostname or "").lower().rstrip(".")
+        exact_allowlist = {domain.lower().strip().rstrip(".") for domain in allowed_domains}
+        if (parsed_link.scheme.lower() != "https" or not story_host
+                or parsed_link.username is not None or parsed_link.password is not None
+                or story_port not in (None, 443) or story_host not in exact_allowlist
+                or not parsed_link.path.startswith("/")):
             continue
         results.append({
             "title": title, "summary": summary, "url": link,
@@ -203,7 +208,7 @@ def scout(config: dict[str, Any], db_path: Path, now: dt.datetime | None = None)
                 rejected.append({"feed": url, "error": "Each feed requires url and publisher."})
                 continue
             try:
-                entries = parse_feed(_fetch_feed(url, allowed_domains), url, publisher)
+                entries = parse_feed(_fetch_feed(url, allowed_domains), url, publisher, allowed_domains)
             except (ValueError, OSError) as exc:
                 rejected.append({"feed": url, "error": str(exc)})
                 continue

@@ -19,7 +19,7 @@ RSS = b"""<?xml version="1.0"?>
 
 class TopicScoutTests(unittest.TestCase):
     def test_parses_rss_and_classifies_topic(self):
-        items = parse_feed(RSS, "https://agency.example/feed.xml", "Agency")
+        items = parse_feed(RSS, "https://agency.example/feed.xml", "Agency", {"agency.example"})
         self.assertEqual(len(items), 1)
         result = classify_item(items[0], dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc))
         self.assertEqual(result["pillar"], "income-skills")
@@ -52,7 +52,7 @@ class TopicScoutTests(unittest.TestCase):
 
     def test_parses_atom_feed(self):
         atom = b'''<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Saving and budgeting basics</title><link href="https://agency.example/saving"/><updated>2026-12-18T10:00:00Z</updated><summary>Personal finance guidance</summary></entry></feed>'''
-        items = parse_feed(atom, "https://agency.example/atom.xml", "Agency")
+        items = parse_feed(atom, "https://agency.example/atom.xml", "Agency", {"agency.example"})
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["url"], "https://agency.example/saving")
         result = classify_item(items[0], dt.datetime(2026, 12, 18, 11, 0, tzinfo=dt.timezone.utc))
@@ -61,12 +61,23 @@ class TopicScoutTests(unittest.TestCase):
 
     def test_skips_non_https_story_links(self):
         feed = b'''<rss><channel><item><title>Budgeting and savings</title><link>http://agency.example/story</link></item></channel></rss>'''
-        self.assertEqual(parse_feed(feed, "https://agency.example/rss", "Agency"), [])
+        self.assertEqual(parse_feed(feed, "https://agency.example/rss", "Agency", {"agency.example"}), [])
+
+
+    def test_skips_story_urls_outside_exact_allowlist(self):
+        feed = b"""<rss><channel>
+        <item><title>Allowed story on an official host</title><link>https://agency.example/story</link></item>
+        <item><title>Unapproved external story</title><link>https://attacker.example/story</link></item>
+        <item><title>Unapproved nested subdomain</title><link>https://news.agency.example/story</link></item>
+        </channel></rss>"""
+        items = parse_feed(feed, "https://agency.example/rss", "Agency", {"agency.example"})
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["url"], "https://agency.example/story")
 
     def test_rejects_dtd_and_entity_declarations(self):
         payload = b'<!DOCTYPE rss [<!ENTITY x "expanded">]><rss><channel></channel></rss>'
         with self.assertRaises(ValueError):
-            parse_feed(payload, "https://agency.example/feed", "Agency")
+            parse_feed(payload, "https://agency.example/feed", "Agency", {"agency.example"})
 
     def test_feed_urls_reject_credentials_and_nonstandard_ports(self):
         with self.assertRaises(ValueError):
