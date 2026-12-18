@@ -196,5 +196,20 @@ class WealthFactoryOpsTests(unittest.TestCase):
         result = audit_assets(manifest, self.root)
         self.assertEqual(result[0]["status"], "BLOCKED")
 
+    def test_topic_add_rejects_non_https_source_url(self):
+        with connect(self.root / "topics.sqlite") as db:
+            with self.assertRaises(ValueError):
+                add_topic(db, "A useful long title", "A sufficiently detailed angle for the episode",
+                          "income-skills", "http://example.com/source")
+
+    def test_topic_add_rejects_malformed_threshold_and_text(self):
+        with connect(self.root / "topics.sqlite") as db:
+            with self.assertRaises(ValueError):
+                add_topic(db, "A useful long title", "A sufficiently detailed angle for the episode",
+                          "income-skills", threshold=2)
+            with self.assertRaises(ValueError):
+                add_topic(db, ["A useful long title"], "A sufficiently detailed angle for the episode",
+                          "income-skills")
+
 if __name__ == "__main__":
     unittest.main()
