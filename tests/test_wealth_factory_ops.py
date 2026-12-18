@@ -164,5 +164,19 @@ class WealthFactoryOpsTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertGreaterEqual(len(errors), 3)
 
+    def test_asset_audit_blocks_paths_outside_manifest_directory(self):
+        outside = self.root.parent / "outside-asset.mp3"
+        outside.write_bytes(b"asset")
+        try:
+            manifest = [{
+                "file": "../outside-asset.mp3", "source_url": "https://example.com/asset",
+                "creator": "Creator", "license": "OWNED", "commercial_use": True
+            }]
+            result = audit_assets(manifest, self.root)
+            self.assertEqual(result[0]["status"], "BLOCKED")
+            self.assertIn("asset_path_outside_manifest_directory", result[0]["reason"])
+        finally:
+            outside.unlink(missing_ok=True)
+
 if __name__ == "__main__":
     unittest.main()
