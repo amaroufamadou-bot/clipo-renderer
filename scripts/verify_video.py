@@ -10,11 +10,11 @@ from pathlib import Path
 from statistics import mean
 from PIL import Image, ImageStat, ImageFilter
 
-VIDEO=Path("output/clipo-video.mp4")
-SRT=Path("output/subtitles.srt")
-META=Path("output/metadata.json")
-PROFILE=Path("quality/wealth-factory-reference.json")
-REPORT=Path("output/verification-report.json")
+VIDEO=Path(__import__("os").environ.get("CLIPO_QA_VIDEO","output/clipo-video.mp4"))
+SRT=Path(__import__("os").environ.get("CLIPO_QA_SRT","output/subtitles.srt"))
+META=Path(__import__("os").environ.get("CLIPO_QA_META","output/metadata.json"))
+PROFILE=Path(__import__("os").environ.get("CLIPO_QA_PROFILE","quality/wealth-factory-reference.json"))
+REPORT=Path(__import__("os").environ.get("CLIPO_QA_REPORT","output/verification-report.json"))
 
 def cmd(args):
     return subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
@@ -64,7 +64,7 @@ def main():
     weights=profile["scoring"]["weights"]
     checks=[]; warnings=[]; categories={}
     def check(name,ok,detail,category=None):
-        checks.append({"name":name,"status":"PASS" if ok else "WARN","detail":detail})
+        checks.append({"name":name,"status":"PASS" if ok else ("FAIL" if category=="technical" else "WARN"),"detail":detail})
         if category:
             categories.setdefault(category,[]).append(100 if ok else 0)
     def fail(name,detail):
