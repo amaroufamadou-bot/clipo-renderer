@@ -1,13 +1,10 @@
 name: Clipo batch production
 
 on:
-  push:
-    paths:
-      - 'tests/batch-smoke.json'
   workflow_dispatch:
     inputs:
       batch_json:
-        description: "JSON array of 1 to 5 video jobs"
+        description: "JSON array of 1 to 5 jobs; each item must include brief_path to a reviewed JSON brief in the repository"
         required: true
         type: string
 
@@ -60,13 +57,28 @@ jobs:
             curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx.json" -o models/fr_FR-mls-medium.onnx.json
           fi
 
-      - name: Render batch
-        env:
+      - name: Enforce editorial and rights preflight for every batch item
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          items=json.loads(os.environ['BATCH_JSON'])
+          if not isinstance(items,list) or not 1 <= len(items) <= 5:
+              raise SystemExit('Batch must contain 1 to 5 items.')
+          root=Path.cwd().resolve()
+          for i,item in enumerate(items,1):
+              p=item.get('brief_path') if isinstance(item,dict) else None
+              if not isinstance(p,str) or not p.strip():
+                  raise SystemExit(f'Item {i}: brief_path is required; refusing the entire batch.')
+              brief=(root/p).resolve()
+              if root not in brief.parents or not brief.is_file():
+                  raise SystemExit(f'Item {i}: brief_path must point to an existing repository JSON file.')
+              subprocess.run([sys.executable,'scripts/monetization_preflight.py','--brief',str(brief)],check=True)
+          PY
+
+      - name: Render batch        env:
           BATCH_JSON: ${{ inputs.batch_json }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            export BATCH_JSON="$(cat tests/batch-smoke.json)"
-          fi
           python scripts/render_batch.py
 
       - name: Upload batch outputs
