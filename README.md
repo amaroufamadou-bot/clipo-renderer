@@ -1,93 +1,63 @@
-# Clipo Renderer — Wealth Factory
+# Wealth Factory — GitHub-hosted video production
 
-A self-hostable renderer for original Wealth Factory short-form videos. The project includes procedural 2D animation, English Piper narration, FFmpeg editing, subtitles, and a mandatory automated quality gate.
+Wealth Factory is being migrated to a GitHub-first operating model. Production jobs run on **GitHub-hosted Actions runners**; your computer is not part of the production pipeline.
 
-## Independence first
+## Cloud production
 
-**The local production path is the primary option.** It does not require vidIQ, paid video-generation credits, GitHub Actions, Vercel, or a third-party video-generation provider. Once Python dependencies, FFmpeg and the Piper voice model are installed, rendering happens on hardware you control.
+The workflow `.github/workflows/wealth-factory-cloud.yml` accepts a video title, hook, narration script, call to action and visual style. It then:
 
-Start with the complete [self-hosted production guide](docs/SELF_HOSTED.md).
+1. Checks out this repository on a temporary GitHub-hosted Ubuntu runner.
+2. Installs FFmpeg, fonts and the pinned Python dependencies.
+3. Downloads the Piper English voice model to the temporary runner.
+4. Runs the preflight and automated test suite.
+5. Renders a vertical 1080 × 1920 MP4 with narration, motion graphics and subtitles.
+6. Runs the mandatory technical and visual-proxy QA checks.
+7. Uploads the MP4, subtitles, contact sheet, metadata and QA report as a GitHub Actions artifact.
 
-Quick start after one-time setup:
+No Python, FFmpeg, voice model or renderer installation is required on your computer. The runner is ephemeral; the artifact is the retained output. Artifacts are currently retained for 14 days.
 
-```bash
-python scripts/run_local.py --input examples/wealth-factory-skills-2027.json
-```
+### Run a cloud production
 
-The runner:
-1. Checks local prerequisites and the voice model.
-2. Runs the Python test suite.
-3. Renders the video locally.
-4. Runs `scripts/verify_video.py`.
-5. Blocks a failed or review-status video.
-6. Stops after technical PASS and requires a separate approval command after a full human review.
+After the cloud workflow is available on the repository's default branch:
 
-The render command never approves its own output. Watch the complete MP4 and inspect its contact sheet, then run the separate approval command:
+1. Open the repository's **Actions** tab.
+2. Select **Wealth Factory cloud production**.
+3. Select **Run workflow**.
+4. Enter the title, hook, narration script and CTA; choose a visual style.
+5. Open the completed run and download its artifact.
 
-```bash
-python scripts/approve_release.py --work-dir work/five-skills-that-can-make-you-money-in-2027 --confirm-human-review --reviewer "Your name"
-```
+The workflow is intentionally manual at this stage. It does not invent a script, approve its own factual research, or publish a video automatically.
 
-This creates a local release package only. It does not upload or publish to any social platform. For sequential local batches, use `python scripts/run_batch.py --input-dir episodes`; every output still requires separate human review and approval.
+## Quality gate
 
-## Output format
+The current verifier checks:
 
-- Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
-- English neural narration using Piper `en_US-lessac-medium`
-- Procedural 2D animated scenes and original motion graphics
-- Phrase-level animated subtitles
-- Voice mastering and original generated instrumental bed
-- JSON metadata, source credits, QA report and contact sheet
+- MP4 integrity, full-file decode, codecs, resolution, frame rate and duration
+- sampled-frame detail, dark/clipped frames, palette resemblance and scene diversity
+- subtitle timing and metadata alignment
+- audio loudness and true-peak proxies when measurable
+- a weighted score with a minimum publication threshold of 78/100
 
-This is procedural 2D motion design, not cinematic AI-generated footage. The renderer does not guarantee that each generated scene perfectly matches the brand mascot or story.
+A technical PASS is not proof of factual accuracy, originality, correct mascot anatomy, editorial value or artistic quality. Human review remains mandatory. REVIEW and FAIL outputs are blocked from release.
 
-## Wealth Factory quality gate
+## Publication safeguards
 
-Every video must pass `scripts/verify_video.py` before it can enter the local release package.
+The current cloud workflow **does not upload to YouTube or any other platform**. No publication is performed merely because a render succeeds. Before publication, the system still needs a cloud-native approval record bound to the exact MP4 hash, approved title/description/visibility/audience metadata, and a separately authorized platform-upload workflow.
 
-- Benchmark: `quality/wealth-factory-reference.json`
-- Technical checks: codecs, resolution, frame rate, duration, audio/video streams and full-file decode
-- Visual proxies: dark/clipped frames, image detail, palette resemblance, scene diversity and subtitle-area activity
-- Audio checks: loudness and true-peak measurements when available
-- Subtitle timing and metadata checks
-- Weighted score out of 100; publication threshold is 78
-- PASS only is accepted. REVIEW and FAIL are blocked.
+## Costs and limits
 
-**Important:** image statistics cannot certify factual accuracy, originality, exact mascot anatomy, story relevance, or artistic quality. The report flags that human visual review is required. A QA PASS is not a YouTube monetization guarantee.
+- No vidIQ or paid AI-video generation credits are used by this renderer.
+- GitHub-hosted runners are not unlimited: execution time, concurrency, storage and artifact retention are subject to the repository's GitHub plan and Actions usage limits.
+- Piper model downloads and Wikimedia Commons image lookups require outbound internet access during a run.
+- The current renderer is procedural 2D motion design, not cinematic text-to-video generation.
+- The first cloud workflow is a single-video manual job. Automated editorial discovery, persistent topic state, scheduled batch production and platform publishing are not yet migrated.
 
-## Optional GitHub Actions
+## Repository structure
 
-The existing GitHub Actions workflows can still be used as a convenience runner. They are optional and subject to GitHub plan quotas, concurrency and retention limits. They are not unlimited infrastructure and are not required for local production.
+- `render.py`, `motion_scene.py`: video rendering and scene generation
+- `scripts/verify_video.py`: technical and visual-proxy QA
+- `wealth_factory/`: editorial validation, topic scouting and operating logic
+- `quality/wealth-factory-reference.json`: brand/quality reference profile
+- `.github/workflows/`: GitHub-hosted automation
 
-## Requirements
-
-- Python 3.11
-- FFmpeg and FFprobe
-- Pillow and Piper dependencies from `requirements.txt`
-- Piper English voice model files installed locally (see `docs/SELF_HOSTED.md`)
-- DejaVu Sans or Arial regular + bold fonts (Windows, Linux and macOS paths are detected; see the self-hosted guide)
-
-## Licensing and assets
-
-Review the Piper voice model card and license before redistribution. Keep model weights, credentials and private assets out of the public repository. Use only original or appropriately licensed assets and retain required attributions.
-
-## Publishing
-
-The renderer prepares and verifies local video packages; it does not autonomously publish to YouTube, TikTok, Instagram or other networks. Each platform has its own official API access, account permissions, upload limits and policy requirements. Upload must remain a separate explicit step after QA and metadata review.
-
-## Local operations infrastructure
-
-The `wealth_factory` package adds a no-subscription operating layer for editorial planning, duplicate-topic detection, evidence-linked research briefs, RSS/Atom topic discovery, asset-rights checks, local preflight, release validation and channel analytics. See [the infrastructure guide](docs/INFRASTRUCTURE.md).
-
-```bash
-python scripts/preflight.py
-python scripts/scout_topics.py --config config/editorial-feeds.json
-python scripts/build_episode.py --brief examples/editorial-brief.example.json
-python -m wealth_factory.ops topic-add --title "A clear episode title" --angle "A distinct and useful editorial angle" --pillar income-skills
-python -m wealth_factory.ops asset-audit config/assets-manifest.example.json
-python -m wealth_factory.ops queue-list
-python -m wealth_factory.ops analytics path/to/youtube-export.csv
-python -m wealth_factory.ops release-check --video work/episode/final.mp4 --qa work/episode/qa-report.json --human-review work/episode/human-review.json --metadata work/episode/platform-metadata.json
-```
-
-These commands run locally with the Python standard library. The release checker is a gate, not an uploader; a human still performs the final platform upload.
+See [GitHub cloud production guide](docs/GITHUB_CLOUD.md) for the current cloud workflow and migration boundaries. The older [local fallback guide](docs/SELF_HOSTED.md) is not part of the production path.
