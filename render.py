@@ -2,6 +2,7 @@
 """Clipo cloud renderer: English narration + animated editorial motion design."""
 from __future__ import annotations
 import json, os, re, subprocess, sys, wave, math
+from functools import lru_cache
 from pathlib import Path
 from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
@@ -22,9 +23,27 @@ PALETTES={
 }
 def run(args, input_text=None):
  subprocess.run(args,input=input_text,text=True,check=True)
+@lru_cache(maxsize=128)
 def font(size,bold=False):
  name="DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
- return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}",size)
+ candidates=[]
+ configured=os.environ.get("WEALTH_FACTORY_FONT_DIR")
+ if configured:
+  candidates.append(Path(configured)/name)
+ candidates.extend([
+  ROOT/"assets"/"fonts"/name,
+  ROOT/"fonts"/name,
+  Path("/usr/share/fonts/truetype/dejavu")/name,
+ ])
+ windows_fonts=Path(os.environ.get("WINDIR","C:/Windows"))/"Fonts"
+ candidates.append(windows_fonts/("arialbd.ttf" if bold else "arial.ttf"))
+ candidates.append(Path("/System/Library/Fonts/Supplemental")/("Arial Bold.ttf" if bold else "Arial.ttf"))
+ for candidate in candidates:
+  if candidate.is_file():
+   return ImageFont.truetype(str(candidate),size)
+ raise RuntimeError(
+  "No compatible font found. Install DejaVu Sans or Arial, or set WEALTH_FACTORY_FONT_DIR."
+ )
 def clean(s): return re.sub(r"\s+"," ",s or "").strip()
 def split_script(script):
  # Shorter visual beats create more frequent scene changes without chopping words.
