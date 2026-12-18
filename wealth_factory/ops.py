@@ -92,15 +92,24 @@ def audit_assets(manifest: Any, base_dir: Path | None = None) -> list[dict[str, 
         file_value = str(asset.get("file", "")).strip()
         if file_value:
             asset_path = Path(file_value)
-            if not asset_path.is_absolute() and base_dir is not None:
-                asset_path = base_dir / asset_path
-            if not asset_path.is_file():
+            if base_dir is not None:
+                base = base_dir.resolve()
+                asset_path = (asset_path if asset_path.is_absolute() else base / asset_path).resolve()
+                if base not in asset_path.parents:
+                    missing.append("asset_path_outside_manifest_directory")
+                elif not asset_path.is_file():
+                    missing.append("existing_asset_file")
+            elif not asset_path.is_file():
                 missing.append("existing_asset_file")
         source_url = str(asset.get("source_url", "")).strip()
         if source_url:
             from urllib.parse import urlparse
             parsed = urlparse(source_url)
-            if parsed.scheme != "https" or not parsed.netloc:
+            try:
+                valid_port = parsed.port in (None, 443)
+            except ValueError:
+                valid_port = False
+            if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or not valid_port:
                 missing.append("valid_https_source_url")
         if not asset.get("commercial_use", False):
             missing.append("commercial_use=true")
