@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   upload-private:
-    if: github.event.label.name == 'youtube-private-approved' && github.event.issue.state == 'open'
+    # Only the explicitly configured human channel owner may authorize the private upload.
+    if: github.event.label.name == 'youtube-private-approved' && github.event.issue.state == 'open' && vars.WEALTH_FACTORY_APPROVER != '' && github.event.sender.login == vars.WEALTH_FACTORY_APPROVER
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
