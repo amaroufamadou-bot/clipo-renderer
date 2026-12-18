@@ -68,8 +68,8 @@ def main():
     ref=profile["reference_style"]
     weights=profile["scoring"]["weights"]
     checks=[]; warnings=[]; categories={}
-    def check(name,ok,detail,category=None):
-        checks.append({"name":name,"status":"PASS" if ok else ("FAIL" if category=="technical" else "WARN"),"detail":detail})
+    def check(name,ok,detail,category=None,hard=False):
+        checks.append({"name":name,"status":"PASS" if ok else ("FAIL" if category=="technical" or hard else "WARN"),"detail":detail})
         if category:
             categories.setdefault(category,[]).append(100 if ok else 0)
     def fail(name,detail):
@@ -190,9 +190,9 @@ def main():
             check("Integrated loudness target", -19<=integrated<=-13,f"{integrated:.1f} LUFS; target -16 LUFS ±3","audio")
             maximum_peak = float(ref["audio"]["true_peak_max_dbtp"])
             check("True peak headroom",true_peak_within_limit(peak,maximum_peak),
-                  f"{peak:.1f} dBTP; configured ceiling ≤ {maximum_peak:.1f} dBTP","audio")
-        except Exception: warnings.append("Could not parse loudness measurement.")
-    else: warnings.append("Loudness could not be measured.")
+                  f"{peak:.1f} dBTP; configured ceiling ≤ {maximum_peak:.1f} dBTP","audio",hard=True)
+        except Exception as exc: fail("Audio loudness measurement", "could not parse FFmpeg loudnorm result: " + str(exc))
+    else: fail("Audio loudness measurement", "FFmpeg did not return a measurable loudnorm result.")
 
     # Weighted score: each category uses its pass rate; hard technical errors remain blocking.
     scores={}
