@@ -106,6 +106,31 @@ class EditorialPipelineTests(unittest.TestCase):
         errors, _ = validate_brief(brief)
         self.assertTrue(any("source_type must be text" in item for item in errors))
 
+    def test_missing_claim_type_defaults_to_general_during_compile(self):
+        brief = sample_brief()
+        del brief["claims"][0]["type"]
+        with tempfile.TemporaryDirectory() as temp:
+            path, _ = compile_episode(brief, Path(temp))
+            dossier = (path / "research-dossier.md").read_text(encoding="utf-8")
+            self.assertIn("### c1 — general", dossier)
+
+    def test_non_string_style_is_rejected_without_crashing(self):
+        brief = sample_brief()
+        brief["style"] = ["explainer-2d"]
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("renderer style" in item for item in errors))
+
+    def test_source_url_credentials_are_rejected(self):
+        brief = sample_brief()
+        brief["sources"][0]["url"] = "https://user:pass@example.gov/business"
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("embedded credentials" in item for item in errors))
+
+    def test_completed_fact_check_requires_timezone_aware_timestamp(self):
+        brief = sample_brief()
+        brief["fact_check"] = {"status": "completed", "reviewer": "owner", "reviewed_at": "2026-12-18"}
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("ISO-8601 timestamp" in item for item in errors))
 
 if __name__ == "__main__":
     unittest.main()
