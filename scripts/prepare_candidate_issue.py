@@ -3,6 +3,8 @@
 from __future__ import annotations
 import argparse, json, re, sys
 from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from wealth_factory.research import validate_source_url
 
 def prepare(event: dict, config: dict) -> dict:
