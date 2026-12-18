@@ -1,0 +1,6 @@
+{
+  "allowed_domains": [
+    "REPLACE-WITH-APPROVED-DOMAIN.example"
+  ],
+  "feeds": []
+}

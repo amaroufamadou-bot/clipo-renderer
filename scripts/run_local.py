@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Run the Wealth Factory renderer and QA locally, without GitHub Actions or paid APIs."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / "models" / "en_US-lessac-medium.onnx"
+MODEL_CONFIG = ROOT / "models" / "en_US-lessac-medium.onnx.json"
+
+
+def slugify(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    return slug[:48] or "wealth-factory-video"
+
+
+def qa_is_approved(report: dict, exit_code: int, video_path: Path | None = None) -> bool:
+    """Only a valid PASS report for this exact MP4 may proceed."""
+    if exit_code != 0 or not isinstance(report, dict) or report.get("status") != "PASS":
+        return False
+    score = report.get("score")
+    threshold = report.get("minimum_publish_score", 78)
+    if (isinstance(score, bool) or not isinstance(score, (int, float))
+            or isinstance(threshold, bool) or not isinstance(threshold, (int, float))
+            or score < threshold or not 0 <= threshold <= 100):
+        return False
+    video_hash = report.get("video_sha256")
+    if report.get("human_review_required") is not True or not isinstance(video_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", video_hash):
+        return False
+    if video_path is not None:
+        if not video_path.is_file():
+            return False
+        digest = hashlib.sha256()
+        with video_path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != video_hash:
+            return False
+    return True
+
+
+def require_environment() -> None:
+    missing = [name for name in ("ffmpeg", "ffprobe") if shutil.which(name) is None]
+    if missing:
+        raise SystemExit("Missing system tools: " + ", ".join(missing) + ". Install FFmpeg first.")
+    if not MODEL.is_file() or not MODEL_CONFIG.is_file():
+        raise SystemExit(
+            "Piper voice model is missing. Follow docs/SELF_HOSTED.md to install "
+            "en_US-lessac-medium.onnx and its .json config."
+        )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Render and quality-check one Wealth Factory Short locally.")
+    parser.add_argument("--input", required=True, type=Path, help="JSON file with title, hook, script, cta and optional style.")
+    args = parser.parse_args()
+
+    require_environment()
+    print("0/3 — Checking complete local prerequisites…", flush=True)
+    subprocess.run([sys.executable, "scripts/preflight.py", "--root", str(ROOT)], cwd=ROOT, check=True)
+    try:
+        payload = json.loads(args.input.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit("Cannot read input JSON: " + str(exc))
+    if not isinstance(payload, dict):
+        raise SystemExit("Input JSON must be an object.")
+    for key in ("title", "hook", "script", "cta"):
+        if not isinstance(payload.get(key), str) or not payload[key].strip():
+            raise SystemExit("Input field '" + key + "' must be a non-empty string.")
+    title = payload["title"].strip()
+    hook = payload["hook"].strip()
+    script = payload["script"].strip()
+    cta = payload["cta"].strip()
+    style = payload.get("style", "explainer-2d")
+    if not isinstance(style, str):
+        raise SystemExit("Input field 'style' must be a string.")
+    style = style.strip()
+    if style not in ("explainer-2d", "navy-gold", "editorial", "terminal"):
+        raise SystemExit("Unsupported style.")
+    word_count = len(re.findall(r"\b[\w'-]+\b", " ".join((hook, script, cta))))
+    if word_count < 30:
+        raise SystemExit(f"Script too short: {word_count} words; at least 30 required.")
+
+    slug = slugify(title)
+    work = ROOT / "work" / slug
+    if (work / "clipo-video.mp4").exists():
+        raise SystemExit(
+            f"Output already exists for '{slug}'. Move or archive the previous work folder before rendering again; "
+            "the runner will not overwrite a previously rendered video."
+        )
+    work.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env.update({
+        "VIDEO_TITLE": title,
+        "VIDEO_HOOK": hook,
+        "VIDEO_SCRIPT": script,
+        "VIDEO_CTA": cta,
+        "VIDEO_STYLE": style,
+        "CLIPO_OUTPUT_DIR": str(work),
+        "CLIPO_QA_VIDEO": str(work / "clipo-video.mp4"),
+        "CLIPO_QA_SRT": str(work / "subtitles.srt"),
+        "CLIPO_QA_META": str(work / "metadata.json"),
+        "CLIPO_QA_REPORT": str(work / "verification-report.json"),
+        "CLIPO_QA_PROFILE": str(ROOT / "quality" / "wealth-factory-reference.json"),
+    })
+
+    print("1/3 — Running renderer tests…", flush=True)
+    subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"],
+                   cwd=ROOT, check=True)
+    print("2/3 — Rendering locally…", flush=True)
+    subprocess.run([sys.executable, "render.py"], cwd=ROOT, env=env, check=True)
+    print("3/3 — Running mandatory Wealth Factory QA…", flush=True)
+    qa = subprocess.run([sys.executable, "scripts/verify_video.py"], cwd=ROOT, env=env, check=False)
+    report_path = work / "verification-report.json"
+    if not report_path.is_file():
+        raise SystemExit("QA report missing. Output is NOT approved.")
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit("QA report is invalid. Output is NOT approved: " + str(exc))
+    if not qa_is_approved(report, qa.returncode, work / "clipo-video.mp4"):
+        status = report.get("status", "invalid") if isinstance(report, dict) else "invalid"
+        score = report.get("score", "n/a") if isinstance(report, dict) else "n/a"
+        raise SystemExit(f"QA BLOCKED: {status} — {score}/100. Nothing was approved.")
+    print("TECHNICAL QA: PASS. HUMAN REVIEW: REQUIRED. No release package created.")
+    print(f"Watch the complete MP4 and inspect the contact sheet in: {work}")
+    print("After reviewing, run scripts/approve_release.py with the matching work folder.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit(f"Production failed (exit {exc.returncode}). No release package approved.")

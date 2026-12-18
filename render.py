@@ -2,6 +2,7 @@
 """Clipo cloud renderer: English narration + animated editorial motion design."""
 from __future__ import annotations
 import json, os, re, subprocess, sys, wave, math
+from functools import lru_cache
 from pathlib import Path
 from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
@@ -22,9 +23,29 @@ PALETTES={
 }
 def run(args, input_text=None):
  subprocess.run(args,input=input_text,text=True,check=True)
-def font(size,bold=False):
+def font_path(bold=False):
  name="DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
- return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}",size)
+ candidates=[]
+ configured=os.environ.get("WEALTH_FACTORY_FONT_DIR")
+ if configured: candidates.append(Path(configured)/name)
+ candidates.extend([
+  ROOT/"assets"/"fonts"/name,
+  ROOT/"fonts"/name,
+  Path("/usr/share/fonts/truetype/dejavu")/name,
+ ])
+ windows_fonts=Path(os.environ.get("WINDIR","C:/Windows"))/"Fonts"
+ candidates.append(windows_fonts/("arialbd.ttf" if bold else "arial.ttf"))
+ candidates.append(Path("/System/Library/Fonts/Supplemental")/("Arial Bold.ttf" if bold else "Arial.ttf"))
+ for candidate in candidates:
+  if candidate.is_file(): return candidate
+ raise RuntimeError("No compatible font found. Install DejaVu Sans or Arial, or set WEALTH_FACTORY_FONT_DIR.")
+
+def ffmpeg_font_path():
+ return str(font_path(True)).replace("\\","\\\\").replace(":","\\:").replace("'","\\'")
+
+@lru_cache(maxsize=128)
+def font(size,bold=False):
+ return ImageFont.truetype(str(font_path(bold)),size)
 def clean(s): return re.sub(r"\s+"," ",s or "").strip()
 def split_script(script):
  # Shorter visual beats create more frequent scene changes without chopping words.
@@ -238,69 +259,111 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  return None
 
 def make_explainer_card(path,text,index,total,title,kind):
- bg=(247,246,239); ink=(24,25,27); green=(35,155,91)
- im=Image.new("RGB",(W,H),bg); d=ImageDraw.Draw(im,"RGBA")
- # Consistent pale city backdrop and ground plane.
- for x in range(0,W,150):
-  hh=220+(x//150%3)*55
-  d.rectangle((x,1190-hh,x+105,1190),fill=(229,231,222,255))
-  for wx in range(x+20,x+90,34):
-   for wy in range(1240-hh,1160,65): d.rectangle((wx,wy,wx+12,wy+22),fill=(247,246,239,220))
- d.rectangle((0,1320,W,H),fill=(239,238,229,255)); d.line((0,1320,W,1320),fill=ink,width=8)
- d.text((62,54),"WEALTH FACTORY  /  EXPLAINED",font=font(22,True),fill=(90,93,88,255))
- d.rounded_rectangle((62,112,1018,122),radius=5,fill=(218,220,210,255))
- d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),122),radius=5,fill=green)
- f=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",76)
- lines=[]; line=""
+ # Wealth Factory brand system: navy / cream / orange, with mint as a supporting accent.
+ navy=(19,35,54); navy_light=(29,53,76); cream=(249,246,236)
+ orange=(245,139,52); mint=(155,211,183); ink=(17,29,43)
+ im=Image.new("RGB",(W,H),navy); d=ImageDraw.Draw(im,"RGBA")
+ # Subtle architectural grid and layered panels give the vertical frame depth.
+ for x in range(0,W,120):
+  d.line((x,0,x,H),fill=(255,255,255,9),width=1)
+ for y in range(0,H,120):
+  d.line((0,y,W,y),fill=(255,255,255,8),width=1)
+ d.ellipse((650,-260,1320,420),fill=(*orange,22))
+ d.ellipse((-330,1050,390,1770),fill=(*mint,18))
+ d.text((62,54),"WEALTH FACTORY",font=font(25,True),fill=cream)
+ d.text((760,60),f"{index:02d} / {total:02d}",font=font(22,True),fill=orange)
+ d.rounded_rectangle((62,112,1018,124),radius=6,fill=(255,255,255,35))
+ d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),124),radius=6,fill=orange)
+ # Large headline with a restrained orange emphasis on numeric claims.
+ f=font(72,True); lines=[]; line=""
  for word in text.upper().split():
   candidate=(line+" "+word).strip()
-  if d.textbbox((0,0),candidate,font=f)[2]<940: line=candidate
+  if d.textbbox((0,0),candidate,font=f)[2] <= 940: line=candidate
   else:
    if line: lines.append(line)
    line=word
  if line: lines.append(line)
- for j,s in enumerate(lines[:3]):
-  d.text((62,190+j*91),s,font=f,fill=ink)
-  m=re.search(r"\\d+(?:[,.]\\d+)?%?",s)
-  if m:
-   xx=62+d.textbbox((0,0),s[:m.start()],font=f)[2]
-   d.text((xx,190+j*91),m.group(),font=f,fill=green)
- # Same mascot throughout all scenes.
- def mascot(cx,base,scale=1):
-  top=base-285*scale; rr=48*scale
-  d.ellipse((cx-rr,top,cx+rr,top+2*rr),fill=(255,224,197,255),outline=ink,width=5)
-  d.pieslice((cx-rr-3,top-9,cx+rr+3,top+45),180,360,fill=ink)
-  for ex in (-18,12): d.ellipse((cx+ex,top+38,cx+ex+8,top+47),fill=ink)
-  d.arc((cx-15,top+50,cx+15,top+70),5,170,fill=(150,70,65,255),width=3)
-  d.rounded_rectangle((cx-63*scale,top+95*scale,cx+63*scale,base-70*scale),radius=24,fill=(38,42,45,255),outline=ink,width=4)
-  d.rectangle((cx-13*scale,top+104*scale,cx+13*scale,top+160*scale),fill="white")
-  d.line((cx-38*scale,base-65*scale,cx-50*scale,base),fill=ink,width=16)
-  d.line((cx+38*scale,base-65*scale,cx+50*scale,base),fill=ink,width=16)
-  d.line((cx-58*scale,top+125*scale,cx-112*scale,top+75*scale),fill=(255,224,197,255),width=18)
-  d.line((cx+58*scale,top+125*scale,cx+115*scale,top+45*scale),fill=(255,224,197,255),width=18)
- t=text.lower()
- if any(k in t for k in ["mairie","inscri","recensement","document","attestation","papier","permis","bac","concours","liste"]):
-  d.polygon([(570,760),(850,590),(1130,760)],fill="white",outline=ink)
-  d.rectangle((610,760,1090,1120),fill="white",outline=ink,width=7)
-  for xx in (675,805,935): d.rectangle((xx,820,xx+68,1080),fill=(222,231,220,255),outline=ink,width=5)
-  d.rectangle((810,965,895,1120),fill=(225,231,222,255),outline=ink,width=5)
-  d.rounded_rectangle((330,760,530,1080),radius=12,fill="white",outline=ink,width=6)
-  d.text((355,790),"DOSSIER",font=font(23,True),fill=ink)
-  for yy in (860,915,970): d.line((360,yy,500,yy),fill=(145,150,143,255),width=5)
-  d.line((385,1015,425,1045,485,980),fill=green,width=11)
+ y=190
+ for s in lines[:3]:
+  d.text((62,y),s,font=f,fill=cream,stroke_width=0)
+  y+=88
+ # Scene illustration panel.
+ d.rounded_rectangle((62,520,1018,1320),radius=44,fill=navy_light,outline=(255,255,255,28),width=2)
+ d.ellipse((650,620,960,930),fill=(*orange,32))
+ # A topic-aware visual metaphor keeps each scene tied to the narration.
+ lower=text.lower()
+ if any(k in lower for k in ("video","edit","creator","content")):
+  d.rounded_rectangle((650,720,900,1030),radius=30,fill=ink,outline=orange,width=8)
+  d.rounded_rectangle((680,760,870,960),radius=12,fill=(12,22,34),outline=cream,width=3)
+  d.polygon([(755,805),(755,915),(835,860)],fill=orange)
+  d.ellipse((750,980,800,1030),fill=cream); d.ellipse((820,980,870,1030),fill=cream)
+ elif any(k in lower for k in ("web","website","design","page")):
+  d.rounded_rectangle((610,720,960,1000),radius=24,fill=ink,outline=cream,width=5)
+  d.rectangle((610,720,960,785),fill=orange)
+  for xx in (645,670,695): d.ellipse((xx,742,xx+12,754),fill=cream)
+  d.rounded_rectangle((650,825,790,950),radius=12,fill=mint)
+  d.line((820,835,925,835),fill=cream,width=10); d.line((820,875,915,875),fill=cream,width=8)
+  d.rounded_rectangle((820,915,925,955),radius=12,fill=orange)
+ elif any(k in lower for k in ("sales","customer","client","copywriting","copy")):
+  d.rounded_rectangle((650,740,930,940),radius=28,fill=cream)
+  d.polygon([(720,940),(770,940),(730,1000)],fill=cream)
+  d.text((690,790),"LET'S TALK",font=font(34,True),fill=navy)
+  d.rounded_rectangle((780,990,960,1080),radius=22,fill=orange)
  else:
-  d.rounded_rectangle((570,760,1030,1085),radius=35,fill="white",outline=ink,width=7)
-  if any(k in t for k in ["prix","panier","courses","inflation","consomm"]):
-   d.arc((650,810,930,1050),0,180,fill=ink,width=15); d.line((665,930,920,930),fill=ink,width=12)
-  for j,hh in enumerate((90,150,220,290)):
-   xx=650+j*88; d.rounded_rectangle((xx,1030-hh,xx+58,1030),radius=12,fill=(91,165,117,255),outline=ink,width=3)
-  d.line((640,960,980,690),fill=green,width=12)
- mascot(270,1315,1.05)
- m=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|€|ans?|euros?)?",text,re.I)
- label=m.group() if m else ("KEY TAKEAWAY" if kind!="HOOK" else "DID YOU KNOW?")
- d.rounded_rectangle((600,390,970,505),radius=26,fill="white",outline=green,width=5)
- d.text((635,420),label.upper(),font=font(42,True),fill=green)
- d.ellipse((125,1305,420,1345),fill=(0,0,0,22))
+  d.rounded_rectangle((640,980,930,1080),radius=20,fill=ink,outline=mint,width=4)
+  for j,hh in enumerate((90,170,250,330)):
+   xx=670+j*65
+   d.rounded_rectangle((xx,970-hh,xx+42,970),radius=10,fill=orange if j==3 else mint)
+  d.line((650,910,940,650),fill=cream,width=12)
+  d.polygon([(940,650),(890,666),(926,705)],fill=cream)
+ # Consistent mascot: warm face, swept dark quiff with orange lock, navy varsity jacket,
+ # cream sleeves/collar, orange WF shield, freckles and cream high-tops.
+ def mascot(cx,base,scale=1):
+  s=scale; head=52*s; top=base-310*s
+  skin=(222,166,128); hair=(35,27,31); jacket=(20,42,65)
+  # legs and branded high-top trainers
+  d.line((cx-28*s,base-92*s,cx-40*s,base-28*s),fill=jacket,width=max(8,int(23*s)))
+  d.line((cx+28*s,base-92*s,cx+40*s,base-28*s),fill=jacket,width=max(8,int(23*s)))
+  d.rounded_rectangle((cx-75*s,base-38*s,cx-22*s,base-2*s),radius=max(5,int(10*s)),fill=cream,outline=orange,width=max(2,int(3*s)))
+  d.rounded_rectangle((cx+20*s,base-38*s,cx+75*s,base-2*s),radius=max(5,int(10*s)),fill=cream,outline=orange,width=max(2,int(3*s)))
+  d.line((cx-73*s,base-7*s,cx-24*s,base-7*s),fill=orange,width=max(3,int(6*s)))
+  d.line((cx+22*s,base-7*s,cx+73*s,base-7*s),fill=orange,width=max(3,int(6*s)))
+  # torso and cream varsity sleeves
+  d.rounded_rectangle((cx-78*s,top+105*s,cx+78*s,base-82*s),radius=max(12,int(22*s)),fill=jacket,outline=orange,width=max(2,int(3*s)))
+  d.line((cx-58*s,top+125*s,cx-108*s,top+220*s),fill=cream,width=max(9,int(28*s)))
+  d.line((cx+58*s,top+125*s,cx+108*s,top+220*s),fill=cream,width=max(9,int(28*s)))
+  d.line((cx-108*s,top+220*s,cx-122*s,top+246*s),fill=skin,width=max(7,int(18*s)))
+  d.line((cx+108*s,top+220*s,cx+122*s,top+246*s),fill=skin,width=max(7,int(18*s)))
+  d.line((cx-78*s,top+110*s,cx+78*s,top+110*s),fill=cream,width=max(3,int(9*s)))
+  d.line((cx,top+116*s,cx,base-92*s),fill=orange,width=max(2,int(4*s)))
+  # WF shield emblem
+  d.polygon([(cx-27*s,top+155*s),(cx+27*s,top+155*s),(cx+24*s,top+202*s),(cx,top+222*s),(cx-24*s,top+202*s)],fill=orange)
+  d.text((cx-17*s,top+164*s),"WF",font=font(max(10,int(18*s)),True),fill=cream)
+  # neck, ears and face
+  d.rectangle((cx-17*s,top+48*s,cx+17*s,top+112*s),fill=skin)
+  d.ellipse((cx-head-7*s,top+6*s,cx+head+7*s,top+6*s+2*head),fill=skin,outline=cream,width=max(1,int(2*s)))
+  # swept quiff and side curls
+  d.pieslice((cx-head-5*s,top-12*s,cx+head+5*s,top+head+32*s),180,360,fill=hair)
+  for ox,oy,rr in [(-38,-2,19),(-14,-18,22),(14,-15,21),(37,1,18),(-47,22,13)]:
+   d.ellipse((cx+(ox-rr)*s,top+(oy-rr)*s,cx+(ox+rr)*s,top+(oy+rr)*s),fill=hair)
+  d.polygon([(cx+3*s,top+5*s),(cx+27*s,top-5*s),(cx+39*s,top+13*s),(cx+20*s,top+20*s)],fill=orange)
+  # eyes, eyebrow notch, smile and three cheek freckles
+  d.ellipse((cx-24*s,top+52*s,cx-14*s,top+63*s),fill=ink)
+  d.ellipse((cx+14*s,top+52*s,cx+24*s,top+63*s),fill=ink)
+  d.line((cx-29*s,top+43*s,cx-13*s,top+40*s),fill=hair,width=max(1,int(4*s)))
+  d.line((cx+12*s,top+40*s,cx+25*s,top+43*s),fill=hair,width=max(1,int(4*s)))
+  d.arc((cx-15*s,top+67*s,cx+15*s,top+87*s),5,170,fill=(120,58,51),width=max(1,int(3*s)))
+  for ox,oy in [(-32,73),(-25,79),(-18,73)]:
+   d.ellipse((cx+(ox-2)*s,top+(oy-2)*s,cx+(ox+2)*s,top+(oy+2)*s),fill=orange)
+ mascot(270,1310,1.05)
+ # Key takeaway card and recurring brand footer.
+ label_match=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|€|years?|euros?)?",text,re.I)
+ label=label_match.group() if label_match else ("KEY TAKEAWAY" if kind!="HOOK" else "START HERE")
+ d.rounded_rectangle((600,390,970,500),radius=26,fill=cream,outline=orange,width=5)
+ d.text((635,424),label.upper(),font=font(35,True),fill=navy)
+ d.text((62,1790),"BUILD YOUR FUTURE",font=font(28,True),fill=cream)
+ d.rounded_rectangle((62,1845,1018,1855),radius=5,fill=(255,255,255,35))
+ d.rounded_rectangle((62,1845,62+int(956*index/max(total,1)),1855),radius=5,fill=orange)
  im.save(path,quality=95,optimize=True)
 
 def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path):
@@ -561,6 +624,8 @@ Style: Default,DejaVu Sans,54,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
+ family = "DejaVu Sans" if "dejavu" in font_path(False).name.lower() else "Arial"
+ header = header.replace("Style: Default,DejaVu Sans,54,", f"Style: Default,{family},54,")
  events = []
  for i in range(0, len(srt_lines), 4):
   block = srt_lines[i:i+4]
@@ -649,8 +714,8 @@ def main():
   # These overlays move independently from the camera, so the scene is no longer a static card with a zoom.
   gold="0xE2B864"
   overlays=(
-   f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='€':fontsize=104:fontcolor={gold}@0.96:shadowcolor=black@0.55:shadowx=4:shadowy=5:x='760+95*sin(t*2.2)':y='300+85*cos(t*1.7)'",
-   f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='%':fontsize=76:fontcolor=0x65CFA8@0.94:shadowcolor=black@0.5:shadowx=3:shadowy=4:x='120+65*cos(t*1.8)':y='720+75*sin(t*2.1)'",
+   f"drawtext=fontfile='{ffmpeg_font_path()}':text='€':fontsize=104:fontcolor={gold}@0.96:shadowcolor=black@0.55:shadowx=4:shadowy=5:x='760+95*sin(t*2.2)':y='300+85*cos(t*1.7)'",
+   f"drawtext=fontfile='{ffmpeg_font_path()}':text='%':fontsize=76:fontcolor=0x65CFA8@0.94:shadowcolor=black@0.5:shadowx=3:shadowy=4:x='120+65*cos(t*1.8)':y='720+75*sin(t*2.1)'",
    "drawbox=x='70+abs(95*sin(t*1.6))':y=1840:w='260+180*abs(sin(t*1.4))':h=12:color=0xE2B864@0.82:t=fill"
   ) if is_finance_topic else (
    "drawbox=x='70+abs(55*sin(t*1.4))':y=1840:w='180+120*abs(sin(t*1.1))':h=7:color=0xE2B864@0.62:t=fill",

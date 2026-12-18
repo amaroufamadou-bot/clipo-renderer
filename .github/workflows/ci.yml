@@ -44,7 +44,7 @@ jobs:
           python -m pip install -r requirements.txt
 
       - name: Check Python syntax
-        run: python -m compileall -q render.py motion_scene.py scripts
+        run: python -m compileall -q render.py motion_scene.py scripts wealth_factory
 
       - name: Check queue API syntax
         run: node --check api/queue.js
