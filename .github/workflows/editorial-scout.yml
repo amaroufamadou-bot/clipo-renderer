@@ -42,6 +42,8 @@ jobs:
         run: |
           gh label create research-approved --color 1D76DB --description "Human-selected topic eligible for source research" || \
             gh label edit research-approved --color 1D76DB --description "Human-selected topic eligible for source research"
+          gh label create production-approved --color B60205 --description "Human-reviewed source, originality and asset-rights brief; trigger rendering" || \
+            gh label edit production-approved --color B60205 --description "Human-reviewed source, originality and asset-rights brief; trigger rendering"
       - name: Discover and create GitHub candidate issues
         if: steps.feeds.outputs.configured == 'true'
         env:
