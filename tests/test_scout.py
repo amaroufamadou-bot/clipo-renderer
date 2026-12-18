@@ -49,6 +49,15 @@ class TopicScoutTests(unittest.TestCase):
         result = classify_item(item, dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc))
         self.assertEqual(result["score"], 65)
 
+    def test_parses_atom_feed(self):
+        atom = b'''<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Saving and budgeting basics</title><link href="https://agency.example/saving"/><updated>2026-12-18T10:00:00Z</updated><summary>Personal finance guidance</summary></entry></feed>'''
+        items = parse_feed(atom, "https://agency.example/atom.xml", "Agency")
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["url"], "https://agency.example/saving")
+
+    def test_skips_non_https_story_links(self):
+        feed = b'''<rss><channel><item><title>Budgeting and savings</title><link>http://agency.example/story</link></item></channel></rss>'''
+        self.assertEqual(parse_feed(feed, "https://agency.example/rss", "Agency"), [])
 
 if __name__ == "__main__":
     unittest.main()
