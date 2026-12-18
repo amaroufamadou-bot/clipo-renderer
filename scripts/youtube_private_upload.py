@@ -18,6 +18,8 @@ def validate_release(release: Path, releases_root: Path | None = None):
     approval=json.loads((release/"approval.json").read_text(encoding="utf-8")); review=json.loads((release/"human-review.json").read_text(encoding="utf-8"))
     qa=json.loads((release/"verification-report.json").read_text(encoding="utf-8")); metadata=json.loads((release/"metadata.json").read_text(encoding="utf-8"))
     video=release/"clipo-video.mp4"; digest=sha256(video)
+    metadata_digest=sha256(release/"metadata.json")
+    if any(x!=metadata_digest for x in (approval.get("metadata_sha256"),review.get("metadata_sha256"))): raise ValueError("Metadata SHA-256 mismatch; audience/disclosure fields or metadata changed after approval.")
     if approval.get("technical_qa")!="PASS" or qa.get("status")!="PASS": raise ValueError("Technical QA did not PASS.")
     if not isinstance(approval.get("score"),(int,float)) or approval["score"]<78: raise ValueError("QA score below release threshold.")
     if any(x!=digest for x in (approval.get("video_sha256"),qa.get("video_sha256"),review.get("video_sha256"))): raise ValueError("MP4 SHA-256 mismatch.")
