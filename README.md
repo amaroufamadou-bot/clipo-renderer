@@ -82,6 +82,7 @@ The `wealth_factory` package adds a no-subscription operating layer for editoria
 ```bash
 python -m wealth_factory.ops topic-add --title "A clear episode title" --angle "A distinct and useful editorial angle" --pillar income-skills
 python -m wealth_factory.ops asset-audit config/assets-manifest.example.json
+python -m wealth_factory.ops queue-list
 python -m wealth_factory.ops analytics path/to/youtube-export.csv
 python -m wealth_factory.ops release-check --video work/episode/final.mp4 --qa work/episode/qa-report.json --human-review work/episode/human-review.json --metadata work/episode/platform-metadata.json
 ```
