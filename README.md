@@ -74,3 +74,16 @@ Review the Piper voice model card and license before redistribution. Keep model 
 ## Publishing
 
 The renderer prepares and verifies local video packages; it does not autonomously publish to YouTube, TikTok, Instagram or other networks. Each platform has its own official API access, account permissions, upload limits and policy requirements. Upload must remain a separate explicit step after QA and metadata review.
+
+## Local operations infrastructure
+
+The `wealth_factory` package adds a no-subscription operating layer for editorial planning, duplicate-topic detection, asset-rights checks, release validation and channel analytics. See [the infrastructure guide](docs/INFRASTRUCTURE.md).
+
+```bash
+python -m wealth_factory.ops topic-add --title "A clear episode title" --angle "A distinct and useful editorial angle" --pillar income-skills
+python -m wealth_factory.ops asset-audit config/assets-manifest.example.json
+python -m wealth_factory.ops analytics path/to/youtube-export.csv
+python -m wealth_factory.ops release-check --video work/episode/final.mp4 --qa work/episode/qa-report.json --human-review work/episode/human-review.json --metadata work/episode/platform-metadata.json
+```
+
+These commands run locally with the Python standard library. The release checker is a gate, not an uploader; a human still performs the final platform upload.
