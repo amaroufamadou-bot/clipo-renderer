@@ -117,45 +117,87 @@ def audit_assets(manifest: Any, base_dir: Path | None = None) -> list[dict[str, 
     return results
 
 
+def _sha256(path: Path) -> str:
+    import hashlib
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _aware_iso_datetime(value: Any) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        parsed = dt.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        return parsed.tzinfo is not None and parsed.utcoffset() is not None
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 def release_gate(video: Path, qa_path: Path, human_review_path: Path,
                  metadata_path: Path, minimum_score: int = 78) -> tuple[bool, list[str]]:
     errors: list[str] = []
+    if not 0 <= minimum_score <= 100:
+        return False, ["Minimum QA score must be between 0 and 100."]
     if not video.is_file() or video.stat().st_size == 0:
         errors.append("Rendered MP4 is missing or empty.")
+    else:
+        video_hash = _sha256(video)
+
     try:
         qa = json.loads(qa_path.read_text(encoding="utf-8"))
+        if not isinstance(qa, dict):
+            raise ValueError("QA report must be a JSON object.")
         if qa.get("status") != "PASS":
             errors.append("Automated QA status must be PASS.")
-        if int(qa.get("score", -1)) < minimum_score:
-            errors.append(f"QA score must be at least {minimum_score}.")
-        if qa.get("hard_fail", False):
+        score = qa.get("score")
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not minimum_score <= score <= 100:
+            errors.append(f"QA score must be a number between {minimum_score} and 100.")
+        if qa.get("hard_fail", False) is not False:
             errors.append("QA report contains a hard failure.")
-    except (OSError, ValueError, TypeError):
-        errors.append("QA report is missing or invalid JSON.")
+        if qa.get("human_review_required") is not True:
+            errors.append("QA report must explicitly retain the human-review requirement.")
+        if video.is_file() and qa.get("video_sha256") != video_hash:
+            errors.append("QA report does not match the current MP4 (SHA-256 mismatch). Re-run QA.")
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        errors.append("QA report is missing, invalid, or has an unsupported structure.")
+
     try:
         review = json.loads(human_review_path.read_text(encoding="utf-8"))
-        if review.get("approved") is not True or not str(review.get("reviewer", "")).strip():
+        if not isinstance(review, dict):
+            raise ValueError("Human review must be a JSON object.")
+        if review.get("approved") is not True or not isinstance(review.get("reviewer"), str) or not review["reviewer"].strip():
             errors.append("A named human reviewer must explicitly approve the complete video.")
-        if not str(review.get("reviewed_at", "")).strip():
-            errors.append("Human review timestamp is required.")
-    except (OSError, ValueError, TypeError):
-        errors.append("Human review record is missing or invalid JSON.")
+        if not _aware_iso_datetime(review.get("reviewed_at")):
+            errors.append("Human review timestamp must be ISO-8601 with an explicit timezone.")
+        if video.is_file() and review.get("video_sha256") != video_hash:
+            errors.append("Human review record does not match the current MP4 (SHA-256 mismatch).")
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        errors.append("Human review record is missing, invalid, or has an unsupported structure.")
+
     try:
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-        for key in ("title", "description", "visibility", "made_for_kids"):
-            if key not in metadata or metadata[key] in ("", None):
+        if not isinstance(metadata, dict):
+            raise ValueError("Metadata must be a JSON object.")
+        for key in ("title", "description"):
+            if not isinstance(metadata.get(key), str) or not metadata[key].strip():
                 errors.append(f"Publication metadata field '{key}' is required.")
         if metadata.get("visibility") not in {"public", "unlisted", "private"}:
-            errors.append("Visibility must be public, unlisted, or private.")
-        if "made_for_kids" in metadata and not isinstance(metadata["made_for_kids"], bool):
+            errors.append("Visibility must be explicitly public, unlisted, or private.")
+        if not isinstance(metadata.get("made_for_kids"), bool):
             errors.append("made_for_kids must be an explicit boolean.")
         thumbnail = metadata.get("thumbnail")
-        if thumbnail and not Path(thumbnail).is_file():
-            errors.append("Configured thumbnail file does not exist.")
-    except (OSError, ValueError, TypeError):
-        errors.append("Publication metadata file is missing or invalid JSON.")
+        if thumbnail:
+            thumb_path = Path(thumbnail)
+            if not thumb_path.is_absolute():
+                thumb_path = metadata_path.resolve().parent / thumb_path
+            if not thumb_path.is_file():
+                errors.append("Configured thumbnail file does not exist.")
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        errors.append("Publication metadata file is missing, invalid, or has an unsupported structure.")
     return not errors, errors
-
 
 
 def queue_release(conn: sqlite3.Connection, episode_id: str, platform: str, planned_at: str,
@@ -165,6 +207,10 @@ def queue_release(conn: sqlite3.Connection, episode_id: str, platform: str, plan
     errors: list[str] = []
     if platform not in allowed:
         errors.append("Unsupported platform identifier.")
+    if not isinstance(episode_id, str) or not episode_id.strip():
+        errors.append("episode_id must be a non-empty string.")
+    if not 0 <= minimum_score <= 100:
+        errors.append("Minimum QA score must be between 0 and 100.")
     try:
         when = dt.datetime.fromisoformat(planned_at.replace("Z", "+00:00"))
         if when.tzinfo is None:
