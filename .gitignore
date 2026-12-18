@@ -10,7 +10,6 @@ releases/
 *.mp4
 *.wav
 *.onnx
-*.srt
 
 # Local models, credentials and environment
 models/
