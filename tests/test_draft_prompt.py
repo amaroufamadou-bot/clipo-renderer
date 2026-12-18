@@ -26,9 +26,9 @@ class EditorialPromptTests(unittest.TestCase):
             for i in range(1, 13)
         )
         output = (
-            "TITLE: Cash flow basics\\nANGLE: Practical explanation\\nHOOK: Why cash flow matters\\n"
-            f"NARRATION:\\n{narration}\\n"
-            "CTA: Follow Wealth Factory for practical ways to build income.\\n"
+            "TITLE: Cash flow basics\nANGLE: Practical explanation\nHOOK: Why cash flow matters\n"
+            f"NARRATION:\n{narration}\n"
+            "CTA: Follow Wealth Factory for practical ways to build income.\n"
             "LIMITATIONS: This source covers only the stated reporting period."
         )
         parsed = validate_draft_output(output)
@@ -41,8 +41,8 @@ class EditorialPromptTests(unittest.TestCase):
             for i in range(1, 13)
         )
         output = (
-            "TITLE: A\\nANGLE: B\\nHOOK: C\\nNARRATION:\\n" + narration +
-            "\\nCTA: Follow\\nLIMITATIONS: Scope"
+            "TITLE: A\nANGLE: B\nHOOK: C\nNARRATION:\n" + narration +
+            "\nCTA: Follow\nLIMITATIONS: Scope"
         )
         with self.assertRaisesRegex(ValueError, "source marker"):
             validate_draft_output(output)
@@ -51,8 +51,8 @@ class EditorialPromptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing required sections"):
             validate_draft_output("TITLE: Incomplete")
         short = (
-            "TITLE: A\\nANGLE: B\\nHOOK: C\\nNARRATION:\\nOne short line [S1]"
-            "\\nCTA: Follow\\nLIMITATIONS: Scope"
+            "TITLE: A\nANGLE: B\nHOOK: C\nNARRATION:\nOne short line [S1]"
+            "\nCTA: Follow\nLIMITATIONS: Scope"
         )
         with self.assertRaisesRegex(ValueError, "90-130 words"):
             validate_draft_output(short)
