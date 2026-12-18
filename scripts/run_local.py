@@ -23,7 +23,7 @@ def slugify(value: str) -> str:
 
 def qa_is_approved(report: dict, exit_code: int) -> bool:
     """Only a successful verifier process with an explicit PASS may proceed."""
-    return exit_code == 0 and report.get("status") == "PASS"
+    return exit_code == 0 and isinstance(report, dict) and report.get("status") == "PASS"
 
 
 def require_environment() -> None:
@@ -45,16 +45,23 @@ def main() -> int:
     require_environment()
     print("0/3 — Checking complete local prerequisites…", flush=True)
     subprocess.run([sys.executable, "scripts/preflight.py", "--root", str(ROOT)], cwd=ROOT, check=True)
-    payload = json.loads(args.input.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(args.input.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit("Cannot read input JSON: " + str(exc))
     if not isinstance(payload, dict):
         raise SystemExit("Input JSON must be an object.")
-    title = str(payload.get("title", "")).strip()
-    hook = str(payload.get("hook", "")).strip()
-    script = str(payload.get("script", "")).strip()
-    cta = str(payload.get("cta", "")).strip()
-    style = str(payload.get("style", "explainer-2d")).strip()
-    if not all((title, hook, script, cta)):
-        raise SystemExit("Required fields: title, hook, script and cta.")
+    for key in ("title", "hook", "script", "cta"):
+        if not isinstance(payload.get(key), str) or not payload[key].strip():
+            raise SystemExit("Input field '" + key + "' must be a non-empty string.")
+    title = payload["title"].strip()
+    hook = payload["hook"].strip()
+    script = payload["script"].strip()
+    cta = payload["cta"].strip()
+    style = payload.get("style", "explainer-2d")
+    if not isinstance(style, str):
+        raise SystemExit("Input field 'style' must be a string.")
+    style = style.strip()
     if style not in ("explainer-2d", "navy-gold", "editorial", "terminal"):
         raise SystemExit("Unsupported style.")
     word_count = len(re.findall(r"\b[\w'-]+\b", " ".join((hook, script, cta))))
@@ -94,7 +101,10 @@ def main() -> int:
     report_path = work / "verification-report.json"
     if not report_path.is_file():
         raise SystemExit("QA report missing. Output is NOT approved.")
-    report = json.loads(report_path.read_text(encoding="utf-8"))
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit("QA report is invalid. Output is NOT approved: " + str(exc))
     if not qa_is_approved(report, qa.returncode):
         raise SystemExit(f"QA BLOCKED: {report.get('status')} — {report.get('score')}/100. Nothing was approved.")
     print("TECHNICAL QA: PASS. HUMAN REVIEW: REQUIRED. No release package created.")
