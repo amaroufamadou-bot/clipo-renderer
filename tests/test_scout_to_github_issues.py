@@ -18,6 +18,19 @@ class ScoutIssueTests(unittest.TestCase):
         self.assertIn("wf-source-url:https://example.org/report", body)
         self.assertIn("does not generate a script", body)
 
+    def test_accepts_database_candidate_source_url_field(self):
+        title, body = candidate_issue_payload({
+            "title": "Official consumer finance report",
+            "source_url": "https://agency.example/report",
+            "publisher": "Agency",
+            "pillar": "financial-literacy",
+            "score": 70,
+            "summary": "Official research summary.",
+            "published_at": "2026-12-18T10:00:00+00:00",
+        })
+        self.assertIn("[Topic candidate]", title)
+        self.assertIn("wf-source-url:https://agency.example/report", body)
+
     def test_rejects_non_https_source(self):
         with self.assertRaises(ValueError):
             candidate_issue_payload({"title": "Unsafe", "url": "http://example.org"})
