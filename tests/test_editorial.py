@@ -99,6 +99,13 @@ class EditorialPipelineTests(unittest.TestCase):
         errors, _ = validate_brief(brief)
         self.assertTrue(any("unsupported claim type" in item for item in errors))
 
+    def test_malformed_source_type_does_not_crash_validator(self):
+        brief = sample_brief()
+        brief["sources"][0]["source_type"] = ["official"]
+        brief["claims"][0]["type"] = "financial"
+        errors, _ = validate_brief(brief)
+        self.assertTrue(any("source_type must be text" in item for item in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
