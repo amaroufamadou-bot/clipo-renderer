@@ -9,7 +9,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: wealth-factory-reviewed-production-\${{ github.event.issue.number }}
+  group: wealth-factory-reviewed-production-${{ github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
             --output models/en_US-lessac-medium.onnx.json
       - name: Validate human-reviewed issue and monetization declarations
         env:
-          GH_EVENT_PATH: \${{ github.event_path }}
+          GH_EVENT_PATH: ${{ github.event_path }}
         run: |
           python scripts/prepare_production_issue.py \
             --event "$GH_EVENT_PATH" \
@@ -62,16 +62,16 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wealth-factory-reviewed-production-\${{ github.event.issue.number }}-\${{ github.run_number }}
+          name: wealth-factory-reviewed-production-${{ github.event.issue.number }}-${{ github.run_number }}
           path: work/
           if-no-files-found: warn
           retention-days: 30
       - name: Create human visual-review handoff
         if: success()
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_URL: \${{ github.server_url }}/\${{ github.repository }}/actions/runs/\${{ github.run_id }}
-          ISSUE_NUMBER: \${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           gh issue create \
             --title "Final video review: issue #$ISSUE_NUMBER" \
@@ -98,7 +98,7 @@ jobs:
         run: |
           {
             echo "## Wealth Factory reviewed production"
-            echo "- Render: \${{ steps.production.outcome }}"
+            echo "- Render: ${{ steps.production.outcome }}"
             echo "- Platform publication: NOT PUBLISHED"
             echo "- Final human visual and metadata review: REQUIRED"
           } >> "$GITHUB_STEP_SUMMARY"
