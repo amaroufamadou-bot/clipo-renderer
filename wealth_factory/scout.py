@@ -140,7 +140,10 @@ def classify_item(item: dict[str, str], now: dt.datetime | None = None) -> dict[
     raw_date = item.get("published", "")
     if raw_date:
         try:
-            parsed_date = email.utils.parsedate_to_datetime(raw_date)
+            try:
+                parsed_date = email.utils.parsedate_to_datetime(raw_date)
+            except (TypeError, ValueError):
+                parsed_date = dt.datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
             if parsed_date.tzinfo is None:
                 parsed_date = parsed_date.replace(tzinfo=dt.timezone.utc)
             published_at = parsed_date.astimezone(dt.timezone.utc).isoformat()
