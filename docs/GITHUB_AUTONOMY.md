@@ -53,3 +53,17 @@ The separate workflow .github/workflows/editorial-draft.yml accepts one source U
 This is a research-and-drafting assistant, not an autonomous fact-checker. Model-generated [S1] markers are only references to the input source; they do not prove that the linked source supports the sentence. The output cannot be passed directly to the renderer. A human must verify the source and each claim, add original analysis and build the structured source-to-claim brief before production.
 
 The model is downloaded for each fresh runner unless GitHub cache is later configured. Download/inference consume Actions time and depend on GitHub runner availability and Ollama/model distribution availability. No paid generation credits are involved.
+
+
+## Candidate-to-draft handoff
+
+The workflow .github/workflows/approved-topic-draft.yml connects discovery to research. After the editorial scout creates a candidate issue, a human must apply the `research-approved` label. The scout workflow ensures that label exists before creating candidate issues.
+
+Applying the label starts a GitHub-hosted job that:
+1. Confirms the event is a newly applied `research-approved` label on an open Wealth Factory candidate issue.
+2. Extracts the source URL from the candidate's canonical marker and rechecks it against the exact HTTPS allowlist.
+3. Downloads and hashes the source, then runs the local Qwen2.5 1.5B model through Ollama.
+4. Stores the unverified draft and source snapshot as a 30-day artifact.
+5. Creates one deduplicated human-review issue for that source.
+
+The label means "selected for research", not "fact-checked", "approved for rendering" or "approved for publication". A draft never enters the renderer automatically. These issue-triggered workflows become active only after this PR is merged into the default branch.
