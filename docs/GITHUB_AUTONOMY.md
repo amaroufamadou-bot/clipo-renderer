@@ -83,3 +83,10 @@ Before using it, configure these repository Actions secrets in GitHub Settings â
 - `YOUTUBE_REFRESH_TOKEN`
 
 The Google OAuth consent must grant `https://www.googleapis.com/auth/youtube.upload`. Never paste credentials into issues, source files, workflow inputs, or chat. Dispatch the workflow with the exact release folder under `releases/`. It writes a `youtube-upload.json` receipt and leaves the video private. Public release remains a separate deliberate action after channel-level policy review. Upload automation does not guarantee monetization eligibility.
+## Human-approved private upload automation
+
+After a cloud render and technical QA PASS, the autonomous production workflow now creates a review issue containing the exact source run and artifact identifiers. A reviewer must download and watch the entire MP4, verify every claim against the source dossier, check originality/viewer value and commercial asset rights, and set the explicit made-for-kids classification.
+
+Only after that review should a human edit the issue marker to exactly `true` or `false` and apply the `youtube-private-approved` label. The issue-triggered workflow checks the label, rejects bot approvals, verifies that the referenced source run is the successful Wealth Factory autonomous workflow, downloads the exact artifact, checks the QA score and MP4 SHA-256, builds a one-time release package, and uploads it to YouTube as PRIVATE. Repeated approvals cannot create a second package for the same issue.
+
+The workflow requires the repository Actions secrets `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, and `YOUTUBE_REFRESH_TOKEN`, plus YouTube Data API OAuth permission `youtube.upload`. Missing credentials or any failed check blocks upload. This is a private staging upload, not a public release. Public publishing remains intentionally disabled. A private upload and passing technical QA do not guarantee YPP or ad-suitability approval.
