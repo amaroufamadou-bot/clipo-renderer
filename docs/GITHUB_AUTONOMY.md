@@ -17,7 +17,7 @@ The workflow .github/workflows/wealth-factory-autonomous.yml runs on GitHub-host
 - A structured brief must contain source-to-claim links. Financial, legal, statistical and platform-policy claims need primary or official sources.
 - A technical PASS does not prove originality, factual accuracy, mascot consistency, viewer value or monetization eligibility.
 - No video is automatically uploaded or made public. Human fact-check, full playback, release approval and explicit YouTube metadata are still required.
-- The cadence input must be the next sequence number based on confirmed published videos. Drafts and failed renders do not increment the sequence. The repository's current counter is a manually maintained value and must be reconciled with YouTube before dispatch.
+- The cadence is assigned automatically from config/video-cadence.json. Its published_video_count must be updated only after a confirmed YouTube publication; drafts and failed renders do not increment it. Until a YouTube analytics integration is configured, this counter is a small manual reconciliation step.
 
 ## Dispatch
 
