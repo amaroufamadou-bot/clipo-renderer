@@ -52,22 +52,32 @@ jobs:
             "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" \
             --output models/en_US-lessac-medium.onnx.json
 
-      - name: Assign the next creative mode from the published counter
+      - name: Assign the next creative mode from completed review-ready episodes
         id: cadence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WF_RUN_ID: ${{ github.run_id }}
         run: |
+          gh issue list --state all --limit 1000 --json title,body > /tmp/wf-review-issues.json
           python - <<'PY'
-          import json
-          import os
-          import sys
+          import json, os
           from pathlib import Path
-          sys.path.insert(0, str(Path.cwd()))
           from wealth_factory.cadence import next_video_assignment
           config = json.loads(Path("config/video-cadence.json").read_text(encoding="utf-8"))
-          assignment = next_video_assignment(config["published_video_count"])
+          issues = json.loads(Path("/tmp/wf-review-issues.json").read_text(encoding="utf-8"))
+          prefix = "Human review required: video #"
+          marker = f"<!-- wf-run-id: {os.environ['WF_RUN_ID']} -->"
+          completed = 0
+          for issue in issues:
+              if str(issue.get("title", "")).startswith(prefix):
+                  completed += 1
+                  if marker in str(issue.get("body", "")):
+                      raise SystemExit("This production run already has a review issue; refusing duplicate rendering on rerun.")
+          assignment = next_video_assignment(config["sequence_offset"] + completed)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"video_number={assignment['video_number']}\n")
-              output.write(f"creative_mode={assignment['creative_mode']}\n")
-          print(f"Assigned video #{assignment['video_number']}: {assignment['creative_mode']}")
+              output.write(f"video_number={assignment['video_number']}\\n")
+              output.write(f"creative_mode={assignment['creative_mode']}\\n")
+          print(f"Assigned video #{assignment['video_number']}: {assignment['creative_mode']} (successful prior QA handoffs: {completed})")
           PY
 
       - name: Validate approved brief, enforce cadence and compile renderer input
