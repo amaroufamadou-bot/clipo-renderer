@@ -8,7 +8,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.monetization_preflight import validate_release_policy
-from wealth_factory.research import validate_source_url
+from wealth_factory.research import fetch_article, validate_source_url
 
 BRIEF_BLOCK = re.compile(r"<!-- WF_PRODUCTION_BRIEF_START -->(.*?)<!-- WF_PRODUCTION_BRIEF_END -->", re.DOTALL)
 SOURCE_MARKER = re.compile(r"<!-- wf-editorial-draft-source:(https://[^\s<>]+) -->")
@@ -30,6 +30,11 @@ def prepare(event: Any, config: Any) -> tuple[dict[str, Any], dict[str, Any]]:
         raise ValueError("Canonical editorial source marker is missing.")
     allowed_domains = set(config.get("allowed_domains", [])) if isinstance(config, dict) else set()
     source_url = validate_source_url(source_match.group(1), allowed_domains)
+    # Verify the submitted snapshot hash against the actual allowlisted HTTPS source.
+    # A user-supplied hash alone is not evidence that the source was fetched or reviewed.
+    source_snapshot = fetch_article(source_url, allowed_domains)
+    if source_snapshot.get("url") != source_url:
+        raise ValueError("Source redirected to a different URL; update the canonical source marker and review it again.")
     brief_match = BRIEF_BLOCK.search(body)
     if not brief_match:
         raise ValueError("Add one WF_PRODUCTION_BRIEF_START/END JSON block.")
@@ -56,13 +61,15 @@ def prepare(event: Any, config: Any) -> tuple[dict[str, Any], dict[str, Any]]:
         raise ValueError("A valid source snapshot SHA-256 is required.")
     if policy.get("source_url") != source_url or policy.get("source_sha256") != source_sha:
         raise ValueError("Policy declaration must bind to the exact source URL and SHA-256.")
+    if source_snapshot.get("sha256") != source_sha:
+        raise ValueError("Source snapshot SHA-256 does not match the live retrieved source; refresh the research dossier and review again.")
     blockers = validate_release_policy(policy)
     if blockers:
         raise ValueError("Policy preflight blocked production:\n- " + "\n- ".join(blockers))
     episode_output = {k: episode[k].strip() for k in ("title", "hook", "script", "cta")}
     episode_output.update({"style": style, "source_url": source_url, "source_sha256": source_sha})
     policy_output = {
-        "status": "DECLARATIONS_COMPLETE_NOT_INDEPENDENTLY_VERIFIED",
+        "status": "DECLARATIONS_COMPLETE_SOURCE_HASH_VERIFIED_HUMAN_REVIEW_STILL_REQUIRED",
         "source_url": source_url, "source_sha256": source_sha,
         "episode_title": episode_output["title"], "issue_number": issue.get("number"),
         "reviewer": policy["fact_check"]["reviewer"],
