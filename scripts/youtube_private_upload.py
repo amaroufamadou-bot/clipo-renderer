@@ -9,8 +9,8 @@ def sha256(path: Path) -> str:
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""): digest.update(chunk)
     return digest.hexdigest()
-def validate_release(release: Path):
-    release = release.resolve(); root = (ROOT / "releases").resolve()
+def validate_release(release: Path, releases_root: Path | None = None):
+    release = release.resolve(); root = (releases_root or (ROOT / "releases")).resolve()
     if root not in release.parents or not release.is_dir(): raise ValueError("Release must be an existing child of releases/.")
     required = ("clipo-video.mp4","metadata.json","verification-report.json","approval.json","human-review.json")
     missing = [x for x in required if not (release/x).is_file()]
