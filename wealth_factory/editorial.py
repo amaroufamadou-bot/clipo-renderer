@@ -22,7 +22,8 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
             errors.append(f"Required non-empty field: {key}.")
     if isinstance(brief.get("pillar"), str) and brief["pillar"] not in VALID_PILLARS:
         errors.append(f"Unsupported editorial pillar: {brief['pillar']}.")
-    if brief.get("style", "explainer-2d") not in {"explainer-2d", "navy-gold", "editorial", "terminal"}:
+    style = brief.get("style", "explainer-2d")
+    if not isinstance(style, str) or style not in {"explainer-2d", "navy-gold", "editorial", "terminal"}:
         errors.append("Unsupported renderer style.")
     episode_id = brief.get("episode_id", "")
     if isinstance(episode_id, str) and not EPISODE_ID.fullmatch(episode_id):
@@ -50,8 +51,12 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
         url = source.get("url", "")
         if isinstance(url, str) and url:
             parsed = urlparse(url)
-            if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-                errors.append(f"Source {sid}: URL must be a valid HTTPS URL without embedded credentials.")
+            try:
+                valid_port = parsed.port in (None, 443)
+            except ValueError:
+                valid_port = False
+            if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or not valid_port:
+                errors.append(f"Source {sid}: URL must be a valid HTTPS URL on port 443 without embedded credentials.")
         if not isinstance(source.get("source_type"), str):
             errors.append(f"Source {sid}: source_type must be text.")
         accessed = source.get("accessed_at", "")
