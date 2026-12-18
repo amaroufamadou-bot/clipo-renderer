@@ -134,6 +134,7 @@ jobs:
             output/subtitles.srt
             output/metadata.json
             output/verification-report.json
+            output/verification-contact-sheet.jpg
           if-no-files-found: error
           retention-days: 1
 
@@ -152,6 +153,7 @@ jobs:
               ("subtitles.srt", f"{stem}.srt"),
               ("metadata.json", f"{stem}.json"),
               ("verification-report.json", f"{stem}-verification.json"),
+              ("verification-contact-sheet.jpg", f"{stem}-contact-sheet.jpg"),
               ("credits.txt", f"{stem}.txt"),
           ]
           for source, target in mapping:
