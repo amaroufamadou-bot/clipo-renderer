@@ -619,11 +619,13 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{('DejaVu Sans' if 'dejavu' in font_path(False).name.lower() else 'Arial')},54,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,70,70,330,1
+Style: Default,DejaVu Sans,54,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,70,70,330,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
+ family = "DejaVu Sans" if "dejavu" in font_path(False).name.lower() else "Arial"
+ header = header.replace("Style: Default,DejaVu Sans,54,", f"Style: Default,{family},54,")
  events = []
  for i in range(0, len(srt_lines), 4):
   block = srt_lines[i:i+4]
