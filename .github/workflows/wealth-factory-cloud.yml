@@ -1,0 +1,126 @@
+name: Wealth Factory cloud production
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Video title"
+        required: true
+        type: string
+      hook:
+        description: "Opening hook"
+        required: true
+        type: string
+      script:
+        description: "Main narration script"
+        required: true
+        type: string
+      cta:
+        description: "Closing call to action"
+        required: true
+        type: string
+      style:
+        description: "Visual style"
+        required: true
+        default: "navy-gold"
+        type: choice
+        options:
+          - navy-gold
+          - explainer-2d
+          - editorial
+          - terminal
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wealth-factory-cloud-production
+  cancel-in-progress: false
+
+jobs:
+  render-and-verify:
+    name: Render and verify on GitHub-hosted runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download Piper voice model to ephemeral runner
+        run: |
+          mkdir -p models
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx" \
+            --output models/en_US-lessac-medium.onnx
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" \
+            --output models/en_US-lessac-medium.onnx.json
+
+      - name: Create episode input from workflow parameters
+        env:
+          WF_TITLE: ${{ inputs.title }}
+          WF_HOOK: ${{ inputs.hook }}
+          WF_SCRIPT: ${{ inputs.script }}
+          WF_CTA: ${{ inputs.cta }}
+          WF_STYLE: ${{ inputs.style }}
+        run: |
+          mkdir -p .github/workflow-input
+          python - <<'PY'
+          import json, os
+          payload = {
+              "title": os.environ["WF_TITLE"],
+              "hook": os.environ["WF_HOOK"],
+              "script": os.environ["WF_SCRIPT"],
+              "cta": os.environ["WF_CTA"],
+              "style": os.environ["WF_STYLE"],
+          }
+          with open(".github/workflow-input/episode.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Run cloud preflight
+        run: python scripts/preflight.py --root .
+
+      - name: Render and run mandatory QA
+        id: production
+        run: python scripts/run_local.py --input .github/workflow-input/episode.json
+
+      - name: Preserve video, subtitles, contact sheet and QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            work/
+            .github/workflow-input/episode.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Report publication status
+        if: always()
+        run: |
+          {
+            echo "## Wealth Factory cloud production"
+            echo ""
+            echo "- Execution: GitHub-hosted runner"
+            echo "- Render job outcome: ${{ steps.production.outcome }}"
+            echo "- Publication: NOT PUBLISHED"
+            echo "- Human review: REQUIRED"
+            echo "- Output: see the workflow artifact"
+          } >> "$GITHUB_STEP_SUMMARY"
