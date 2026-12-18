@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import patch
 from scripts.prepare_production_issue import prepare
 
 SOURCE = "https://www.sec.gov/news/press-release"
@@ -55,6 +56,11 @@ def event_for(payload, label="production-approved"):
     }
 
 class PrepareProductionIssueTests(unittest.TestCase):
+    def setUp(self):
+        patcher = patch("scripts.prepare_production_issue.fetch_article", return_value={"url": SOURCE, "sha256": SOURCE_SHA})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_complete_reviewed_brief_is_prepared(self):
         episode, policy = prepare(event_for(valid_payload()), CONFIG)
         self.assertEqual(episode["source_url"], SOURCE)
@@ -70,6 +76,16 @@ class PrepareProductionIssueTests(unittest.TestCase):
         payload["policy"]["fact_check"]["claims_verified"] = False
         with self.assertRaisesRegex(ValueError, "Policy preflight blocked"):
             prepare(event_for(payload), CONFIG)
+
+    def test_live_source_hash_mismatch_blocks(self):
+        with patch("scripts.prepare_production_issue.fetch_article", return_value={"url": SOURCE, "sha256": "b" * 64}):
+            with self.assertRaisesRegex(ValueError, "does not match the live retrieved source"):
+                prepare(event_for(valid_payload()), CONFIG)
+
+    def test_source_redirect_blocks(self):
+        with patch("scripts.prepare_production_issue.fetch_article", return_value={"url": "https://www.sec.gov/other", "sha256": SOURCE_SHA}):
+            with self.assertRaisesRegex(ValueError, "redirected to a different URL"):
+                prepare(event_for(valid_payload()), CONFIG)
 
     def test_source_hash_mismatch_blocks(self):
         payload = valid_payload()
