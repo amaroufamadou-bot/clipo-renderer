@@ -59,11 +59,26 @@ def connect(db_path: Path) -> sqlite3.Connection:
 
 def add_topic(conn: sqlite3.Connection, title: str, angle: str, pillar: str,
               source_url: str | None = None, threshold: float = 0.84) -> tuple[bool, str]:
-    if pillar not in VALID_PILLARS:
+    if not isinstance(title, str) or not isinstance(angle, str):
+        raise ValueError("Title and angle must be text.")
+    if not isinstance(pillar, str) or pillar not in VALID_PILLARS:
         raise ValueError(f"Unknown pillar: {pillar}")
     if len(title.strip()) < 8 or len(angle.strip()) < 12:
         raise ValueError("Title must be at least 8 characters and angle at least 12.")
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0.5 <= threshold <= 1:
+        raise ValueError("Duplicate threshold must be between 0.5 and 1.")
+    if source_url:
+        from urllib.parse import urlparse
+        parsed = urlparse(source_url)
+        try:
+            valid_port = parsed.port in (None, 443)
+        except ValueError:
+            valid_port = False
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or not valid_port:
+            raise ValueError("Topic source URL must be HTTPS on port 443 without embedded credentials.")
     fingerprint = normalize(title + " " + angle)
+    if not fingerprint:
+        raise ValueError("Title and angle must contain searchable letters or numbers.")
     rows = conn.execute("SELECT id,title,angle,fingerprint FROM topics").fetchall()
     for row in rows:
         ratio = difflib.SequenceMatcher(None, fingerprint, row["fingerprint"]).ratio()
