@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import shutil
@@ -27,10 +28,14 @@ def main() -> int:
                         help="Existing folder under work/ containing the rendered MP4 and QA report.")
     parser.add_argument("--confirm-human-review", action="store_true",
                         help="Confirm that you watched the complete MP4 and inspected its contact sheet.")
+    parser.add_argument("--reviewer", required=True,
+                        help="Name or role of the person who completed the full review.")
     args = parser.parse_args()
 
     if not args.confirm_human_review:
         raise SystemExit("BLOCKED: watch the complete MP4 and inspect the contact sheet, then pass --confirm-human-review.")
+    if not args.reviewer.strip():
+        raise SystemExit("BLOCKED: --reviewer must identify the human reviewer.")
 
     work = args.work_dir.resolve()
     work_root = (ROOT / "work").resolve()
@@ -59,13 +64,23 @@ def main() -> int:
     if not isinstance(report.get("score"), (int, float)) or isinstance(report.get("score"), bool) or report["score"] < 78:
         raise SystemExit("BLOCKED: QA score is invalid or below the 78-point release threshold.")
 
+    reviewed_at = dt.datetime.now(dt.timezone.utc).isoformat()
+    human_review = {
+        "approved": True,
+        "reviewer": args.reviewer.strip(),
+        "reviewed_at": reviewed_at,
+        "video_sha256": video_hash,
+        "confirmation": "Reviewer confirms full-video playback and contact-sheet inspection.",
+    }
+    (work / "human-review.json").write_text(json.dumps(human_review, indent=2) + "\\n", encoding="utf-8")
+
     release = ROOT / "releases" / work.name
     if release.exists():
         raise SystemExit("BLOCKED: a release package with this name already exists. Archive it manually before creating a replacement.")
     release.mkdir(parents=True, exist_ok=False)
     copied = []
     for name in ("clipo-video.mp4", "subtitles.srt", "metadata.json",
-                 "verification-report.json", "verification-contact-sheet.jpg", "credits.txt"):
+                 "verification-report.json", "verification-contact-sheet.jpg", "credits.txt", "human-review.json"):
         source = work / name
         if source.is_file():
             shutil.copy2(source, release / name)
@@ -75,6 +90,8 @@ def main() -> int:
         "technical_qa": report.get("status"),
         "score": report.get("score"),
         "video_sha256": video_hash,
+        "reviewer": args.reviewer.strip(),
+        "reviewed_at": reviewed_at,
         "human_review": "operator confirmed full-video and contact-sheet review",
         "copied_files": copied,
         "publication": "NOT PUBLISHED — upload remains a separate explicit action",
