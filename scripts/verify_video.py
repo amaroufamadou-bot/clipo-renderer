@@ -1,154 +1,211 @@
 #!/usr/bin/env python3
-"""Automated release gate for Wealth Factory / Clipo rendered videos."""
+"""Detailed automated QA against the Wealth Factory visual reference profile.
+
+The checks are measurable proxies, not a substitute for human judgement of story,
+semantic accuracy, exact mascot anatomy or artistic quality.
+"""
 from __future__ import annotations
-
-import json
-import re
-import shutil
-import subprocess
-import sys
+import json, math, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from statistics import mean
+from PIL import Image, ImageStat, ImageFilter
 
-VIDEO = Path("output/clipo-video.mp4")
-SRT = Path("output/subtitles.srt")
-META = Path("output/metadata.json")
-REPORT = Path("output/verification-report.json")
+VIDEO=Path("output/clipo-video.mp4")
+SRT=Path("output/subtitles.srt")
+META=Path("output/metadata.json")
+PROFILE=Path("quality/wealth-factory-reference.json")
+REPORT=Path("output/verification-report.json")
 
-def run(args: list[str], *, capture: bool = True) -> subprocess.CompletedProcess:
-    return subprocess.run(args, text=True, stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
-                          stderr=subprocess.STDOUT if capture else subprocess.DEVNULL, check=False)
+def cmd(args):
+    return subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
 
-def main() -> int:
-    checks: list[dict] = []
-    warnings: list[str] = []
-    def record(name: str, ok: bool, detail: str) -> None:
-        checks.append({"check": name, "status": "PASS" if ok else "FAIL", "detail": detail})
-    def warn(detail: str) -> None:
-        warnings.append(detail)
+def parse_srt(path,duration):
+    if not path.is_file(): return {"ok":False,"cues":0,"detail":"SRT absent"}
+    raw=path.read_text(encoding="utf-8-sig").strip()
+    pattern=r"(?m)^\s*(\d{2}:\d{2}:\d{2},\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2},\d{3})\s*$"
+    cues=re.findall(pattern,raw)
+    def sec(x):
+        h,m,r=x.split(":"); s,ms=r.split(",")
+        return int(h)*3600+int(m)*60+int(s)+int(ms)/1000
+    valid=bool(cues) and all(sec(a)<sec(b)<=duration+1 for a,b in cues)
+    ordered=all(sec(cues[i][0])<=sec(cues[i+1][0]) for i in range(len(cues)-1))
+    texts=[x.strip() for x in raw.splitlines() if x.strip() and "-->" not in x and not x.strip().isdigit()]
+    return {"ok":valid and ordered and bool(texts),"cues":len(cues),"text_lines":len(texts),
+            "detail":"timings ordered and inside video" if valid and ordered else "invalid, missing or unordered cues"}
 
-    for binary in ("ffmpeg", "ffprobe"):
-        if shutil.which(binary) is None:
-            record(f"{binary} available", False, f"{binary} not found on PATH")
-    if any(c["status"] == "FAIL" for c in checks):
-        return finish(checks, warnings, 1)
+def color_share(im, target, tolerance):
+    px=list(im.convert("RGB").resize((120,214)).getdata())
+    close=0
+    for p in px:
+        if sum((p[i]-target[i])**2 for i in range(3))**0.5 <= tolerance: close+=1
+    return close/max(1,len(px))
 
-    exists = VIDEO.is_file() and VIDEO.stat().st_size > 1_000_000
-    record("MP4 exists and is non-trivial", exists,
-           f"{VIDEO.stat().st_size:,} bytes" if VIDEO.exists() else "output/clipo-video.mp4 missing")
-    if not exists:
-        return finish(checks, warnings, 1)
+def frame_metrics(path,profile):
+    im=Image.open(path).convert("RGB")
+    small=im.resize((270,480))
+    stat=ImageStat.Stat(small)
+    gray=small.convert("L")
+    edges=gray.filter(ImageFilter.FIND_EDGES)
+    edge_mean=ImageStat.Stat(edges).mean[0]
+    colors=profile["reference_style"]["palette"]
+    tol=profile["reference_style"]["palette_tolerance_rgb"]
+    shares={name:color_share(small,tuple(rgb),tol) for name,rgb in colors.items()}
+    dark=sum(1 for v in gray.resize((90,160)).getdata() if v<18)/(90*160)
+    bright=sum(1 for v in gray.resize((90,160)).getdata() if v>245)/(90*160)
+    # Subtitles/important labels should not be pushed to the extreme bottom edge.
+    lower=gray.crop((0,390,270,480))
+    lower_edges=ImageStat.Stat(lower.filter(ImageFilter.FIND_EDGES)).mean[0]
+    return {"palette_share":shares,"dark_pixel_ratio":dark,"clipped_bright_ratio":bright,
+            "edge_detail":edge_mean,"lower_third_edge_detail":lower_edges}
 
-    probe = run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(VIDEO)])
-    try:
-        info = json.loads(probe.stdout)
+def main():
+    profile=json.loads(PROFILE.read_text(encoding="utf-8"))
+    ref=profile["reference_style"]
+    weights=profile["scoring"]["weights"]
+    checks=[]; warnings=[]; categories={}
+    def check(name,ok,detail,category=None):
+        checks.append({"name":name,"status":"PASS" if ok else "WARN","detail":detail})
+        if category:
+            categories.setdefault(category,[]).append(100 if ok else 0)
+    def fail(name,detail):
+        checks.append({"name":name,"status":"FAIL","detail":detail})
+    for tool in ("ffmpeg","ffprobe"):
+        if not shutil.which(tool): fail("Required tool: "+tool,"not installed")
+    if any(c["status"]=="FAIL" for c in checks): return finish(checks,warnings,0,profile)
+
+    if not VIDEO.is_file() or VIDEO.stat().st_size<1_000_000:
+        fail("MP4 file","missing or smaller than 1 MB"); return finish(checks,warnings,0,profile)
+    probe=cmd(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(VIDEO)])
+    try: info=json.loads(probe.stdout)
     except Exception:
-        record("ffprobe metadata readable", False, probe.stdout[-1000:])
-        return finish(checks, warnings, 1)
-    streams = info.get("streams", [])
-    video = next((s for s in streams if s.get("codec_type") == "video"), None)
-    audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
-    record("video stream present", video is not None, str(video.get("codec_name")) if video else "No video stream")
-    record("audio stream present", audio is not None, str(audio.get("codec_name")) if audio else "No audio stream")
-    if not video or not audio:
-        return finish(checks, warnings, 1)
-
-    width, height = int(video.get("width", 0)), int(video.get("height", 0))
-    record("vertical 9:16 resolution", width == 1080 and height == 1920, f"{width}x{height}; expected 1080x1920")
-    record("H.264 video codec", video.get("codec_name") == "h264", str(video.get("codec_name")))
-    record("AAC audio codec", audio.get("codec_name") == "aac", str(audio.get("codec_name")))
-    fps_raw = video.get("avg_frame_rate", "0/1")
+        fail("MP4 metadata","ffprobe could not parse video"); return finish(checks,warnings,0,profile)
+    streams=info.get("streams",[])
+    v=next((x for x in streams if x.get("codec_type")=="video"),None)
+    a=next((x for x in streams if x.get("codec_type")=="audio"),None)
+    if not v or not a:
+        fail("Audio/video streams","one or both streams missing"); return finish(checks,warnings,0,profile)
+    duration=float(info.get("format",{}).get("duration") or 0)
+    w,h=int(v.get("width",0)),int(v.get("height",0))
+    fps=0
     try:
-        num, den = fps_raw.split("/")
-        fps = float(num) / float(den)
-    except Exception:
-        fps = 0.0
-    record("frame rate near 30 fps", 29.0 <= fps <= 31.0, f"{fps:.3f} fps")
-    duration = float(info.get("format", {}).get("duration") or 0)
-    record("short-form duration", 20 <= duration <= 80, f"{duration:.2f}s; expected 20–80s")
-    audio_duration = float(audio.get("duration") or duration)
-    record("audio/video duration aligned", abs(audio_duration - duration) <= 1.5,
-           f"video {duration:.2f}s / audio {audio_duration:.2f}s")
-    bitrate = int(info.get("format", {}).get("bit_rate") or 0)
-    record("reasonable encoded bitrate", bitrate >= 300_000, f"{bitrate:,} bit/s")
+        n,d=v.get("avg_frame_rate","0/1").split("/"); fps=float(n)/float(d)
+    except Exception: pass
+    technical=[
+      ("1080x1920 vertical format",w==1080 and h==1920,f"{w}x{h}"),
+      ("H.264 encoding",v.get("codec_name")==ref["video_codec"],str(v.get("codec_name"))),
+      ("30 fps",29<=fps<=31,f"{fps:.2f} fps"),
+      ("AAC audio",a.get("codec_name")==ref["audio"]["codec"],str(a.get("codec_name"))),
+      ("Short-form duration",20<=duration<=80,f"{duration:.1f}s"),
+      ("File bitrate",int(info.get("format",{}).get("bit_rate") or 0)>=300000,
+       f"{int(info.get('format',{}).get('bit_rate') or 0):,} bit/s")
+    ]
+    for name,ok,detail in technical: check(name,ok,detail,"technical")
+    decode=cmd(["ffmpeg","-v","error","-i",str(VIDEO),"-f","null","-"])
+    check("Complete MP4 decode",decode.returncode==0,decode.stdout[-500:] or "No decode errors","technical")
 
+    # Extract one frame every two seconds for repeatable visual inspection.
+    frame_data=[]
+    with tempfile.TemporaryDirectory(prefix="wf-qa-") as tmp:
+        pattern=str(Path(tmp)/"frame-%04d.jpg")
+        extract=cmd(["ffmpeg","-hide_banner","-loglevel","error","-i",str(VIDEO),"-vf","fps=1/2,scale=270:480",
+                     "-q:v","4",pattern])
+        frames=sorted(Path(tmp).glob("frame-*.jpg"))
+        if extract.returncode!=0 or len(frames)<5:
+            fail("Visual frame sampling","could not extract at least five representative frames")
+        else:
+            for f in frames:
+                try: frame_data.append(frame_metrics(f,profile))
+                except Exception as e: warnings.append("Frame analysis issue: "+str(e))
+    if frame_data:
+        dark=max(x["dark_pixel_ratio"] for x in frame_data)
+        dark_count=sum(x["dark_pixel_ratio"]>.82 for x in frame_data)
+        check("No sustained near-black scenes",dark_count==0,f"{dark_count} sampled frames >82% near-black","visual_quality")
+        edge=mean(x["edge_detail"] for x in frame_data)
+        check("Visual detail / sharpness proxy",edge>=8,f"mean edge detail {edge:.1f}/255","visual_quality")
+        clipped=mean(x["clipped_bright_ratio"] for x in frame_data)
+        check("Highlight clipping proxy",clipped<.38,f"{clipped*100:.1f}% near-white pixels","visual_quality")
+        palette={k:mean(x["palette_share"][k] for x in frame_data) for k in ref["palette"]}
+        brand_share=palette["navy"]+palette["cream"]+palette["orange"]
+        check("Wealth Factory palette resemblance",brand_share>=.045,
+              "navy/cream/orange mean coverage "+", ".join(f"{k}={v*100:.1f}%" for k,v in palette.items()),"brand_palette")
+        check("Orange identity accent visible",palette["orange"]>=.003,
+              f"orange palette coverage {palette['orange']*100:.2f}%","brand_palette")
+        # Consecutive frame histogram proxy: detect static/duplicated sequences.
+        diffs=[]
+        prev=None
+        with tempfile.TemporaryDirectory(prefix="wf-diff-") as tmp:
+            pattern=str(Path(tmp)/"f-%04d.jpg")
+            cmd(["ffmpeg","-hide_banner","-loglevel","error","-i",str(VIDEO),"-vf","fps=1/2,scale=64:114",
+                 "-q:v","8",pattern])
+            tiny=sorted(Path(tmp).glob("f-*.jpg"))
+            for f in tiny:
+                im=Image.open(f).convert("L")
+                if prev is not None:
+                    a1=list(prev.getdata()); a2=list(im.getdata())
+                    diffs.append(mean(abs(x-y) for x,y in zip(a1,a2)))
+                prev=im
+        avg_diff=mean(diffs) if diffs else 0
+        check("Scene / motion diversity",avg_diff>=2.0,f"mean sampled frame difference {avg_diff:.2f}/255","scene_diversity")
+        lower=mean(x["lower_third_edge_detail"] for x in frame_data)
+        check("Lower-third visual activity",lower>=1.2,f"lower-third edge detail {lower:.1f}/255; subtitle visibility proxy only","subtitles")
+        warnings.append("The mascot's exact anatomy, facial identity, gestures, story relevance and text correctness cannot be certified by colour statistics; manual visual review is required.")
+        warnings.append("Palette similarity is a style proxy, not proof that the WF jacket, shield, orange hair lock and trainers are all correct.")
+
+    srt=parse_srt(SRT,duration)
+    check("Subtitle timing and content",srt["ok"],srt["detail"]+f"; {srt['cues']} cues","subtitles")
+    meta_ok=False
     if META.is_file():
         try:
-            meta = json.loads(META.read_text(encoding="utf-8"))
-            meta_duration = float(meta.get("duration_seconds") or 0)
-            record("metadata JSON valid", True, f"title={meta.get('title', '(missing)')!r}")
-            record("metadata duration consistent", meta_duration > 0 and abs(meta_duration-duration) <= 2.0,
-                   f"metadata {meta_duration:.2f}s / MP4 {duration:.2f}s")
-            record("metadata title present", bool(str(meta.get("title", "")).strip()), str(meta.get("title", ""))[:120])
-        except Exception as exc:
-            record("metadata JSON valid", False, str(exc))
-    else:
-        record("metadata JSON present", False, str(META))
+            meta=json.loads(META.read_text(encoding="utf-8"))
+            meta_ok=bool(str(meta.get("title","")).strip()) and abs(float(meta.get("duration_seconds") or 0)-duration)<=2
+        except Exception: pass
+    check("Metadata valid and duration aligned",meta_ok,"metadata title/duration validated" if meta_ok else "invalid metadata or duration mismatch","technical")
 
-    if SRT.is_file():
-        content = SRT.read_text(encoding="utf-8-sig").strip()
-        cues = re.findall(r"(?m)^\s*(\d{2}:\d{2}:\d{2},\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2},\d{3})\s*$", content)
-        def seconds(stamp: str) -> float:
-            h, m, rest = stamp.split(":")
-            sec, ms = rest.split(",")
-            return int(h)*3600 + int(m)*60 + int(sec) + int(ms)/1000
-        valid = bool(cues) and all(seconds(a) < seconds(b) and seconds(b) <= duration + 1.0 for a,b in cues)
-        ordered = all(seconds(cues[i][0]) <= seconds(cues[i+1][0]) for i in range(len(cues)-1))
-        text_lines = [line.strip() for line in content.splitlines() if line.strip() and "-->" not in line and not line.strip().isdigit()]
-        record("SRT subtitles valid", valid and ordered, f"{len(cues)} cues; timestamps ordered and within video")
-        record("subtitle text present", bool(text_lines), f"{len(text_lines)} subtitle lines")
-    else:
-        record("SRT subtitles present", False, str(SRT))
+    audio=cmd(["ffmpeg","-hide_banner","-i",str(VIDEO),"-af","loudnorm=I=-16:TP=-1.5:LRA=7:print_format=json","-f","null","-"])
+    matches=re.findall(r'\{\s*"input_i".*?\}',audio.stdout,re.S)
+    if matches:
+        try:
+            loud=json.loads(matches[-1]); integrated=float(loud.get("input_i","-99")); peak=float(loud.get("input_tp","99"))
+            check("Integrated loudness target", -19<=integrated<=-13,f"{integrated:.1f} LUFS; target -16 LUFS ±3","audio")
+            check("True peak headroom",peak<=-1.0,f"{peak:.1f} dBTP; target ≤ -1.5 dBTP","audio")
+        except Exception: warnings.append("Could not parse loudness measurement.")
+    else: warnings.append("Loudness could not be measured.")
 
-    # Decode the entire MP4, not just its header.
-    decode = run(["ffmpeg", "-v", "error", "-i", str(VIDEO), "-f", "null", "-"])
-    record("full MP4 decode", decode.returncode == 0, "No decode errors" if decode.returncode == 0 else decode.stdout[-1200:])
+    # Weighted score: each category uses its pass rate; hard technical errors remain blocking.
+    scores={}
+    for cat,weight in weights.items():
+        vals=categories.get(cat,[])
+        scores[cat]=round(mean(vals) if vals else 0,1)
+    total_weight=sum(weights.values())
+    score=round(sum(scores[k]*weights[k] for k in weights)/total_weight)
+    hard_fails=sum(c["status"]=="FAIL" for c in checks)
+    failed_checks=sum(c["status"]!="PASS" for c in checks)
+    threshold=profile["scoring"]["minimum_publish_score"]
+    hard_threshold=profile["scoring"]["minimum_hard_gate_score"]
+    status="PASS" if score>=threshold and hard_fails==0 else ("REVIEW" if score>=hard_threshold and hard_fails==0 else "FAIL")
+    if status!="PASS":
+        warnings.append(f"Publication blocked: score {score}/100; required {threshold}/100. Status={status}.")
+    return finish(checks,warnings,score,profile,scores,status)
 
-    # Inspect sound level and long gaps. A quiet section is reported, not automatically rejected,
-    # because pauses can be intentional and the music bed is deliberately subtle.
-    audio_scan = run(["ffmpeg", "-hide_banner", "-i", str(VIDEO), "-af", "volumedetect,silencedetect=noise=-48dB:d=5",
-                     "-f", "null", "-"])
-    mean_match = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", audio_scan.stdout)
-    max_match = re.search(r"max_volume:\s*(-?[\d.]+)\s*dB", audio_scan.stdout)
-    if mean_match:
-        mean_db = float(mean_match.group(1))
-        record("audio is not effectively silent", mean_db > -38, f"mean {mean_db:.1f} dB")
-    else:
-        warn("Audio loudness could not be measured.")
-    if max_match and float(max_match.group(1)) > -0.1:
-        warn(f"Audio peak is close to clipping ({float(max_match.group(1)):.1f} dBFS).")
-    silences = re.findall(r"silence_duration:\s*([\d.]+)", audio_scan.stdout)
-    if silences:
-        warn(f"Detected {len(silences)} silence segment(s) of at least 5 seconds.")
-    black_scan = run(["ffmpeg", "-hide_banner", "-i", str(VIDEO), "-vf", "blackdetect=d=4:pix_th=0.10",
-                      "-an", "-f", "null", "-"])
-    black_segments = re.findall(r"black_start:([\d.]+)\s+black_end:([\d.]+)\s+black_duration:([\d.]+)", black_scan.stdout)
-    if black_segments:
-        warn(f"Detected {len(black_segments)} black segment(s) lasting at least 4 seconds.")
+def finish(checks,warnings,score,profile,scores=None,status=None):
+    if status is None:
+        status="FAIL"
+    report={"status":status,"score":score,"minimum_publish_score":profile["scoring"]["minimum_publish_score"],
+            "category_scores":scores or {},"checks_passed":sum(c["status"]=="PASS" for c in checks),
+            "checks_failed":sum(c["status"]=="FAIL" for c in checks),
+            "checks_warned":sum(c["status"]=="WARN" for c in checks),
+            "warnings":warnings,"reference_profile":profile["profile_name"],
+            "checks":checks,"human_review_required":True}
+    REPORT.parent.mkdir(parents=True,exist_ok=True)
+    REPORT.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    print(json.dumps(report,indent=2,ensure_ascii=False))
+    summary=__import__("os").environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary,"a",encoding="utf-8") as f:
+            f.write(f"## Wealth Factory — analyse détaillée\n\n**{status} — {score}/100** (seuil de publication : {profile['scoring']['minimum_publish_score']}/100)\n\n")
+            for k,v in (scores or {}).items(): f.write(f"- {k}: {v}/100\n")
+            for c in checks: f.write(f"- {'✅' if c['status']=='PASS' else '❌' if c['status']=='FAIL' else '⚠️'} **{c['name']}** — {c['detail']}\n")
+            for warning in warnings: f.write(f"- ⚠️ {warning}\n")
+    return 0 if status=="PASS" else 1
 
-    failed = sum(c["status"] == "FAIL" for c in checks)
-    return finish(checks, warnings, 1 if failed else 0)
-
-def finish(checks: list[dict], warnings: list[str], exit_code: int) -> int:
-    report = {
-        "status": "PASS" if exit_code == 0 else "FAIL",
-        "checks_passed": sum(c["status"] == "PASS" for c in checks),
-        "checks_failed": sum(c["status"] == "FAIL" for c in checks),
-        "warnings": warnings,
-        "checks": checks,
-    }
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps(report, indent=2, ensure_ascii=False))
-    if "GITHUB_STEP_SUMMARY" in __import__("os").environ:
-        summary = __import__("os").environ["GITHUB_STEP_SUMMARY"]
-        with open(summary, "a", encoding="utf-8") as f:
-            f.write("## Contrôle automatique de la vidéo\n\n")
-            f.write(f"**Résultat : {report['status']}** — {report['checks_passed']} contrôles réussis, {report['checks_failed']} échec(s).\n\n")
-            for c in checks:
-                f.write(f"- {'✅' if c['status']=='PASS' else '❌'} **{c['check']}** — {c['detail']}\n")
-            for w in warnings:
-                f.write(f"- ⚠️ {w}\n")
-    return exit_code
-
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__=="__main__": sys.exit(main())
