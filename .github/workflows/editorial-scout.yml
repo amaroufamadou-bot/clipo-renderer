@@ -1,0 +1,52 @@
+name: Wealth Factory editorial scout
+
+on:
+  schedule:
+    - cron: "15 14 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: wealth-factory-editorial-scout
+  cancel-in-progress: true
+
+jobs:
+  discover-candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check feed configuration
+        id: feeds
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          config = json.loads(Path("config/editorial-feeds.json").read_text(encoding="utf-8"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("configured=" + str(bool(config.get("feeds"))).lower() + "\n")
+          PY
+      - name: Ensure human research-approval label exists
+        if: steps.feeds.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create research-approved --color 1D76DB --description "Human-selected topic eligible for source research" || \
+            gh label edit research-approved --color 1D76DB --description "Human-selected topic eligible for source research"
+      - name: Discover and create GitHub candidate issues
+        if: steps.feeds.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/scout_to_github_issues.py --config config/editorial-feeds.json
+      - name: Report inactive scout
+        if: steps.feeds.outputs.configured != 'true'
+        run: echo "No RSS feeds configured. Scout did not make network requests." >> "$GITHUB_STEP_SUMMARY"

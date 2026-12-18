@@ -1,0 +1,30 @@
+{
+  "cycle_length": 3,
+  "standard_videos_per_cycle": 2,
+  "experimental_video_position": 3,
+  "sequence_basis": "published_videos_only",
+  "published_video_count": 2,
+  "counter_note": "Update only after a video is confirmed published on the Wealth Factory channel. Drafts, renders, failed QA and cancelled uploads do not count.",
+  "mode_formula": "EXPERIMENTAL when video_number % 3 == 0; otherwise STANDARD",
+  "modes": {
+    "STANDARD": {
+      "description": "Use the established Wealth Factory identity and explainer approach while ensuring topic-specific original substance."
+    },
+    "EXPERIMENTAL": {
+      "description": "Test a genuinely different narrative structure, visual language, pacing, sound design, or point of view. The mascot and usual palette are optional.",
+      "requires_experiment_note": true,
+      "requires_distinctive_value": true,
+      "must_not_weaken_editorial_or_release_gates": true
+    }
+  },
+  "release_safeguards": {
+    "original_topic_specific_value_required": true,
+    "claims_must_be_sourced": true,
+    "commercial_asset_rights_must_be_documented": true,
+    "synthetic_content_disclosure_when_applicable": true,
+    "technical_qa_required": true,
+    "full_human_review_required": true,
+    "qa_failure_blocks_release": true,
+    "monetization_guaranteed": false
+  }
+}

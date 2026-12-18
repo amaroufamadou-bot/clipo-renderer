@@ -1,0 +1,21 @@
+{
+  "allowed_domains": [
+    "www.consumerfinance.gov",
+    "www.federalreserve.gov",
+    "www.sec.gov"
+  ],
+  "feeds": [
+    {
+      "publisher": "Consumer Financial Protection Bureau",
+      "url": "https://www.consumerfinance.gov/about-us/newsroom/feed/"
+    },
+    {
+      "publisher": "Federal Reserve Board",
+      "url": "https://www.federalreserve.gov/feeds/press_all.xml"
+    },
+    {
+      "publisher": "U.S. Securities and Exchange Commission",
+      "url": "https://www.sec.gov/news/pressreleases.rss"
+    }
+  ]
+}
