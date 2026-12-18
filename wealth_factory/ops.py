@@ -116,7 +116,7 @@ def audit_assets(manifest: Any, base_dir: Path | None = None) -> list[dict[str, 
         license_name = asset.get("license")
         if not isinstance(license_name, str) or license_name not in {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "PUBLIC-DOMAIN", "OWNED"}:
             missing.append("approved_license")
-        if license_name in {"CC-BY-4.0", "CC-BY-SA-4.0"} and not str(asset.get("attribution", "")).strip():
+        if isinstance(license_name, str) and license_name in {"CC-BY-4.0", "CC-BY-SA-4.0"} and not str(asset.get("attribution", "")).strip():
             missing.append("attribution")
         results.append({
             "index": str(index),
