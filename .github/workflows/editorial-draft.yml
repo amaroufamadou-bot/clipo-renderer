@@ -5,16 +5,18 @@ on:
     inputs:
       source_url:
         description: "HTTPS source URL on an explicitly allowlisted official domain"
-        required: true
+        required: false
         type: string
       publisher:
         description: "Publisher name"
-        required: true
+        required: false
         type: string
       source_title:
         description: "Source article or report title"
-        required: true
+        required: false
         type: string
+  issues:
+    types: [labeled]
 
 permissions:
   contents: read
@@ -26,6 +28,11 @@ concurrency:
 
 jobs:
   research-and-draft:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' &&
+       github.event.label.name == 'research-approved' &&
+       github.event.issue.state == 'open')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -35,6 +42,40 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Resolve approved candidate or manual inputs
+        id: source
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_URL: ${{ inputs.source_url }}
+          INPUT_PUBLISHER: ${{ inputs.publisher }}
+          INPUT_TITLE: ${{ inputs.source_title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          python - <<'PY'
+          import os, re
+          from urllib.parse import urlparse
+          if os.environ["EVENT_NAME"] == "issues":
+              body = os.environ.get("ISSUE_BODY", "")
+              match = re.search(r"<!-- wf-source-url:(https://[^\\s]+) -->", body)
+              publisher = re.search(r"^- Publisher: (.+)$", body, re.M)
+              title = re.sub(r"^\\[Topic candidate\\]\\s*", "", os.environ.get("ISSUE_TITLE", "")).strip()
+              url = match.group(1).strip() if match else ""
+              publisher = publisher.group(1).strip() if publisher else ""
+          else:
+              url = os.environ.get("INPUT_URL", "").strip()
+              publisher = os.environ.get("INPUT_PUBLISHER", "").strip()
+              title = os.environ.get("INPUT_TITLE", "").strip()
+          parsed = urlparse(url)
+          if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+              raise SystemExit("A valid HTTPS source URL is required.")
+          if not publisher or not title:
+              raise SystemExit("Publisher and source title are required.")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"url={url}\\n")
+              out.write(f"publisher={publisher}\\n")
+              out.write(f"title={title}\\n")
+          PY
       - name: Install local open-model runtime
         run: |
           curl -fsSLo /tmp/ollama-install.sh https://ollama.com/install.sh
@@ -47,20 +88,20 @@ jobs:
           ollama pull qwen2.5:1.5b
       - name: Retrieve and hash the official source
         env:
-          SOURCE_URL: ${{ inputs.source_url }}
-          SOURCE_PUBLISHER: ${{ inputs.publisher }}
-          SOURCE_TITLE: ${{ inputs.source_title }}
+          SOURCE_URL: ${{ steps.source.outputs.url }}
+          SOURCE_PUBLISHER: ${{ steps.source.outputs.publisher }}
+          SOURCE_TITLE: ${{ steps.source.outputs.title }}
         run: |
-          python scripts/research_candidate.py \
-            --url "$SOURCE_URL" \
-            --publisher "$SOURCE_PUBLISHER" \
-            --title "$SOURCE_TITLE" \
+          python scripts/research_candidate.py \\
+            --url "$SOURCE_URL" \\
+            --publisher "$SOURCE_PUBLISHER" \\
+            --title "$SOURCE_TITLE" \\
             --output work/research/source.json
       - name: Generate unverified draft with local model
         run: |
-          python scripts/draft_with_local_model.py \
-            --input work/research/source.json \
-            --output work/research/editorial-draft.md \
+          python scripts/draft_with_local_model.py \\
+            --input work/research/source.json \\
+            --output work/research/editorial-draft.md \\
             --model qwen2.5:1.5b
       - name: Upload source snapshot and draft
         if: always()
@@ -74,13 +115,13 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_URL: ${{ inputs.source_url }}
-          SOURCE_TITLE: ${{ inputs.source_title }}
-          PUBLISHER: ${{ inputs.publisher }}
+          SOURCE_URL: ${{ steps.source.outputs.url }}
+          SOURCE_TITLE: ${{ steps.source.outputs.title }}
+          PUBLISHER: ${{ steps.source.outputs.publisher }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue create \
-            --title "Editorial draft review: $SOURCE_TITLE" \
+          gh issue create \\
+            --title "Editorial draft review: $SOURCE_TITLE" \\
             --body "## Local-model draft ready for review
 
           - Publisher: $PUBLISHER
