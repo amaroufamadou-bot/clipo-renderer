@@ -1,0 +1,9 @@
+{
+  "allowed_domains": [
+    "www.consumerfinance.gov",
+    "www.federalreserve.gov",
+    "www.sec.gov",
+    "www.sba.gov"
+  ],
+  "feeds": []
+}
