@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 ACTIONS = {"idle", "walk", "run", "jump", "wave", "dance"}
+EMOTIONS = {"happy", "curious", "worried", "thoughtful", "excited", "calm"}
 ANIMALS = {"lion", "rabbit"}
 AGES = {"2-5", "2–5", "3-5", "3–5"}
 
@@ -59,6 +60,9 @@ def validate_story(data, min_duration=300):
             action = actor.get("action", scene_action)
             if not isinstance(action, str) or action not in ACTIONS:
                 raise ValueError(f"Unsupported character action: {action}")
+            emotion = actor.get("emotion", "happy")
+            if not isinstance(emotion, str) or emotion not in EMOTIONS:
+                raise ValueError(f"Unsupported character emotion: {emotion}")
             color = actor.get("color", "#E9A23B")
             if not isinstance(color, str) or len(color) != 7 or not color.startswith("#"):
                 raise ValueError(f"{label} color must use #RRGGBB format.")
