@@ -137,7 +137,34 @@ def main():
     ap.add_argument("--output",type=Path,default=Path("kids-story.mp4"))
     ap.add_argument("--audio",type=Path)
     ap.add_argument("--fps",type=int,default=FPS)
+    ap.add_argument("--engine",choices=("2d","3d"),default="2d",
+                    help="2D Pillow renderer or 3D Blender renderer.")
+    ap.add_argument("--blender",default="blender",
+                    help="Blender executable (used only with --engine 3d).")
     args=ap.parse_args()
+    if args.engine == "3d":
+        blender = shutil.which(args.blender)
+        if not blender:
+            sys.exit("Blender is required for --engine 3d. Install Blender and ensure its executable is on PATH.")
+        backend = Path(__file__).with_name("render_story_3d.py")
+        command = [blender, "-b", "-P", str(backend), "--",
+                   str(args.story), "--output", str(args.output), "--fps", str(args.fps)]
+        if args.audio:
+            # Blender renders the video first; FFmpeg then adds the supplied narration.
+            subprocess.run(command, check=True)
+            ffmpeg = shutil.which("ffmpeg")
+            if not ffmpeg:
+                sys.exit("FFmpeg is required to mux narration into the 3D render.")
+            temp = args.output.with_name(args.output.stem + "-audio.mp4")
+            duration = int(json.loads(args.story.read_text(encoding="utf-8"))["duration_seconds"])
+            subprocess.run([ffmpeg, "-y", "-i", str(args.output), "-i", str(args.audio),
+                            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
+                            "-af", "apad", "-t", str(duration), "-movflags", "+faststart", str(temp)],
+                           check=True)
+            temp.replace(args.output)
+        else:
+            subprocess.run(command, check=True)
+        return
     ffmpeg=shutil.which("ffmpeg")
     if not ffmpeg: sys.exit("FFmpeg is required and must be available on PATH.")
     data=json.loads(args.story.read_text(encoding="utf-8"))
