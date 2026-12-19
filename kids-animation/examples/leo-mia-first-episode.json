@@ -2,7 +2,7 @@
   "title": "Léo et Mia — Le ballon magique (épisode 1)",
   "target_age": "2-5",
   "duration_seconds": 300,
-  "fps": 3,
+  "fps": 6,
   "resolution": [
     480,
     854
@@ -10,7 +10,7 @@
   "scenes": [
     {
       "name": "Bonjour au jardin",
-      "setting": "meadow",
+      "setting": "garden",
       "duration_seconds": 50,
       "characters": [
         {
@@ -54,7 +54,7 @@
     },
     {
       "name": "Un petit rebond",
-      "setting": "meadow",
+      "setting": "forest",
       "duration_seconds": 50,
       "characters": [
         {
@@ -76,7 +76,7 @@
     },
     {
       "name": "À toi, Mia",
-      "setting": "meadow",
+      "setting": "pond",
       "duration_seconds": 50,
       "characters": [
         {
@@ -98,7 +98,7 @@
     },
     {
       "name": "On joue ensemble",
-      "setting": "meadow",
+      "setting": "hill",
       "duration_seconds": 50,
       "characters": [
         {
@@ -120,7 +120,7 @@
     },
     {
       "name": "Bravo les amis",
-      "setting": "meadow",
+      "setting": "garden",
       "duration_seconds": 50,
       "characters": [
         {
