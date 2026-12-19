@@ -87,6 +87,7 @@ def add_character(actor, index, start, end, fps):
     bpy.context.collection.objects.link(root)
     root.location = (float(actor.get("x", 0.5)) * 8 - 4, 0, 1.65)
     parts = []
+    arms, legs = [], []
     parts.append(sphere(name+"_body", (0, 0, 0), (0.72, 0.48, 0.95), fur, root))
     parts.append(sphere(name+"_head", (0, -0.02, 1.12), (0.78, 0.64, 0.72), fur, root))
     if animal == "lion":
@@ -103,8 +104,11 @@ def add_character(actor, index, start, end, fps):
     for side in (-1, 1):
         parts.append(sphere(name+"_eye_white", (side*0.27, -0.59, 1.28), (0.13,0.08,0.18), white, root))
         parts.append(sphere(name+"_pupil", (side*0.27, -0.665, 1.27), (0.065,0.045,0.10), black, root))
-        parts.append(sphere(name+"_arm", (side*0.69, -0.02, 0.28), (0.20,0.20,0.48), fur, root))
-        parts.append(sphere(name+"_leg", (side*0.32, 0.0, -0.78), (0.23,0.25,0.38), dark, root))
+        arm = sphere(name+"_arm", (side*0.69, -0.02, 0.28), (0.20,0.20,0.48), fur, root)
+        leg = sphere(name+"_leg", (side*0.32, 0.0, -0.78), (0.23,0.25,0.38), dark, root)
+        arms.append((side, arm))
+        legs.append((side, leg))
+        parts.extend((arm, leg))
     parts.append(sphere(name+"_muzzle", (0,-0.69,0.98), (0.29,0.13,0.20), cream, root))
     parts.append(sphere(name+"_nose", (0,-0.81,1.08), (0.10,0.07,0.07), dark, root))
     parts.append(sphere(name+"_smile", (0,-0.81,0.88), (0.10,0.035,0.035), dark, root))
@@ -127,6 +131,17 @@ def add_character(actor, index, start, end, fps):
             root.rotation_euler[1] = math.sin(phase*1.6)*0.035
         root.keyframe_insert(data_path="location", frame=frame)
         root.keyframe_insert(data_path="rotation_euler", frame=frame)
+        for side, arm in arms:
+            if action == "wave" and side == 1:
+                arm.rotation_euler[0] = -0.95 - abs(math.sin(phase*1.8))*0.38
+            elif action in ("walk", "run", "dance"):
+                arm.rotation_euler[0] = side * math.sin(phase) * 0.48
+            else:
+                arm.rotation_euler[0] = 0.04 * math.sin(phase)
+            arm.keyframe_insert(data_path="rotation_euler", frame=frame)
+        for side, leg in legs:
+            leg.rotation_euler[0] = side * math.sin(phase) * (0.42 if action in ("walk","run","dance") else 0.04)
+            leg.keyframe_insert(data_path="rotation_euler", frame=frame)
     key_visibility(root, start, end)
     for part in parts:
         key_visibility(part, start, end)
