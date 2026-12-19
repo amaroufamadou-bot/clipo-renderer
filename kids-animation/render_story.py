@@ -19,14 +19,27 @@ def font(size: int):
 def smooth(t: float) -> float:
     return t*t*(3-2*t)
 
-def draw_character(draw, name, animal, color, x, y, t, scale=1.0):
+def draw_character(draw, name, animal, color, x, y, t, scale=1.0, action="idle"):
     """Reusable cartoon actor with continuous bobbing, blinking and mouth motion."""
     c = tuple(int(color[i:i+2], 16) for i in (1, 3, 5))
-    bob = math.sin(t * 2.8) * 13
+    phase = t * (7.5 if action in ("run", "dance") else 3.2)
+    bob = math.sin(phase) * (25 if action in ("jump", "dance") else 13 if action in ("run", "walk") else 5)
+    if action == "jump":
+        bob -= abs(math.sin(t * 2.1)) * 65
     cx, cy = int(x), int(y + bob)
     r = int(112 * scale)
     # soft shadow
     draw.ellipse((cx-r*.8, cy+r*1.25, cx+r*.8, cy+r*1.48), fill=(91,150,111))
+    # Animated limbs: arm and leg cycles respond to the selected action.
+    swing = math.sin(phase) * (38 if action in ("walk", "run", "dance") else 8)
+    if action == "wave":
+        draw.line((cx+int(r*.55),cy+int(r*.35),cx+int(r*.95),cy-int(r*.55)-int(abs(math.sin(t*5))*18)),fill=(95,73,55),width=17)
+    else:
+        draw.line((cx-int(r*.52),cy+int(r*.38),cx-int(r*.9),cy+int(r*.55)+int(swing)),fill=(95,73,55),width=17)
+        draw.line((cx+int(r*.52),cy+int(r*.38),cx+int(r*.9),cy+int(r*.55)-int(swing)),fill=(95,73,55),width=17)
+    leg = int(math.sin(phase) * (25 if action in ("walk","run","dance") else 5))
+    draw.line((cx-int(r*.25),cy+int(r*1.05),cx-int(r*.34)+leg,cy+int(r*1.42)),fill=(95,73,55),width=19)
+    draw.line((cx+int(r*.25),cy+int(r*1.05),cx+int(r*.34)-leg,cy+int(r*1.42)),fill=(95,73,55),width=19)
     # body and head
     draw.ellipse((cx-r*.72, cy-r*.05, cx+r*.72, cy+r*1.35), fill=c, outline=(95,73,55), width=5)
     if animal == "lion":
@@ -75,8 +88,13 @@ def frame(story, scene, scene_index, local_t, total_t):
         base_x=float(actor.get("x",.5))*W
         # gentle travel across the scene, with small alternating steps
         travel=math.sin(local_t*1.05+idx)*22
+        action = actor.get("action", scene.get("action", "idle"))
+        speed = float(actor.get("speed", 1.0))
+        if action in ("walk", "run"):
+            travel += math.sin(local_t * speed * (2.0 if action == "run" else 1.0) + idx) * (48 if action == "run" else 24)
         draw_character(d,actor.get("name","Ami"),actor.get("animal","rabbit"),
-                       actor.get("color","#E9A23B"),base_x+travel,820,local_t+idx*.7)
+                       actor.get("color","#E9A23B"),base_x+travel,820,local_t*speed+idx*.7,
+                       action=action)
     # subtitle/narration cue in a readable safe-area panel
     line=scene.get("line","")
     d.rounded_rectangle((38,1080,682,1225),radius=32,fill=(255,255,255))
@@ -94,6 +112,12 @@ def frame(story, scene, scene_index, local_t, total_t):
         sx=int((i*151+total_t*32)%(W-30))+15
         sy=int(390+math.sin(total_t*1.6+i)*22)
         d.text((sx,sy),"✦",font=font(25),fill=(255,245,190))
+    # Gentle animated camera push/pull across the scene.
+    zoom = 1.0 + 0.018 * math.sin(total_t * 0.22)
+    if abs(zoom - 1.0) > 0.001:
+        nw, nh = int(W / zoom), int(H / zoom)
+        left, top = (W - nw) // 2, (H - nh) // 2
+        im = im.crop((left, top, left + nw, top + nh)).resize((W, H), Image.Resampling.BICUBIC)
     return im
 
 def validate(data):
