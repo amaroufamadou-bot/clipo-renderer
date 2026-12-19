@@ -11,6 +11,8 @@ import math
 import sys
 from pathlib import Path
 
+from story_validation import validate_story
+
 import bpy
 from mathutils import Vector
 
@@ -114,7 +116,7 @@ def add_character(actor, index, start, end, fps):
     mouth = sphere(name+"_mouth", (0,-0.82,0.88), (0.12,0.045,0.035), dark, root)
     parts.append(mouth)
     mouths.append(mouth)
-    action = actor.get("action", "idle")
+    action = actor.get("action", item.get("action", "idle"))
     speed = max(0.2, float(actor.get("speed", 1.0)))
     duration = max(1, end-start)
     root.keyframe_insert(data_path="location", frame=start)
@@ -255,50 +257,11 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("kids-story-3d.mp4"))
     parser.add_argument("--fps", type=int, default=FPS)
     args = parser.parse_args(argv)
-    data = json.loads(args.story.read_text(encoding="utf-8"))
-    duration = data.get("duration_seconds")
-    scenes = data.get("scenes", [])
-    if not isinstance(data, dict):
-        raise SystemExit("Story root must be a JSON object.")
-    if isinstance(duration, bool) or not isinstance(duration, int) or not 300 <= duration <= 600:
-        raise SystemExit("Story duration must be 300–600 seconds (5–10 minutes).")
-    if data.get("target_age") not in ("2-5", "2–5", "3-5", "3–5"):
-        raise SystemExit("Set target_age to an approved preschool range such as '2-5'.")
-    if not isinstance(scenes, list) or not scenes:
-        raise SystemExit("Story must contain at least one scene.")
-    total = 0
-    for index, item in enumerate(scenes, 1):
-        if not isinstance(item, dict):
-            raise SystemExit(f"Scene {index} must be an object.")
-        seconds = item.get("duration_seconds")
-        if isinstance(seconds, bool) or not isinstance(seconds, int) or seconds <= 0:
-            raise SystemExit(f"Scene {index} must have a positive integer duration_seconds.")
-        total += seconds
-        actors = item.get("characters", [])
-        if not isinstance(actors, list):
-            raise SystemExit(f"Scene {index} characters must be a list.")
-        for actor in actors:
-            if not isinstance(actor, dict):
-                raise SystemExit(f"Every character in scene {index} must be an object.")
-            action = actor.get("action", "idle")
-            if action not in ("idle", "walk", "run", "jump", "wave", "dance"):
-                raise SystemExit(f"Unsupported character action: {action}")
-            color = actor.get("color", "#E9A23B")
-            try:
-                if not isinstance(color, str) or len(color) != 7 or not color.startswith("#"):
-                    raise ValueError()
-                int(color[1:], 16)
-            except ValueError:
-                raise SystemExit(f"Invalid character color: {color}. Use #RRGGBB.")
-            x = actor.get("x", 0.5)
-            if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 1:
-                raise SystemExit("Character x positions must be between 0 and 1.")
-    if total != duration:
-        raise SystemExit("Scene durations must sum exactly to duration_seconds.")
-    resolution = data.get("resolution", [W, H])
-    if (not isinstance(resolution, list) or len(resolution) != 2 or
-            any(isinstance(v, bool) or not isinstance(v, int) or v < 64 or v > 4096 for v in resolution)):
-        raise SystemExit("resolution must be [width, height] with integer dimensions from 64 to 4096.")
+    try:
+        data = json.loads(args.story.read_text(encoding="utf-8"))
+        validate_story(data)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        raise SystemExit(f"Invalid story: {exc}")
     if not 1 <= args.fps <= 60:
         raise SystemExit("--fps must be between 1 and 60.")
     args.output.parent.mkdir(parents=True, exist_ok=True)
