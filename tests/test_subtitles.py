@@ -20,7 +20,7 @@ class NativeSubtitleTests(unittest.TestCase):
         self.assertIn("Style: Default,DejaVu Sans,94", content)
         self.assertIn("Dialogue: 0,0:00:00.00,0:00:01.25", content)
         self.assertIn("Une phrase courte", content)
-        self.assertIn(",1,4,1,2,70,70,330,1", content)
+        self.assertIn(",3,0,0,5,70,70,0,1", content)
 
 
 if __name__ == "__main__":
