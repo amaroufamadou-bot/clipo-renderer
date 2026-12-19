@@ -117,7 +117,7 @@ def frame(story, scene, scene_index, local_t, total_t):
     if abs(zoom - 1.0) > 0.001:
         nw, nh = int(W / zoom), int(H / zoom)
         left, top = (W - nw) // 2, (H - nh) // 2
-        im = im.crop((left, top, left + nw, top + nh)).resize((W, H), Image.Resampling.BICUBIC)
+        im = im.crop((left, top, left + nw, top + nh)).resize((W, H), getattr(Image, 'Resampling', Image).BICUBIC)
     return im
 
 def validate(data, min_duration=300):
@@ -184,7 +184,7 @@ def main():
             seconds=int(scene["duration_seconds"])
             for frame_no in range(seconds*fps):
                 t=frame_no/fps
-                im=frame(data,scene,si,t,elapsed+t).resize((width,height),Image.Resampling.LANCZOS)
+                im=frame(data,scene,si,t,elapsed+t).resize((width,height),getattr(Image, 'Resampling', Image).LANCZOS)
                 proc.stdin.write(im.tobytes())
             elapsed += seconds
         proc.stdin.close()
