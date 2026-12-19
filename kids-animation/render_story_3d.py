@@ -75,7 +75,7 @@ def look_at(obj, point):
     obj.rotation_euler = (Vector(point) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def add_character(actor, index, start, end, fps):
+def add_character(actor, index, start, end, fps, scene_action="idle"):
     name = actor.get("name", "Ami")
     animal = actor.get("animal", "rabbit")
     hex_color = actor.get("color", "#E9A23B").lstrip("#")
@@ -116,7 +116,7 @@ def add_character(actor, index, start, end, fps):
     mouth = sphere(name+"_mouth", (0,-0.82,0.88), (0.12,0.045,0.035), dark, root)
     parts.append(mouth)
     mouths.append(mouth)
-    action = actor.get("action", item.get("action", "idle"))
+    action = actor.get("action", scene_action)
     speed = max(0.2, float(actor.get("speed", 1.0)))
     duration = max(1, end-start)
     root.keyframe_insert(data_path="location", frame=start)
@@ -232,7 +232,7 @@ def build_story(data, output, fps):
         start = elapsed * fps + 1
         end = (elapsed + int(item["duration_seconds"])) * fps
         for idx, actor in enumerate(item.get("characters", [])):
-            add_character(actor, idx, start, end, fps)
+            add_character(actor, idx, start, end, fps, item.get("action", "idle"))
         # 3D text is kept as a readable, camera-facing story caption.
         panel_mat = material("CaptionPanel_%d"%si, (0.96,0.97,0.91))
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0,-0.65,0.15))
