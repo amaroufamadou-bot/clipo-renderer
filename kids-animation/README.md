@@ -48,7 +48,7 @@ Both modes read the same scene descriptions, character names, colors, positions,
 
 ## Automated checks
 
-GitHub Actions compiles both renderer scripts and runs unit tests for the shared story contract and 2D frame generation on every push or pull request to this branch. The Blender renderer is syntax-checked in CI, but a true Blender render still requires a runner with Blender installed; CI does not claim that a 3D MP4 has been rendered.
+GitHub Actions compiles both renderer scripts and runs unit tests for the shared story contract and 2D frame generation on every push or pull request to this branch. The Blender renderer is syntax-checked in CI, but a true Blender render still requires a runner with Blender 4.2+ installed; CI does not claim that a 3D MP4 has been rendered.
 
 Run the local checks:
 ```bash
@@ -61,7 +61,7 @@ cd kids-animation && python -m unittest discover -s tests -v
 - Python 3.10+
 - Pillow (2D engine)
 - FFmpeg available on PATH
-- Blender 4.x+ available on PATH (3D engine only)
+- Blender 4.2+ available on PATH (3D engine only; required for Eevee Next)
 
 Install:
 ```bash
@@ -82,7 +82,7 @@ The optional audio is muxed into the finished MP4. Without it, the video is stil
 
 ## Story format
 
-The formal shared JSON contract is documented in [`story.schema.json`](story.schema.json). Runtime validation in both renderers also checks scene-duration totals, supported actions, normalized character positions, RGB hex colors, preschool target age, and resolution limits before rendering.
+The formal shared JSON contract is documented in [`story.schema.json`](story.schema.json). Both engines use the same `story_validation.py` validator before rendering. It checks JSON root and field types, scene-duration totals, supported scene/character actions, animal types, names, RGB hex colors, normalized positions, character speed (0.1–5), preschool target age, FPS, and resolution limits.
 
 Each story defines a title, target age, duration, and scenes. Every scene has a setting, characters, and a short line. The renderer validates the 5–10 minute duration and creates a continuous vertical 9:16 cartoon animation at 24 fps.
 
