@@ -142,7 +142,7 @@ def main():
         temp=args.output.with_name(args.output.stem+"-muxed.mp4")
         subprocess.run([ffmpeg,"-y","-i",str(args.output),"-i",str(args.audio),
                         "-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac",
-                        "-shortest","-movflags","+faststart",str(temp)],check=True)
+                        "-af","apad","-t",str(elapsed),"-movflags","+faststart",str(temp)],check=True)
         temp.replace(args.output)
     print(f"Rendered {args.output} ({elapsed}s, {len(scenes)} animated scenes).")
 
