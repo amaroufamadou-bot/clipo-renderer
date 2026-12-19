@@ -1,0 +1,36 @@
+name: Render first kids story video
+
+on:
+  push:
+    branches: [kids-story-animation]
+    paths:
+      - "kids-animation/render-queue/**"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install --upgrade pip Pillow
+      - name: Validate story and render MP4
+        run: |
+          python -m compileall -q kids-animation
+          python kids-animation/render_story.py kids-animation/examples/leo-shares.json --output leo-shares-first-render.mp4 --engine 2d
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: leo-shares-first-render
+          path: leo-shares-first-render.mp4
+          if-no-files-found: error
+          retention-days: 7
