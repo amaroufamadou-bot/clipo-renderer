@@ -38,7 +38,11 @@ def material(name, color, roughness=0.78):
 
 
 def sphere(name, location, scale, mat, parent=None):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, location=location)
+    # Adaptive polygon budget: large character forms keep enough curvature;
+    # small facial details and props use far fewer CPU-rendered polygons.
+    largest = max(abs(float(v)) for v in scale)
+    segments, rings = (32, 20) if largest >= 0.45 else (20, 12) if largest >= 0.16 else (16, 10)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=location)
     obj = bpy.context.object
     obj.name = name
     obj.scale = scale
@@ -184,19 +188,25 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
         for side, leg in legs:
             leg.rotation_euler[0] = side * math.sin(phase) * (0.42 if action in ("walk","run","dance") else 0.04)
             leg.keyframe_insert(data_path="rotation_euler", frame=frame)
-    # Drive mouth motion from the actual generated dialogue intervals.
-    # This is dialogue-timed articulation, not phoneme-level viseme matching.
-    for frame in range(start, end + 1):
-        seconds = (frame - 1) / fps
-        speaking = any(
-            event.get("speaker") == name
-            and event.get("start_seconds", 0) <= seconds < event.get("end_seconds", 0)
-            for event in dialogue_events
-        )
-        pulse = math.sin(seconds * 15.0) > 0.05
-        for mouth in mouths:
-            mouth.scale.z = 0.035 + (0.075 if speaking and pulse else 0.0)
-            mouth.keyframe_insert(data_path="scale", frame=frame)
+    # Key only speech intervals, not every rendered frame. The old per-frame
+    # loop created thousands of redundant F-curves and slowed scene construction.
+    for event in dialogue_events:
+        if event.get("speaker") != name:
+            continue
+        speech_start = max(start, int(float(event.get("start_seconds", 0)) * fps) + 1)
+        speech_end = min(end, int(float(event.get("end_seconds", 0)) * fps) + 1)
+        if speech_end <= speech_start:
+            continue
+        for frame in range(speech_start - 2, speech_end + 3, 3):
+            frame = max(start, min(end, frame))
+            seconds = (frame - 1) / fps
+            pulse = math.sin(seconds * 15.0) > 0.05
+            for mouth in mouths:
+                mouth.scale.z = 0.035 + (0.075 if pulse else 0.0)
+                mouth.keyframe_insert(data_path="scale", frame=frame)
+    for mouth in mouths:
+        mouth.scale.z = 0.035
+        mouth.keyframe_insert(data_path="scale", frame=end)
     key_visibility(root, start, end)
     for part in parts:
         key_visibility(part, start, end)
@@ -312,7 +322,7 @@ def add_scene_environment(setting, index, start, end):
     if setting in ('forest','woodland','meadow','garden'):
         for side in (-1,1):
             x=side*(3.25+(index%2)*0.15)
-            bpy.ops.mesh.primitive_cylinder_add(vertices=12,radius=0.22,depth=2.3,location=(x,2.5,1.0))
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=0.22,depth=2.3,location=(x,2.5,1.0))
             tree=bpy.context.object
             tree.name='SceneTreeTrunk_%d_%d'%(index,side)
             tree.data.materials.append(trunk)
@@ -327,7 +337,7 @@ def add_scene_environment(setting, index, start, end):
             crown.keyframe_insert(data_path="rotation_euler", frame=end)
     elif setting in ('pond','lake','stream'):
         water=material('SceneWater_%d'%index,(0.12,0.48,0.82),0.25)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=2.2,depth=0.06,location=(0,2.0,-0.02))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=2.2,depth=0.06,location=(0,2.0,-0.02))
         pool=bpy.context.object
         pool.name='ScenePond_%d'%index
         pool.data.materials.append(water)

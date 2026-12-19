@@ -7,6 +7,7 @@ shifted to the local scene timeline so dialogue mouth cues remain aligned.
 import argparse
 import json
 import subprocess
+import time
 from pathlib import Path
 
 p = argparse.ArgumentParser()
@@ -48,8 +49,10 @@ cmd = [
     a.blender, "-b", "-noaudio", "-P", "kids-animation/render_story_3d.py", "--",
     str(scene_file), "--output", a.output, "--fps", str(a.fps), "--allow-short-render"
 ]
-print("Rendering scene", a.scene_index, "at story offset", offset, "seconds")
+print("Rendering scene", a.scene_index, "at story offset", offset, "seconds", flush=True)
+started = time.perf_counter()
 subprocess.run(cmd, check=True)
+print(f"SCENE_RENDER_SECONDS={time.perf_counter()-started:.1f}", flush=True)
 out = Path(a.output)
 if not out.is_file() or out.stat().st_size < 100_000:
     raise SystemExit("Scene render is missing or unexpectedly small.")
