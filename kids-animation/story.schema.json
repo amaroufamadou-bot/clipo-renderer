@@ -1,56 +1,136 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/kids-animation/story.schema.json",
   "title": "Preschool Animated Story",
-  "description": "Shared story format for the isolated 2D Pillow and 3D Blender renderers.",
+  "description": "Shared story format for the isolated 2D Pillow and 3D Blender renderers. Runtime additionally verifies scene-duration totals.",
   "type": "object",
-  "required": ["title", "target_age", "duration_seconds", "scenes"],
+  "required": [
+    "title",
+    "target_age",
+    "duration_seconds",
+    "scenes"
+  ],
   "properties": {
-    "title": { "type": "string", "minLength": 1 },
-    "target_age": { "enum": ["2-5", "2–5", "3-5", "3–5"] },
-    "duration_seconds": { "type": "integer", "minimum": 300, "maximum": 600 },
-    "fps": { "type": "integer", "minimum": 1, "maximum": 60, "default": 24 },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_age": {
+      "enum": [
+        "2-5",
+        "2–5",
+        "3-5",
+        "3–5"
+      ]
+    },
+    "duration_seconds": {
+      "type": "integer",
+      "minimum": 300,
+      "maximum": 600
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "default": 24
+    },
     "resolution": {
       "type": "array",
       "prefixItems": [
-        { "type": "integer", "minimum": 64, "maximum": 4096 },
-        { "type": "integer", "minimum": 64, "maximum": 4096 }
+        {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 4096
+        },
+        {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 4096
+        }
       ],
       "minItems": 2,
       "maxItems": 2,
-      "default": [720, 1280]
+      "default": [
+        720,
+        1280
+      ]
     },
     "scenes": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["duration_seconds"],
+        "required": [
+          "duration_seconds"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "setting": { "type": "string", "default": "meadow" },
-          "duration_seconds": { "type": "integer", "minimum": 1 },
-          "action": { "enum": ["idle", "walk", "run", "jump", "wave", "dance"] },
-          "line": { "type": "string" },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "setting": {
+            "type": "string"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "enum": [
+              "idle",
+              "walk",
+              "run",
+              "jump",
+              "wave",
+              "dance"
+            ]
+          },
+          "line": {
+            "type": "string"
+          },
           "characters": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "name": { "type": "string" },
-                "animal": { "enum": ["lion", "rabbit"] },
-                "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
-                "x": { "type": "number", "minimum": 0, "maximum": 1 },
-                "speed": { "type": "number", "exclusiveMinimum": 0 },
-                "action": { "enum": ["idle", "walk", "run", "jump", "wave", "dance"] }
-              },
-              "additionalProperties": true
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "animal": {
+                  "enum": [
+                    "lion",
+                    "rabbit"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "speed": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 5
+                },
+                "action": {
+                  "enum": [
+                    "idle",
+                    "walk",
+                    "run",
+                    "jump",
+                    "wave",
+                    "dance"
+                  ]
+                }
+              }
             }
           }
-        },
-        "additionalProperties": true
+        }
       }
     }
-  },
-  "additionalProperties": true
+  }
 }
