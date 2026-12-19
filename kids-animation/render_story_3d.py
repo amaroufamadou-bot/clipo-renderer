@@ -44,9 +44,8 @@ def sphere(name, location, scale, mat, parent=None):
     obj.scale = scale
     obj.data.materials.append(mat)
     bpy.ops.object.shade_smooth()
-    subdiv = obj.modifiers.new(name="Silhouette_Smoothing", type="SUBSURF")
-    subdiv.levels = 1
-    subdiv.render_levels = 1
+    # The 48x32 UV mesh is already smooth; avoid per-frame subdivision
+    # on the CPU-only GitHub runner.
     if parent:
         obj.parent = parent
         obj.location = location
@@ -220,9 +219,21 @@ def add_text(body, name, location, size, mat, start, end):
 
 def setup_scene(width, height, fps, total_frames):
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
-    if hasattr(scene, "eevee"):
-        scene.eevee.taa_render_samples = 48
+    # CPU-friendly stylized 3D rendering. Workbench keeps material colors,
+    # smooth geometry, studio shading, shadows and cavity while avoiding
+    # the extremely slow software-EGL EEVEE path on free hosted runners.
+    scene.render.engine = "BLENDER_WORKBENCH"
+    shading = scene.display.shading
+    shading.light = "STUDIO"
+    shading.studio_light = "paint.sl"
+    shading.color_type = "MATERIAL"
+    shading.show_shadows = True
+    shading.show_cavity = True
+    shading.cavity_type = "WORLD"
+    shading.curvature_ridge_factor = 1.15
+    shading.curvature_valley_factor = 0.8
+    shading.show_specular_highlight = True
+    shading.background_type = "WORLD"
     scene.render.image_settings.color_depth = "8"
     scene.render.resolution_percentage = 100
     scene.render.film_transparent = False
