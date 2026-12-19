@@ -51,6 +51,7 @@ function validateBatch(items) {
     if (x.cta !== undefined && (typeof x.cta !== "string" || x.cta.length > 250)) return "Vidéo " + (i + 1) + " : CTA invalide.";
     if (x.style !== undefined && !["explainer-2d", "navy-gold", "editorial", "terminal"].includes(x.style)) return "Vidéo " + (i + 1) + " : style non autorisé.";
   }
+  if (items.some(x => x && x.format === "long-form") && items.length > 1) return "Les vidéos longues doivent être envoyées seules dans leur lot.";
   return null;
 }
 module.exports = async function handler(req, res) {
