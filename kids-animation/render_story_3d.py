@@ -250,6 +250,27 @@ def build_story(data, output, fps):
         add_text(item.get("line",""), "Caption_%d"%si, (0,-0.79,-0.1), 0.27, title_mat,start,end)
         add_text(item.get("name",data.get("title","Notre histoire")), "SceneTitle_%d"%si,
                  (0,-0.72,6.1), 0.36, caption_mat,start,end)
+        # Add a large, colorful story prop so scenes are visually distinct.
+        # The ball is animated independently and appears throughout the shared-ball story.
+        ball_colors = [
+            (0.98, 0.25, 0.20),
+            (0.98, 0.72, 0.12),
+            (0.20, 0.58, 0.96),
+            (0.28, 0.78, 0.42),
+            (0.98, 0.42, 0.68),
+            (0.98, 0.25, 0.20),
+        ]
+        ball_mat = material("StoryBall_%d" % si, ball_colors[si % len(ball_colors)])
+        ball = sphere("StoryBall_%d" % si, (0.0, -0.35, 1.0), (0.48, 0.48, 0.48), ball_mat)
+        key_visibility(ball, start, end)
+        # Gentle bounce and side-to-side movement across this scene.
+        ball.location = (-1.0, -0.35, 1.0)
+        ball.keyframe_insert(data_path="location", frame=start)
+        mid = (start + end) // 2
+        ball.location = (0.9, -0.35, 1.8)
+        ball.keyframe_insert(data_path="location", frame=mid)
+        ball.location = (1.35, -0.35, 1.0)
+        ball.keyframe_insert(data_path="location", frame=end)
         elapsed += int(item["duration_seconds"])
     scene.render.filepath = str(output.resolve())
     scene.frame_set(1)
