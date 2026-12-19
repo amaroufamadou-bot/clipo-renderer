@@ -1,0 +1,40 @@
+name: Generate Léo & Mia free audio pack
+
+on:
+  push:
+    branches: [kids-story-animation]
+    paths:
+      - "kids-animation/audio/**"
+      - ".github/workflows/leo-mia-audio-pack.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate-audio:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate original WAV sound effects locally
+        run: python kids-animation/audio/generate_kids_sfx.py
+      - name: Verify WAV files
+        run: |
+          python - <<'PY'
+          import wave
+          from pathlib import Path
+          files = list(Path("audio-assets/generated").glob("*.wav"))
+          assert len(files) >= 7, f"Expected at least 7 WAV files, got {len(files)}"
+          for path in files:
+              with wave.open(str(path), "rb") as wav:
+                  assert wav.getframerate() == 24000
+                  assert wav.getnchannels() == 1
+                  assert wav.getnframes() > 0
+              print(path, path.stat().st_size, "bytes")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leo-mia-free-audio-pack
+          path: audio-assets/generated/*.wav
+          if-no-files-found: error
+          retention-days: 30
