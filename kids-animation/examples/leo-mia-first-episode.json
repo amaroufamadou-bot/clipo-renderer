@@ -1,17 +1,17 @@
 {
   "title": "Léo et Mia — Le ballon magique",
   "target_age": "2-5",
-  "duration_seconds": 30,
-  "fps": 8,
+  "duration_seconds": 300,
+  "fps": 4,
   "resolution": [
     320,
     568
   ],
   "scenes": [
     {
-      "name": "Une belle journée au jardin",
+      "name": "Bonjour au jardin",
       "setting": "meadow",
-      "duration_seconds": 15,
+      "duration_seconds": 50,
       "characters": [
         {
           "name": "Léo",
@@ -31,9 +31,9 @@
       "line": "Bonjour les amis ! Quelle belle journée pour jouer !"
     },
     {
-      "name": "Le ballon rebondit",
+      "name": "Le ballon coloré",
       "setting": "meadow",
-      "duration_seconds": 15,
+      "duration_seconds": 50,
       "characters": [
         {
           "name": "Léo",
@@ -47,10 +47,98 @@
           "animal": "rabbit",
           "color": "#F3C6D7",
           "x": 0.72,
+          "action": "wave"
+        }
+      ],
+      "line": "Oh ! Regardez ce joli ballon !"
+    },
+    {
+      "name": "Un petit rebond",
+      "setting": "meadow",
+      "duration_seconds": 50,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "dance"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.72,
+          "action": "jump"
+        }
+      ],
+      "line": "Boum, boum ! Le ballon rebondit doucement !"
+    },
+    {
+      "name": "À toi, Mia",
+      "setting": "meadow",
+      "duration_seconds": 50,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "wave"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.72,
           "action": "dance"
         }
       ],
-      "line": "Youpi ! On partage le ballon et on s'amuse ensemble !"
+      "line": "À toi de jouer, Mia ! On partage !"
+    },
+    {
+      "name": "On joue ensemble",
+      "setting": "meadow",
+      "duration_seconds": 50,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "dance"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.72,
+          "action": "dance"
+        }
+      ],
+      "line": "Youpi ! Jouer ensemble, c'est encore plus amusant !"
+    },
+    {
+      "name": "Bravo les amis",
+      "setting": "meadow",
+      "duration_seconds": 50,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "wave"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.72,
+          "action": "wave"
+        }
+      ],
+      "line": "Bravo ! À bientôt pour une nouvelle aventure !"
     }
   ]
 }
