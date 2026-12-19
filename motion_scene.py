@@ -351,6 +351,23 @@ def draw_money_scene(d,t,index,phrase):
     else:
         ink=(35,39,42); navy=(25,48,70); orange=(247,143,54); green=(69,151,117)
         blue=(92,139,178); pale=(231,239,228); paper=(255,253,247)
+    storybook=os.environ.get("CLIPO_CHARACTER_STYLE","").lower()=="storybook"
+    ground = navy if storybook else (229,226,214)
+    paper_fold = paper if storybook else (238,231,211)
+    paper_bg = pale if storybook else (231,224,208)
+    counter_bg = pale if storybook else (225,218,202)
+    screen_bg = paper if storybook else (237,244,238)
+    table_fill = orange if storybook else (229,188,135)
+    left_panel = pale if storybook else (224,239,230)
+    right_panel = navy if storybook else (249,230,210)
+    envelope_bg = pale if storybook else (236,221,190)
+    envelope_fold = paper if storybook else (250,239,216)
+    desk = navy if storybook else (112,75,54)
+    desk_inner = blue if storybook else (157,111,76)
+    label_bg = paper if storybook else (239,231,211)
+    ledger_line = blue if storybook else (196,155,119)
+    card_bg = navy if storybook else (229,241,231)
+    dashboard_screen = paper if storybook else (246,248,241)
     visual_index = index if index in (1,11) else money_visual_index(phrase, index)
     titles={
       1:"YOUR FIRST PAYDAY",2:"THE PAYMENT",3:"THE PAPER TRAIL",4:"THE REAL COST",5:"THE PROFIT SPLIT",
@@ -361,9 +378,9 @@ def draw_money_scene(d,t,index,phrase):
     # No repeated framed card: the main prop occupies a different part of the frame in every beat.
     if visual_index==1:
         # Hook: a dramatic first-payday reveal, deliberately distinct from the payment receipt scene.
-        d.rectangle((0,600,SW,690),fill=navy)
+        d.rectangle((0,600,SW,690),fill=ground)
         d.polygon([(68,300),(390,260),(465,610),(125,660)],fill=(255,253,247),outline=ink)
-        d.polygon([(68,300),(245,395),(390,260)],fill=paper,outline=ink)
+        d.polygon([(68,300),(245,395),(390,260)],fill=paper_fold,outline=ink)
         text(d,"YOUR FIRST",(145,350),19,blue)
         text(d,"$100",(155,405),78,green)
         d.ellipse((355,245,485,375),fill=orange,outline=ink,width=4)
@@ -381,7 +398,7 @@ def draw_money_scene(d,t,index,phrase):
         person(d,270,640,t,.76,index,BLUE)
     elif visual_index==3:
         # Overhead ledger and pen: a close-up of recording the transaction.
-        d.polygon([(95,260),(435,235),(480,665),(125,690)],fill=pale,outline=ink)
+        d.polygon([(95,260),(435,235),(480,665),(125,690)],fill=paper_bg,outline=ink)
         d.polygon([(115,245),(455,225),(475,640),(135,665)],fill=paper,outline=ink)
         text(d,"SALES LOG",(165,275),24,navy)
         for k,(lab,val) in enumerate((("DATE","JUN 12"),("CUSTOMER","FIRST CLIENT"),("SERVICE","EDITING"),("PAID","$100"))):
@@ -393,14 +410,14 @@ def draw_money_scene(d,t,index,phrase):
         d.polygon([(475,525),(486,510),(465,520)],fill=ink)
     elif visual_index==4:
         # Three oversized expense objects, not a repeated grid of mini-cards.
-        d.rectangle((0,610,SW,690),fill=pale)
+        d.rectangle((0,610,SW,690),fill=counter_bg)
         # laptop/software subscription
         d.rounded_rectangle((35,320,235,485),radius=18,fill=navy,outline=ink,width=4)
-        d.rectangle((55,342,215,455),fill=paper)
+        d.rectangle((55,342,215,455),fill=screen_bg)
         text(d,"APP",(105,365),25,green); text(d,"$12",(90,405),35,navy)
         d.polygon([(25,490),(245,490),(270,520),(5,520)],fill=(174,184,184),outline=ink)
         # supplies box
-        d.rectangle((295,385,480,555),fill=orange,outline=ink,width=4)
+        d.rectangle((295,385,480,555),fill=table_fill,outline=ink,width=4)
         d.line((295,430,480,430),fill=ink,width=3); d.line((388,385,388,555),fill=ink,width=3)
         text(d,"SUPPLIES",(315,465),17,navy)
         # receipt hanging in foreground
@@ -420,8 +437,8 @@ def draw_money_scene(d,t,index,phrase):
             d.ellipse((x+40,580,x+62,602),fill=paper)
     elif visual_index==6:
         # Hard split composition: personal and business money cannot be confused.
-        d.rectangle((0,255,270,690),fill=pale)
-        d.rectangle((270,255,SW,690),fill=navy)
+        d.rectangle((0,255,270,690),fill=left_panel)
+        d.rectangle((270,255,SW,690),fill=right_panel)
         text(d,"BUSINESS",(45,290),21,green); text(d,"PERSONAL",(315,290),21,orange)
         d.rounded_rectangle((48,375,225,590),radius=26,fill=paper,outline=green,width=5)
         d.rounded_rectangle((315,375,492,590),radius=26,fill=paper,outline=orange,width=5)
@@ -431,8 +448,8 @@ def draw_money_scene(d,t,index,phrase):
         text(d,"KEEP THEM APART",(142,625),14,navy)
     elif visual_index==7:
         # Tax / obligations envelope with money visibly reserved.
-        d.polygon([(55,390),(485,390),(450,645),(90,645)],fill=pale,outline=ink)
-        d.polygon([(55,390),(270,535),(485,390)],fill=paper,outline=ink)
+        d.polygon([(55,390),(485,390),(450,645),(90,645)],fill=envelope_bg,outline=ink)
+        d.polygon([(55,390),(270,535),(485,390)],fill=envelope_fold,outline=ink)
         d.rounded_rectangle((145,280,395,465),radius=20,fill=paper,outline=orange,width=5)
         text(d,"SET ASIDE",(190,315),20,orange)
         text(d,"TAX + BILLS",(177,365),27,navy)
@@ -452,16 +469,16 @@ def draw_money_scene(d,t,index,phrase):
         tag(d,"REINVEST WITH A REASON",105,660,t,green)
     elif visual_index==9:
         # Wallet / envelope metaphor, framed as a personal payout rather than a chart.
-        d.rounded_rectangle((72,340,468,590),radius=34,fill=navy,outline=ink,width=5)
-        d.rounded_rectangle((95,365,445,565),radius=25,fill=blue,outline=(85,57,43),width=3)
-        d.rounded_rectangle((270,405,485,505),radius=18,fill=paper,outline=ink,width=4)
+        d.rounded_rectangle((72,340,468,590),radius=34,fill=desk,outline=ink,width=5)
+        d.rounded_rectangle((95,365,445,565),radius=25,fill=desk_inner,outline=(85,57,43),width=3)
+        d.rounded_rectangle((270,405,485,505),radius=18,fill=label_bg,outline=ink,width=4)
         text(d,"YOUR PAY",(292,432),20,navy)
         coin(d,355,520,32,t)
         for k in range(3):
-            d.line((110,390+k*35,220,390+k*35),fill=blue,width=3)
+            d.line((110,390+k*35,220,390+k*35),fill=ledger_line,width=3)
     elif visual_index==11:
         # CTA: a large save/bookmark action, visually distinct from the review dashboard.
-        d.rounded_rectangle((70,275,470,655),radius=34,fill=navy,outline=green,width=5)
+        d.rounded_rectangle((70,275,470,655),radius=34,fill=card_bg,outline=green,width=5)
         d.rounded_rectangle((165,325,375,590),radius=22,fill=paper,outline=navy,width=4)
         d.polygon([(225,325),(315,325),(315,485),(270,450),(225,485)],fill=orange,outline=navy)
         text(d,"SAVE",(210,505),34,navy)
@@ -470,7 +487,7 @@ def draw_money_scene(d,t,index,phrase):
     else:
         # Review dashboard: full-width chart, checklist and a moving cursor.
         d.rounded_rectangle((38,285,502,640),radius=22,fill=(29,47,62),outline=ink,width=4)
-        d.rounded_rectangle((58,310,482,615),radius=12,fill=paper)
+        d.rounded_rectangle((58,310,482,615),radius=12,fill=dashboard_screen)
         text(d,"PROJECT REVIEW",(88,335),20,navy)
         vals=[.35,.58,.48,.77,.68,.9]
         pts=[]
