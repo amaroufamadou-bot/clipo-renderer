@@ -22,7 +22,7 @@ jobs:
   render-batch:
     name: Render bounded video batch
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -83,15 +83,18 @@ jobs:
       - name: Validate Python syntax
         run: python -m compileall -q render.py motion_scene.py scripts tests
 
+      - name: Run renderer unit tests
+        run: python -m unittest discover -s tests -v
+
       - name: Cache English male voice model
         uses: actions/cache@v4
         with:
           path: |
             models/kokoro-v1.0.int8.onnx
             models/voices-v1.0.bin
-            .cache/clipo-music-bed-v2-140s.wav
+            .cache/clipo-music-bed-v3-620s.wav
             .cache/clipo-voice/
-          key: clipo-assets-kokoro-am-michael-v2
+          key: clipo-assets-kokoro-am-michael-v3-longform
 
       - name: Install free English voice engine
         run: |

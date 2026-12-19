@@ -43,7 +43,11 @@ function validateBatch(items) {
     const x = items[i] || {};
     if (typeof x.title !== "string" || !x.title.trim() || x.title.length > 100) return "Vidéo " + (i + 1) + " : titre requis (100 caractères max).";
     if (typeof x.hook !== "string" || !x.hook.trim() || x.hook.length > 250) return "Vidéo " + (i + 1) + " : accroche invalide.";
-    if (typeof x.script !== "string" || x.script.length > 7000 || wordCount(x.hook + " " + x.script + " " + (x.cta || "")) < 110) return "Vidéo " + (i + 1) + " : script trop court ou trop long (110 mots minimum, 7 000 caractères max).";
+    const format = typeof x.format === "string" ? x.format : "short";
+    const words = wordCount(x.hook + " " + x.script + " " + (x.cta || ""));
+    if (!["short", "long-form"].includes(format)) return "Vidéo " + (i + 1) + " : format non autorisé.";
+    if (typeof x.script !== "string" || (format === "long-form" ? x.script.length > 12000 || words < 600 || words > 1500 : x.script.length > 7000 || words < 110)) return format === "long-form" ? "Vidéo " + (i + 1) + " : une vidéo longue doit contenir environ 600 à 1 500 mots (12 000 caractères max)." : "Vidéo " + (i + 1) + " : script trop court ou trop long (110 mots minimum, 7 000 caractères max).";
+    if (format === "long-form" && x.character_style !== undefined && x.character_style !== "storybook") return "Vidéo " + (i + 1) + " : le format long utilise le personnage Pip.";
     if (x.cta !== undefined && (typeof x.cta !== "string" || x.cta.length > 250)) return "Vidéo " + (i + 1) + " : CTA invalide.";
     if (x.style !== undefined && !["explainer-2d", "navy-gold", "editorial", "terminal"].includes(x.style)) return "Vidéo " + (i + 1) + " : style non autorisé.";
   }

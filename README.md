@@ -26,7 +26,7 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 ## Batch production and website automation
 
 - The batch workflow accepts 1–5 videos per run and renders them sequentially on one standard GitHub runner.
-- Each video must contain at least 30 words and render between 20 and 75 seconds. The batch gate verifies H.264, 1080×1920, 30 fps, AAC/48 kHz, duration and subtitle-file presence before uploading.
+- Short videos retain the 20–75 second limit. Long-form jobs use `"format": "long-form"` and are validated between 300 and 600 seconds (5–10 minutes). Long-form uses Pip, an original orange-fox storybook educator, with rounded diagrams and brighter navy/orange/blue/mint scenes. The long-form renderer draws at 15 fps internally to control CPU load and encodes the final MP4 at 30 fps. Every output is checked for H.264, 1080×1920, 30 fps, AAC/48 kHz, duration, exact narration/subtitle alignment and loudness.
 - The Vercel website calls the private `/api/queue` serverless endpoint. The browser never receives the GitHub token.
 - Configure these **Production** environment variables in the Vercel project:
   - `CLIPO_GITHUB_TOKEN`: a GitHub fine-grained token restricted to this repository, with **Actions: Read and write** and repository **Metadata: Read-only**.
@@ -37,7 +37,7 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 ## Zero-spend safeguards
 
 - Only GitHub-hosted standard runners are used.
-- The workflow has a 45-minute timeout and does not create persistent cloud machines.
+- The workflow has a 120-minute timeout and does not create persistent cloud machines. Long-form rendering is more CPU-intensive; GitHub Actions quotas and runner availability still apply.
 - No third-party paid API, paid AI credits or external paid stock/music assets are used.
 - The public repository contains generic renderer code only. Never commit private scripts, credentials or personal assets.
 - GitHub Actions availability and quotas remain governed by GitHub's plan and current policies. The workflow does not deliberately invoke paid services.
@@ -48,7 +48,7 @@ The renderer uses slower, scene-specific camera movement, distinct money-managem
 
 ## Honest limitations
 
-This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. The visual direction combines editorial typography, warm cream/orange/ink accents, illustrated business props, layered light and shadows, and the approved recurring student mascot. It is a deliberately coherent 2D/2.5D motion-design system, not generated 3D footage; character consistency and scene choreography are produced procedurally. The narration uses a free open-source Kokoro neural voice, not a premium human voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
+This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. The short-form visual direction uses editorial typography and the approved Student Hustler mascot. Long-form uses a separate, playful storybook direction with Pip the orange fox, rounded educational graphics, and a navy/orange/blue/mint palette. It is a deliberately coherent 2D/2.5D motion-design system, not generated 3D footage; character consistency and scene choreography are produced procedurally. The narration uses a free open-source Kokoro neural voice, not a premium human voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
 
 ## Local development
 
