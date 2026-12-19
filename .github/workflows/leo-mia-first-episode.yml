@@ -6,10 +6,17 @@ on:
     paths:
       - "kids-animation/examples/leo-mia-first-episode.json"
       - "kids-animation/render_story_3d.py"
+      - "kids-animation/audio/**"
+      - "kids-animation/story_validation.py"
+      - ".github/workflows/leo-mia-first-episode.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: leo-mia-full-episode-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   render-episode:
