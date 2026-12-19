@@ -5,6 +5,7 @@ on:
     branches: [kids-story-animation]
     paths:
       - "kids-animation/render_story.py"
+      - "kids-animation/render_story_3d.py"
       - "kids-animation/story_validation.py"
       - "kids-animation/examples/leo-mia-3d-smoke.json"
       - ".github/workflows/leo-mia-3d-smoke.yml"
