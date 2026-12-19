@@ -56,9 +56,11 @@ jobs:
         run: |
           python scripts/preflight.py --root .
           python -m unittest discover -s tests -p 'test_*.py' -v
-      - name: Render and run technical QA
+      - name: Render and enforce mandatory post-render quality gates
         id: production
-        run: python scripts/run_local.py --input work/production/episode.json
+        run: |
+          python scripts/run_local.py --input work/production/episode.json
+          test -s work/*/verification-report.json
       - name: Preserve output even when a gate fails
         if: always()
         uses: actions/upload-artifact@v4
