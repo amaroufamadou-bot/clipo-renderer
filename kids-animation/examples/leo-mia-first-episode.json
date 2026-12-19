@@ -18,14 +18,16 @@
           "animal": "lion",
           "color": "#E9A23B",
           "x": 0.34,
-          "action": "wave"
+          "action": "wave",
+          "emotion": "happy"
         },
         {
           "name": "Mia",
           "animal": "rabbit",
           "color": "#F3C6D7",
           "x": 0.72,
-          "action": "idle"
+          "action": "idle",
+          "emotion": "curious"
         }
       ],
       "line": "Bonjour les amis ! Quelle belle journée pour jouer !"
@@ -40,14 +42,16 @@
           "animal": "lion",
           "color": "#E9A23B",
           "x": 0.34,
-          "action": "jump"
+          "action": "jump",
+          "emotion": "curious"
         },
         {
           "name": "Mia",
           "animal": "rabbit",
           "color": "#F3C6D7",
           "x": 0.72,
-          "action": "wave"
+          "action": "wave",
+          "emotion": "excited"
         }
       ],
       "line": "Oh ! Regardez ce joli ballon !"
@@ -62,14 +66,16 @@
           "animal": "lion",
           "color": "#E9A23B",
           "x": 0.34,
-          "action": "dance"
+          "action": "dance",
+          "emotion": "thoughtful"
         },
         {
           "name": "Mia",
           "animal": "rabbit",
           "color": "#F3C6D7",
           "x": 0.72,
-          "action": "jump"
+          "action": "jump",
+          "emotion": "worried"
         }
       ],
       "line": "Boum, boum ! Le ballon rebondit doucement !"
@@ -84,14 +90,16 @@
           "animal": "lion",
           "color": "#E9A23B",
           "x": 0.34,
-          "action": "wave"
+          "action": "wave",
+          "emotion": "happy"
         },
         {
           "name": "Mia",
           "animal": "rabbit",
           "color": "#F3C6D7",
           "x": 0.72,
-          "action": "dance"
+          "action": "dance",
+          "emotion": "excited"
         }
       ],
       "line": "À toi de jouer, Mia ! On partage !"
@@ -106,14 +114,16 @@
           "animal": "lion",
           "color": "#E9A23B",
           "x": 0.34,
-          "action": "dance"
+          "action": "dance",
+          "emotion": "excited"
         },
         {
           "name": "Mia",
           "animal": "rabbit",
           "color": "#F3C6D7",
           "x": 0.72,
-          "action": "dance"
+          "action": "dance",
+          "emotion": "happy"
         }
       ],
       "line": "Youpi ! Jouer ensemble, c'est encore plus amusant !"
@@ -128,14 +138,16 @@
           "animal": "lion",
           "color": "#E9A23B",
           "x": 0.34,
-          "action": "wave"
+          "action": "wave",
+          "emotion": "calm"
         },
         {
           "name": "Mia",
           "animal": "rabbit",
           "color": "#F3C6D7",
           "x": 0.72,
-          "action": "wave"
+          "action": "wave",
+          "emotion": "calm"
         }
       ],
       "line": "Bravo ! À bientôt pour une nouvelle aventure !"
