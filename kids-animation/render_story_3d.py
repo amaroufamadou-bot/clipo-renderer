@@ -165,7 +165,8 @@ def add_text(body, name, location, size, mat, start, end):
 def setup_scene(width, height, fps, total_frames):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 32
+    if hasattr(scene, "eevee"):
+        scene.eevee.taa_render_samples = 32
     scene.render.resolution_x = width
     scene.render.resolution_y = height
     scene.render.resolution_percentage = 100
@@ -249,11 +250,55 @@ def main():
     parser.add_argument("--fps", type=int, default=FPS)
     args = parser.parse_args(argv)
     data = json.loads(args.story.read_text(encoding="utf-8"))
-    duration = int(data.get("duration_seconds",0))
-    scenes = data.get("scenes",[])
-    if not 300 <= duration <= 600 or not scenes or sum(int(s.get("duration_seconds",0)) for s in scenes) != duration:
-        raise SystemExit("Story must be 5–10 minutes and scene durations must sum to duration_seconds.")
+    duration = data.get("duration_seconds")
+    scenes = data.get("scenes", [])
+    if not isinstance(data, dict):
+        raise SystemExit("Story root must be a JSON object.")
+    if isinstance(duration, bool) or not isinstance(duration, int) or not 300 <= duration <= 600:
+        raise SystemExit("Story duration must be 300–600 seconds (5–10 minutes).")
+    if data.get("target_age") not in ("2-5", "2–5", "3-5", "3–5"):
+        raise SystemExit("Set target_age to an approved preschool range such as '2-5'.")
+    if not isinstance(scenes, list) or not scenes:
+        raise SystemExit("Story must contain at least one scene.")
+    total = 0
+    for index, item in enumerate(scenes, 1):
+        if not isinstance(item, dict):
+            raise SystemExit(f"Scene {index} must be an object.")
+        seconds = item.get("duration_seconds")
+        if isinstance(seconds, bool) or not isinstance(seconds, int) or seconds <= 0:
+            raise SystemExit(f"Scene {index} must have a positive integer duration_seconds.")
+        total += seconds
+        actors = item.get("characters", [])
+        if not isinstance(actors, list):
+            raise SystemExit(f"Scene {index} characters must be a list.")
+        for actor in actors:
+            if not isinstance(actor, dict):
+                raise SystemExit(f"Every character in scene {index} must be an object.")
+            action = actor.get("action", "idle")
+            if action not in ("idle", "walk", "run", "jump", "wave", "dance"):
+                raise SystemExit(f"Unsupported character action: {action}")
+            color = actor.get("color", "#E9A23B")
+            try:
+                if not isinstance(color, str) or len(color) != 7 or not color.startswith("#"):
+                    raise ValueError()
+                int(color[1:], 16)
+            except ValueError:
+                raise SystemExit(f"Invalid character color: {color}. Use #RRGGBB.")
+            x = actor.get("x", 0.5)
+            if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 1:
+                raise SystemExit("Character x positions must be between 0 and 1.")
+    if total != duration:
+        raise SystemExit("Scene durations must sum exactly to duration_seconds.")
+    resolution = data.get("resolution", [W, H])
+    if (not isinstance(resolution, list) or len(resolution) != 2 or
+            any(isinstance(v, bool) or not isinstance(v, int) or v < 64 or v > 4096 for v in resolution)):
+        raise SystemExit("resolution must be [width, height] with integer dimensions from 64 to 4096.")
+    if not 1 <= args.fps <= 60:
+        raise SystemExit("--fps must be between 1 and 60.")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     build_story(data,args.output,args.fps)
+    if not args.output.is_file() or args.output.stat().st_size == 0:
+        raise SystemExit("Blender finished without creating a non-empty output video.")
     print("Rendered 3D story:",args.output)
 
 
