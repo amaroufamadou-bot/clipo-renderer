@@ -44,7 +44,7 @@ If Blender is installed under a nonstandard executable name or location, pass it
 python kids-animation/render_story.py kids-animation/examples/leo-shares.json --output leo-3d.mp4 --engine 3d --blender /path/to/blender
 ```
 
-Both modes read the same scene descriptions, character names, colors, positions, and actions. The 2D engine remains the default so existing workflows continue to work. The first 3D engine is a procedural stylized 3D foundation; it is not yet a professional character-rig, facial lip-sync, or motion-capture pipeline. Rendering 5–10 minutes in 3D can take substantially longer and requires a capable computer.
+Both modes read the same scene descriptions, character names, colors, positions, and actions. The 2D engine remains the default so existing workflows continue to work. The first 3D engine is a procedural stylized 3D foundation with animated body/limb actions and a simple procedural mouth-speaking cue. The mouth cue is not synchronized to narration. It is not yet a professional character-rig, audio-driven facial lip-sync, or motion-capture pipeline. Rendering 5–10 minutes in 3D can take substantially longer and requires a capable computer.
 
 ## Automated checks
 
@@ -81,6 +81,9 @@ python kids-animation/render_story.py kids-animation/examples/leo-shares.json --
 The optional audio is muxed into the finished MP4. Without it, the video is still rendered with animated character dialogue cues and on-screen captions; no synthetic voice is claimed.
 
 ## Story format
+
+The formal shared JSON contract is documented in [`story.schema.json`](story.schema.json). Runtime validation in both renderers also checks scene-duration totals, supported actions, normalized character positions, RGB hex colors, preschool target age, and resolution limits before rendering.
+
 Each story defines a title, target age, duration, and scenes. Every scene has a setting, characters, and a short line. The renderer validates the 5–10 minute duration and creates a continuous vertical 9:16 cartoon animation at 24 fps.
 
 ## Production quality gates
