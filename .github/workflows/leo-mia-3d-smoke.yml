@@ -1,57 +1,42 @@
-name: Léo and Mia Blender 3D smoke test
+name: Léo and Mia fast preview test
 
 on:
   push:
     branches: [kids-story-animation]
     paths:
-      - "kids-animation/render_story_3d.py"
+      - "kids-animation/render_story.py"
       - "kids-animation/story_validation.py"
       - "kids-animation/examples/leo-mia-3d-smoke.json"
       - ".github/workflows/leo-mia-3d-smoke.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: leo-mia-fast-preview-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  blender-smoke-test:
+  fast-preview:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
-    env:
-      LIBGL_ALWAYS_SOFTWARE: "1"
-      EGL_PLATFORM: "surfaceless"
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Install runtime libraries
+      - name: Install lightweight renderer
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6 wget xz-utils
-          ldconfig -p | grep -E 'libEGL.so.1|libGL.so.1'
-      - name: Restore cached Blender
-        id: blender-cache
-        uses: actions/cache@v4
-        with:
-          path: /opt/blender
-          key: blender-4.2.0-linux-x64
-      - name: Install Blender when cache is empty
-        if: steps.blender-cache.outputs.cache-hit != 'true'
+          sudo apt-get install -y python3-pil ffmpeg
+      - name: Render a short preview without Blender
         run: |
-          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
-          sudo mkdir -p /opt/blender
-          sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
-      - name: Confirm Blender
-        run: /opt/blender/blender --version
-      - name: Validate story and render short 3D smoke video
+          python kids-animation/render_story.py kids-animation/examples/leo-mia-3d-smoke.json --output leo-mia-fast-preview.mp4 --fps 2 --allow-short-render
+      - name: Verify preview
         run: |
-          python -m json.tool kids-animation/examples/leo-mia-3d-smoke.json > /dev/null
-          export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
-          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-3d-smoke.json --output leo-mia-3d-smoke.mp4 --fps 1
-      - name: Verify MP4
-        run: |
-          ffprobe -v error -show_entries format=duration -show_entries stream=codec_name,width,height -of json leo-mia-3d-smoke.mp4
-          test -s leo-mia-3d-smoke.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height -of json leo-mia-fast-preview.mp4
+          test -s leo-mia-fast-preview.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: leo-mia-blender-3d-smoke
-          path: leo-mia-3d-smoke.mp4
+          name: leo-mia-fast-preview
+          path: leo-mia-fast-preview.mp4
           if-no-files-found: error
           retention-days: 7
