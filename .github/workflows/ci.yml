@@ -1,0 +1,43 @@
+name: Renderer CI
+
+on:
+  push:
+    branches: ["wealth-factory-english", "long-form-storybook"]
+    paths:
+      - "render.py"
+      - "motion_scene.py"
+      - "storybook_character.py"
+      - "scripts/**"
+      - "tests/**"
+      - "requirements.txt"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "render.py"
+      - "motion_scene.py"
+      - "storybook_character.py"
+      - "scripts/**"
+      - "tests/**"
+      - "requirements.txt"
+      - ".github/workflows/ci.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile Python
+        run: python -m compileall -q render.py motion_scene.py storybook_character.py scripts tests
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
