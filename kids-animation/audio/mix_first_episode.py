@@ -61,7 +61,7 @@ dialogue = [
     (2, "fr+m3", "Bonjour les amis ! Quelle belle journée pour jouer !"),
     (52, "fr+f3", "Oh ! Regardez ce joli ballon !"),
     (102, "fr+m3", "Boum, boum ! Le ballon rebondit doucement !"),
-    (152, "fr+f3", "À toi de jouer, Léo ! On partage !"),
+    (152, "fr+m3", "À toi de jouer, Mia ! On partage !"),
     (202, "fr+m3", "Youpi ! Jouer ensemble, c'est encore plus amusant !"),
     (252, "fr+f3", "Bravo les amis ! À bientôt pour une nouvelle aventure !")
 ]
