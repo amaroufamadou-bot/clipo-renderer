@@ -59,6 +59,16 @@ def frame_metrics(path,profile):
     return {"palette_share":shares,"dark_pixel_ratio":dark,"clipped_bright_ratio":bright,
             "edge_detail":edge_mean,"lower_third_edge_detail":lower_edges}
 
+def determine_status(score, checks, publish_threshold=78, hard_threshold=65):
+    """A single failed measurable quality gate must prevent PASS."""
+    hard_fails = sum(1 for item in checks if item.get("status") == "FAIL")
+    if score >= publish_threshold and hard_fails == 0:
+        return "PASS"
+    if score >= hard_threshold and hard_fails == 0:
+        return "REVIEW"
+    return "FAIL"
+
+
 def main():
     profile=json.loads(PROFILE.read_text(encoding="utf-8"))
     ref=profile["reference_style"]
@@ -195,11 +205,10 @@ def main():
         scores[cat]=round(mean(vals) if vals else 0,1)
     total_weight=sum(weights.values())
     score=round(sum(scores[k]*weights[k] for k in weights)/total_weight)
-    hard_fails=sum(c["status"]=="FAIL" for c in checks)
     failed_checks=sum(c["status"]!="PASS" for c in checks)
     threshold=profile["scoring"]["minimum_publish_score"]
     hard_threshold=profile["scoring"]["minimum_hard_gate_score"]
-    status="PASS" if score>=threshold and hard_fails==0 else ("REVIEW" if score>=hard_threshold and hard_fails==0 else "FAIL")
+    status=determine_status(score, checks, threshold, hard_threshold)
     if status!="PASS":
         warnings.append(f"Publication blocked: score {score}/100; required {threshold}/100. Status={status}.")
     return finish(checks,warnings,score,profile,scores,status)
