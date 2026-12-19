@@ -218,6 +218,43 @@ def setup_scene(width, height, fps, total_frames):
     return scene
 
 
+
+def add_scene_environment(setting, index, start, end):
+    accent_colors = [(0.98,0.42,0.28),(0.98,0.76,0.22),(0.25,0.66,0.88),(0.32,0.76,0.42),(0.94,0.48,0.68),(0.72,0.55,0.92)]
+    accent = material('SceneAccent_%d' % index, accent_colors[index % len(accent_colors)])
+    trunk = material('SceneTrunk_%d' % index, (0.34,0.18,0.10))
+    leaves = material('SceneLeaves_%d' % index, (0.12,0.42,0.20))
+    for side in (-1, 1):
+        for j in range(3):
+            flower = sphere('SceneFlower_%d_%d_%d' % (index,side,j), (side*(2.5+j*0.55),-0.15,0.18+(j%2)*0.08), (0.18,0.18,0.18), accent)
+            key_visibility(flower,start,end)
+    if setting in ('forest','woodland','meadow','garden'):
+        for side in (-1,1):
+            x=side*(4.1+(index%2)*0.3)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12,radius=0.22,depth=2.3,location=(x,2.5,1.0))
+            tree=bpy.context.object
+            tree.name='SceneTreeTrunk_%d_%d'%(index,side)
+            tree.data.materials.append(trunk)
+            key_visibility(tree,start,end)
+            crown=sphere('SceneTreeCrown_%d_%d'%(index,side),(x,2.5,2.5),(1.05,0.8,1.1),leaves)
+            key_visibility(crown,start,end)
+    elif setting in ('pond','lake','stream'):
+        water=material('SceneWater_%d'%index,(0.12,0.48,0.82),0.25)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=2.2,depth=0.06,location=(0,2.0,-0.02))
+        pool=bpy.context.object
+        pool.name='ScenePond_%d'%index
+        pool.data.materials.append(water)
+        key_visibility(pool,start,end)
+    elif setting in ('hill','mountain','meadow_hill'):
+        for side in (-1,1):
+            rock=sphere('SceneHillRock_%d_%d'%(index,side),(side*3.0,2.8,0.15),(1.0,0.7,0.45),accent)
+            key_visibility(rock,start,end)
+    cloud_mat=material('SceneCloud_%d'%index,(0.96,0.97,1.0))
+    for j,x in enumerate((-2.8,0.0,2.8)):
+        cloud=sphere('SceneCloud_%d_%d'%(index,j),(x,3.8,5.2+0.35*(j%2)),(0.72,0.28,0.28),cloud_mat)
+        key_visibility(cloud,start,end)
+
+
 def build_story(data, output, fps):
     scenes = data["scenes"]
     total_seconds = int(data["duration_seconds"])
@@ -238,6 +275,14 @@ def build_story(data, output, fps):
     for si, item in enumerate(scenes):
         start = elapsed * fps + 1
         end = (elapsed + int(item["duration_seconds"])) * fps
+        camera = scene.camera
+        camera.location = (((si % 3) - 1) * 0.65, -17.0, 7.2 + (0.25 if si % 2 else 0.0))
+        look_at(camera, (0, 0, 2.4 + (0.12 if si % 2 else 0.0)))
+        camera.keyframe_insert(data_path="location", frame=start)
+        camera.keyframe_insert(data_path="rotation_euler", frame=start)
+        camera.keyframe_insert(data_path="location", frame=end)
+        camera.keyframe_insert(data_path="rotation_euler", frame=end)
+        add_scene_environment(item.get("setting", "meadow"), si, start, end)
         for idx, actor in enumerate(item.get("characters", [])):
             add_character(actor, idx, start, end, fps, item.get("action", "idle"))
         panel_mat = material("CaptionPanel_%d"%si, (0.96,0.97,0.91))
