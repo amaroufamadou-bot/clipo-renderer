@@ -18,10 +18,10 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender 4.2.0
+      - name: Install Blender 4.2.0 and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y wget xz-utils libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6
+          sudo apt-get install -y wget xz-utils ffmpeg libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6
           wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
           mkdir -p /opt/blender
           tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
