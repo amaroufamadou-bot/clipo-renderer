@@ -166,6 +166,8 @@ def main():
         raise SystemExit(f"BATCH_JSON invalide: {exc}")
     if not isinstance(BATCH, list) or not 1 <= len(BATCH) <= MAX_BATCH:
         raise SystemExit(f"Le lot doit contenir entre 1 et {MAX_BATCH} vidéos.")
+    if any(isinstance(item, dict) and item.get("format") == "long-form" for item in BATCH) and len(BATCH) > 1:
+        raise SystemExit("Les vidéos longues doivent être rendues seules pour respecter le budget CPU du runner.")
     DEST.mkdir(exist_ok=True)
     CACHE.mkdir(exist_ok=True)
     # One deterministic 140-second music bed is shared by all parallel renders.
