@@ -1,0 +1,56 @@
+{
+  "title": "Léo et Mia — Le ballon magique",
+  "target_age": "2-5",
+  "duration_seconds": 30,
+  "fps": 8,
+  "resolution": [
+    320,
+    568
+  ],
+  "scenes": [
+    {
+      "name": "Une belle journée au jardin",
+      "setting": "meadow",
+      "duration_seconds": 15,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "wave"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.72,
+          "action": "idle"
+        }
+      ],
+      "line": "Bonjour les amis ! Quelle belle journée pour jouer !"
+    },
+    {
+      "name": "Le ballon rebondit",
+      "setting": "meadow",
+      "duration_seconds": 15,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "jump"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.72,
+          "action": "dance"
+        }
+      ],
+      "line": "Youpi ! On partage le ballon et on s'amuse ensemble !"
+    }
+  ]
+}
