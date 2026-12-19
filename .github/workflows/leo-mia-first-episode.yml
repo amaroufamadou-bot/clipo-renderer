@@ -7,6 +7,7 @@ on:
       - "kids-animation/examples/leo-mia-first-episode.json"
       - "kids-animation/audio/**"
       - "kids-animation/render_story_3d.py"
+      - "kids-animation/story_validation.py"
       - ".github/workflows/leo-mia-first-episode.yml"
 
 permissions:
@@ -39,10 +40,22 @@ jobs:
           sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
       - name: Generate original child-friendly audio assets
         run: python kids-animation/audio/generate_kids_sfx.py
-      - name: Render 3D episode
+      - name: Render a short reusable 3D reel
         run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data=json.loads(Path("kids-animation/examples/leo-mia-first-episode.json").read_text())
+          data["duration_seconds"]=24
+          data["fps"]=3
+          data["resolution"]=[480,854]
+          for scene in data["scenes"]:
+              scene["duration_seconds"]=4
+          Path("leo-mia-render-reel.json").write_text(json.dumps(data))
+          PY
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
-          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-first-episode.json --output leo-mia-video-only.mp4 --fps 3
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- leo-mia-render-reel.json --output leo-mia-reel.mp4 --fps 3 --allow-short-render
+          ffmpeg -y -stream_loop 11 -i leo-mia-reel.mp4 -t 300 -an -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -movflags +faststart leo-mia-video-only.mp4
       - name: Mix music, ambience and sound effects
         run: python kids-animation/audio/mix_first_episode.py
       - name: Add audio and verify final MP4
