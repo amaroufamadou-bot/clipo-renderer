@@ -1,144 +1,29 @@
 {
-  "title": "Test technique 3D — Léo et Mia",
+  "title": "Test technique rapide 3D — Léo et Mia",
   "target_age": "2-5",
-  "duration_seconds": 300,
+  "duration_seconds": 12,
   "fps": 1,
-  "resolution": [
-    320,
-    568
-  ],
+  "resolution": [160, 284],
   "scenes": [
     {
       "name": "Bonjour au jardin",
       "setting": "meadow",
-      "duration_seconds": 50,
+      "duration_seconds": 6,
       "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "wave"
-        },
-        {
-          "name": "Mia",
-          "animal": "rabbit",
-          "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "idle"
-        }
+        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "wave"},
+        {"name": "Mia", "animal": "rabbit", "color": "#F3C6D7", "x": 0.72, "action": "idle"}
       ],
       "line": "Bonjour ! C'est une belle journée pour jouer ensemble."
     },
     {
-      "name": "Le ballon",
+      "name": "On joue ensemble",
       "setting": "meadow",
-      "duration_seconds": 50,
+      "duration_seconds": 6,
       "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "jump"
-        },
-        {
-          "name": "Mia",
-          "animal": "rabbit",
-          "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "wave"
-        }
+        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "jump"},
+        {"name": "Mia", "animal": "rabbit", "color": "#F3C6D7", "x": 0.72, "action": "wave"}
       ],
-      "line": "Regarde ce ballon ! On peut jouer à deux."
-    },
-    {
-      "name": "On s'écoute",
-      "setting": "meadow",
-      "duration_seconds": 50,
-      "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "idle"
-        },
-        {
-          "name": "Mia",
-          "animal": "rabbit",
-          "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "idle"
-        }
-      ],
-      "line": "Chacun son tour, et chacun peut proposer une idée."
-    },
-    {
-      "name": "Un jeu ensemble",
-      "setting": "meadow",
-      "duration_seconds": 50,
-      "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "dance"
-        },
-        {
-          "name": "Mia",
-          "animal": "rabbit",
-          "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "dance"
-        }
-      ],
-      "line": "Youpi ! Jouer ensemble, c'est encore plus amusant."
-    },
-    {
-      "name": "Une belle amitié",
-      "setting": "meadow",
-      "duration_seconds": 50,
-      "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "wave"
-        },
-        {
-          "name": "Mia",
-          "animal": "rabbit",
-          "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "jump"
-        }
-      ],
-      "line": "Merci d'avoir joué avec moi, Mia !"
-    },
-    {
-      "name": "À bientôt",
-      "setting": "sunset",
-      "duration_seconds": 50,
-      "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "wave"
-        },
-        {
-          "name": "Mia",
-          "animal": "rabbit",
-          "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "wave"
-        }
-      ],
-      "line": "À bientôt les amis !"
+      "line": "Youpi ! Jouer ensemble, c'est amusant."
     }
   ]
 }
