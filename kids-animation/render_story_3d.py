@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Blender-based stylized 3D renderer for preschool story JSON files.
+
+Run with:
+  blender -b -P render_story_3d.py -- story.json --output story-3d.mp4
+This file is executed by Blender's bundled Python interpreter.
+"""
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+W, H = 720, 1280
+FPS = 24
+
+
+def material(name, color, roughness=0.78):
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*color, 1.0)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+        bsdf.inputs["Roughness"].default_value = roughness
+    return mat
+
+
+def sphere(name, location, scale, mat, parent=None):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = scale
+    obj.data.materials.append(mat)
+    bpy.ops.object.shade_smooth()
+    if parent:
+        obj.parent = parent
+        obj.location = location
+    return obj
+
+
+def cylinder_between(name, a, b, radius, mat, parent=None):
+    a, b = Vector(a), Vector(b)
+    direction = b - a
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=radius, depth=direction.length,
+                                        location=(a + b) / 2)
+    obj = bpy.context.object
+    obj.name = name
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
+    obj.data.materials.append(mat)
+    bpy.ops.object.shade_smooth()
+    if parent:
+        obj.parent = parent
+        obj.matrix_parent_inverse = parent.matrix_world.inverted()
+    return obj
+
+
+def key_visibility(obj, start, end):
+    obj.hide_render = True
+    obj.keyframe_insert(data_path="hide_render", frame=max(1, start - 1))
+    obj.hide_render = False
+    obj.keyframe_insert(data_path="hide_render", frame=start)
+    obj.keyframe_insert(data_path="hide_render", frame=end)
+    obj.hide_render = True
+    obj.keyframe_insert(data_path="hide_render", frame=end + 1)
+
+
+def look_at(obj, point):
+    obj.rotation_euler = (Vector(point) - obj.location).to_track_quat("-Z", "Y").to_euler()
+
+
+def add_character(actor, index, start, end, fps):
+    name = actor.get("name", "Ami")
+    animal = actor.get("animal", "rabbit")
+    hex_color = actor.get("color", "#E9A23B").lstrip("#")
+    color = tuple(int(hex_color[i:i+2], 16) / 255 for i in (0, 2, 4))
+    fur = material("Fur_" + name, color)
+    dark = material("Outline_" + name, (0.20, 0.13, 0.10))
+    cream = material("Muzzle_" + name, (1.0, 0.82, 0.68))
+    white = material("EyeWhite_" + name, (1.0, 1.0, 1.0))
+    black = material("Eye_" + name, (0.035, 0.03, 0.04))
+    root = bpy.data.objects.new("Actor_" + name, None)
+    bpy.context.collection.objects.link(root)
+    root.location = (float(actor.get("x", 0.5)) * 8 - 4, 0, 1.65)
+    parts = []
+    parts.append(sphere(name+"_body", (0, 0, 0), (0.72, 0.48, 0.95), fur, root))
+    parts.append(sphere(name+"_head", (0, -0.02, 1.12), (0.78, 0.64, 0.72), fur, root))
+    if animal == "lion":
+        mane = material("Mane_" + name, (0.52, 0.25, 0.08))
+        parts.append(sphere(name+"_mane", (0, 0.08, 1.10), (0.98, 0.76, 0.91), mane, root))
+        parts.append(sphere(name+"_face", (0, -0.48, 1.12), (0.62, 0.28, 0.58), fur, root))
+        for side in (-1, 1):
+            parts.append(sphere(name+"_ear", (side*0.57, -0.02, 1.66), (0.22,0.18,0.25), fur, root))
+    else:
+        for side in (-1, 1):
+            ear = sphere(name+"_ear", (side*0.34, 0.0, 1.82), (0.20,0.18,0.58), fur, root)
+            ear.rotation_euler[1] = side * -0.18
+            parts.append(ear)
+    for side in (-1, 1):
+        parts.append(sphere(name+"_eye_white", (side*0.27, -0.59, 1.28), (0.13,0.08,0.18), white, root))
+        parts.append(sphere(name+"_pupil", (side*0.27, -0.665, 1.27), (0.065,0.045,0.10), black, root))
+        parts.append(sphere(name+"_arm", (side*0.69, -0.02, 0.28), (0.20,0.20,0.48), fur, root))
+        parts.append(sphere(name+"_leg", (side*0.32, 0.0, -0.78), (0.23,0.25,0.38), dark, root))
+    parts.append(sphere(name+"_muzzle", (0,-0.69,0.98), (0.29,0.13,0.20), cream, root))
+    parts.append(sphere(name+"_nose", (0,-0.81,1.08), (0.10,0.07,0.07), dark, root))
+    parts.append(sphere(name+"_smile", (0,-0.81,0.88), (0.10,0.035,0.035), dark, root))
+    action = actor.get("action", "idle")
+    speed = max(0.2, float(actor.get("speed", 1.0)))
+    duration = max(1, end-start)
+    root.keyframe_insert(data_path="location", frame=start)
+    root.keyframe_insert(data_path="rotation_euler", frame=start)
+    for frame in range(start, end + 1, max(1, int(fps / 2))):
+        phase = (frame-start) / fps * (7.5 if action in ("run","dance") else 3.2) * speed
+        bob = math.sin(phase) * (0.16 if action in ("jump","dance") else 0.07 if action in ("walk","run") else 0.025)
+        if action == "jump":
+            bob += abs(math.sin((frame-start)/fps*2.1))*0.55
+        root.location.z = 1.65 + bob
+        if action in ("walk", "run"):
+            root.location.x = float(actor.get("x",0.5))*8-4 + math.sin(phase)* (0.55 if action=="run" else 0.28)
+        if action == "dance":
+            root.rotation_euler[1] = math.sin(phase)*0.16
+        elif action == "wave":
+            root.rotation_euler[1] = math.sin(phase*1.6)*0.035
+        root.keyframe_insert(data_path="location", frame=frame)
+        root.keyframe_insert(data_path="rotation_euler", frame=frame)
+    key_visibility(root, start, end)
+    for part in parts:
+        key_visibility(part, start, end)
+    return root
+
+
+def add_text(body, name, location, size, mat, start, end):
+    curve = bpy.data.curves.new(name, "FONT")
+    curve.body = body
+    curve.size = size
+    curve.align_x = "CENTER"
+    obj = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(obj)
+    obj.location = location
+    obj.rotation_euler = (math.pi/2, 0, 0)
+    obj.data.materials.append(mat)
+    key_visibility(obj, start, end)
+    return obj
+
+
+def setup_scene(width, height, fps, total_frames):
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = 32
+    scene.render.resolution_x = width
+    scene.render.resolution_y = height
+    scene.render.resolution_percentage = 100
+    scene.render.fps = fps
+    scene.frame_start = 1
+    scene.frame_end = total_frames
+    scene.render.image_settings.file_format = "FFMPEG"
+    scene.render.ffmpeg.format = "MPEG4"
+    scene.render.ffmpeg.codec = "H264"
+    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+    scene.world.color = (0.45, 0.62, 0.78)
+    bpy.ops.object.camera_add(location=(0, -17, 7.2))
+    camera = bpy.context.object
+    camera.name = "StoryCamera"
+    look_at(camera, (0, 0, 2.4))
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = 12.5
+    scene.camera = camera
+    bpy.ops.object.light_add(type="AREA", location=(-5, -8, 10))
+    key = bpy.context.object
+    key.data.energy = 1500
+    key.data.shape = "DISK"
+    key.data.size = 8
+    look_at(key, (0, 0, 2))
+    bpy.ops.object.light_add(type="AREA", location=(5, 2, 7))
+    fill = bpy.context.object
+    fill.data.energy = 700
+    fill.data.size = 7
+    look_at(fill, (0, 0, 2))
+    return scene
+
+
+def build_story(data, output, fps):
+    scenes = data["scenes"]
+    total_seconds = int(data["duration_seconds"])
+    width, height = data.get("resolution", [W, H])
+    scene = setup_scene(width, height, fps, total_seconds * fps)
+    ground_mat = material("MeadowGround", (0.25, 0.58, 0.30))
+    hill_mat = material("HillGreen", (0.38, 0.70, 0.40))
+    sky_mat = material("SkyBlue", (0.42, 0.72, 0.88))
+    sun_mat = material("SunGold", (1.0, 0.78, 0.28))
+    caption_mat = material("CaptionWhite", (1,1,1))
+    title_mat = material("TitleNavy", (0.08,0.16,0.22))
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0,0,-0.12))
+    bpy.context.object.data.materials.append(ground_mat)
+    sphere("BackgroundHillLeft", (-5, 3, 0.4), (5,0.6,2.0), hill_mat)
+    sphere("BackgroundHillRight", (5, 3, 0.2), (5,0.6,1.7), hill_mat)
+    sphere("StorySun", (4, 3, 7), (0.85,0.35,0.85), sun_mat)
+    elapsed = 0
+    for si, item in enumerate(scenes):
+        start = elapsed * fps + 1
+        end = (elapsed + int(item["duration_seconds"])) * fps
+        for idx, actor in enumerate(item.get("characters", [])):
+            add_character(actor, idx, start, end, fps)
+        # 3D text is kept as a readable, camera-facing story caption.
+        panel_mat = material("CaptionPanel_%d"%si, (0.96,0.97,0.91))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0,-0.65,0.15))
+        panel = bpy.context.object
+        panel.name = "CaptionPanel_%d"%si
+        panel.scale = (5.8,0.12,1.05)
+        panel.data.materials.append(panel_mat)
+        key_visibility(panel,start,end)
+        add_text(item.get("line",""), "Caption_%d"%si, (0,-0.79,-0.1), 0.27, title_mat,start,end)
+        add_text(item.get("name",data.get("title","Notre histoire")), "SceneTitle_%d"%si,
+                 (0,-0.72,6.1), 0.36, caption_mat,start,end)
+        elapsed += int(item["duration_seconds"])
+    scene.render.filepath = str(output.resolve())
+    scene.frame_set(1)
+    bpy.ops.render.render(animation=True)
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("story", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("kids-story-3d.mp4"))
+    parser.add_argument("--fps", type=int, default=FPS)
+    args = parser.parse_args(argv)
+    data = json.loads(args.story.read_text(encoding="utf-8"))
+    duration = int(data.get("duration_seconds",0))
+    scenes = data.get("scenes",[])
+    if not 300 <= duration <= 600 or not scenes or sum(int(s.get("duration_seconds",0)) for s in scenes) != duration:
+        raise SystemExit("Story must be 5–10 minutes and scene durations must sum to duration_seconds.")
+    build_story(data,args.output,args.fps)
+    print("Rendered 3D story:",args.output)
+
+
+if __name__ == "__main__":
+    main()
