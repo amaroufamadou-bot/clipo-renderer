@@ -10,6 +10,18 @@ Independent long-form animated storytelling engine for preschool audiences (roug
 ## Visual direction
 This is an animation renderer, not a slideshow or a collection of static designs. Characters are drawn as reusable cartoon actors with action controls: `idle`, `walk`, `run`, `jump`, `wave`, and `dance`. Arms and legs animate, bodies bounce, characters blink and move their mouths, and the camera adds a gentle push/pull. Set `action` on a character or scene and optionally set `speed` on a character. This is a procedural 2D animation foundation, not yet a full 3D character-rig system. Background elements such as clouds and stars also move. Scenes are rendered frame-by-frame and encoded into MP4 by FFmpeg.
 
+## Preschool production principles
+Use successful preschool media as broad production research, not as a template to reproduce. The target direction is:
+- **Child-height staging:** compose shots from a young child's point of view; keep the active character and the important object clearly visible.
+- **Soft, readable design:** rounded silhouettes, friendly original character designs, uncluttered sets, bright but balanced colors, and clear separation between foreground and background.
+- **Expressive acting:** readable facial expressions, eye direction, gestures, anticipation, and follow-through; avoid characters that only slide across the screen.
+- **Purposeful motion:** use gentle body bounce, secondary motion, clear walk cycles, turns, interactions, and varied camera framing. Every movement should support the story.
+- **Music and participation:** use original or properly licensed music, simple recurring motifs, call-and-response moments, repetition, and pauses that invite children to answer or imitate a movement.
+- **Everyday learning:** build stories around familiar preschool experiences (sharing, tidying, bedtime, friendship, feelings, colors, counting) and resolve small conflicts calmly and positively.
+- **Comfortable rhythm:** keep the action understandable, avoid frantic cuts or constant visual noise, and allow time for a child to recognize what is happening.
+
+These are creative targets, not claims that the current procedural renderer already achieves full 3D animation, professional lip-sync, or finished music production. Do not copy CoComelon characters, names, songs, scripts, episode plots, or distinctive scene designs. Build a separate original universe with its own cast, silhouettes, palette, voices, and music.
+
 ## Requirements
 - Python 3.10+
 - Pillow
