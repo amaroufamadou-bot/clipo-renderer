@@ -73,8 +73,8 @@ jobs:
           PY
       - name: Create searchable library metadata and thumbnail
         run: |
-          ffmpeg -y -ss 00:00:12 -i leo-mia-first-episode.mp4 -frames:v 1 -q:v 2 leo-mia-episode-1.jpg
-          cat > leo-mia-episode-1.json <<'JSON'
+          ffmpeg -y -ss 00:00:12 -i leo-mia-first-episode.mp4 -frames:v 1 -q:v 2 leo-mia-first-episode.jpg
+          cat > leo-mia-first-episode.json <<'JSON'
           {
             "title": "Léo et Mia — Le ballon magique (épisode 1)",
             "duration_seconds": 300,
@@ -84,17 +84,17 @@ jobs:
             "description": "Une aventure douce autour du jeu et du partage."
           }
           JSON
-          test -s leo-mia-episode-1.jpg
-          test -s leo-mia-episode-1.json
+          test -s leo-mia-first-episode.jpg
+          test -s leo-mia-first-episode.json
       - name: Publish only the validated episode to the permanent video library
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="leo-mia-episode-1-run-${GITHUB_RUN_NUMBER}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" leo-mia-first-episode.mp4 leo-mia-episode-1.json leo-mia-episode-1.jpg --clobber
+            gh release upload "$TAG" leo-mia-first-episode.mp4 leo-mia-first-episode.json leo-mia-first-episode.jpg --clobber
           else
-            gh release create "$TAG" leo-mia-first-episode.mp4 leo-mia-episode-1.json leo-mia-episode-1.jpg \
+            gh release create "$TAG" leo-mia-first-episode.mp4 leo-mia-first-episode.json leo-mia-first-episode.jpg \
               --title "Léo et Mia — Le ballon magique (épisode 1)" \
               --notes "Épisode français original pour les 2–5 ans. Durée vérifiée : 5 minutes. Publication après validation du MP4."
           fi
@@ -103,7 +103,7 @@ jobs:
           name: leo-mia-first-episode-with-sound-and-voices
           path: |
             leo-mia-first-episode.mp4
-            leo-mia-episode-1.jpg
-            leo-mia-episode-1.json
+            leo-mia-first-episode.jpg
+            leo-mia-first-episode.json
           if-no-files-found: error
           retention-days: 7
