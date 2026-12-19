@@ -42,7 +42,7 @@ jobs:
       - name: Render 3D episode
         run: |
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
-          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-first-episode.json --output leo-mia-video-only.mp4 --fps 8
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-first-episode.json --output leo-mia-video-only.mp4 --fps 2
       - name: Mix music, ambience and sound effects
         run: python kids-animation/audio/mix_first_episode.py
       - name: Add audio and verify final MP4
