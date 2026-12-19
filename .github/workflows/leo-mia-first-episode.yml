@@ -91,18 +91,10 @@ jobs:
           JSON
           test -s leo-mia-first-episode.jpg
           test -s leo-mia-first-episode.json
-      - name: Publish only the validated episode to the permanent video library
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Publication blocked pending manual quality approval
         run: |
-          TAG="leo-mia-episode-1-run-${GITHUB_RUN_NUMBER}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" leo-mia-first-episode.mp4 leo-mia-first-episode.json leo-mia-first-episode.jpg --clobber
-          else
-            gh release create "$TAG" leo-mia-first-episode.mp4 leo-mia-first-episode.json leo-mia-first-episode.jpg \
-              --title "Léo et Mia — Le ballon magique (épisode 1)" \
-              --notes "Épisode français original pour les 2–5 ans. Durée vérifiée : 5 minutes. Publication après validation du MP4."
-          fi
+          echo "The MP4 passed technical checks only. Visual quality, animation, story and audio must be reviewed before any permanent publication."
+          echo "No GitHub Release is created by this workflow. The artifact below is retained only for private review."
       - uses: actions/upload-artifact@v4
         with:
           name: leo-mia-first-episode-with-sound-and-voices
