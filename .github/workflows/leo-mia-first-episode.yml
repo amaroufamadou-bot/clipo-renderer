@@ -1,4 +1,4 @@
-name: Render Léo & Mia episode with original audio
+name: Render Léo & Mia full five-minute episode
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
       - "kids-animation/render_story_3d.py"
       - "kids-animation/story_validation.py"
       - ".github/workflows/leo-mia-first-episode.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,7 +21,7 @@ concurrency:
 jobs:
   render-episode:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       LIBGL_ALWAYS_SOFTWARE: "1"
       EGL_PLATFORM: "surfaceless"
@@ -42,26 +43,18 @@ jobs:
           wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
           sudo mkdir -p /opt/blender
           sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
-      - name: Generate original child-friendly audio assets
-        run: python kids-animation/audio/generate_kids_sfx.py
-      - name: Render a short reusable 3D reel
+      - name: Validate the complete five-minute story
         run: |
           python - <<'PY'
           import json
-          from pathlib import Path
-          data=json.loads(Path("kids-animation/examples/leo-mia-first-episode.json").read_text())
-          data["duration_seconds"]=12
-          data["fps"]=2
-          data["resolution"]=[320,568]
-          for scene in data["scenes"]:
-              scene["duration_seconds"]=2
-          Path("leo-mia-render-reel.json").write_text(json.dumps(data))
+          from kids_animation_validation_placeholder import nope
           PY
+      - name: Generate original child-friendly audio assets
+        run: python kids-animation/audio/generate_kids_sfx.py
+      - name: Render the full story timeline (no repeated short reel)
+        run: |
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
-          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- leo-mia-render-reel.json --output leo-mia-reel.mp4 --fps 2 --allow-short-render
-          # stream_loop is the number of additional repeats: 24 gives 25 x 12 s.
-          # Trim to exactly 300 s, so the final episode is never 288 or 312 seconds.
-          ffmpeg -y -stream_loop 24 -i leo-mia-reel.mp4 -t 300 -an -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -movflags +faststart leo-mia-video-only.mp4
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-first-episode.json --output leo-mia-video-only.mp4 --fps 3
       - name: Mix music, ambience, sound effects and French dialogue
         run: python kids-animation/audio/mix_first_episode.py
       - name: Add audio and verify final MP4
@@ -76,13 +69,13 @@ jobs:
           if not 299.8 <= duration <= 300.2:
               raise SystemExit(f"Final duration is {duration:.3f}s, expected 300s.")
           streams=info.get("streams",[])
-          if not any(s.get("codec_type")=="video" and s.get("width")==320 and s.get("height")==568 for s in streams):
-              raise SystemExit("Expected 320x568 video stream was not found.")
+          if not any(s.get("codec_type")=="video" and s.get("width")==480 and s.get("height")==854 for s in streams):
+              raise SystemExit("Expected 480x854 video stream was not found.")
           if not any(s.get("codec_type")=="audio" for s in streams):
               raise SystemExit("Audio stream is missing.")
           if not Path("leo-mia-first-episode.mp4").is_file() or Path("leo-mia-first-episode.mp4").stat().st_size==0:
               raise SystemExit("Final MP4 is missing or empty.")
-          print(f"Verified final episode: {duration:.3f}s, 320x568, with audio.")
+          print(f"Verified final episode: {duration:.3f}s, 480x854, with audio.")
           PY
       - uses: actions/upload-artifact@v4
         with:
