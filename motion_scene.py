@@ -127,10 +127,11 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     # (whole sprite + face + enlarged frame) created bright/dark halos that
     # looked like blur at phone size rather than adding real detail.
     sprite=sprite.convert("RGBA")
-    # The approved mascot is the story's lead, not a tiny decorative sticker.
-    # Keep its source silhouette/proportions exact while giving it enough screen
-    # area to read on a phone; composition retains the lower subtitle safe zone.
-    effective_scale=max(0.42, min(scale, 0.80))
+    # Keep the approved mascot visible without covering the lesson's evidence.
+    # A compact, fixed lower-right dock reserves the centre/left for charts,
+    # examples and scene-specific visuals; it also stays above the subtitle band.
+    # Preserve the sprite's exact proportions and never enlarge it to dominate.
+    effective_scale=0.28
     talking=1.0 if ACTIVE_SPEAKING else 0.0
     breath_phase=math.sin(t*1.05 + ACTIVE_SCENE_INDEX*.17)
     # Lock the raster dimensions for every frame: per-frame resizing caused
@@ -148,8 +149,10 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     # Avoid rotating the full raster on every frame: even sub-degree
     # rotations force another interpolation pass and soften the face/edges.
     # Motion remains through restrained positional sway and breathing.
-    px=int((x-w/2+sway)*DRAW_SCALE)
-    py=int((y+breath-(h-250*effective_scale))*DRAW_SCALE)
+    dock_x=485
+    dock_y=790
+    px=int((dock_x-w/2+sway)*DRAW_SCALE)
+    py=int((dock_y+breath-(h-250*effective_scale))*DRAW_SCALE)
     # Soft contact shadow makes the approved 2D mascot sit inside the scene.
     shadow_alpha=frame.getchannel("A").filter(ImageFilter.GaussianBlur(10*DRAW_SCALE))
     shadow=Image.new("RGBA",frame.size,(18,24,31,0))
