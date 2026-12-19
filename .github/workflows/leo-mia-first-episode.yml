@@ -50,7 +50,7 @@ jobs:
       - name: Render the full story timeline with dialogue-timed character animation
         run: |
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
-          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-first-episode.json --output leo-mia-video-only.mp4 --fps 6
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-first-episode.json --output leo-mia-video-only.mp4 --fps 12
       - name: Add audio and verify final MP4
         run: |
           ffmpeg -y -i leo-mia-video-only.mp4 -i leo-mia-episode-mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -t 300 -movflags +faststart leo-mia-first-episode.mp4
@@ -63,13 +63,13 @@ jobs:
           if not 299.8 <= duration <= 300.2:
               raise SystemExit(f"Final duration is {duration:.3f}s, expected 300s.")
           streams=info.get("streams",[])
-          if not any(s.get("codec_type")=="video" and s.get("width")==480 and s.get("height")==854 for s in streams):
-              raise SystemExit("Expected 480x854 video stream was not found.")
+          if not any(s.get("codec_type")=="video" and s.get("width")==720 and s.get("height")==1280 for s in streams):
+              raise SystemExit("Expected 720x1280 HD video stream was not found.")
           if not any(s.get("codec_type")=="audio" for s in streams):
               raise SystemExit("Audio stream is missing.")
           if not Path("leo-mia-first-episode.mp4").is_file() or Path("leo-mia-first-episode.mp4").stat().st_size==0:
               raise SystemExit("Final MP4 is missing or empty.")
-          print(f"Verified final episode: {duration:.3f}s, 480x854, with audio.")
+          print(f"Verified final episode: {duration:.3f}s, 720x1280, with audio.")
           PY
       - name: Create searchable library metadata and thumbnail
         run: |
