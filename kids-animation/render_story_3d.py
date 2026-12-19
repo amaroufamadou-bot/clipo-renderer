@@ -11,6 +11,8 @@ import math
 import sys
 from pathlib import Path
 
+# Blender's embedded Python may omit the -P script directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from story_validation import validate_story
 
 import bpy
