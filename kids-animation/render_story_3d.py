@@ -123,7 +123,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle"):
     root.keyframe_insert(data_path="location", frame=start)
     root.keyframe_insert(data_path="rotation_euler", frame=start)
     # Keyframe at half-second intervals at most; interpolate between keys.
-    key_step = max(1, int(fps / 2))
+    key_step = max(1, round(fps * 0.5))
     for frame in range(start, end + 1, key_step):
         phase = (frame-start) / fps * (7.5 if action in ("run","dance") else 3.2) * speed
         bob = math.sin(phase) * (0.16 if action in ("jump","dance") else 0.07 if action in ("walk","run") else 0.025)
