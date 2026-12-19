@@ -15,7 +15,7 @@ permissions:
 jobs:
   blender-smoke:
     runs-on: ubuntu-22.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     env:
       LIBGL_ALWAYS_SOFTWARE: "1"
       EGL_PLATFORM: "surfaceless"
@@ -40,7 +40,7 @@ jobs:
       - name: Render a 12-second real Blender preview
         run: |
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
-          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-3d-smoke.json --output leo-mia-blender-smoke.mp4 --fps 2 --allow-short-render
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-3d-smoke.json --output leo-mia-blender-smoke.mp4 --fps 12 --allow-short-render
       - name: Verify the 3D preview
         run: |
           ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height -of json leo-mia-blender-smoke.mp4 | tee blender-smoke-probe.json
@@ -52,8 +52,8 @@ jobs:
           streams=p.get("streams", [])
           if not 11.5 <= duration <= 12.5:
               raise SystemExit(f"Expected 12-second preview, got {duration:.2f}s")
-          if not any(s.get("codec_name")=="h264" and s.get("width")==160 and s.get("height")==284 for s in streams):
-              raise SystemExit("Expected H.264 160x284 video stream.")
+          if not any(s.get("codec_name")=="h264" and s.get("width")==720 and s.get("height")==1280 for s in streams):
+              raise SystemExit("Expected H.264 720x1280 HD portrait video stream.")
           if not Path("leo-mia-blender-smoke.mp4").stat().st_size:
               raise SystemExit("The Blender preview is empty.")
           print(f"Blender preview verified: {duration:.2f}s.")
