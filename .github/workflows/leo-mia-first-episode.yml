@@ -48,7 +48,7 @@ jobs:
       - name: Render the full story timeline (no repeated short reel)
         run: |
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
-          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-first-episode.json --output leo-mia-video-only.mp4 --fps 3
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-first-episode.json --output leo-mia-video-only.mp4 --fps 6
       - name: Mix music, ambience, sound effects and French dialogue
         run: python kids-animation/audio/mix_first_episode.py
       - name: Add audio and verify final MP4
