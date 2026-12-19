@@ -1,0 +1,133 @@
+name: Parallel Léo & Mia episode render test
+
+on:
+  push:
+    branches: [kids-parallel-render-test]
+    paths:
+      - "kids-animation/scripts/render_scene_chunk.py"
+      - ".github/workflows/leo-mia-parallel-test.yml"
+      - "kids-animation/render_story_3d.py"
+      - "kids-animation/examples/leo-mia-first-episode.json"
+      - "kids-animation/audio/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-audio:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install audio tools and French TTS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+      - name: Generate original child-friendly audio assets
+        run: python kids-animation/audio/generate_kids_sfx.py
+      - name: Mix music, ambience, sound effects and French dialogue timing
+        run: python kids-animation/audio/mix_first_episode.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: episode-audio-pack
+          path: |
+            leo-mia-episode-mix.wav
+            leo-mia-dialogue-timing.json
+          if-no-files-found: error
+          retention-days: 2
+
+  render-scenes:
+    needs: prepare-audio
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        scene: [0, 1, 2, 3, 4, 5]
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      EGL_PLATFORM: "surfaceless"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6 wget xz-utils
+      - name: Restore cached Blender
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/blender
+          key: blender-4.2.0-linux-x64
+      - name: Install Blender when cache is empty
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        run: |
+          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
+          sudo mkdir -p /opt/blender
+          sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+      - uses: actions/download-artifact@v4
+        with:
+          name: episode-audio-pack
+      - name: Render scene ${{ matrix.scene }} independently
+        env:
+          SCENE_INDEX: ${{ matrix.scene }}
+        run: |
+          python kids-animation/scripts/render_scene_chunk.py --scene-index "$SCENE_INDEX" --fps 12 --output "scene-$SCENE_INDEX.mp4"
+          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "scene-$SCENE_INDEX.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scene-${{ matrix.scene }}
+          path: scene-${{ matrix.scene }}.mp4
+          if-no-files-found: error
+          retention-days: 2
+
+  assemble-episode:
+    needs: [prepare-audio, render-scenes]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scene-*
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: episode-audio-pack
+      - name: Concatenate six scenes and attach the original audio mix
+        run: |
+          for i in 0 1 2 3 4 5; do
+            test -s "scene-$i.mp4"
+            printf "file '%s'\\n" "scene-$i.mp4" >> concat.txt
+          done
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c:v copy leo-mia-video-only.mp4
+          ffmpeg -y -i leo-mia-video-only.mp4 -i leo-mia-episode-mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -t 300 -movflags +faststart leo-mia-first-episode-parallel.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate -of json leo-mia-first-episode-parallel.mp4 | tee probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("probe.json").read_text())
+          d=float(p["format"]["duration"])
+          s=p.get("streams",[])
+          if not 299.8 <= d <= 300.2: raise SystemExit(f"Wrong duration: {d}")
+          if not any(x.get("codec_type")=="video" and x.get("width")==720 and x.get("height")==1280 for x in s): raise SystemExit("Video dimensions incorrect")
+          if not any(x.get("codec_type")=="audio" for x in s): raise SystemExit("Audio missing")
+          print(f"PASS: {d:.2f}s, portrait 720x1280, audio present")
+          PY
+          ffmpeg -y -ss 12 -i leo-mia-first-episode-parallel.mp4 -frames:v 1 -q:v 2 leo-mia-first-episode-parallel.jpg
+      - name: Upload private review artifact only
+        uses: actions/upload-artifact@v4
+        with:
+          name: leo-mia-parallel-five-minute-test
+          path: |
+            leo-mia-first-episode-parallel.mp4
+            leo-mia-first-episode-parallel.jpg
+            probe.json
+          if-no-files-found: error
+          retention-days: 7
