@@ -46,6 +46,17 @@ python kids-animation/render_story.py kids-animation/examples/leo-shares.json --
 
 Both modes read the same scene descriptions, character names, colors, positions, and actions. The 2D engine remains the default so existing workflows continue to work. The first 3D engine is a procedural stylized 3D foundation; it is not yet a professional character-rig, facial lip-sync, or motion-capture pipeline. Rendering 5–10 minutes in 3D can take substantially longer and requires a capable computer.
 
+## Automated checks
+
+GitHub Actions compiles both renderer scripts and runs unit tests for the shared story contract and 2D frame generation on every push or pull request to this branch. The Blender renderer is syntax-checked in CI, but a true Blender render still requires a runner with Blender installed; CI does not claim that a 3D MP4 has been rendered.
+
+Run the local checks:
+```bash
+python -m pip install Pillow
+python -m compileall -q kids-animation
+cd kids-animation && python -m unittest discover -s tests -v
+```
+
 ## Requirements
 - Python 3.10+
 - Pillow (2D engine)
