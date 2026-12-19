@@ -120,9 +120,9 @@ def frame(story, scene, scene_index, local_t, total_t):
         im = im.crop((left, top, left + nw, top + nh)).resize((W, H), Image.Resampling.BICUBIC)
     return im
 
-def validate(data):
+def validate(data, min_duration=300):
     from story_validation import validate_story
-    return validate_story(data)
+    return validate_story(data, min_duration=min_duration)
 
 def main():
     ap=argparse.ArgumentParser()
@@ -130,6 +130,8 @@ def main():
     ap.add_argument("--output",type=Path,default=Path("kids-story.mp4"))
     ap.add_argument("--audio",type=Path)
     ap.add_argument("--fps",type=int,default=FPS)
+    ap.add_argument("--allow-short-render",action="store_true",
+                    help="Allow a short preview; full episodes still require 5–10 minutes.")
     ap.add_argument("--engine",choices=("2d","3d"),default="2d",
                     help="2D Pillow renderer or 3D Blender renderer.")
     ap.add_argument("--blender",default="blender",
@@ -139,7 +141,7 @@ def main():
         ap.error("--fps must be between 1 and 60.")
     try:
         data = json.loads(args.story.read_text(encoding="utf-8"))
-        scenes = validate(data)
+        scenes = validate(data, min_duration=1 if args.allow_short_render else 300)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         ap.error(str(exc))
     args.output.parent.mkdir(parents=True, exist_ok=True)
