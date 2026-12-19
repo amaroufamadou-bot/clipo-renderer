@@ -51,7 +51,6 @@ jobs:
           fi
       - name: Render and validate a real 5–10 minute video
         env:
-          BATCH_JSON: ${{ toJSON(github.event.inputs.batch_json) }}
           CLIPO_VOICE_ID: am_michael
           CLIPO_VOICE_SPEED: "0.90"
         run: |
