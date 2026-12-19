@@ -1,0 +1,42 @@
+name: Léo and Mia Blender 3D smoke test
+
+on:
+  push:
+    branches: [kids-story-animation]
+    paths:
+      - "kids-animation/render_story_3d.py"
+      - "kids-animation/story_validation.py"
+      - "kids-animation/examples/leo-mia-3d-smoke.json"
+      - ".github/workflows/leo-mia-3d-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  blender-smoke-test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender 4.2.0
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget xz-utils libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6
+          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
+          mkdir -p /opt/blender
+          tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+          /opt/blender/blender --version
+      - name: Validate story and render Léo/Mia 3D smoke video
+        run: |
+          python -m json.tool kids-animation/examples/leo-mia-3d-smoke.json > /dev/null
+          /opt/blender/blender -b -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-3d-smoke.json --output leo-mia-3d-smoke.mp4 --fps 1
+      - name: Verify MP4
+        run: |
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_name,width,height -of json leo-mia-3d-smoke.mp4
+          test -s leo-mia-3d-smoke.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leo-mia-blender-3d-smoke
+          path: leo-mia-3d-smoke.mp4
+          if-no-files-found: error
+          retention-days: 7
