@@ -29,6 +29,7 @@ jobs:
       - name: Validate story and render Léo/Mia 3D smoke video
         run: |
           python -m json.tool kids-animation/examples/leo-mia-3d-smoke.json > /dev/null
+          export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
           /opt/blender/blender -b -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-3d-smoke.json --output leo-mia-3d-smoke.mp4 --fps 1
       - name: Verify MP4
         run: |
