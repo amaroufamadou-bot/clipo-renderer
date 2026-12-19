@@ -121,50 +121,8 @@ def frame(story, scene, scene_index, local_t, total_t):
     return im
 
 def validate(data):
-    if not isinstance(data, dict):
-        raise ValueError("The story root must be a JSON object.")
-    duration = data.get("duration_seconds")
-    if isinstance(duration, bool) or not isinstance(duration, int) or not 300 <= duration <= 600:
-        raise ValueError("The children's long-form format must be 300–600 seconds (5–10 minutes).")
-    scenes = data.get("scenes")
-    if not isinstance(scenes, list) or not scenes:
-        raise ValueError("A story must contain at least one scene.")
-    total = 0
-    for index, scene in enumerate(scenes, 1):
-        if not isinstance(scene, dict):
-            raise ValueError(f"Scene {index} must be an object.")
-        seconds = scene.get("duration_seconds")
-        if isinstance(seconds, bool) or not isinstance(seconds, int) or seconds <= 0:
-            raise ValueError(f"Scene {index} must have a positive integer duration_seconds.")
-        total += seconds
-        actors = scene.get("characters", [])
-        if not isinstance(actors, list):
-            raise ValueError(f"Scene {index} characters must be a list.")
-        for actor in actors:
-            if not isinstance(actor, dict):
-                raise ValueError(f"Every character in scene {index} must be an object.")
-            action = actor.get("action", scene.get("action", "idle"))
-            if action not in ("idle", "walk", "run", "jump", "wave", "dance"):
-                raise ValueError(f"Unsupported character action: {action}")
-            color = actor.get("color", "#E9A23B")
-            if not isinstance(color, str) or len(color) != 7 or not color.startswith("#"):
-                raise ValueError(f"Character colors must use #RRGGBB format: {color}")
-            try:
-                int(color[1:], 16)
-            except ValueError as exc:
-                raise ValueError(f"Character colors must use #RRGGBB format: {color}") from exc
-            x = actor.get("x", 0.5)
-            if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 1:
-                raise ValueError("Character x positions must be between 0 and 1.")
-    if total != duration:
-        raise ValueError("Scene durations must add up exactly to duration_seconds.")
-    if data.get("target_age") not in ("2-5", "2–5", "3-5", "3–5"):
-        raise ValueError("Set target_age to an approved preschool range such as '2-5'.")
-    resolution = data.get("resolution", [W, H])
-    if (not isinstance(resolution, list) or len(resolution) != 2 or
-            any(isinstance(v, bool) or not isinstance(v, int) or v < 64 or v > 4096 for v in resolution)):
-        raise ValueError("resolution must be [width, height] with integer dimensions from 64 to 4096.")
-    return scenes
+    from story_validation import validate_story
+    return validate_story(data)
 
 def main():
     ap=argparse.ArgumentParser()
