@@ -44,13 +44,18 @@ python kids-animation/render_story.py kids-animation/examples/leo-shares.json --
 
 Both modes read the same scene descriptions, character names, colors, positions, and actions. The 2D engine remains the default so existing workflows continue to work. The first 3D engine is a procedural stylized 3D foundation with animated body/limb actions and a simple procedural mouth-speaking cue. The mouth cue is not synchronized to narration. It is not yet a professional character-rig, audio-driven facial lip-sync, or motion-capture pipeline. Rendering 5–10 minutes in 3D can take substantially longer and requires a capable computer.
 
-## Optional AI character-animation research: SCAIL
-The official [zai-org/SCAIL](https://github.com/zai-org/SCAIL) implementation is tracked as an optional backend candidate in [integrations/SCAIL.md](integrations/SCAIL.md). SCAIL uses visual reference and driving-video conditioning to generate character motion; it is not a drop-in renderer and does not create French dialogue, character voices, sound design, or guaranteed lip-sync by itself.
+## Léo & Mia character continuity
+The recurring cast is specified in [characters/LEO-MIA-BIBLE.md](characters/LEO-MIA-BIBLE.md): character silhouettes, color palettes, facial acting, movement, French voice direction, and shot-level rejection criteria. Keep Léo (lion cub) and Mia (rabbit) visually and vocally distinct in every episode.
 
-The upstream project describes a 14B preview model with short preview clips (around 5 seconds at 512p), separately hosted model weights, and pose preprocessing. It therefore needs a separate GPU-capable inference environment; it must not be added to the lightweight GitHub Actions render job. No model weights are vendored, and no SCAIL inference has yet been run in this project. The existing 2D/3D renderers remain available as fallbacks.
+## Optional AI character-animation research: SCAIL
+The requested official [zai-org/SCAIL](https://github.com/zai-org/SCAIL) implementation is tracked in [integrations/SCAIL.md](integrations/SCAIL.md). The same document evaluates the newer official [zai-org/SCAIL-2](https://github.com/zai-org/SCAIL-2) as the preferred candidate for a two-character proof of concept. SCAIL-family models animate visual references from driving-video/pose inputs; they do not supply French dialogue, two voices, sound design, or guaranteed audio lip-sync by themselves.
+
+SCAIL-Preview is a 14B model with short preview clips and separately hosted weights. SCAIL-2 documents multi-character and animal-driving capabilities, but also requires separately downloaded checkpoints, pose preprocessing, and a capable GPU environment. Neither model has been run in this repository yet; no model weights are committed. The existing 2D/Blender renderers remain fallbacks.
+
+A low-resolution Léo/Mia 3D smoke-test story is available at [examples/leo-mia-3d-smoke.json](examples/leo-mia-3d-smoke.json). The dedicated [Blender 4.2 smoke workflow](../.github/workflows/leo-mia-3d-smoke.yml) checks the current procedural 3D renderer separately from SCAIL inference.
 
 ## Automated checks
-GitHub Actions compiles both renderer scripts and runs unit tests for the shared story contract and 2D frame generation on every push or pull request to this branch. The Blender renderer is syntax-checked in CI, but a true Blender render still requires a runner with Blender 4.2+ installed; CI does not claim that a 3D MP4 has been rendered.
+GitHub Actions compiles both renderer scripts and runs unit tests for the shared story contract and 2D frame generation on every push or pull request to this branch. A separate Blender 4.2 workflow renders a five-minute, low-resolution, 1-fps Léo/Mia smoke-test MP4 and uploads it as an artifact. This validates the procedural Blender renderer only; it does not validate SCAIL inference or production-quality character animation.
 
 Run the local checks:
 ```bash
