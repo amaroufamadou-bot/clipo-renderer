@@ -272,7 +272,7 @@ def main():
             data["duration_seconds"] = sum(int(scene["duration_seconds"]) for scene in data.get("scenes", []))
             validate_story({**data, "duration_seconds": 300}) if original_duration == 300 else validate_story(data)
         else:
-            validate_story(data)
+            validate_story(data, min_duration=1 if args.allow_short_render else 300)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         raise SystemExit(f"Invalid story: {exc}")
     if not 1 <= args.fps <= 60:
