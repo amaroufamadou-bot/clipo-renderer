@@ -291,6 +291,24 @@ def add_scene_environment(setting, index, start, end):
         for j in range(3):
             flower = sphere('SceneFlower_%d_%d_%d' % (index,side,j), (side*(2.5+j*0.55),-0.15,0.18+(j%2)*0.08), (0.18,0.18,0.18), accent)
             key_visibility(flower,start,end)
+            flower.rotation_euler[1] = -0.10
+            flower.keyframe_insert(data_path="rotation_euler", frame=start)
+            flower.rotation_euler[1] = 0.10
+            flower.keyframe_insert(data_path="rotation_euler", frame=(start+end)//2)
+            flower.rotation_euler[1] = -0.10
+            flower.keyframe_insert(data_path="rotation_euler", frame=end)
+    cloud_mat = material('SceneCloud_%d' % index, (0.92,0.97,1.0), 0.95)
+    cloud = bpy.data.objects.new('SceneCloudRoot_%d' % index, None)
+    bpy.context.collection.objects.link(cloud)
+    cloud.location = (-4.8, 3.6, 5.2 + (index % 2) * 0.35)
+    cloud.keyframe_insert(data_path="location", frame=start)
+    cloud.location.x = 4.8
+    cloud.location.z += 0.18
+    cloud.keyframe_insert(data_path="location", frame=end)
+    for ci, (cx, cz, size) in enumerate([(-0.45,0,0.48),(0,0.16,0.62),(0.48,0,0.43)]):
+        puff = sphere('SceneCloudPuff_%d_%d' % (index,ci), (cx,0,cz), (size,0.20,size*0.68), cloud_mat, cloud)
+        key_visibility(puff,start,end)
+    key_visibility(cloud,start,end)
     if setting in ('forest','woodland','meadow','garden'):
         for side in (-1,1):
             x=side*(3.25+(index%2)*0.15)
@@ -301,6 +319,12 @@ def add_scene_environment(setting, index, start, end):
             key_visibility(tree,start,end)
             crown=sphere('SceneTreeCrown_%d_%d'%(index,side),(x,2.5,2.5),(1.05,0.8,1.1),leaves)
             key_visibility(crown,start,end)
+            crown.rotation_euler[1] = -0.035
+            crown.keyframe_insert(data_path="rotation_euler", frame=start)
+            crown.rotation_euler[1] = 0.035
+            crown.keyframe_insert(data_path="rotation_euler", frame=(start+end)//2)
+            crown.rotation_euler[1] = -0.035
+            crown.keyframe_insert(data_path="rotation_euler", frame=end)
     elif setting in ('pond','lake','stream'):
         water=material('SceneWater_%d'%index,(0.12,0.48,0.82),0.25)
         bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=2.2,depth=0.06,location=(0,2.0,-0.02))
@@ -308,6 +332,12 @@ def add_scene_environment(setting, index, start, end):
         pool.name='ScenePond_%d'%index
         pool.data.materials.append(water)
         key_visibility(pool,start,end)
+        pool.scale = (1.0,1.0,1.0)
+        pool.keyframe_insert(data_path="scale", frame=start)
+        pool.scale = (1.06,0.94,1.0)
+        pool.keyframe_insert(data_path="scale", frame=(start+end)//2)
+        pool.scale = (1.0,1.0,1.0)
+        pool.keyframe_insert(data_path="scale", frame=end)
     elif setting in ('hill','mountain','meadow_hill'):
         for side in (-1,1):
             rock=sphere('SceneHillRock_%d_%d'%(index,side),(side*3.0,2.8,0.15),(1.0,0.7,0.45),accent)
@@ -341,10 +371,14 @@ def build_story(data, output, fps):
         start = elapsed * fps + 1
         end = (elapsed + int(item["duration_seconds"])) * fps
         camera = scene.camera
-        camera.location = (((si % 3) - 1) * 0.65, -17.0, 7.2 + (0.25 if si % 2 else 0.0))
+        base_x = ((si % 3) - 1) * 0.65
+        base_z = 7.2 + (0.25 if si % 2 else 0.0)
+        camera.location = (base_x - 0.22, -17.0, base_z)
         look_at(camera, (0, 0, 2.4 + (0.12 if si % 2 else 0.0)))
         camera.keyframe_insert(data_path="location", frame=start)
         camera.keyframe_insert(data_path="rotation_euler", frame=start)
+        camera.location = (base_x + 0.22, -16.65, base_z + 0.10)
+        look_at(camera, (0.10, 0, 2.45 + (0.12 if si % 2 else 0.0)))
         camera.keyframe_insert(data_path="location", frame=end)
         camera.keyframe_insert(data_path="rotation_euler", frame=end)
         add_scene_environment(item.get("setting", "meadow"), si, start, end)
