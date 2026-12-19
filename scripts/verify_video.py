@@ -61,7 +61,9 @@ def frame_metrics(path,profile):
 
 def determine_status(score, checks, publish_threshold=78, hard_threshold=65):
     """A single failed measurable quality gate must prevent PASS."""
-    hard_fails = sum(1 for item in checks if item.get("status") == "FAIL")
+    if not isinstance(checks, list) or not checks:
+        return "FAIL"
+    hard_fails = sum(1 for item in checks if item.get("status") != "PASS")
     if score >= publish_threshold and hard_fails == 0:
         return "PASS"
     if score >= hard_threshold and hard_fails == 0:
