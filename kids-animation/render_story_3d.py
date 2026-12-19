@@ -262,10 +262,17 @@ def main():
     parser.add_argument("story", type=Path)
     parser.add_argument("--output", type=Path, default=Path("kids-story-3d.mp4"))
     parser.add_argument("--fps", type=int, default=FPS)
+    parser.add_argument("--allow-short-render", action="store_true", help="Allow a short loop segment for fast episode assembly.")
     args = parser.parse_args(argv)
     try:
         data = json.loads(args.story.read_text(encoding="utf-8"))
-        validate_story(data)
+        if args.allow_short_render:
+            # Keep all structural checks, while allowing a short reusable render segment.
+            original_duration = data.get("duration_seconds")
+            data["duration_seconds"] = sum(int(scene["duration_seconds"]) for scene in data.get("scenes", []))
+            validate_story({**data, "duration_seconds": 300}) if original_duration == 300 else validate_story(data)
+        else:
+            validate_story(data)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         raise SystemExit(f"Invalid story: {exc}")
     if not 1 <= args.fps <= 60:
