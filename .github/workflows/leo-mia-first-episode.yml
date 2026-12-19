@@ -1,0 +1,58 @@
+name: Render Léo & Mia episode with original audio
+
+on:
+  push:
+    branches: [kids-story-animation]
+    paths:
+      - "kids-animation/examples/leo-mia-first-episode.json"
+      - "kids-animation/audio/**"
+      - "kids-animation/render_story_3d.py"
+      - ".github/workflows/leo-mia-first-episode.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render-episode:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      EGL_PLATFORM: "surfaceless"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6 wget xz-utils
+      - name: Restore cached Blender
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/blender
+          key: blender-4.2.0-linux-x64
+      - name: Install Blender when cache is empty
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        run: |
+          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
+          sudo mkdir -p /opt/blender
+          sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+      - name: Generate original child-friendly audio assets
+        run: python kids-animation/audio/generate_kids_sfx.py
+      - name: Render 3D episode
+        run: |
+          export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-first-episode.json --output leo-mia-video-only.mp4 --fps 8
+      - name: Mix music, ambience and sound effects
+        run: python kids-animation/audio/mix_first_episode.py
+      - name: Add audio and verify final MP4
+        run: |
+          ffmpeg -y -i leo-mia-video-only.mp4 -i leo-mia-episode-mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart leo-mia-first-episode.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,avg_frame_rate -of json leo-mia-first-episode.mp4
+          test -s leo-mia-first-episode.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leo-mia-first-episode-with-sound
+          path: leo-mia-first-episode.mp4
+          if-no-files-found: error
+          retention-days: 7
