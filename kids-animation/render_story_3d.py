@@ -85,7 +85,7 @@ def add_character(actor, index, start, end, fps):
     black = material("Eye_" + name, (0.035, 0.03, 0.04))
     root = bpy.data.objects.new("Actor_" + name, None)
     bpy.context.collection.objects.link(root)
-    root.location = (float(actor.get("x", 0.5)) * 8 - 4, 0, 1.65)
+    root.location = (float(actor.get("x", 0.5)) * 4 - 2, 0, 1.65)
     parts = []
     arms, legs = [], []
     parts.append(sphere(name+"_body", (0, 0, 0), (0.72, 0.48, 0.95), fur, root))
@@ -124,7 +124,7 @@ def add_character(actor, index, start, end, fps):
             bob += abs(math.sin((frame-start)/fps*2.1))*0.55
         root.location.z = 1.65 + bob
         if action in ("walk", "run"):
-            root.location.x = float(actor.get("x",0.5))*8-4 + math.sin(phase)* (0.55 if action=="run" else 0.28)
+            root.location.x = float(actor.get("x",0.5))*4-2 + math.sin(phase)* (0.55 if action=="run" else 0.28)
         if action == "dance":
             root.rotation_euler[1] = math.sin(phase)*0.16
         elif action == "wave":
@@ -176,7 +176,11 @@ def setup_scene(width, height, fps, total_frames):
     scene.render.ffmpeg.format = "MPEG4"
     scene.render.ffmpeg.codec = "H264"
     scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
-    scene.world.color = (0.45, 0.62, 0.78)
+    scene.world.use_nodes = True
+    world_bg = scene.world.node_tree.nodes.get("Background")
+    if world_bg:
+        world_bg.inputs["Color"].default_value = (0.42, 0.72, 0.88, 1.0)
+        world_bg.inputs["Strength"].default_value = 0.8
     bpy.ops.object.camera_add(location=(0, -17, 7.2))
     camera = bpy.context.object
     camera.name = "StoryCamera"
