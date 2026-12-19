@@ -15,23 +15,32 @@ permissions:
 jobs:
   blender-smoke-test:
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
-      # Hosted runners use software rendering; do not assume a physical GPU.
       LIBGL_ALWAYS_SOFTWARE: "1"
       EGL_PLATFORM: "surfaceless"
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender 4.2.0 and FFmpeg runtime libraries
+      - name: Install runtime libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y wget xz-utils ffmpeg libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6
+          sudo apt-get install -y ffmpeg libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6 wget xz-utils
           ldconfig -p | grep -E 'libEGL.so.1|libGL.so.1'
+      - name: Restore cached Blender
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/blender
+          key: blender-4.2.0-linux-x64
+      - name: Install Blender when cache is empty
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        run: |
           wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
-          mkdir -p /opt/blender
-          tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
-          /opt/blender/blender --version
-      - name: Validate story and render Léo/Mia 3D smoke video
+          sudo mkdir -p /opt/blender
+          sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+      - name: Confirm Blender
+        run: /opt/blender/blender --version
+      - name: Validate story and render short 3D smoke video
         run: |
           python -m json.tool kids-animation/examples/leo-mia-3d-smoke.json > /dev/null
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
