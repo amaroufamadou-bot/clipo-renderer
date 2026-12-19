@@ -16,7 +16,7 @@ class SemanticSceneTests(unittest.TestCase):
         lines, size = fit_headline_lines(FakeDraw(), "SECOND IDENTIFY ONE EXPENSIVE CUSTOMER PROBLEM TODAY")
         self.assertLessEqual(len(lines), 3)
         self.assertEqual(" ".join(lines.split() if isinstance(lines, str) else lines),
-                         "SECOND IDENTIFY ONE EXPENSIVE CUSTOMER PROBLEM")
+                         "SECOND IDENTIFY ONE EXPENSIVE CUSTOMER PROBLEM TODAY")
         self.assertGreaterEqual(size, 18)
 
     def test_renderer_does_not_destroy_native_scene_resolution(self):
