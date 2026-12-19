@@ -69,153 +69,16 @@ def text(d,s,xy,n=24,color=INK,b=True):
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
-    """Expressive WF host with softly shaded features and readable emotional acting."""
-    emotion=emotion or ACTIVE_EMOTION
-    phase=t*6.8+pose*.83
-    stride=math.sin(phase)
-    bounce=abs(stride)*4.5
-    worried=emotion in ("worried","sad","overwhelmed")
-    hopeful=emotion in ("hopeful","relieved")
-    if worried: bounce*=.48
-    # Slightly larger staging gives the host the screen presence of the supplied reference.
-    s=scale*1.55
-    x=float(x)+math.sin(t*.92+pose)*8*s
-    y=float(y)+bounce
-    ink=(25,32,39); navy=(25,48,70); navy_hi=(43,72,96)
-    orange=(247,143,54); cream=(255,255,255); skin=(238,184,148)
-    hair=(48,35,34); sole=(232,126,55)
-    head=22.5*s
-    hip_y=y+91*s; foot_y=y+150*s
-    # Grounded soft shadow.
-    d.ellipse((x-34*s,y+151*s,x+34*s,y+160*s),fill=(17,24,32))
-    # Signature high-top trainers: cream uppers, orange heel tab and thick sole.
-    for side in (-1,1):
-        swing=stride*15*s*side
-        ankle_x=x+side*16*s+swing
-        knee_x=x+side*12*s+swing*.32
-        knee_y=y+119*s-abs(stride)*3*s
-        ankle_y=foot_y-abs(stride)*7*s*(1 if side*stride>0 else .2)
-        d.line((x+side*10*s,hip_y,knee_x,knee_y),fill=navy,width=max(5,int(10*s)))
-        d.ellipse((knee_x-5*s,knee_y-5*s,knee_x+5*s,knee_y+5*s),fill=skin,outline=ink,width=1)
-        d.line((knee_x,knee_y,ankle_x,ankle_y),fill=navy,width=max(5,int(10*s)))
-        d.rounded_rectangle((ankle_x-12*s,ankle_y-5*s,ankle_x+20*s,ankle_y+11*s),radius=6*s,fill=cream,outline=ink,width=2)
-        d.line((ankle_x-10*s,ankle_y+9*s,ankle_x+18*s,ankle_y+9*s),fill=sole,width=max(3,int(4*s)))
-        d.line((ankle_x+11*s,ankle_y-3*s,ankle_x+17*s,ankle_y+5*s),fill=orange,width=max(2,int(3*s)))
-    # Varsity jacket: navy body, contrasting cream sleeves and orange piping.
-    lean=stride*3*s
-    shoulder_drop=5*s if worried else 0
-    torso=(x-30*s+lean*.1,y+14*s+shoulder_drop,x+30*s+lean*.1,y+99*s)
-    d.rounded_rectangle(torso,radius=14*s,fill=navy,outline=ink,width=3)
-    d.polygon([(x-26*s,y+23*s),(x-17*s,y+19*s),(x-18*s,y+82*s),(x-25*s,y+87*s)],fill=(38,66,88))
-    d.polygon([(x+20*s,y+22*s),(x+26*s,y+27*s),(x+25*s,y+84*s),(x+19*s,y+88*s)],fill=(18,39,58))
-    d.line((x-21*s,y+78*s,x-10*s,y+82*s),fill=(83,108,124),width=max(1,int(1.5*s)))
-    # Cream collar and shoulder panels create a distinct silhouette.
-    d.polygon([(x-15*s,y+16*s),(x,y+39*s),(x+15*s,y+16*s),(x+8*s,y+12*s),(x,y+24*s),(x-8*s,y+12*s)],fill=cream,outline=ink)
-    d.line((x,y+39*s,x,y+92*s),fill=orange,width=max(3,int(3.5*s)))
-    d.line((x-25*s,y+88*s,x+25*s,y+88*s),fill=navy_hi,width=max(2,int(3*s)))
-    # Large readable WF shield, not a tiny generic badge.
-    d.polygon([(x+10*s,y+48*s),(x+25*s,y+52*s),(x+24*s,y+70*s),(x+17*s,y+78*s),(x+10*s,y+70*s)],fill=orange,outline=cream)
-    d.line((x+13*s,y+66*s,x+17*s,y+57*s,x+21*s,y+66*s),fill=navy,width=max(2,int(2*s)))
-    # Cream sleeves with orange cuff bands.
-    head_x=x+stride*1.5*s; head_y=y-24*s
-    # Semi-realistic editorial illustration: smaller facial features, layered skin tones,
-    # soft contours and restrained highlights rather than toy-like cartoon features.
-    neck_top=y+2*s
-    d.rounded_rectangle((head_x-8*s,neck_top,head_x+8*s,y+27*s),radius=5*s,fill=(190,133,109))
-    d.ellipse((head_x-head-4*s,head_y+1*s,head_x-head+5*s,head_y+17*s),fill=(184,125,103),outline=(111,76,67),width=1)
-    d.ellipse((head_x+head-5*s,head_y+1*s,head_x+head+4*s,head_y+17*s),fill=(184,125,103),outline=(111,76,67),width=1)
-    d.ellipse((head_x-head,head_y-head,head_x+head,head_y+head*1.10),fill=(229,174,143),outline=(119,82,70),width=1)
-    # Subtle light and shadow planes along the forehead, temples and jaw.
-    d.ellipse((head_x-17*s,head_y-17*s,head_x+10*s,head_y+18*s),fill=(237,190,157))
-    d.ellipse((head_x+8*s,head_y-8*s,head_x+head-2*s,head_y+22*s),fill=(211,151,126))
-    d.ellipse((head_x-17*s,head_y+8*s,head_x-5*s,head_y+17*s),fill=(224,155,137))
-    d.ellipse((head_x+7*s,head_y+8*s,head_x+18*s,head_y+17*s),fill=(224,155,137))
-    # Hairline and textured dark hair; no oversized graphic spikes.
-    d.pieslice((head_x-head-2*s,head_y-head-7*s,head_x+head+2*s,head_y+head*.48),180,360,fill=hair)
-    d.polygon([(head_x-head+2*s,head_y-5*s),(head_x-head+4*s,head_y-23*s),
-               (head_x-10*s,head_y-31*s),(head_x+1*s,head_y-27*s),
-               (head_x+12*s,head_y-34*s),(head_x+head+1*s,head_y-13*s),
-               (head_x+head-3*s,head_y-3*s),(head_x+10*s,head_y-10*s),
-               (head_x-5*s,head_y-7*s)],fill=hair)
-    # Permanent orange accent lock: the mascot remains recognizable in every shot.
-    d.polygon([(head_x-4*s,head_y-28*s),(head_x+5*s,head_y-33*s),
-               (head_x+12*s,head_y-22*s),(head_x+4*s,head_y-17*s)],fill=orange)
-    for k in range(5):
-        hx=head_x+(-15+k*7)*s
-        d.arc((hx-5*s,head_y-30*s,hx+9*s,head_y-9*s),195,285,fill=(91,66,59),width=max(1,int(.9*s)))
-    # Natural eye proportions, visible eyelids and small catchlights.
-    blink=abs(math.sin(t*2.5+pose))>.982
-    eye_y=head_y+1*s
-    eye_w=7.2*s
-    eye_h=7.4*s
-    for side in (-1,1):
-        ex=head_x+side*9*s
-        d.arc((ex-eye_w-1*s,eye_y-5*s,ex+eye_w+1*s,eye_y+5*s),185,355,fill=(91,61,54),width=max(1,int(1.2*s)))
-        if blink:
-            d.arc((ex-eye_w,eye_y-2*s,ex+eye_w,eye_y+4*s),5,175,fill=(91,61,54),width=max(1,int(1.5*s)))
-        else:
-            d.ellipse((ex-eye_w,eye_y-eye_h/2,ex+eye_w,eye_y+eye_h),fill=(255,255,255),outline=(105,75,64),width=1)
-            iris_y=eye_y+(1.2*s if worried else .3*s)
-            d.ellipse((ex-2.7*s,iris_y-3*s,ex+2.7*s,iris_y+3*s),fill=(103,73,55))
-            d.ellipse((ex-1.6*s,iris_y-2.2*s,ex+1.6*s,iris_y+2.3*s),fill=(38,35,33))
-            d.ellipse((ex-1.2*s,iris_y-2*s,ex-.1*s,iris_y-.8*s),fill=(255,250,238))
-    # Three subtle cheek freckles are part of the locked Wealth Factory design.
-    for side in (-1, 1):
-        for k in range(3):
-            fx=head_x+side*(17+k*2)*s
-            fy=head_y+12*s+(k%2)*3*s
-            d.ellipse((fx-0.8*s,fy-0.8*s,fx+0.8*s,fy+0.8*s),fill=(156,94,77))
-    brow_color=(62,45,40)
-    if worried:
-        d.line((head_x-16*s,eye_y-8*s,head_x-5*s,eye_y-5*s),fill=brow_color,width=max(2,int(2*s)))
-        d.line((head_x+5*s,eye_y-5*s,head_x+16*s,eye_y-8*s),fill=brow_color,width=max(2,int(2*s)))
-    elif hopeful:
-        d.arc((head_x-17*s,eye_y-13*s,head_x-3*s,eye_y-5*s),190,345,fill=brow_color,width=max(2,int(2*s)))
-        d.arc((head_x+3*s,eye_y-13*s,head_x+17*s,eye_y-5*s),195,350,fill=brow_color,width=max(2,int(2*s)))
-    else:
-        d.line((head_x-16*s,eye_y-7*s,head_x-4*s,eye_y-8*s),fill=brow_color,width=max(2,int(2*s)))
-        d.line((head_x+4*s,eye_y-8*s,head_x+16*s,eye_y-7*s),fill=brow_color,width=max(2,int(2*s)))
-    # Nose bridge, soft nostril shadow and shaped mouth convey emotion without caricature.
-    d.line((head_x,head_y+3*s,head_x-1.5*s,head_y+12*s),fill=(178,119,99),width=max(1,int(1.1*s)))
-    d.arc((head_x-4*s,head_y+9*s,head_x+4*s,head_y+15*s),5,165,fill=(161,104,89),width=max(1,int(1.2*s)))
-    # Speech-cycle mouth animation: the mascot visibly articulates while each narration beat plays.
-    # Mouth opening follows the actual narration waveform, not a free-running timer.
-    speaking = ACTIVE_SPEAKING
-    if speaking:
-        mouth_top=head_y+15*s
-        mouth_bottom=head_y+(23 if hopeful else 22)*s
-        d.ellipse((head_x-3.8*s,mouth_top,head_x+3.8*s,mouth_bottom),
-                  fill=(105,48,48),outline=(133,76,68),width=max(1,int(1.2*s)))
-        d.line((head_x-2*s,mouth_top+1.4*s,head_x+2*s,mouth_top+1.4*s),
-               fill=(255,255,255),width=max(1,int(.9*s)))
-    elif worried:
-        d.arc((head_x-5*s,head_y+15*s,head_x+5*s,head_y+24*s),195,345,
-              fill=(112,61,58),width=max(2,int(1.8*s)))
-    elif hopeful:
-        d.arc((head_x-7*s,head_y+12*s,head_x+7*s,head_y+23*s),8,172,
-              fill=(125,65,58),width=max(2,int(1.8*s)))
-    else:
-        d.line((head_x-4*s,head_y+18*s,head_x+4*s,head_y+18*s),
-               fill=(133,76,68),width=max(1,int(1.3*s)))
-    # Fine facial detail: lower-lip highlight and a restrained cheek light.
-    d.line((head_x-3*s,head_y+24*s,head_x+2*s,head_y+24*s),
-           fill=(244,198,168),width=max(1,int(.8*s)))
-    # Expressive arms: contrasting sleeves, orange cuffs and clear hand poses.
-    arm_cycle=math.sin(phase+math.pi); gesture=math.sin(t*3.4+pose)
-    if worried: arm_cycle*=.55; gesture*=.45
-    for side in (-1,1):
-        shoulder=(x+side*25*s,y+35*s)
-        elbow=(x+side*(42+arm_cycle*10)*s,y+(58+gesture*10)*s)
-        raised=(side==1 and int(t*1.6+pose)%3==0)
-        hand=(x+side*(55 if raised else 48+arm_cycle*10)*s,y+((8+math.sin(t*4.8+pose)*9) if raised else 82-gesture*12)*s)
-        d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=cream,width=max(7,int(14*s)))
-        d.line((shoulder[0],shoulder[1],elbow[0],elbow[1]),fill=navy_hi,width=max(3,int(7*s)))
-        d.ellipse((elbow[0]-6*s,elbow[1]-6*s,elbow[0]+6*s,elbow[1]+6*s),fill=skin,outline=ink,width=1)
-        d.line((elbow[0],elbow[1],hand[0],hand[1]),fill=skin,width=max(6,int(10*s)))
-        d.line((elbow[0],elbow[1],elbow[0],elbow[1]+7*s),fill=orange,width=max(3,int(4*s)))
-        d.ellipse((hand[0]-8*s,hand[1]-8*s,hand[0]+8*s,hand[1]+8*s),fill=skin,outline=ink,width=2)
-        if raised:
-            d.line((hand[0],hand[1],hand[0]+13*s,hand[1]-9*s),fill=skin,width=max(3,int(5*s)))
+    """Render only the approved Student Hustler HD assets; never draw a legacy substitute."""
+    from pathlib import Path
+    root=Path(__file__).resolve().parent
+    required=("assets/mascot/student-hustler-standing-hd.png",
+              "assets/mascot/student-hustler-pointing-hd.png",
+              "assets/mascot/student-hustler-presenting-hd.png")
+    missing=[name for name in required if not (root/name).is_file()]
+    if missing:
+        raise RuntimeError("Official Wealth Factory mascot HD assets missing: "+", ".join(missing))
+    raise RuntimeError("Official mascot sprite compositor has not been configured; refusing legacy mascot rendering.")
 
 def coin(d,x,y,r,t):
     y+=math.sin(t*5+x)*9
