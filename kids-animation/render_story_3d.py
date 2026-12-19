@@ -87,7 +87,7 @@ def add_character(actor, index, start, end, fps):
     bpy.context.collection.objects.link(root)
     root.location = (float(actor.get("x", 0.5)) * 4 - 2, 0, 1.65)
     parts = []
-    arms, legs = [], []
+    arms, legs, mouths = [], [], []
     parts.append(sphere(name+"_body", (0, 0, 0), (0.72, 0.48, 0.95), fur, root))
     parts.append(sphere(name+"_head", (0, -0.02, 1.12), (0.78, 0.64, 0.72), fur, root))
     if animal == "lion":
@@ -111,7 +111,9 @@ def add_character(actor, index, start, end, fps):
         parts.extend((arm, leg))
     parts.append(sphere(name+"_muzzle", (0,-0.69,0.98), (0.29,0.13,0.20), cream, root))
     parts.append(sphere(name+"_nose", (0,-0.81,1.08), (0.10,0.07,0.07), dark, root))
-    parts.append(sphere(name+"_smile", (0,-0.81,0.88), (0.10,0.035,0.035), dark, root))
+    mouth = sphere(name+"_mouth", (0,-0.82,0.88), (0.12,0.045,0.035), dark, root)
+    parts.append(mouth)
+    mouths.append(mouth)
     action = actor.get("action", "idle")
     speed = max(0.2, float(actor.get("speed", 1.0)))
     duration = max(1, end-start)
@@ -142,6 +144,10 @@ def add_character(actor, index, start, end, fps):
         for side, leg in legs:
             leg.rotation_euler[0] = side * math.sin(phase) * (0.42 if action in ("walk","run","dance") else 0.04)
             leg.keyframe_insert(data_path="rotation_euler", frame=frame)
+        # A gentle speaking cue; it is procedural and is not audio lip-sync.
+        for mouth in mouths:
+            mouth.scale.z = 0.035 + (0.055 if math.sin(phase * 2.7) > 0.35 else 0.0)
+            mouth.keyframe_insert(data_path="scale", frame=frame)
     key_visibility(root, start, end)
     for part in parts:
         key_visibility(part, start, end)
