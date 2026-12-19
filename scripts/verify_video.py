@@ -65,7 +65,7 @@ def main():
     weights=profile["scoring"]["weights"]
     checks=[]; warnings=[]; categories={}
     def check(name,ok,detail,category=None):
-        checks.append({"name":name,"status":"PASS" if ok else ("FAIL" if category=="technical" else "WARN"),"detail":detail})
+        checks.append({"name":name,"status":"PASS" if ok else "FAIL","detail":detail})
         if category:
             categories.setdefault(category,[]).append(100 if ok else 0)
     def fail(name,detail):
@@ -142,9 +142,9 @@ def main():
         clipped=mean(x["clipped_bright_ratio"] for x in frame_data)
         check("Highlight clipping proxy",clipped<.38,f"{clipped*100:.1f}% near-white pixels","visual_quality")
         palette={k:mean(x["palette_share"][k] for x in frame_data) for k in ref["palette"]}
-        brand_share=palette["navy"]+palette["cream"]+palette["orange"]
+        brand_share=palette["navy"]+palette["anthracite"]+palette["orange"]
         check("Wealth Factory palette resemblance",brand_share>=.045,
-              "navy/cream/orange mean coverage "+", ".join(f"{k}={v*100:.1f}%" for k,v in palette.items()),"brand_palette")
+              "navy/anthracite/orange mean coverage "+", ".join(f"{k}={v*100:.1f}%" for k,v in palette.items()),"brand_palette")
         check("Orange identity accent visible",palette["orange"]>=.003,
               f"orange palette coverage {palette['orange']*100:.2f}%","brand_palette")
         # Consecutive frame histogram proxy: detect static/duplicated sequences.
@@ -162,7 +162,7 @@ def main():
                     diffs.append(mean(abs(x-y) for x,y in zip(a1,a2)))
                 prev=im
         avg_diff=mean(diffs) if diffs else 0
-        check("Scene / motion diversity",avg_diff>=2.0,f"mean sampled frame difference {avg_diff:.2f}/255","scene_diversity")
+        check("Scene / motion diversity",avg_diff>=3.0,f"mean sampled frame difference {avg_diff:.2f}/255; minimum 3.0","scene_diversity")
         lower=mean(x["lower_third_edge_detail"] for x in frame_data)
         check("Lower-third visual activity",lower>=1.2,f"lower-third edge detail {lower:.1f}/255; subtitle visibility proxy only","subtitles")
         warnings.append("The mascot's exact anatomy, facial identity, gestures, story relevance and text correctness cannot be certified by colour statistics; manual visual review is required.")
@@ -186,9 +186,9 @@ def main():
             check("Integrated loudness target", -19<=integrated<=-13,f"{integrated:.1f} LUFS; target -16 LUFS ±3","audio")
             check("True peak headroom",peak<=-1.0,f"{peak:.1f} dBTP; target ≤ -1.5 dBTP","audio")
         except Exception: warnings.append("Could not parse loudness measurement.")
-    else: warnings.append("Loudness could not be measured.")
+    else: check("Integrated loudness measurement",False,"FFmpeg loudness analysis missing or unparsable","audio")
 
-    # Weighted score: each category uses its pass rate; hard technical errors remain blocking.
+    # Weighted score: every measurable gate is blocking; no quality failure may be downgraded to a warning.
     scores={}
     for cat,weight in weights.items():
         vals=categories.get(cat,[])
