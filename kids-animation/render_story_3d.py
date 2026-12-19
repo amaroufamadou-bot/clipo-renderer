@@ -263,7 +263,7 @@ def setup_scene(width, height, fps, total_frames):
     camera.name = "StoryCamera"
     look_at(camera, (0, 0, 2.4))
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = 12.5
+    camera.data.ortho_scale = 8.0
     scene.camera = camera
     bpy.ops.object.light_add(type="AREA", location=(-5, -8, 10))
     key = bpy.context.object
@@ -293,7 +293,7 @@ def add_scene_environment(setting, index, start, end):
             key_visibility(flower,start,end)
     if setting in ('forest','woodland','meadow','garden'):
         for side in (-1,1):
-            x=side*(4.1+(index%2)*0.3)
+            x=side*(3.25+(index%2)*0.15)
             bpy.ops.mesh.primitive_cylinder_add(vertices=12,radius=0.22,depth=2.3,location=(x,2.5,1.0))
             tree=bpy.context.object
             tree.name='SceneTreeTrunk_%d_%d'%(index,side)
@@ -312,10 +312,7 @@ def add_scene_environment(setting, index, start, end):
         for side in (-1,1):
             rock=sphere('SceneHillRock_%d_%d'%(index,side),(side*3.0,2.8,0.15),(1.0,0.7,0.45),accent)
             key_visibility(rock,start,end)
-    cloud_mat=material('SceneCloud_%d'%index,(0.96,0.97,1.0))
-    for j,x in enumerate((-2.8,0.0,2.8)):
-        cloud=sphere('SceneCloud_%d_%d'%(index,j),(x,3.8,5.2+0.35*(j%2)),(0.72,0.28,0.28),cloud_mat)
-        key_visibility(cloud,start,end)
+    # No flat white cloud discs: keep the upper frame clear and uncluttered.
 
 
 def build_story(data, output, fps):
@@ -336,7 +333,7 @@ def build_story(data, output, fps):
     bpy.context.object.data.materials.append(ground_mat)
     sphere("BackgroundHillLeft", (-5, 3, 0.4), (5,0.6,2.0), hill_mat)
     sphere("BackgroundHillRight", (5, 3, 0.2), (5,0.6,1.7), hill_mat)
-    sphere("StorySun", (4, 3, 7), (0.85,0.35,0.85), sun_mat)
+    sphere("StorySun", (3.0, 3, 6.8), (0.72,0.30,0.72), sun_mat)
     timing_file = Path("leo-mia-dialogue-timing.json")
     dialogue_events = json.loads(timing_file.read_text(encoding="utf-8")) if timing_file.is_file() else []
     elapsed = 0
@@ -353,16 +350,10 @@ def build_story(data, output, fps):
         add_scene_environment(item.get("setting", "meadow"), si, start, end)
         for idx, actor in enumerate(item.get("characters", [])):
             add_character(actor, idx, start, end, fps, item.get("action", "idle"), dialogue_events)
-        panel_mat = material("CaptionPanel_%d"%si, (0.96,0.97,0.91))
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(0,-0.65,0.15))
-        panel = bpy.context.object
-        panel.name = "CaptionPanel_%d"%si
-        panel.scale = (5.8,0.12,1.05)
-        panel.data.materials.append(panel_mat)
-        key_visibility(panel,start,end)
-        add_text(item.get("line",""), "Caption_%d"%si, (0,-0.79,-0.1), 0.27, title_mat,start,end)
+        # Text remains inside the portrait safe area; no opaque block hides the characters.
+        add_text(item.get("line",""), "Caption_%d"%si, (0,-1.05,0.38), 0.19, title_mat,start,end)
         add_text(item.get("name",data.get("title","Notre histoire")), "SceneTitle_%d"%si,
-                 (0,-0.72,6.1), 0.36, caption_mat,start,end)
+                 (0,-0.72,5.35), 0.30, caption_mat,start,end)
         # Add a large, colorful story prop so scenes are visually distinct.
         # The ball is animated independently and appears throughout the shared-ball story.
         ball_colors = [
