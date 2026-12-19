@@ -1,0 +1,66 @@
+name: Léo and Mia Blender 3D short smoke test
+
+on:
+  push:
+    branches: [kids-story-animation]
+    paths:
+      - "kids-animation/render_story_3d.py"
+      - "kids-animation/story_validation.py"
+      - "kids-animation/examples/leo-mia-3d-smoke.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blender-smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      EGL_PLATFORM: "surfaceless"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6 wget xz-utils
+      - name: Restore cached Blender
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/blender
+          key: blender-4.2.0-linux-x64
+      - name: Install Blender when cache is empty
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        run: |
+          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
+          sudo mkdir -p /opt/blender
+          sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+      - name: Render a 12-second real Blender preview
+        run: |
+          export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-3d-smoke.json --output leo-mia-blender-smoke.mp4 --fps 2 --allow-short-render
+      - name: Verify the 3D preview
+        run: |
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height -of json leo-mia-blender-smoke.mp4 | tee blender-smoke-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("blender-smoke-probe.json").read_text())
+          duration=float(p["format"]["duration"])
+          streams=p.get("streams", [])
+          if not 11.5 <= duration <= 12.5:
+              raise SystemExit(f"Expected 12-second preview, got {duration:.2f}s")
+          if not any(s.get("codec_name")=="h264" and s.get("width")==160 and s.get("height")==284 for s in streams):
+              raise SystemExit("Expected H.264 160x284 video stream.")
+          if not Path("leo-mia-blender-smoke.mp4").stat().st_size:
+              raise SystemExit("The Blender preview is empty.")
+          print(f"Blender preview verified: {duration:.2f}s.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leo-mia-blender-smoke
+          path: leo-mia-blender-smoke.mp4
+          if-no-files-found: error
+          retention-days: 7
