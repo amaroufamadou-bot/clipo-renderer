@@ -22,10 +22,35 @@ Use successful preschool media as broad production research, not as a template t
 
 These are creative targets, not claims that the current procedural renderer already achieves full 3D animation, professional lip-sync, or finished music production. Do not copy CoComelon characters, names, songs, scripts, episode plots, or distinctive scene designs. Build a separate original universe with its own cast, silhouettes, palette, voices, and music.
 
+## Two rendering engines
+
+The same story JSON can be rendered with either engine:
+
+- **2D (default):** Pillow-based frame renderer; requires Python, Pillow, and FFmpeg.
+- **3D (optional):** a separate Blender-based renderer that builds a stylized 3D scene with lit 3D characters, a camera, environment geometry, and animated actor transforms. It requires Blender installed and available on PATH, plus FFmpeg for optional audio muxing.
+
+Render in 2D:
+```bash
+python kids-animation/render_story.py kids-animation/examples/leo-shares.json --output leo-2d.mp4 --engine 2d
+```
+
+Render in 3D:
+```bash
+python kids-animation/render_story.py kids-animation/examples/leo-shares.json --output leo-3d.mp4 --engine 3d
+```
+
+If Blender is installed under a nonstandard executable name or location, pass its executable name/path with `--blender`:
+```bash
+python kids-animation/render_story.py kids-animation/examples/leo-shares.json --output leo-3d.mp4 --engine 3d --blender /path/to/blender
+```
+
+Both modes read the same scene descriptions, character names, colors, positions, and actions. The 2D engine remains the default so existing workflows continue to work. The first 3D engine is a procedural stylized 3D foundation; it is not yet a professional character-rig, facial lip-sync, or motion-capture pipeline. Rendering 5–10 minutes in 3D can take substantially longer and requires a capable computer.
+
 ## Requirements
 - Python 3.10+
-- Pillow
+- Pillow (2D engine)
 - FFmpeg available on PATH
+- Blender 4.x+ available on PATH (3D engine only)
 
 Install:
 ```bash
@@ -34,12 +59,12 @@ python -m pip install Pillow
 
 ## Render the example
 ```bash
-python kids-animation/render_story.py kids-animation/examples/leo-shares.json --output leo-shares.mp4
+python kids-animation/render_story.py kids-animation/examples/leo-shares.json --output leo-shares.mp4 --engine 2d
 ```
 
 The example is 6 minutes long (6 scenes × 60 seconds). For a real production, replace the example's dialogue/narration with a reviewed child-friendly script and supply a narration track:
 ```bash
-python kids-animation/render_story.py kids-animation/examples/leo-shares.json --output leo-shares.mp4 --audio narration.wav
+python kids-animation/render_story.py kids-animation/examples/leo-shares.json --output leo-shares.mp4 --audio narration.wav --engine 2d
 ```
 
 The optional audio is muxed into the finished MP4. Without it, the video is still rendered with animated character dialogue cues and on-screen captions; no synthetic voice is claimed.
