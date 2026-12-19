@@ -60,12 +60,31 @@ for at, name, gain in [
 # Each line is performed once at the beginning of its matching 50-second scene.
 # Voices are synthetic adult French voices, not imitations or clones of children.
 dialogue = [
-    (2, "fr+m3", "Bonjour les amis ! Quelle belle journée pour jouer !"),
-    (52, "fr+f3", "Oh ! Regardez ce joli ballon !"),
-    (102, "fr+m3", "Boum, boum ! Le ballon rebondit doucement !"),
-    (152, "fr+m3", "À toi de jouer, Mia ! On partage !"),
-    (202, "fr+m3", "Youpi ! Jouer ensemble, c'est encore plus amusant !"),
-    (252, "fr+f3", "Bravo les amis ! À bientôt pour une nouvelle aventure !")
+    (3, "fr+m3", "Coucou, Mia ! Tu viens jouer avec moi ?"),
+    (8, "fr+f3", "Bonjour, Léo ! Oui ! Quel beau jardin aujourd'hui !"),
+    (16, "fr+m3", "Regarde ! J'ai apporté mon ballon préféré."),
+    (24, "fr+f3", "Oh ! Il est magnifique, tout rond et tout coloré !"),
+    (53, "fr+f3", "Est-ce que je peux jouer avec toi ?"),
+    (60, "fr+m3", "Euh… Je ne sais pas. C'est mon ballon préféré."),
+    (70, "fr+f3", "D'accord. Je peux attendre. J'aimerais jouer avec toi."),
+    (82, "fr+m3", "Tu as vraiment envie de jouer ?"),
+    (103, "fr+f3", "Quand je ne peux pas jouer, je suis un peu déçue."),
+    (111, "fr+m3", "Oh… Je ne voulais pas te rendre triste."),
+    (121, "fr+f3", "On peut trouver une idée ensemble."),
+    (133, "fr+m3", "J'ai une idée ! On pourrait jouer chacun notre tour !"),
+    (153, "fr+m3", "Je te le passe, Mia. À toi !"),
+    (160, "fr+f3", "Merci, Léo ! Je te le renvoie !"),
+    (171, "fr+m3", "Bien joué ! Maintenant, à moi !"),
+    (183, "fr+f3", "Et après, encore à moi !"),
+    (203, "fr+f3", "Tu vois, Léo ? À deux, c'est encore plus amusant !"),
+    (212, "fr+m3", "Tu as raison, Mia. Je suis content de partager."),
+    (223, "fr+f3", "Et moi, je suis contente de jouer avec toi !"),
+    (235, "fr+m3", "On recommence ?"),
+    (243, "fr+f3", "Oui ! Une dernière passe… et hop !"),
+    (253, "fr+m3", "Aujourd'hui, j'ai appris qu'on peut partager."),
+    (263, "fr+f3", "Et quand on attend son tour, tout le monde joue."),
+    (275, "fr+m3", "Merci, Mia, d'avoir joué avec moi !"),
+    (283, "fr+f3", "À bientôt, les amis ! Jouer ensemble, c'est merveilleux !")
 ]
 
 with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
