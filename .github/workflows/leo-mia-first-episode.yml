@@ -87,19 +87,17 @@ jobs:
           test -s leo-mia-episode-1.jpg
           test -s leo-mia-episode-1.json
       - name: Publish only the validated episode to the permanent video library
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: leo-mia-episode-1-run-${{ github.run_number }}
-          name: Léo et Mia — Le ballon magique (épisode 1)
-          body: |
-            Épisode français original pour les 2–5 ans.
-            Durée vérifiée : 5 minutes. Publication automatique après validation du MP4.
-          files: |
-            leo-mia-first-episode.mp4
-            leo-mia-episode-1.json
-            leo-mia-episode-1.jpg
-          fail_on_unmatched_files: true
-          overwrite_files: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="leo-mia-episode-1-run-${GITHUB_RUN_NUMBER}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" leo-mia-first-episode.mp4 leo-mia-episode-1.json leo-mia-episode-1.jpg --clobber
+          else
+            gh release create "$TAG" leo-mia-first-episode.mp4 leo-mia-episode-1.json leo-mia-episode-1.jpg \
+              --title "Léo et Mia — Le ballon magique (épisode 1)" \
+              --notes "Épisode français original pour les 2–5 ans. Durée vérifiée : 5 minutes. Publication après validation du MP4."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: leo-mia-first-episode-with-sound-and-voices
