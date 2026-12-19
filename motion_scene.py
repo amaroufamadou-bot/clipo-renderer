@@ -39,8 +39,8 @@ class HiResDraw:
     def text(self, xy, value, **kw): self.draw.text(self._xy(xy), value, **kw)
     def textbbox(self, xy, value, **kw):
         return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
-INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
-ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
+INK=(245,247,250); BG=(16,34,53); GREEN=(247,143,54); MINT=(17,24,32)
+ORANGE=(247,143,54); RED=(211,79,73); BLUE=(48,78,108); SKIN=(238,184,148)
 def font_path(bold=False):
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
     candidates = []
@@ -82,12 +82,12 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     x=float(x)+math.sin(t*.92+pose)*8*s
     y=float(y)+bounce
     ink=(25,32,39); navy=(25,48,70); navy_hi=(43,72,96)
-    orange=(247,143,54); cream=(250,247,235); skin=(238,184,148)
+    orange=(247,143,54); cream=(255,255,255); skin=(238,184,148)
     hair=(48,35,34); sole=(232,126,55)
     head=22.5*s
     hip_y=y+91*s; foot_y=y+150*s
     # Grounded soft shadow.
-    d.ellipse((x-34*s,y+151*s,x+34*s,y+160*s),fill=(205,202,192))
+    d.ellipse((x-34*s,y+151*s,x+34*s,y+160*s),fill=(17,24,32))
     # Signature high-top trainers: cream uppers, orange heel tab and thick sole.
     for side in (-1,1):
         swing=stride*15*s*side
@@ -154,7 +154,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
         if blink:
             d.arc((ex-eye_w,eye_y-2*s,ex+eye_w,eye_y+4*s),5,175,fill=(91,61,54),width=max(1,int(1.5*s)))
         else:
-            d.ellipse((ex-eye_w,eye_y-eye_h/2,ex+eye_w,eye_y+eye_h),fill=(247,239,222),outline=(105,75,64),width=1)
+            d.ellipse((ex-eye_w,eye_y-eye_h/2,ex+eye_w,eye_y+eye_h),fill=(255,255,255),outline=(105,75,64),width=1)
             iris_y=eye_y+(1.2*s if worried else .3*s)
             d.ellipse((ex-2.7*s,iris_y-3*s,ex+2.7*s,iris_y+3*s),fill=(103,73,55))
             d.ellipse((ex-1.6*s,iris_y-2.2*s,ex+1.6*s,iris_y+2.3*s),fill=(38,35,33))
@@ -187,7 +187,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
         d.ellipse((head_x-3.8*s,mouth_top,head_x+3.8*s,mouth_bottom),
                   fill=(105,48,48),outline=(133,76,68),width=max(1,int(1.2*s)))
         d.line((head_x-2*s,mouth_top+1.4*s,head_x+2*s,mouth_top+1.4*s),
-               fill=(250,229,208),width=max(1,int(.9*s)))
+               fill=(255,255,255),width=max(1,int(.9*s)))
     elif worried:
         d.arc((head_x-5*s,head_y+15*s,head_x+5*s,head_y+24*s),195,345,
               fill=(112,61,58),width=max(2,int(1.8*s)))
