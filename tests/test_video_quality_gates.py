@@ -17,7 +17,7 @@ class PostRenderQualityGateTests(unittest.TestCase):
         self.assertEqual(determine_status(72, checks), "REVIEW")
 
     def test_missing_checks_cannot_pass(self):
-        self.assertEqual(determine_status(100, []), "PASS")
+        self.assertEqual(determine_status(100, []), "FAIL")
 
 
 if __name__ == "__main__":
