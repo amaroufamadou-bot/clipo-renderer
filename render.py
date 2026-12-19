@@ -16,10 +16,10 @@ PHOTO_CACHE={}
 VIDEO_CACHE={}
 PHOTO_USED=set()
 PALETTES={
- "explainer-2d":((247,246,239),(239,238,229),(35,155,91),(24,25,27)),
- "navy-gold":((5,12,27),(13,30,52),(226,184,100),(247,244,235)),
- "editorial":((15,17,23),(38,40,47),(238,224,198),(250,248,242)),
- "terminal":((3,17,17),(7,37,33),(92,230,174),(230,249,241)),
+ "explainer-2d":((16,34,53),(17,24,32),(247,143,54),(255,255,255)),
+ "navy-gold":((10,20,34),(16,34,53),(217,174,85),(255,255,255)),
+ "editorial":((12,18,27),(27,36,48),(247,143,54),(255,255,255)),
+ "terminal":((10,20,34),(16,34,53),(247,143,54),(255,255,255)),
 }
 def run(args, input_text=None):
  subprocess.run(args,input=input_text,text=True,check=True)
@@ -92,7 +92,7 @@ def draw_person(d,cx,cy,scale,accent,pose=0):
  # Character illustration with layered silhouette, clothing, expressive face and grounded shadow.
  skin=(238,185,148);skin_shadow=(194,126,101);hair=(38,30,35)
  shirt=(63,126,165) if pose%3 else (112,91,157)
- dark=(27,35,52);white=(250,247,239)
+ dark=(27,35,52);white=(255,255,255)
  head=int(63*scale);body_top=cy+head+int(16*scale);body_bottom=body_top+int(250*scale)
  # soft ground shadow
  d.ellipse((cx-150*scale,body_bottom+105*scale,cx+150*scale,body_bottom+145*scale),fill=(0,0,0,65))
