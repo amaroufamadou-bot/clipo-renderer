@@ -97,17 +97,33 @@ def add_character(actor, index, start, end, fps, scene_action="idle"):
     if animal == "lion":
         mane = material("Mane_" + name, (0.52, 0.25, 0.08))
         parts.append(sphere(name+"_mane", (0, 0.08, 1.10), (0.98, 0.76, 0.91), mane, root))
+        # Soft rounded mane tufts make the lion silhouette more recognisable.
+        for tuft_index in range(10):
+            angle = (2 * math.pi * tuft_index) / 10
+            tuft = sphere(name+"_mane_tuft_"+str(tuft_index),
+                          (math.cos(angle)*0.82, 0.10, 1.10+math.sin(angle)*0.78),
+                          (0.27,0.28,0.30), mane, root)
+            parts.append(tuft)
         parts.append(sphere(name+"_face", (0, -0.48, 1.12), (0.62, 0.28, 0.58), fur, root))
         for side in (-1, 1):
             parts.append(sphere(name+"_ear", (side*0.57, -0.02, 1.66), (0.22,0.18,0.25), fur, root))
     else:
+        inner_ear = material("InnerEar_" + name, (0.92,0.48,0.60))
         for side in (-1, 1):
             ear = sphere(name+"_ear", (side*0.34, 0.0, 1.82), (0.20,0.18,0.58), fur, root)
             ear.rotation_euler[1] = side * -0.18
             parts.append(ear)
+            inner = sphere(name+"_inner_ear", (side*0.34, -0.165, 1.82),
+                           (0.105,0.045,0.40), inner_ear, root)
+            inner.rotation_euler[1] = side * -0.18
+            parts.append(inner)
+    brow_mat = material("Brow_" + name, (0.28,0.16,0.12))
     for side in (-1, 1):
         parts.append(sphere(name+"_eye_white", (side*0.27, -0.59, 1.28), (0.13,0.08,0.18), white, root))
         parts.append(sphere(name+"_pupil", (side*0.27, -0.665, 1.27), (0.065,0.045,0.10), black, root))
+        brow = sphere(name+"_eyebrow", (side*0.27, -0.61, 1.52), (0.16,0.055,0.045), brow_mat, root)
+        brow.rotation_euler[1] = side * -0.12
+        parts.append(brow)
         arm = sphere(name+"_arm", (side*0.69, -0.02, 0.28), (0.20,0.20,0.48), fur, root)
         leg = sphere(name+"_leg", (side*0.32, 0.0, -0.78), (0.23,0.25,0.38), dark, root)
         arms.append((side, arm))
