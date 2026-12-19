@@ -175,3 +175,5 @@ jobs:
           for x in failures:
               print(f"- {x['index']}. {x['title']} — {x['error']}")
           PY
+
+# Re-render after mascot safe-zone layout adjustment.
