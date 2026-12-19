@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: leo-mia-full-episode-${{ github.ref }}
@@ -54,7 +54,7 @@ jobs:
       - name: Add audio and verify final MP4
         run: |
           ffmpeg -y -i leo-mia-video-only.mp4 -i leo-mia-episode-mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -t 300 -movflags +faststart leo-mia-first-episode.mp4
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,avg_frame_rate -of json leo-mia-first-episode.mp4 | tee leo-mia-probe.json
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate -of json leo-mia-first-episode.mp4 | tee leo-mia-probe.json
           python - <<'PY'
           import json
           from pathlib import Path
@@ -71,9 +71,41 @@ jobs:
               raise SystemExit("Final MP4 is missing or empty.")
           print(f"Verified final episode: {duration:.3f}s, 480x854, with audio.")
           PY
+      - name: Create searchable library metadata and thumbnail
+        run: |
+          ffmpeg -y -ss 00:00:12 -i leo-mia-first-episode.mp4 -frames:v 1 -q:v 2 leo-mia-episode-1.jpg
+          cat > leo-mia-episode-1.json <<'JSON'
+          {
+            "title": "Léo et Mia — Le ballon magique (épisode 1)",
+            "duration_seconds": 300,
+            "target_age": "2-5",
+            "language": "fr",
+            "characters": ["Léo", "Mia"],
+            "description": "Une aventure douce autour du jeu et du partage."
+          }
+          JSON
+          test -s leo-mia-episode-1.jpg
+          test -s leo-mia-episode-1.json
+      - name: Publish only the validated episode to the permanent video library
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: leo-mia-episode-1-run-${{ github.run_number }}
+          name: Léo et Mia — Le ballon magique (épisode 1)
+          body: |
+            Épisode français original pour les 2–5 ans.
+            Durée vérifiée : 5 minutes. Publication automatique après validation du MP4.
+          files: |
+            leo-mia-first-episode.mp4
+            leo-mia-episode-1.json
+            leo-mia-episode-1.jpg
+          fail_on_unmatched_files: true
+          overwrite_files: true
       - uses: actions/upload-artifact@v4
         with:
           name: leo-mia-first-episode-with-sound-and-voices
-          path: leo-mia-first-episode.mp4
+          path: |
+            leo-mia-first-episode.mp4
+            leo-mia-episode-1.jpg
+            leo-mia-episode-1.json
           if-no-files-found: error
           retention-days: 7
