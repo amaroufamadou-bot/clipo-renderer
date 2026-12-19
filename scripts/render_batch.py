@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "batch-output"
 CACHE = ROOT / ".cache"
-MUSIC_BED = CACHE / "clipo-music-bed-v2-140s.wav"
+MUSIC_BED = CACHE / "clipo-music-bed-v3-620s.wav"
 MAX_BATCH = 5
 MAX_WORKERS = 1  # One render process at a time: Kokoro + 1080x1920 animation are CPU-heavy.
 
@@ -79,6 +79,15 @@ def render_one(pair):
     script = str(item.get("script", "")).strip()
     cta = str(item.get("cta", "Abonne-toi pour comprendre.")).strip()
     style = str(item.get("style", "explainer-2d")).strip()
+    video_format = str(item.get("format", "short")).strip().lower()
+    long_form = video_format == "long-form"
+    character_style = str(item.get("character_style", "storybook" if long_form else "student-hustler")).strip().lower()
+    if video_format not in ("short", "long-form"):
+        raise SystemExit(f"Vidéo {idx}: format attendu: short ou long-form.")
+    if character_style not in ("storybook", "student-hustler"):
+        raise SystemExit(f"Vidéo {idx}: personnage non autorisé.")
+    if long_form and character_style != "storybook":
+        raise SystemExit(f"Vidéo {idx}: le format long utilise le personnage storybook Pip.")
     if not title or not hook or not cta or len(words(hook + " " + script + " " + cta)) < 30:
         raise SystemExit(f"Vidéo {idx}: titre, hook, CTA et au moins 30 mots requis.")
     if style not in ("explainer-2d", "navy-gold", "editorial", "terminal"):
@@ -95,6 +104,8 @@ def render_one(pair):
         "VIDEO_CTA": cta, "VIDEO_STYLE": style,
         "VIDEO_AUDIENCE": str(item.get("audience", "")),
         "VIDEO_SERIES": str(item.get("series", "")),
+        "CLIPO_VIDEO_FORMAT": video_format,
+        "CLIPO_CHARACTER_STYLE": character_style,
         "CLIPO_OUTPUT_DIR": str(isolated_out),
         "CLIPO_MUSIC_BED": str(MUSIC_BED),
     })
@@ -133,8 +144,9 @@ def render_one(pair):
     duration = float(probe.get("format", {}).get("duration", 0))
     if not video or video.get("width") != 1080 or video.get("height") != 1920 or video.get("r_frame_rate") != "30/1":
         raise SystemExit(f"Vidéo {idx}: format vidéo incorrect.")
-    if not audio or audio.get("sample_rate") != "48000" or not 20 <= duration <= 75:
-        raise SystemExit(f"Vidéo {idx}: audio ou durée incorrects.")
+    min_duration, max_duration = (300, 600) if long_form else (20, 75)
+    if not audio or audio.get("sample_rate") != "48000" or not min_duration <= duration <= max_duration:
+        raise SystemExit(f"Vidéo {idx}: audio ou durée incorrects ({duration:.1f}s; attendu {min_duration}–{max_duration}s).")
     validate_srt(target / "subtitles.srt", duration, hook + " " + script + " " + cta)
     # English Wealth Factory batches must never leak euro-denominated copy or overlays.
     if "€" in (title + " " + hook + " " + script + " " + cta):
@@ -161,7 +173,7 @@ def main():
     if not MUSIC_BED.is_file() or MUSIC_BED.stat().st_size == 0:
         sys.path.insert(0, str(ROOT))
         from render import write_music_bed
-        write_music_bed(MUSIC_BED, 140.0)
+        write_music_bed(MUSIC_BED, 620.0)
     results = []
     failures = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
