@@ -2,10 +2,10 @@
   "title": "Léo et Mia — Le ballon magique",
   "target_age": "2-5",
   "duration_seconds": 300,
-  "fps": 2,
+  "fps": 3,
   "resolution": [
-    256,
-    456
+    480,
+    854
   ],
   "scenes": [
     {
