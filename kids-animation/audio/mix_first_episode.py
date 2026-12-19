@@ -5,11 +5,13 @@ import subprocess
 import tempfile
 import wave
 import struct
+import sys
+from array import array
 
 RATE = 24000
 DURATION = 300.0
 N = int(RATE * DURATION)
-base = [0.0] * N
+base = array('f', [0.0]) * N
 
 
 def read_wav(path):
@@ -87,8 +89,15 @@ with wave.open(str(out), "wb") as w:
     w.setnchannels(1)
     w.setsampwidth(2)
     w.setframerate(RATE)
-    w.writeframes(b"".join(
-        struct.pack("<h", int(max(-0.9, min(0.9, value)) * 32767))
-        for value in base
-    ))
+    # Convert and write in small chunks to limit peak memory.
+    chunk_size = RATE * 5
+    for start in range(0, N, chunk_size):
+        chunk = base[start:start + chunk_size]
+        pcm = array("h", (
+            int(max(-0.9, min(0.9, value)) * 32767)
+            for value in chunk
+        ))
+        if sys.byteorder != "little":
+            pcm.byteswap()
+        w.writeframesraw(pcm.tobytes())
 print("Created 5-minute music, ambience, SFX and six scene-specific French dialogue lines:", out)
