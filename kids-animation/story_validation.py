@@ -6,14 +6,14 @@ ANIMALS = {"lion", "rabbit"}
 AGES = {"2-5", "2–5", "3-5", "3–5"}
 
 
-def validate_story(data):
+def validate_story(data, min_duration=300):
     if not isinstance(data, dict):
         raise ValueError("The story root must be a JSON object.")
     title = data.get("title", "Notre histoire")
     if not isinstance(title, str) or not title.strip():
         raise ValueError("title must be a non-empty string.")
     duration = data.get("duration_seconds")
-    if isinstance(duration, bool) or not isinstance(duration, int) or not 300 <= duration <= 600:
+    if isinstance(duration, bool) or not isinstance(duration, int) or not min_duration <= duration <= 600:
         raise ValueError("The children's long-form format must be 300–600 seconds (5–10 minutes).")
     if data.get("target_age") not in AGES:
         raise ValueError("Set target_age to an approved preschool range such as '2-5'.")
