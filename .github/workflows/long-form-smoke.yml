@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: clipo-longform-smoke
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   render-long-form:
