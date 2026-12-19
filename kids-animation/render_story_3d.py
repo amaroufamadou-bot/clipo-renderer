@@ -91,7 +91,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     bpy.context.collection.objects.link(root)
     root.location = (float(actor.get("x", 0.5)) * 4 - 2, 0, 1.65)
     parts = []
-    arms, legs, mouths = [], [], []
+    arms, legs, mouths, brows, ears = [], [], [], [], []
     parts.append(sphere(name+"_body", (0, 0, 0), (0.72, 0.48, 0.95), fur, root))
     parts.append(sphere(name+"_head", (0, -0.02, 1.12), (0.78, 0.64, 0.72), fur, root))
     if animal == "lion":
@@ -113,6 +113,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
             ear = sphere(name+"_ear", (side*0.34, 0.0, 1.82), (0.20,0.18,0.58), fur, root)
             ear.rotation_euler[1] = side * -0.18
             parts.append(ear)
+            ears.append((side, ear))
             inner = sphere(name+"_inner_ear", (side*0.34, -0.165, 1.82),
                            (0.105,0.045,0.40), inner_ear, root)
             inner.rotation_euler[1] = side * -0.18
@@ -135,6 +136,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     parts.append(mouth)
     mouths.append(mouth)
     action = actor.get("action", scene_action)
+    emotion = actor.get("emotion", "happy")
     speed = max(0.2, float(actor.get("speed", 1.0)))
     root.keyframe_insert(data_path="location", frame=start)
     root.keyframe_insert(data_path="rotation_euler", frame=start)
@@ -154,6 +156,16 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
             root.rotation_euler[1] = math.sin(phase*1.6)*0.035
         root.keyframe_insert(data_path="location", frame=frame)
         root.keyframe_insert(data_path="rotation_euler", frame=frame)
+        brow_lift = {"happy":0.0, "curious":0.08, "worried":-0.06, "thoughtful":0.04, "excited":0.12, "calm":-0.02}.get(emotion, 0.0)
+        for side, brow in brows:
+            brow.location.z = 1.52 + brow_lift
+            brow.rotation_euler[1] = side * (-0.12 + (0.10 if emotion == "curious" and side == 1 else 0.0))
+            brow.keyframe_insert(data_path="location", frame=frame)
+            brow.keyframe_insert(data_path="rotation_euler", frame=frame)
+        for side, ear in ears:
+            ear_tilt = 0.0 if emotion in ("calm", "happy") else 0.12 if emotion in ("curious", "excited") else -0.10
+            ear.rotation_euler[1] = side * (-0.18 + ear_tilt + (0.06 * math.sin(phase) if action in ("jump","dance") else 0.0))
+            ear.keyframe_insert(data_path="rotation_euler", frame=frame)
         for side, arm in arms:
             if action == "wave" and side == 1:
                 arm.rotation_euler[0] = -0.95 - abs(math.sin(phase*1.8))*0.38
