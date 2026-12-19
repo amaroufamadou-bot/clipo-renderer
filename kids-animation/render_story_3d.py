@@ -77,7 +77,7 @@ def look_at(obj, point):
     obj.rotation_euler = (Vector(point) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def add_character(actor, index, start, end, fps, scene_action="idle"):
+def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_events=()):
     name = actor.get("name", "Ami")
     animal = actor.get("animal", "rabbit")
     hex_color = actor.get("color", "#E9A23B").lstrip("#")
@@ -165,8 +165,18 @@ def add_character(actor, index, start, end, fps, scene_action="idle"):
         for side, leg in legs:
             leg.rotation_euler[0] = side * math.sin(phase) * (0.42 if action in ("walk","run","dance") else 0.04)
             leg.keyframe_insert(data_path="rotation_euler", frame=frame)
+    # Drive mouth motion from the actual generated dialogue intervals.
+    # This is dialogue-timed articulation, not phoneme-level viseme matching.
+    for frame in range(start, end + 1):
+        seconds = (frame - 1) / fps
+        speaking = any(
+            event.get("speaker") == name
+            and event.get("start_seconds", 0) <= seconds < event.get("end_seconds", 0)
+            for event in dialogue_events
+        )
+        pulse = math.sin(seconds * 15.0) > 0.05
         for mouth in mouths:
-            mouth.scale.z = 0.035 + (0.055 if math.sin(phase * 2.7) > 0.35 else 0.0)
+            mouth.scale.z = 0.035 + (0.075 if speaking and pulse else 0.0)
             mouth.keyframe_insert(data_path="scale", frame=frame)
     key_visibility(root, start, end)
     for part in parts:
@@ -287,6 +297,8 @@ def build_story(data, output, fps):
     sphere("BackgroundHillLeft", (-5, 3, 0.4), (5,0.6,2.0), hill_mat)
     sphere("BackgroundHillRight", (5, 3, 0.2), (5,0.6,1.7), hill_mat)
     sphere("StorySun", (4, 3, 7), (0.85,0.35,0.85), sun_mat)
+    timing_file = Path("leo-mia-dialogue-timing.json")
+    dialogue_events = json.loads(timing_file.read_text(encoding="utf-8")) if timing_file.is_file() else []
     elapsed = 0
     for si, item in enumerate(scenes):
         start = elapsed * fps + 1
@@ -300,7 +312,7 @@ def build_story(data, output, fps):
         camera.keyframe_insert(data_path="rotation_euler", frame=end)
         add_scene_environment(item.get("setting", "meadow"), si, start, end)
         for idx, actor in enumerate(item.get("characters", [])):
-            add_character(actor, idx, start, end, fps, item.get("action", "idle"))
+            add_character(actor, idx, start, end, fps, item.get("action", "idle"), dialogue_events)
         panel_mat = material("CaptionPanel_%d"%si, (0.96,0.97,0.91))
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0,-0.65,0.15))
         panel = bpy.context.object
