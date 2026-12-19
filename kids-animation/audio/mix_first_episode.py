@@ -58,17 +58,17 @@ for at, name, gain in [
 # One short voice performance is synchronized to the six-scene visual reel.
 # It is repeated with the reel; these are synthetic adult voice variants, not child clones.
 dialogue = [
-    (0.7, "fr+m3", "Bonjour les amis ! Quelle belle journée pour jouer !"),
-    (4.7, "fr+f3", "Oh ! Regardez ce joli ballon !"),
-    (8.7, "fr+m3", "Boum, boum ! Le ballon rebondit doucement !"),
-    (12.7, "fr+f3", "À toi de jouer, Léo ! On partage !"),
-    (16.7, "fr+m3", "Youpi ! Jouer ensemble, c'est encore plus amusant !"),
-    (20.7, "fr+f3", "Bravo les amis ! À bientôt !")
+    (0.2, "fr+m3", "Bonjour les amis ! Quelle belle journée pour jouer !"),
+    (2.2, "fr+f3", "Oh ! Regardez ce joli ballon !"),
+    (4.2, "fr+m3", "Boum, boum ! Le ballon rebondit doucement !"),
+    (6.2, "fr+f3", "À toi de jouer, Léo ! On partage !"),
+    (8.2, "fr+m3", "Youpi ! Jouer ensemble, c'est encore plus amusant !"),
+    (10.2, "fr+f3", "Bravo les amis ! À bientôt !")
 ]
 
 with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
     tmp = Path(tmp)
-    voice_reel = [0.0] * int(24 * RATE)
+    voice_reel = [0.0] * int(12 * RATE)
     for index, (start, voice, words) in enumerate(dialogue):
         raw = tmp / f"voice-{index}.wav"
         clean = tmp / f"voice-{index}-24k.wav"
@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
         for i, sample in enumerate(clip[:max(0, len(voice_reel) - offset)]):
             voice_reel[offset + i] += sample * 0.72
 
-    # Repeat the 24-second dialogue bed over the five-minute visual loop.
+    # Repeat the 12-second dialogue bed over the five-minute visual loop.
     for i in range(N):
         base[i] += voice_reel[i % len(voice_reel)] * 0.78
 
