@@ -2,16 +2,6 @@ name: Clipo batch production — visual QA
 # Wealth Factory new production batch queued 2026-12-19.
 
 on:
-  push:
-    paths:
-      - 'tests/batch-smoke.json'
-      - 'tests/*.py'
-      - 'motion_scene.py'
-      - 'assets/*.webp'
-      - 'assets/*.zip'
-      - 'render.py'
-      - 'scripts/render_batch.py'
-      - '.github/workflows/batch-render.yml'
   workflow_dispatch:
     inputs:
       batch_json:
@@ -123,11 +113,7 @@ jobs:
           BATCH_JSON: ${{ inputs.batch_json }}
           CLIPO_VOICE_ID: am_michael
           CLIPO_VOICE_SPEED: '0.90'
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            export BATCH_JSON="$(cat tests/batch-smoke.json)"
-          fi
-          python scripts/render_batch.py
+        run: python scripts/render_batch.py
 
       - name: Upload batch outputs
         uses: actions/upload-artifact@v4
