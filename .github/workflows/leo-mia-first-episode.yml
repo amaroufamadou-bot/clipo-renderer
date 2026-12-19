@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: leo-mia-episode-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   render-episode:
     runs-on: ubuntu-22.04
@@ -22,10 +26,10 @@ jobs:
       EGL_PLATFORM: "surfaceless"
     steps:
       - uses: actions/checkout@v4
-      - name: Install runtime libraries
+      - name: Install runtime libraries and French TTS
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6 wget xz-utils
+          sudo apt-get install -y ffmpeg espeak-ng libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6 wget xz-utils
       - name: Restore cached Blender
         id: blender-cache
         uses: actions/cache@v4
@@ -55,17 +59,34 @@ jobs:
           PY
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
           /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- leo-mia-render-reel.json --output leo-mia-reel.mp4 --fps 3 --allow-short-render
-          ffmpeg -y -stream_loop 11 -i leo-mia-reel.mp4 -t 300 -an -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -movflags +faststart leo-mia-video-only.mp4
-      - name: Mix music, ambience and sound effects
+          # stream_loop is the number of additional repeats: 12 gives 13 x 24 s.
+          # Trim to exactly 300 s, so the final episode is never 288 or 312 seconds.
+          ffmpeg -y -stream_loop 12 -i leo-mia-reel.mp4 -t 300 -an -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -movflags +faststart leo-mia-video-only.mp4
+      - name: Mix music, ambience, sound effects and French dialogue
         run: python kids-animation/audio/mix_first_episode.py
       - name: Add audio and verify final MP4
         run: |
-          ffmpeg -y -i leo-mia-video-only.mp4 -i leo-mia-episode-mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart leo-mia-first-episode.mp4
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,avg_frame_rate -of json leo-mia-first-episode.mp4
-          test -s leo-mia-first-episode.mp4
+          ffmpeg -y -i leo-mia-video-only.mp4 -i leo-mia-episode-mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -t 300 -movflags +faststart leo-mia-first-episode.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,avg_frame_rate -of json leo-mia-first-episode.mp4 | tee leo-mia-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          info=json.loads(Path("leo-mia-probe.json").read_text())
+          duration=float(info["format"]["duration"])
+          if not 299.8 <= duration <= 300.2:
+              raise SystemExit(f"Final duration is {duration:.3f}s, expected 300s.")
+          streams=info.get("streams",[])
+          if not any(s.get("codec_type")=="video" and s.get("width")==480 and s.get("height")==854 for s in streams):
+              raise SystemExit("Expected 480x854 video stream was not found.")
+          if not any(s.get("codec_type")=="audio" for s in streams):
+              raise SystemExit("Audio stream is missing.")
+          if not Path("leo-mia-first-episode.mp4").is_file() or Path("leo-mia-first-episode.mp4").stat().st_size==0:
+              raise SystemExit("Final MP4 is missing or empty.")
+          print(f"Verified final episode: {duration:.3f}s, 480x854, with audio.")
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: leo-mia-first-episode-with-sound
+          name: leo-mia-first-episode-with-sound-and-voices
           path: leo-mia-first-episode.mp4
           if-no-files-found: error
           retention-days: 7
