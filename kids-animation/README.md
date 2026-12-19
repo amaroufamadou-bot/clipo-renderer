@@ -23,9 +23,7 @@ Use successful preschool media as broad production research, not as a template t
 These are creative targets, not claims that the current procedural renderer already achieves full 3D animation, professional lip-sync, or finished music production. Do not copy CoComelon characters, names, songs, scripts, episode plots, or distinctive scene designs. Build a separate original universe with its own cast, silhouettes, palette, voices, and music.
 
 ## Two rendering engines
-
 The same story JSON can be rendered with either engine:
-
 - **2D (default):** Pillow-based frame renderer; requires Python, Pillow, and FFmpeg.
 - **3D (optional):** a separate Blender-based renderer that builds a stylized 3D scene with lit 3D characters, a camera, environment geometry, and animated actor transforms. It requires Blender installed and available on PATH, plus FFmpeg for optional audio muxing.
 
@@ -46,8 +44,12 @@ python kids-animation/render_story.py kids-animation/examples/leo-shares.json --
 
 Both modes read the same scene descriptions, character names, colors, positions, and actions. The 2D engine remains the default so existing workflows continue to work. The first 3D engine is a procedural stylized 3D foundation with animated body/limb actions and a simple procedural mouth-speaking cue. The mouth cue is not synchronized to narration. It is not yet a professional character-rig, audio-driven facial lip-sync, or motion-capture pipeline. Rendering 5–10 minutes in 3D can take substantially longer and requires a capable computer.
 
-## Automated checks
+## Optional AI character-animation research: SCAIL
+The official [zai-org/SCAIL](https://github.com/zai-org/SCAIL) implementation is tracked as an optional backend candidate in [integrations/SCAIL.md](integrations/SCAIL.md). SCAIL uses visual reference and driving-video conditioning to generate character motion; it is not a drop-in renderer and does not create French dialogue, character voices, sound design, or guaranteed lip-sync by itself.
 
+The upstream project describes a 14B preview model with short preview clips (around 5 seconds at 512p), separately hosted model weights, and pose preprocessing. It therefore needs a separate GPU-capable inference environment; it must not be added to the lightweight GitHub Actions render job. No model weights are vendored, and no SCAIL inference has yet been run in this project. The existing 2D/3D renderers remain available as fallbacks.
+
+## Automated checks
 GitHub Actions compiles both renderer scripts and runs unit tests for the shared story contract and 2D frame generation on every push or pull request to this branch. The Blender renderer is syntax-checked in CI, but a true Blender render still requires a runner with Blender 4.2+ installed; CI does not claim that a 3D MP4 has been rendered.
 
 Run the local checks:
@@ -81,8 +83,7 @@ python kids-animation/render_story.py kids-animation/examples/leo-shares.json --
 The optional audio is muxed into the finished MP4. Without it, the video is still rendered with animated character dialogue cues and on-screen captions; no synthetic voice is claimed.
 
 ## Story format
-
-The formal shared JSON contract is documented in [`story.schema.json`](story.schema.json). Both engines use the same `story_validation.py` validator before rendering. It checks JSON root and field types, scene-duration totals, supported scene/character actions, animal types, names, RGB hex colors, normalized positions, character speed (0.1–5), preschool target age, FPS, and resolution limits.
+The formal shared JSON contract is documented in [story.schema.json](story.schema.json). Both engines use the same `story_validation.py` validator before rendering. It checks JSON root and field types, scene-duration totals, supported scene/character actions, animal types, names, RGB hex colors, normalized positions, character speed (0.1–5), preschool target age, FPS, and resolution limits.
 
 Each story defines a title, target age, duration, and scenes. Every scene has a setting, characters, and a short line. The renderer validates the 5–10 minute duration and creates a continuous vertical 9:16 cartoon animation at 24 fps.
 
