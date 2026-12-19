@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a five-minute mix with original SFX and two distinct French synthetic voices."""
 from pathlib import Path
+import json
 import subprocess
 import tempfile
 import wave
@@ -87,6 +88,7 @@ dialogue = [
     (283, "fr+f3", "À bientôt, les amis ! Jouer ensemble, c'est merveilleux !")
 ]
 
+dialogue_timing = []
 with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
     tmp = Path(tmp)
     for index, (start, voice, words) in enumerate(dialogue):
@@ -101,8 +103,15 @@ with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
              "-ac", "1", "-ar", str(RATE), "-c:a", "pcm_s16le", str(clean)],
             check=True
         )
-        add_samples(read_wav(clean), start, 0.72)
+        samples = read_wav(clean)
+        add_samples(samples, start, 0.72)
+        dialogue_timing.append({
+            "speaker": "Léo" if voice == "fr+m3" else "Mia",
+            "start_seconds": float(start),
+            "end_seconds": float(start) + len(samples) / RATE
+        })
 
+Path("leo-mia-dialogue-timing.json").write_text(json.dumps(dialogue_timing, ensure_ascii=False, indent=2), encoding="utf-8")
 out = Path("leo-mia-episode-mix.wav")
 with wave.open(str(out), "wb") as w:
     w.setnchannels(1)
