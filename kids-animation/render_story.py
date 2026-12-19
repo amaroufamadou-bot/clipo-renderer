@@ -121,14 +121,49 @@ def frame(story, scene, scene_index, local_t, total_t):
     return im
 
 def validate(data):
-    duration=int(data.get("duration_seconds",0))
-    if not 300 <= duration <= 600:
+    if not isinstance(data, dict):
+        raise ValueError("The story root must be a JSON object.")
+    duration = data.get("duration_seconds")
+    if isinstance(duration, bool) or not isinstance(duration, int) or not 300 <= duration <= 600:
         raise ValueError("The children's long-form format must be 300–600 seconds (5–10 minutes).")
-    scenes=data.get("scenes",[])
-    if not scenes or sum(int(s.get("duration_seconds",0)) for s in scenes) != duration:
+    scenes = data.get("scenes")
+    if not isinstance(scenes, list) or not scenes:
+        raise ValueError("A story must contain at least one scene.")
+    total = 0
+    for index, scene in enumerate(scenes, 1):
+        if not isinstance(scene, dict):
+            raise ValueError(f"Scene {index} must be an object.")
+        seconds = scene.get("duration_seconds")
+        if isinstance(seconds, bool) or not isinstance(seconds, int) or seconds <= 0:
+            raise ValueError(f"Scene {index} must have a positive integer duration_seconds.")
+        total += seconds
+        actors = scene.get("characters", [])
+        if not isinstance(actors, list):
+            raise ValueError(f"Scene {index} characters must be a list.")
+        for actor in actors:
+            if not isinstance(actor, dict):
+                raise ValueError(f"Every character in scene {index} must be an object.")
+            action = actor.get("action", scene.get("action", "idle"))
+            if action not in ("idle", "walk", "run", "jump", "wave", "dance"):
+                raise ValueError(f"Unsupported character action: {action}")
+            color = actor.get("color", "#E9A23B")
+            if not isinstance(color, str) or len(color) != 7 or not color.startswith("#"):
+                raise ValueError(f"Character colors must use #RRGGBB format: {color}")
+            try:
+                int(color[1:], 16)
+            except ValueError as exc:
+                raise ValueError(f"Character colors must use #RRGGBB format: {color}") from exc
+            x = actor.get("x", 0.5)
+            if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 1:
+                raise ValueError("Character x positions must be between 0 and 1.")
+    if total != duration:
         raise ValueError("Scene durations must add up exactly to duration_seconds.")
-    if data.get("target_age") not in ("2-5","2–5","3-5","3–5"):
+    if data.get("target_age") not in ("2-5", "2–5", "3-5", "3–5"):
         raise ValueError("Set target_age to an approved preschool range such as '2-5'.")
+    resolution = data.get("resolution", [W, H])
+    if (not isinstance(resolution, list) or len(resolution) != 2 or
+            any(isinstance(v, bool) or not isinstance(v, int) or v < 64 or v > 4096 for v in resolution)):
+        raise ValueError("resolution must be [width, height] with integer dimensions from 64 to 4096.")
     return scenes
 
 def main():
@@ -142,6 +177,16 @@ def main():
     ap.add_argument("--blender",default="blender",
                     help="Blender executable (used only with --engine 3d).")
     args=ap.parse_args()
+    if not 1 <= args.fps <= 60:
+        ap.error("--fps must be between 1 and 60.")
+    try:
+        data = json.loads(args.story.read_text(encoding="utf-8"))
+        scenes = validate(data)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        ap.error(str(exc))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.audio and not args.audio.is_file():
+        ap.error(f"Audio file not found: {args.audio}")
     if args.engine == "3d":
         blender = shutil.which(args.blender)
         if not blender:
@@ -156,7 +201,7 @@ def main():
             if not ffmpeg:
                 sys.exit("FFmpeg is required to mux narration into the 3D render.")
             temp = args.output.with_name(args.output.stem + "-audio.mp4")
-            duration = int(json.loads(args.story.read_text(encoding="utf-8"))["duration_seconds"])
+            duration = int(data["duration_seconds"])
             subprocess.run([ffmpeg, "-y", "-i", str(args.output), "-i", str(args.audio),
                             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
                             "-af", "apad", "-t", str(duration), "-movflags", "+faststart", str(temp)],
@@ -167,8 +212,7 @@ def main():
         return
     ffmpeg=shutil.which("ffmpeg")
     if not ffmpeg: sys.exit("FFmpeg is required and must be available on PATH.")
-    data=json.loads(args.story.read_text(encoding="utf-8"))
-    scenes=validate(data); fps=args.fps
+    fps=args.fps
     width,height=data.get("resolution",[W,H])
     cmd=[ffmpeg,"-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{width}x{height}",
          "-r",str(fps),"-i","-","-an","-c:v","libx264","-pix_fmt","yuv420p",
@@ -188,6 +232,8 @@ def main():
     except Exception:
         proc.kill(); raise
     if code: sys.exit(f"FFmpeg failed with exit code {code}.")
+    if not args.output.is_file() or args.output.stat().st_size == 0:
+        sys.exit("FFmpeg reported success but did not create a non-empty video file.")
     if args.audio:
         if not args.audio.exists(): sys.exit(f"Audio file not found: {args.audio}")
         temp=args.output.with_name(args.output.stem+"-muxed.mp4")
