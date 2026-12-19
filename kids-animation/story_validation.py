@@ -24,6 +24,8 @@ def validate_story(data, min_duration=300):
     if (not isinstance(resolution, list) or len(resolution) != 2 or
             any(isinstance(v, bool) or not isinstance(v, int) or not 64 <= v <= 4096 for v in resolution)):
         raise ValueError("resolution must be [width, height] with integer dimensions from 64 to 4096.")
+    if any(v % 2 for v in resolution):
+        raise ValueError("H.264 output requires even width and height; use dimensions such as 480x854.")
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ValueError("A story must contain at least one scene.")
