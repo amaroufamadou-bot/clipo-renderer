@@ -47,6 +47,11 @@ jobs:
         run: python kids-animation/audio/generate_kids_sfx.py
       - name: Mix music, ambience, sound effects and French dialogue timing
         run: python kids-animation/audio/mix_first_episode.py
+      - name: Fast 12-second renderer preflight
+        run: |
+          export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_3d.py -- kids-animation/examples/leo-mia-3d-smoke.json --output leo-mia-preflight.mp4 --fps 12 --allow-short-render
+          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 leo-mia-preflight.mp4 | awk '{ if ($1 < 11.5 || $1 > 12.5) exit 1 }'
       - name: Render the full story timeline with dialogue-timed character animation
         run: |
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
