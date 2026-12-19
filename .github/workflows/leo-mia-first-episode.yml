@@ -5,7 +5,6 @@ on:
     branches: [kids-story-animation]
     paths:
       - "kids-animation/examples/leo-mia-first-episode.json"
-      - "kids-animation/audio/**"
       - "kids-animation/render_story_3d.py"
       - "kids-animation/story_validation.py"
   workflow_dispatch:
