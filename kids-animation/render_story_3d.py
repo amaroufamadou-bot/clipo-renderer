@@ -176,7 +176,7 @@ def setup_scene(width, height, fps, total_frames):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     if hasattr(scene, "eevee"):
-        scene.eevee.taa_render_samples = 8
+        scene.eevee.taa_render_samples = 16
     scene.render.resolution_x = width
     scene.render.resolution_y = height
     scene.render.resolution_percentage = 100
@@ -186,7 +186,12 @@ def setup_scene(width, height, fps, total_frames):
     scene.render.image_settings.file_format = "FFMPEG"
     scene.render.ffmpeg.format = "MPEG4"
     scene.render.ffmpeg.codec = "H264"
-    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+    scene.render.ffmpeg.constant_rate_factor = "HIGH"
+    scene.render.image_settings.color_mode = "RGB"
+    scene.view_settings.view_transform = "Standard"
+    scene.view_settings.look = "Medium High Contrast"
+    scene.view_settings.exposure = 0
+    scene.view_settings.gamma = 1
     scene.world.use_nodes = True
     world_bg = scene.world.node_tree.nodes.get("Background")
     if world_bg:
