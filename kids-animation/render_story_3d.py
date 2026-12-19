@@ -125,6 +125,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
         brow = sphere(name+"_eyebrow", (side*0.27, -0.61, 1.52), (0.16,0.055,0.045), brow_mat, root)
         brow.rotation_euler[1] = side * -0.12
         parts.append(brow)
+        brows.append((side, brow))
         arm = sphere(name+"_arm", (side*0.69, -0.02, 0.28), (0.20,0.20,0.48), fur, root)
         leg = sphere(name+"_leg", (side*0.32, 0.0, -0.78), (0.23,0.25,0.38), dark, root)
         arms.append((side, arm))
