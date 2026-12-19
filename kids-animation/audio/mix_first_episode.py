@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Mix the original gentle Léo & Mia audio pack into a 30-second episode."""
+"""Mix original gentle Léo & Mia audio into a five-minute episode."""
 from pathlib import Path
-import wave, struct, math
+import wave, struct
 RATE=24000
-DURATION=30.0
+DURATION=300.0
 N=int(RATE*DURATION)
 base=[0.0]*N
 
@@ -22,23 +22,26 @@ def add(path, start, gain, loop=False, fade_out=False):
             v=samples[i%len(samples)]
             if fade_out:
                 remain=(N-offset-i)/RATE
-                v*=min(1.0,max(0.0,remain/2.0))
+                v*=min(1.0,max(0.0,remain/4.0))
             base[offset+i]+=v*gain
     else:
         for i,v in enumerate(samples[:max(0,N-offset)]):
             base[offset+i]+=v*gain
 
 p=Path("audio-assets/generated")
-add(p/"gentle_story_music_loop.wav",0,0.22,loop=True,fade_out=True)
-add(p/"garden_birds_ambience.wav",0,0.18,loop=True,fade_out=True)
-add(p/"balloon_bounce.wav",7.0,0.72)
-add(p/"magic_sparkle.wav",12.0,0.62)
-add(p/"gentle_whoosh.wav",18.0,0.48)
-add(p/"balloon_bounce.wav",19.0,0.65)
-add(p/"soft_pop.wav",24.0,0.48)
-add(p/"happy_chime.wav",26.0,0.60)
+add(p/"gentle_story_music_loop.wav",0,0.20,loop=True,fade_out=True)
+add(p/"garden_birds_ambience.wav",0,0.15,loop=True,fade_out=True)
+for at, name, gain in [
+    (8,"balloon_bounce.wav",0.65),(35,"magic_sparkle.wav",0.55),
+    (62,"gentle_whoosh.wav",0.40),(75,"balloon_bounce.wav",0.62),
+    (108,"soft_pop.wav",0.40),(132,"happy_chime.wav",0.55),
+    (158,"balloon_bounce.wav",0.62),(185,"gentle_whoosh.wav",0.40),
+    (212,"magic_sparkle.wav",0.52),(238,"soft_pop.wav",0.40),
+    (265,"happy_chime.wav",0.58),(286,"happy_chime.wav",0.45)
+]:
+    add(p/name,at,gain)
 out=Path("leo-mia-episode-mix.wav")
 with wave.open(str(out),"wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
     w.writeframes(b"".join(struct.pack("<h",int(max(-0.9,min(0.9,v))*32767)) for v in base))
-print("Mixed original music, garden ambience and 6 gentle sound cues:",out)
+print("Mixed five minutes of original music, garden ambience and gentle sound cues:",out)
