@@ -43,12 +43,6 @@ jobs:
           wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
           sudo mkdir -p /opt/blender
           sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
-      - name: Validate the complete five-minute story
-        run: |
-          python - <<'PY'
-          import json
-          from kids_animation_validation_placeholder import nope
-          PY
       - name: Generate original child-friendly audio assets
         run: python kids-animation/audio/generate_kids_sfx.py
       - name: Render the full story timeline (no repeated short reel)
