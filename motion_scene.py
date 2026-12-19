@@ -1,6 +1,6 @@
 """Dynamic 2D explainer scene renderer with animated staging and semantic visual beats."""
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
-import math, re, subprocess, wave, array, sys
+import math, re, subprocess, wave, array, sys, os
 from functools import lru_cache
 from pathlib import Path
 
@@ -44,8 +44,12 @@ class HiResDraw:
     def text(self, xy, value, **kw): self.draw.text(self._xy(xy), value, **kw)
     def textbbox(self, xy, value, **kw):
         return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
-INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
-ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
+if os.environ.get("CLIPO_CHARACTER_STYLE","").lower()=="storybook":
+    INK=(12,27,48); BG=(17,39,67); GREEN=(72,205,166); MINT=(157,235,214)
+    ORANGE=(255,151,64); RED=(255,103,112); BLUE=(83,165,245); SKIN=(238,184,148)
+else:
+    INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
+    ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
 @lru_cache(maxsize=64)
 def font(n,b=False):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans"+("-Bold" if b else "")+".ttf",n*DRAW_SCALE)
@@ -119,6 +123,10 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     if ACTIVE_PERSON_DRAWN:
         return
     ACTIVE_PERSON_DRAWN=True
+    if os.environ.get("CLIPO_CHARACTER_STYLE","").lower()=="storybook":
+        from storybook_character import draw_pip
+        draw_pip(d, t, ACTIVE_POSE)
+        return
     sprite=approved_student_sprite(ACTIVE_POSE)
     # Preserve the approved sprite's native proportions and alpha. Apply
     # edge restoration before enlargement, with a separate detail pass on the
