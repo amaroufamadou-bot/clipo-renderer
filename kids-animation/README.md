@@ -8,7 +8,7 @@ Independent long-form animated storytelling engine for preschool audiences (roug
 - This module is isolated under `kids-animation/` on branch `kids-story-animation`. It must not import, modify, or share assets with Wealth Factory finance workflows.
 
 ## Visual direction
-This is an animation renderer, not a slideshow or a collection of static designs. Characters are drawn as reusable cartoon actors and move continuously: walking/bobbing, blinking, mouth movement during dialogue, and changing positions between scenes. Background elements such as clouds and stars also move. Scenes are rendered frame-by-frame and encoded into MP4 by FFmpeg.
+This is an animation renderer, not a slideshow or a collection of static designs. Characters are drawn as reusable cartoon actors with action controls: `idle`, `walk`, `run`, `jump`, `wave`, and `dance`. Arms and legs animate, bodies bounce, characters blink and move their mouths, and the camera adds a gentle push/pull. Set `action` on a character or scene and optionally set `speed` on a character. This is a procedural 2D animation foundation, not yet a full 3D character-rig system. Background elements such as clouds and stars also move. Scenes are rendered frame-by-frame and encoded into MP4 by FFmpeg.
 
 ## Requirements
 - Python 3.10+
