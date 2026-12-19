@@ -89,48 +89,9 @@ def fit_lines(draw,text,fnt,max_width):
  if line: lines.append(line)
  return lines
 def draw_person(d,cx,cy,scale,accent,pose=0):
- # Character illustration with layered silhouette, clothing, expressive face and grounded shadow.
- skin=(238,185,148);skin_shadow=(194,126,101);hair=(38,30,35)
- shirt=(63,126,165) if pose%3 else (112,91,157)
- dark=(27,35,52);white=(255,255,255)
- head=int(63*scale);body_top=cy+head+int(16*scale);body_bottom=body_top+int(250*scale)
- # soft ground shadow
- d.ellipse((cx-150*scale,body_bottom+105*scale,cx+150*scale,body_bottom+145*scale),fill=(0,0,0,65))
- # neck and ears
- d.rounded_rectangle((cx-23*scale,cy+head-4*scale,cx+23*scale,cy+head+45*scale),radius=int(14*scale),fill=skin)
- d.ellipse((cx-head-7*scale,cy-7*scale,cx-head+22*scale,cy+38*scale),fill=skin_shadow)
- d.ellipse((cx+head-22*scale,cy-7*scale,cx+head+7*scale,cy+38*scale),fill=skin_shadow)
- # face
- d.ellipse((cx-head,cy-head,cx+head,cy+head),fill=skin,outline=(255,238,222,255),width=max(2,int(4*scale)))
- # hair cap and side locks
- d.pieslice((cx-head-5*scale,cy-head-12*scale,cx+head+5*scale,cy+head+24*scale),180,360,fill=hair)
- d.polygon([(cx-head,cy-10*scale),(cx-head+8*scale,cy-head*.58),(cx-18*scale,cy-head*.75),(cx+8*scale,cy-head*.95),(cx+36*scale,cy-head*.65),(cx+head,cy-5*scale),(cx+head,cy+25*scale),(cx+head*.7,cy+4*scale),(cx-head*.72,cy+18*scale)],fill=hair)
- eye=max(4,int(7*scale))
- d.ellipse((cx-27*scale,cy-5*scale,cx-27*scale+eye,cy+4*scale),fill=dark)
- d.ellipse((cx+18*scale,cy-5*scale,cx+18*scale+eye,cy+4*scale),fill=dark)
- d.arc((cx-19*scale,cy+9*scale,cx+20*scale,cy+34*scale),8,168,fill=(139,66,65),width=max(2,int(4*scale)))
- # torso, jacket panels and collar
- half=int(104*scale)
- d.rounded_rectangle((cx-half,body_top,cx+half,body_bottom),radius=int(36*scale),fill=shirt,outline=(255,255,255,210),width=max(2,int(4*scale)))
- d.polygon([(cx-27*scale,body_top+5*scale),(cx,body_top+66*scale),(cx-7*scale,body_top+135*scale),(cx-65*scale,body_top+38*scale)],fill=(239,233,218,245))
- d.polygon([(cx+27*scale,body_top+5*scale),(cx,body_top+66*scale),(cx+7*scale,body_top+135*scale),(cx+65*scale,body_top+38*scale)],fill=(225,217,198,245))
- d.line((cx,body_top+70*scale,cx,body_bottom-15*scale),fill=(255,255,255,90),width=max(2,int(3*scale)))
- # arms and hands; alternate expressive gestures
- arm=max(13,int(31*scale))
- if pose%2==0:
-  d.line((cx-half+5*scale,body_top+55*scale,cx-half-68*scale,body_top-30*scale),fill=skin,width=arm)
-  d.line((cx+half-5*scale,body_top+55*scale,cx+half+75*scale,body_top+155*scale),fill=skin,width=arm)
-  d.ellipse((cx-half-82*scale,body_top-48*scale,cx-half-48*scale,body_top-12*scale),fill=skin)
- else:
-  d.line((cx-half+5*scale,body_top+55*scale,cx-half-82*scale,body_top+150*scale),fill=skin,width=arm)
-  d.line((cx+half-5*scale,body_top+55*scale,cx+half+65*scale,body_top-90*scale),fill=skin,width=arm)
-  d.ellipse((cx+half+47*scale,body_top-110*scale,cx+half+83*scale,body_top-74*scale),fill=skin)
- # legs and shoes
- leg=max(18,int(39*scale))
- d.line((cx-45*scale,body_bottom-5*scale,cx-58*scale,body_bottom+105*scale),fill=dark,width=leg)
- d.line((cx+45*scale,body_bottom-5*scale,cx+58*scale,body_bottom+105*scale),fill=dark,width=leg)
- d.rounded_rectangle((cx-92*scale,body_bottom+88*scale,cx-35*scale,body_bottom+125*scale),radius=int(15*scale),fill=(23,27,38))
- d.rounded_rectangle((cx+32*scale,body_bottom+88*scale,cx+92*scale,body_bottom+125*scale),radius=int(15*scale),fill=(23,27,38))
+ # Never substitute the legacy procedural character for the approved Student Hustler HD mascot.
+ raise RuntimeError("Legacy mascot rendering is disabled. Use the approved Student Hustler HD sprite assets.")
+
 def draw_coin(d,x,y,r,accent):
  d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
  f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"€",font=f,fill=(40,35,28))
