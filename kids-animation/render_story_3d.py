@@ -30,16 +30,23 @@ def material(name, color, roughness=0.78):
     if bsdf:
         bsdf.inputs["Base Color"].default_value = (*color, 1.0)
         bsdf.inputs["Roughness"].default_value = roughness
+        if "Subsurface Weight" in bsdf.inputs:
+            bsdf.inputs["Subsurface Weight"].default_value = 0.045
+        if "Coat Weight" in bsdf.inputs:
+            bsdf.inputs["Coat Weight"].default_value = 0.12
     return mat
 
 
 def sphere(name, location, scale, mat, parent=None):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, location=location)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, location=location)
     obj = bpy.context.object
     obj.name = name
     obj.scale = scale
     obj.data.materials.append(mat)
     bpy.ops.object.shade_smooth()
+    subdiv = obj.modifiers.new(name="Silhouette_Smoothing", type="SUBSURF")
+    subdiv.levels = 1
+    subdiv.render_levels = 1
     if parent:
         obj.parent = parent
         obj.location = location
@@ -215,7 +222,11 @@ def setup_scene(width, height, fps, total_frames):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     if hasattr(scene, "eevee"):
-        scene.eevee.taa_render_samples = 16
+        scene.eevee.taa_render_samples = 48
+    scene.render.image_settings.color_depth = "8"
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = False
+    scene.render.use_file_extension = True
     scene.render.resolution_x = width
     scene.render.resolution_y = height
     scene.render.resolution_percentage = 100
@@ -247,12 +258,14 @@ def setup_scene(width, height, fps, total_frames):
     key = bpy.context.object
     key.data.energy = 1500
     key.data.shape = "DISK"
-    key.data.size = 8
+    key.data.size = 6
+    key.data.use_shadow = True
     look_at(key, (0, 0, 2))
     bpy.ops.object.light_add(type="AREA", location=(5, 2, 7))
     fill = bpy.context.object
     fill.data.energy = 700
     fill.data.size = 7
+    fill.data.use_shadow = True
     look_at(fill, (0, 0, 2))
     return scene
 
@@ -297,7 +310,10 @@ def add_scene_environment(setting, index, start, end):
 def build_story(data, output, fps):
     scenes = data["scenes"]
     total_seconds = int(data["duration_seconds"])
-    width, height = data.get("resolution", [W, H])
+    # Enforce a crisp portrait master even when an old low-quality preset is supplied.
+    fps = max(12, int(fps))
+    requested_width, requested_height = data.get("resolution", [W, H])
+    width, height = max(720, int(requested_width)), max(1280, int(requested_height))
     scene = setup_scene(width, height, fps, total_seconds * fps)
     ground_mat = material("MeadowGround", (0.25, 0.58, 0.30))
     hill_mat = material("HillGreen", (0.38, 0.70, 0.40))
