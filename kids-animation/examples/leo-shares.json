@@ -1,0 +1,15 @@
+{
+  "title": "Leo le petit lion apprend à partager",
+  "target_age": "2-5",
+  "duration_seconds": 360,
+  "fps": 24,
+  "resolution": [720, 1280],
+  "scenes": [
+    {"name":"Le matin au jardin","setting":"meadow","duration_seconds":60,"characters":[{"name":"Leo","animal":"lion","color":"#E9A23B","x":0.34},{"name":"Mia","animal":"rabbit","color":"#F3C6D7","x":0.72}],"line":"Bonjour les amis ! Quelle belle journée pour jouer !"},
+    {"name":"Le jouet préféré","setting":"meadow","duration_seconds":60,"characters":[{"name":"Leo","animal":"lion","color":"#E9A23B","x":0.40},{"name":"Mia","animal":"rabbit","color":"#F3C6D7","x":0.70}],"line":"Leo aime beaucoup son ballon et ne veut pas le prêter."},
+    {"name":"Mia est triste","setting":"meadow","duration_seconds":60,"characters":[{"name":"Leo","animal":"lion","color":"#E9A23B","x":0.42},{"name":"Mia","animal":"rabbit","color":"#F3C6D7","x":0.72}],"line":"Mia est un peu triste. Elle aimerait jouer avec Leo."},
+    {"name":"Une idée d'ami","setting":"meadow","duration_seconds":60,"characters":[{"name":"Leo","animal":"lion","color":"#E9A23B","x":0.42},{"name":"Mia","animal":"rabbit","color":"#F3C6D7","x":0.72}],"line":"Leo réfléchit. Et si nous jouions tous les deux ?"},
+    {"name":"Le jeu ensemble","setting":"meadow","duration_seconds":60,"characters":[{"name":"Leo","animal":"lion","color":"#E9A23B","x":0.35},{"name":"Mia","animal":"rabbit","color":"#F3C6D7","x":0.68}],"line":"À toi, Mia ! Puis à moi ! Partager, c'est amusant !"},
+    {"name":"La belle leçon","setting":"sunset","duration_seconds":60,"characters":[{"name":"Leo","animal":"lion","color":"#E9A23B","x":0.35},{"name":"Mia","animal":"rabbit","color":"#F3C6D7","x":0.68}],"line":"Aujourd'hui, Leo a découvert que partager rend le jeu encore plus joyeux."}
+  ]
+}
