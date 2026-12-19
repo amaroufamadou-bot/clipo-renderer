@@ -34,7 +34,7 @@ def material(name, color, roughness=0.78):
 
 
 def sphere(name, location, scale, mat, parent=None):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, location=location)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, location=location)
     obj = bpy.context.object
     obj.name = name
     obj.scale = scale
@@ -49,7 +49,7 @@ def sphere(name, location, scale, mat, parent=None):
 def cylinder_between(name, a, b, radius, mat, parent=None):
     a, b = Vector(a), Vector(b)
     direction = b - a
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=radius, depth=direction.length,
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=radius, depth=direction.length,
                                         location=(a + b) / 2)
     obj = bpy.context.object
     obj.name = name
@@ -120,10 +120,11 @@ def add_character(actor, index, start, end, fps, scene_action="idle"):
     mouths.append(mouth)
     action = actor.get("action", scene_action)
     speed = max(0.2, float(actor.get("speed", 1.0)))
-    duration = max(1, end-start)
     root.keyframe_insert(data_path="location", frame=start)
     root.keyframe_insert(data_path="rotation_euler", frame=start)
-    for frame in range(start, end + 1, max(1, int(fps / 2))):
+    # Keyframe at half-second intervals at most; interpolate between keys.
+    key_step = max(1, int(fps / 2))
+    for frame in range(start, end + 1, key_step):
         phase = (frame-start) / fps * (7.5 if action in ("run","dance") else 3.2) * speed
         bob = math.sin(phase) * (0.16 if action in ("jump","dance") else 0.07 if action in ("walk","run") else 0.025)
         if action == "jump":
@@ -148,7 +149,6 @@ def add_character(actor, index, start, end, fps, scene_action="idle"):
         for side, leg in legs:
             leg.rotation_euler[0] = side * math.sin(phase) * (0.42 if action in ("walk","run","dance") else 0.04)
             leg.keyframe_insert(data_path="rotation_euler", frame=frame)
-        # A gentle speaking cue; it is procedural and is not audio lip-sync.
         for mouth in mouths:
             mouth.scale.z = 0.035 + (0.055 if math.sin(phase * 2.7) > 0.35 else 0.0)
             mouth.keyframe_insert(data_path="scale", frame=frame)
@@ -176,7 +176,7 @@ def setup_scene(width, height, fps, total_frames):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     if hasattr(scene, "eevee"):
-        scene.eevee.taa_render_samples = 32
+        scene.eevee.taa_render_samples = 8
     scene.render.resolution_x = width
     scene.render.resolution_y = height
     scene.render.resolution_percentage = 100
@@ -235,7 +235,6 @@ def build_story(data, output, fps):
         end = (elapsed + int(item["duration_seconds"])) * fps
         for idx, actor in enumerate(item.get("characters", [])):
             add_character(actor, idx, start, end, fps, item.get("action", "idle"))
-        # 3D text is kept as a readable, camera-facing story caption.
         panel_mat = material("CaptionPanel_%d"%si, (0.96,0.97,0.91))
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0,-0.65,0.15))
         panel = bpy.context.object
