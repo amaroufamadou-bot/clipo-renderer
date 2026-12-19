@@ -1,24 +1,30 @@
-# Wealth Factory — Character identity guide
+# Wealth Factory — Official mascot identity guide
 
-## Core design
-The recurring mascot is the channel's recognizable host: a curious, quick-thinking guide who makes complex money topics feel tangible. Keep the same silhouette and identifiers in every scene, thumbnail and end card.
+## Source of truth
+The only approved mascot is the current **Student Hustler** character supplied in the HD reference asset pack:
+- `student-hustler-standing-hd`
+- `student-hustler-pointing-hd`
+- `student-hustler-presenting-hd`
 
-## Locked visual identifiers
-- Navy varsity jacket with cream sleeves and collar, orange centre piping and a shield-shaped orange WF emblem.
-- Cream high-top trainers with a thick orange sole and orange heel tab.
-- Warm skin palette, dark swept quiff with one permanent orange accent lock.
-- Rounded expressive face, one eyebrow notch and three small cheek freckles.
-- Navy / cream / orange are the identity palette; mint is supporting only.
-- Friendly, alert, slightly mischievous expression; strong readable silhouette at phone size.
+Use the supplied artwork as-is. Do not redraw, approximate, reinterpret, recolour, or substitute the character with any legacy mascot or procedural illustration. Preserve the hoodie, white growth-bar chest mark, backpack, dark cargo trousers, sneakers, hair, face and proportions exactly as shown in the approved assets.
 
-## Animation principles
-- Animate pose, facial expression, eye blink, mouth, arms and legs without changing the character's identity.
-- Use anticipation, grounded foot contact, follow-through and purposeful gestures.
-- Make the host point at, hold, react to or move scene props whenever the scene allows.
-- Keep the mascot clear of important labels and subtitles.
+## Rendering requirements
+- Use the standing pose for neutral/context scenes.
+- Use the pointing pose for emphasis, callouts and directional gestures.
+- Use the presenting pose for explanations, transitions and CTA scenes.
+- Keep the original transparent background and preserve the complete figure.
+- Scale uniformly; never stretch, crop off limbs, recolour, or add outfit details.
+- If the required HD assets are missing, fail the production preflight. Never silently fall back to a legacy drawn mascot.
+
+## Wealth Factory visual system
+- Dominant: deep navy and near-black / anthracite.
+- Text and clear surfaces: pure white.
+- Accent: Wealth Factory orange.
+- Gold: rare, restrained premium highlights only.
+- Beige, cream, tan and mint are not brand palette colours and must not be used for generated backgrounds, panels, charts or decorative elements.
+
+## Animation
+Animate the official supplied poses with restrained scale, position and opacity transitions. Do not deform the character or invent new anatomy. Any additional pose must come from an approved official asset.
 
 ## Brand consistency
-- Never vary the quiff, orange hair lock, jacket, WF shield, trainers, freckles or eyebrow notch by scene category or pose.
-- The legacy `color` argument is retained for call compatibility but must not recolour the mascot.
-- Use the WF chest emblem and Wealth Factory wordmark together on the CTA/end card.
-- Any future redesign must update this guide and the renderer together.
+The official asset pack is the source of truth. Any future mascot change requires explicit approval and an update to this guide, the renderer and regression tests together.
