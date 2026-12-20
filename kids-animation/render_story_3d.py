@@ -87,7 +87,7 @@ def look_at(obj, point):
     obj.rotation_euler = (Vector(point) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_events=()):
+def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_events=(), root_x=None):
     name = actor.get("name", "Ami")
     animal = actor.get("animal", "rabbit")
     hex_color = actor.get("color", "#E9A23B").lstrip("#")
@@ -99,7 +99,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     black = material("Eye_" + name, (0.035, 0.03, 0.04))
     root = bpy.data.objects.new("Actor_" + name, None)
     bpy.context.collection.objects.link(root)
-    root.location = (float(actor.get("x", 0.5)) * 4 - 2, 0, 1.65)
+    root.location = (float(root_x) if root_x is not None else float(actor.get("x", 0.5)) * 4 - 2, 0, 1.65)
     parts = []
     arms, legs, mouths, brows, ears = [], [], [], [], []
     parts.append(sphere(name+"_body", (0, 0, 0), (0.72, 0.48, 0.95), fur, root))
@@ -153,7 +153,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     action = actor.get("action", scene_action)
     emotion = actor.get("emotion", "happy")
     speed = max(0.2, float(actor.get("speed", 1.0)))
-    start_x = float(actor.get("x", 0.5)) * 4 - 2
+    start_x = float(root_x) if root_x is not None else float(actor.get("x", 0.5)) * 4 - 2
     walk_distance = float(actor.get("walk_distance", 0.9 if action == "walk" else 1.5))
     walk_direction = -1.0 if actor.get("walk_direction") == "left" else 1.0
     root.keyframe_insert(data_path="location", frame=start)
@@ -399,8 +399,6 @@ def build_story(data, output, fps):
     sphere("BackgroundHillRight", (5, 4.0, 0.3), (5,0.7,1.7), hill_mat)
     sphere("StorySun", (3.0, 7.9, 6.8), (0.72,0.22,0.72), sun_mat)
     # Keep the foreground clear; the former oversized path competed with the cast.
-    path_mat = material("GardenPath", (0.72, 0.58, 0.40), 1.0)
-    sphere("GardenPath", (0, 2.2, -0.025), (2.0, 0.55, 0.025), path_mat)
     timing_file = Path("leo-mia-dialogue-timing.json")
     dialogue_events = json.loads(timing_file.read_text(encoding="utf-8")) if timing_file.is_file() else []
     elapsed = 0
@@ -419,8 +417,29 @@ def build_story(data, output, fps):
         camera.keyframe_insert(data_path="location", frame=end)
         camera.keyframe_insert(data_path="rotation_euler", frame=end)
         add_scene_environment(item.get("setting", "meadow"), si, start, end)
-        for idx, actor in enumerate(item.get("characters", [])):
-            add_character(actor, idx, start, end, fps, item.get("action", "idle"), dialogue_events)
+        actors = item.get("characters", [])
+        # Keep the cast visually separated in portrait framing. Character heads
+        # and the lion mane are wide; raw story x-coordinates can make them overlap.
+        desired = sorted(
+            (float(actor.get("x", 0.5)) * 4 - 2, idx)
+            for idx, actor in enumerate(actors)
+        )
+        actor_x = {}
+        if len(desired) == 2 and desired[1][0] - desired[0][0] < 2.05:
+            actor_x[desired[0][1]] = -1.05
+            actor_x[desired[1][1]] = 1.05
+        elif len(desired) > 2:
+            spacing = 1.85
+            left = -spacing * (len(desired) - 1) / 2
+            for order, (_, idx) in enumerate(desired):
+                actor_x[idx] = left + order * spacing
+        else:
+            actor_x = {idx: x for x, idx in desired}
+        for idx, actor in enumerate(actors):
+            add_character(
+                actor, idx, start, end, fps, item.get("action", "idle"),
+                dialogue_events, root_x=actor_x[idx]
+            )
         # Remove floating 3D text: it overlapped the cast and created a distracting
         # opaque-looking slab in the review frame. Add readable captions in post.
         # Keep the story prop smaller and behind the characters.
