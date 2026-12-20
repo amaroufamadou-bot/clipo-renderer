@@ -31,9 +31,9 @@ def material(name, color, roughness=0.78):
         bsdf.inputs["Base Color"].default_value = (*color, 1.0)
         bsdf.inputs["Roughness"].default_value = roughness
         if "Subsurface Weight" in bsdf.inputs:
-            bsdf.inputs["Subsurface Weight"].default_value = 0.045
+            bsdf.inputs["Subsurface Weight"].default_value = 0.075
         if "Coat Weight" in bsdf.inputs:
-            bsdf.inputs["Coat Weight"].default_value = 0.12
+            bsdf.inputs["Coat Weight"].default_value = 0.18
     return mat
 
 
@@ -102,17 +102,17 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     root.location = (float(root_x) if root_x is not None else float(actor.get("x", 0.5)) * 4 - 2, 0, 1.65)
     parts = []
     arms, legs, mouths, brows, ears = [], [], [], [], []
-    parts.append(sphere(name+"_body", (0, 0, 0), (0.72, 0.48, 0.95), fur, root))
-    parts.append(sphere(name+"_head", (0, -0.02, 1.12), (0.78, 0.64, 0.72), fur, root))
+    parts.append(sphere(name+"_body", (0, 0, 0), (0.66, 0.46, 0.86), fur, root))
+    parts.append(sphere(name+"_head", (0, -0.02, 1.12), (0.86, 0.66, 0.80), fur, root))
     if animal == "lion":
-        mane = material("Mane_" + name, (0.52, 0.25, 0.08))
-        parts.append(sphere(name+"_mane", (0, 0.08, 1.10), (0.98, 0.76, 0.91), mane, root))
+        mane = material("Mane_" + name, (0.72, 0.40, 0.15))
+        parts.append(sphere(name+"_mane", (0, 0.08, 1.10), (0.94, 0.72, 0.84), mane, root))
         # Soft rounded mane tufts make the lion silhouette more recognisable.
         for tuft_index in range(10):
             angle = (2 * math.pi * tuft_index) / 10
             tuft = sphere(name+"_mane_tuft_"+str(tuft_index),
                           (math.cos(angle)*0.82, 0.10, 1.10+math.sin(angle)*0.78),
-                          (0.27,0.28,0.30), mane, root)
+                          (0.22,0.24,0.24), mane, root)
             parts.append(tuft)
         parts.append(sphere(name+"_face", (0, -0.48, 1.12), (0.62, 0.28, 0.58), fur, root))
         for side in (-1, 1):
@@ -128,15 +128,15 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
                            (0.105,0.045,0.40), inner_ear, root)
             inner.rotation_euler[1] = side * -0.18
             parts.append(inner)
-    brow_mat = material("Brow_" + name, (0.28,0.16,0.12))
-    blush = material("CheekBlush_" + name, (1.0,0.48,0.48), 0.92)
+    brow_mat = material("Brow_" + name, (0.48,0.30,0.24))
+    blush = material("CheekBlush_" + name, (1.0,0.60,0.62), 0.92)
     eye_glint = material("EyeGlint_" + name, (1.0,1.0,1.0), 0.18)
     for side in (-1, 1):
-        parts.append(sphere(name+"_eye_white", (side*0.27, -0.59, 1.28), (0.155,0.085,0.19), white, root))
-        parts.append(sphere(name+"_pupil", (side*0.27, -0.665, 1.28), (0.078,0.05,0.115), black, root))
-        parts.append(sphere(name+"_eye_glint", (side*0.245, -0.711, 1.335), (0.032,0.018,0.038), eye_glint, root))
+        parts.append(sphere(name+"_eye_white", (side*0.29, -0.625, 1.29), (0.18,0.085,0.22), white, root))
+        parts.append(sphere(name+"_pupil", (side*0.29, -0.704, 1.29), (0.102,0.052,0.145), black, root))
+        parts.append(sphere(name+"_eye_glint", (side*0.255, -0.752, 1.355), (0.045,0.02,0.052), eye_glint, root))
         parts.append(sphere(name+"_cheek", (side*0.48, -0.655, 1.02), (0.16,0.045,0.095), blush, root))
-        brow = sphere(name+"_eyebrow", (side*0.27, -0.61, 1.53), (0.16,0.055,0.045), brow_mat, root)
+        brow = sphere(name+"_eyebrow", (side*0.29, -0.645, 1.57), (0.125,0.035,0.025), brow_mat, root)
         brow.rotation_euler[1] = side * -0.12
         parts.append(brow)
         brows.append((side, brow))
@@ -145,9 +145,10 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
         arms.append((side, arm))
         legs.append((side, leg))
         parts.extend((arm, leg))
-    parts.append(sphere(name+"_muzzle", (0,-0.69,0.98), (0.32,0.14,0.22), cream, root))
-    parts.append(sphere(name+"_nose", (0,-0.825,1.105), (0.105,0.075,0.075), dark, root))
-    mouth = sphere(name+"_mouth", (0,-0.835,0.875), (0.145,0.045,0.045), dark, root)
+    parts.append(sphere(name+"_muzzle", (0,-0.735,0.98), (0.34,0.13,0.21), cream, root))
+    nose_mat = material("Nose_" + name, (0.48,0.29,0.29), 0.55)
+    parts.append(sphere(name+"_nose", (0,-0.855,1.105), (0.085,0.055,0.060), nose_mat, root))
+    mouth = sphere(name+"_mouth", (0,-0.855,0.875), (0.105,0.035,0.035), dark, root)
     parts.append(mouth)
     mouths.append(mouth)
     action = actor.get("action", scene_action)
@@ -163,8 +164,8 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     key_step = max(1, round(fps / 3))
     for frame in range(start, end + 1, key_step):
         progress = (frame-start) / max(1, end-start)
-        phase = (frame-start) / fps * (7.5 if action in ("run","dance") else 5.2) * speed
-        bob = math.sin(phase * 2.0) * (0.095 if action in ("walk","run") else 0.16 if action=="dance" else 0.025)
+        phase = (frame-start) / fps * (9.0 if action in ("run","dance") else 6.2) * speed
+        bob = math.sin(phase * 2.0) * (0.13 if action in ("walk","run") else 0.20 if action=="dance" else 0.045)
         if action == "jump":
             bob += abs(math.sin((frame-start)/fps*2.1))*0.55
         root.location.z = 1.65 + bob
@@ -178,7 +179,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
             root.rotation_euler[1] = math.sin(phase*1.6)*0.035
         root.keyframe_insert(data_path="location", frame=frame)
         root.keyframe_insert(data_path="rotation_euler", frame=frame)
-        brow_lift = {"happy":0.0, "curious":0.08, "worried":-0.06, "thoughtful":0.04, "excited":0.12, "calm":-0.02}.get(emotion, 0.0)
+        brow_lift = {"happy":0.025, "curious":0.055, "worried":-0.015, "thoughtful":0.025, "excited":0.065, "calm":0.0}.get(emotion, 0.0)
         for side, brow in brows:
             brow.location.z = 1.52 + brow_lift
             brow.rotation_euler[1] = side * (-0.12 + (0.10 if emotion == "curious" and side == 1 else 0.0))
@@ -211,9 +212,13 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
         for frame in range(speech_start - 2, speech_end + 3, 3):
             frame = max(start, min(end, frame))
             seconds = (frame - 1) / fps
-            pulse = math.sin(seconds * 15.0) > 0.05
+            local_t = max(0.0, (frame - speech_start) / fps)
+            # Speaker-locked syllabic rhythm; this is approximate speech sync,
+            # not phoneme-level lip synchronization.
+            pulse = abs(math.sin(local_t * 2.0 * math.pi * 4.4)) > 0.42
             for mouth in mouths:
-                mouth.scale.z = 0.035 + (0.075 if pulse else 0.0)
+                mouth.scale.z = 0.035 + (0.105 if pulse else 0.0)
+                mouth.scale.x = 0.105 + (0.025 if pulse else 0.0)
                 mouth.keyframe_insert(data_path="scale", frame=frame)
     for mouth in mouths:
         mouth.scale.z = 0.035
