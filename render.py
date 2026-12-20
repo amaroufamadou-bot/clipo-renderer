@@ -230,7 +230,7 @@ def make_explainer_card(path,text,index,total,title,kind):
   for wx in range(x+20,x+90,34):
    for wy in range(1240-hh,1160,65): d.rectangle((wx,wy,wx+12,wy+22),fill=(247,246,239,220))
  d.rectangle((0,1320,W,H),fill=(239,238,229,255)); d.line((0,1320,W,1320),fill=ink,width=8)
- d.text((62,54),"WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=(90,93,88,255))
+ d.text((62,54),("WEALTH FACTORY  /  EXPLAINED" if is_english else "WEALTH FACTORY  /  EXPLICATION"),font=font(22,True),fill=(90,93,88,255))
  d.rounded_rectangle((62,112,1018,122),radius=5,fill=(218,220,210,255))
  d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),122),radius=5,fill=green)
  f=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",76)
@@ -308,7 +308,7 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  while len(lines)>3 and f.size>36:
   f=font(f.size-2,True); lines=fit_lines(d,headline,f,840)
  d.rounded_rectangle((52,1270,1028,1775),radius=34,fill=(5,12,22,218),outline=(226,184,100,190),width=2)
- d.text((92,1312),"REPÈRE HISTORIQUE" if is_history else "À COMPRENDRE",font=font(20,True),fill=accent)
+ d.text((92,1312),"REPÈRE HISTORIQUE" if is_history else ("KEY TAKEAWAY" if is_english else "À COMPRENDRE"),font=font(20,True),fill=accent)
  line_y=1370
  for line in lines[:3]:
   d.text((92,line_y),line,font=f,fill=white)
@@ -332,6 +332,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   t=y/(H-1);c=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
   for x in range(W):px[x,y]=c
  is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
+ is_english="english" in os.environ.get("VIDEO_AUDIENCE","").lower()
  if photo_path and Path(photo_path).exists():
   try:
    photo=Image.open(photo_path).convert("RGB")
@@ -355,7 +356,8 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  # Semantic shot selection from the actual narration.
  t=text.lower()
  if is_history: motif="history"
- elif any(k in t for k in ["inflation","prix","panier","courses","pouvoir d'achat","coût","cher"]): motif="basket"
+ elif any(k in t for k in ["tokenization","tokenized","blockchain","digital token","token","bond","securities","settlement","ledger"]): motif="tokenization"
+  elif any(k in t for k in ["inflation","prix","panier","courses","pouvoir d'achat","coût","cher"]): motif="basket"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","composé"]): motif="growth"
  elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): motif="bank"
  elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): motif="work"
@@ -416,7 +418,19 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   for x,h in [(350,150),(475,215),(610,175),(720,240)]:
    d.rounded_rectangle((x,760-h,x+82,760),radius=18,fill=(90,164,133,255),outline=(*fg,130),width=3);d.ellipse((x+15,760-h-32,x+68,760-h+20),fill=(224,100,98,255))
   draw_coin(d,760,490,105,accent);draw_person(d,250,475,.66,accent,index);draw_person(d,835,620,.48,accent,index+1)
-  d.rounded_rectangle((480,315,845,420),radius=28,fill=(255,255,255,20),outline=(*accent,190),width=3);d.text((520,343),"MÊME PANIER",font=font(29,True),fill=(*fg,255))
+  d.rounded_rectangle((480,315,845,420),radius=28,fill=(255,255,255,20),outline=(*accent,190),width=3);d.text((520,343),"SAME BASKET" if is_english else "MÊME PANIER",font=font(29,True),fill=(*fg,255))
+ elif motif=="tokenization":
+  # Tokenized security: a digital bond certificate linked to a distributed ledger.
+  d.rounded_rectangle((230,360,850,900),radius=38,fill=(20,38,61,255),outline=(*accent,245),width=6)
+  d.rounded_rectangle((280,420,800,540),radius=24,fill=(8,18,33,255),outline=(*fg,170),width=3)
+  d.text((330,452),"TOKENIZED BOND" if is_english else "OBLIGATION TOKENISÉE",font=font(37,True),fill=(*fg,255))
+  d.text((325,600),"DIGITAL OWNERSHIP" if is_english else "PROPRIÉTÉ NUMÉRIQUE",font=font(25,True),fill=(*accent,255))
+  d.line((320,690,760,690),fill=(*fg,110),width=4)
+  for x in (350,500,650,760):
+   d.ellipse((x-20,740,x+20,780),fill=(*accent,255),outline=(*fg,220),width=3)
+  for x1,x2 in ((370,480),(520,630),(670,740)):
+   d.line((x1,760,x2,760),fill=(*accent,210),width=7)
+  draw_coin(d,865,430,82,accent);draw_person(d,175,760,.64,accent,1)
  elif motif=="growth":
   for j,h in enumerate([150,260,390,540]):
    x=245+j*150;y=1030-h;d.rounded_rectangle((x,y,x+130,1030),radius=18,fill=(52+j*12,105+j*15,126+j*14,245),outline=(*accent,190),width=3)
@@ -439,11 +453,11 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   metric=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|$|dollars?)?",text,re.I);value=metric.group(0) if metric else "× 2"
   mf=font(110,True)
   while d.textbbox((0,0),value,font=mf)[2]>420 and mf.size>50:mf=font(mf.size-5,True)
-  d.text((475,565),value,font=mf,fill=(*accent,255));d.text((480,730),"LE CHIFFRE CLÉ",font=font(26,True),fill=(*fg,235))
+  d.text((475,565),value,font=mf,fill=(*accent,255));d.text((480,730),("KEY FIGURE" if is_english else "LE CHIFFRE CLÉ"),font=font(26,True),fill=(*fg,235))
  d.rounded_rectangle((115,1080,965,1165),radius=25,fill=(255,255,255,16),outline=(*accent,100),width=2)
- d.text((150,1107),"REPÈRES HISTORIQUES" if is_history else ["DÉCRYPTAGE VISUEL","EXEMPLE CONCRET","À COMPRENDRE"][index%3],font=font(25,True),fill=(*accent,245))
+ d.text((150,1107),"REPÈRES HISTORIQUES" if is_history else (["VISUAL BREAKDOWN","REAL EXAMPLE","KEY TAKEAWAY"][index%3] if is_english else ["DÉCRYPTAGE VISUEL","EXEMPLE CONCRET","À COMPRENDRE"][index%3]),font=font(25,True),fill=(*accent,245))
  # Subtitles are burned once at the final editing stage to avoid duplicate captions.
- d.text((105,1690),"HISTOIRE • ARCHIVES • 1939–1945" if is_history else "FINANCE • ÉCONOMIE • DÉCRYPTAGE",font=font(22,True),fill=(*fg,175))
+ d.text((105,1690),"HISTOIRE • ARCHIVES • 1939–1945" if is_history else ("FINANCE • MARKETS • EXPLAINED" if is_english else "FINANCE • ÉCONOMIE • DÉCRYPTAGE"),font=font(22,True),fill=(*fg,175))
  d.arc((760,1430,1050,1720),190,345,fill=(*accent,130),width=5)
  # Subtle film grain and vignette add texture and visual depth without obscuring text.
  noise=Image.effect_noise((W,H),18).convert("L")
