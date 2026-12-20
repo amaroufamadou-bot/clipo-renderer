@@ -85,27 +85,8 @@ jobs:
           python -m compileall -q render.py motion_scene.py scripts tests
           python -m unittest discover -s tests -v
 
-      - name: Mettre en cache la voix française
-        uses: actions/cache@v4
-        with:
-          path: |
-            models/kokoro-v1.0.int8.onnx
-            models/voices-v1.0.bin
-            .cache/clipo-music-bed-v3-620s.wav
-            .cache/clipo-voice/
-          key: wealth-factory-fr-edge-henri-v1
-
-      - name: Installer Kokoro et son modèle multilingue
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-          mkdir -p models batch-output
-          if [ ! -s models/kokoro-v1.0.int8.onnx ]; then
-            curl -L --fail --retry 3 "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx" -o models/kokoro-v1.0.int8.onnx
-          fi
-          if [ ! -s models/voices-v1.0.bin ]; then
-            curl -L --fail --retry 3 "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin" -o models/voices-v1.0.bin
-          fi
+      - name: Utiliser la synthèse vocale française naturelle
+        run: python -m pip install edge-tts
 
       - name: Générer les vidéos en français
         env:
