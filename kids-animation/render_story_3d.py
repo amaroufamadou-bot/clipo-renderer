@@ -103,7 +103,10 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     parts = []
     arms, legs, mouths, brows, ears = [], [], [], [], []
     parts.append(sphere(name+"_body", (0, 0, 0), (0.66, 0.46, 0.86), fur, root))
-    parts.append(sphere(name+"_head", (0, -0.02, 1.12), (0.86, 0.66, 0.80), fur, root))
+    head = sphere(name+"_head", (0, -0.02, 1.12), (0.86, 0.66, 0.80), fur, root)
+    parts.append(head)
+    eye_whites, pupils = [], []
+    tail = None
     if animal == "lion":
         mane = material("Mane_" + name, (0.72, 0.40, 0.15))
         parts.append(sphere(name+"_mane", (0, 0.08, 1.10), (0.94, 0.72, 0.84), mane, root))
@@ -115,6 +118,8 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
                           (0.22,0.24,0.24), mane, root)
             parts.append(tuft)
         parts.append(sphere(name+"_face", (0, -0.48, 1.12), (0.62, 0.28, 0.58), fur, root))
+        tail = sphere(name+"_tail", (0.0, 0.48, -0.48), (0.20,0.22,0.24), cream, root)
+        parts.append(tail)
         for side in (-1, 1):
             parts.append(sphere(name+"_ear", (side*0.57, -0.02, 1.66), (0.22,0.18,0.25), fur, root))
     else:
@@ -132,8 +137,11 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     blush = material("CheekBlush_" + name, (1.0,0.60,0.62), 0.92)
     eye_glint = material("EyeGlint_" + name, (1.0,1.0,1.0), 0.18)
     for side in (-1, 1):
-        parts.append(sphere(name+"_eye_white", (side*0.29, -0.625, 1.29), (0.18,0.085,0.22), white, root))
-        parts.append(sphere(name+"_pupil", (side*0.29, -0.704, 1.29), (0.102,0.052,0.145), black, root))
+        eye_white = sphere(name+"_eye_white", (side*0.29, -0.625, 1.29), (0.18,0.085,0.22), white, root)
+        pupil = sphere(name+"_pupil", (side*0.29, -0.704, 1.29), (0.102,0.052,0.145), black, root)
+        eye_whites.append(eye_white)
+        pupils.append(pupil)
+        parts.extend((eye_white, pupil))
         parts.append(sphere(name+"_eye_glint", (side*0.255, -0.752, 1.355), (0.045,0.02,0.052), eye_glint, root))
         parts.append(sphere(name+"_cheek", (side*0.48, -0.655, 1.02), (0.16,0.045,0.095), blush, root))
         brow = sphere(name+"_eyebrow", (side*0.29, -0.645, 1.57), (0.125,0.035,0.025), brow_mat, root)
@@ -162,6 +170,9 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     # Smooth gait cycle: alternating legs/arms, vertical body bounce and real
     # forward displacement. Walk loops are bounded to keep the actor in frame.
     key_step = max(1, round(fps / 3))
+    # Animate the head independently so the characters look around and react,
+    # rather than behaving like a single rigid toy.
+    head.keyframe_insert(data_path="rotation_euler", frame=start)
     for frame in range(start, end + 1, key_step):
         progress = (frame-start) / max(1, end-start)
         phase = (frame-start) / fps * (9.0 if action in ("run","dance") else 6.2) * speed
@@ -179,6 +190,24 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
             root.rotation_euler[1] = math.sin(phase*1.6)*0.035
         root.keyframe_insert(data_path="location", frame=frame)
         root.keyframe_insert(data_path="rotation_euler", frame=frame)
+        head.rotation_euler[1] = 0.055 * math.sin(phase * 0.72) + (0.07 if emotion == "curious" else 0.0)
+        head.rotation_euler[0] = 0.035 * math.sin(phase * 0.48)
+        head.keyframe_insert(data_path="rotation_euler", frame=frame)
+        # Eye direction follows the current action and gives the face intent.
+        look_phase = math.sin(phase * 0.38)
+        for side, pupil in zip((-1, 1), pupils):
+            pupil.location.x = side * 0.29 + look_phase * 0.035
+            pupil.keyframe_insert(data_path="location", frame=frame)
+        # A soft, periodic blink keeps the expression from feeling frozen.
+        if (frame - start) % max(1, fps * 4) < key_step:
+            for eye in eye_whites + pupils:
+                eye.scale.z = 0.018
+                eye.keyframe_insert(data_path="scale", frame=frame)
+                eye.scale.z = 1.0 if eye in eye_whites else 1.0
+                eye.keyframe_insert(data_path="scale", frame=min(end, frame + 2))
+        if tail is not None:
+            tail.rotation_euler[1] = math.sin(phase * 1.2) * 0.32
+            tail.keyframe_insert(data_path="rotation_euler", frame=frame)
         brow_lift = {"happy":0.025, "curious":0.055, "worried":-0.015, "thoughtful":0.025, "excited":0.065, "calm":0.0}.get(emotion, 0.0)
         for side, brow in brows:
             brow.location.z = 1.52 + brow_lift
@@ -191,11 +220,11 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
             ear.keyframe_insert(data_path="rotation_euler", frame=frame)
         for side, arm in arms:
             if action == "wave" and side == 1:
-                arm.rotation_euler[0] = -0.95 - abs(math.sin(phase*1.8))*0.38
+                arm.rotation_euler[1] = 0.95 + abs(math.sin(phase*1.8))*0.38
             elif action in ("walk", "run", "dance"):
-                arm.rotation_euler[0] = side * math.sin(phase) * 0.48
+                arm.rotation_euler[1] = side * math.sin(phase) * 0.58
             else:
-                arm.rotation_euler[0] = 0.04 * math.sin(phase)
+                arm.rotation_euler[1] = side * 0.08 * math.sin(phase)
             arm.keyframe_insert(data_path="rotation_euler", frame=frame)
         for side, leg in legs:
             leg.rotation_euler[0] = side * math.sin(phase) * (0.42 if action in ("walk","run","dance") else 0.04)
@@ -223,6 +252,12 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     for mouth in mouths:
         mouth.scale.z = 0.035
         mouth.keyframe_insert(data_path="scale", frame=end)
+    # Ease every keyed character motion so gestures flow between poses.
+    for obj in [root, head, *arms, *legs, *eye_whites, *pupils, *[b for _, b in brows], *[e for _, e in ears]]:
+        if obj.animation_data and obj.animation_data.action:
+            for fc in obj.animation_data.action.fcurves:
+                for key in fc.keyframe_points:
+                    key.interpolation = "BEZIER"
     key_visibility(root, start, end)
     for part in parts:
         key_visibility(part, start, end)
