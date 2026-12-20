@@ -33,8 +33,8 @@ jobs:
               for field in ("title", "hook", "script", "cta"):
                   if not isinstance(item.get(field),str) or not item[field].strip():
                       raise SystemExit(f"Job {i+1}: missing required field '{field}'.")
-              if len(item["script"].split()) < 110:
-                  raise SystemExit(f"Job {i+1}: script must contain at least 110 words.")
+              if len(item["script"].split()) < 90:
+                  raise SystemExit(f"Job {i+1}: script must contain at least 90 words.")
               spoken_words=len((item["hook"] + " " + item["script"] + " " + item["cta"]).split())
               if spoken_words < 110:
                   raise SystemExit(f"Job {i+1}: hook, script and CTA must contain at least 110 words in total.")
