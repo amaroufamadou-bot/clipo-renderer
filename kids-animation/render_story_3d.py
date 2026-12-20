@@ -394,9 +394,9 @@ def build_story(data, output, fps):
     sphere("BackgroundHillLeft", (-5, 4.0, 0.5), (5,0.7,2.0), far_hill)
     sphere("BackgroundHillRight", (5, 4.0, 0.3), (5,0.7,1.7), hill_mat)
     sphere("StorySun", (3.0, 7.9, 6.8), (0.72,0.22,0.72), sun_mat)
-    # A soft garden path breaks up the empty foreground without covering the cast.
+    # Keep the foreground clear; the former oversized path competed with the cast.
     path_mat = material("GardenPath", (0.72, 0.58, 0.40), 1.0)
-    sphere("GardenPath", (0, 1.0, -0.015), (2.7, 1.15, 0.035), path_mat)
+    sphere("GardenPath", (0, 2.2, -0.025), (2.0, 0.55, 0.025), path_mat)
     timing_file = Path("leo-mia-dialogue-timing.json")
     dialogue_events = json.loads(timing_file.read_text(encoding="utf-8")) if timing_file.is_file() else []
     elapsed = 0
