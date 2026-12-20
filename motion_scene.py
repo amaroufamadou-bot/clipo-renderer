@@ -247,7 +247,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
     # a full PIPE can deadlock both processes on long scenes.
     proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
-      "-vf",f"zoompan=z='1.012+0.052*on/{frames}+0.006*sin(on/30*1.15+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.22*sin(on/30*0.72+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.12*cos(on/30*0.61+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
+      "-vf",f"zoompan=z='1.005+0.020*on/{frames}+0.002*sin(on/30*1.15+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.10*sin(on/30*0.72+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.05*cos(on/30*0.61+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
       "-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     for n in range(frames):
