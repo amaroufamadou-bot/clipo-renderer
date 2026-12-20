@@ -10,8 +10,8 @@
       "setting": "garden",
       "duration_seconds": 50,
       "characters": [
-        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "wave", "emotion": "happy"},
-        {"name": "Mia", "animal": "rabbit", "color": "#F3C6D7", "x": 0.72, "action": "idle", "emotion": "curious"}
+        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "walk", "walk_distance": 0.85, "emotion": "happy"},
+        {"name": "Mia", "animal": "rabbit", "color": "#F3C6D7", "x": 0.72, "action": "walk", "walk_distance": 0.65, "walk_direction": "left", "emotion": "curious"}
       ],
       "line": "Coucou Mia ! Aujourd'hui, nous allons jouer ensemble au parc."
     },
@@ -20,7 +20,7 @@
       "setting": "meadow",
       "duration_seconds": 50,
       "characters": [
-        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "jump", "emotion": "curious"},
+        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "walk", "walk_distance": 0.55, "emotion": "curious"},
         {"name": "Mia", "animal": "rabbit", "color": "#F3C6D7", "x": 0.72, "action": "wave", "emotion": "excited"}
       ],
       "line": "Regarde ce ballon ! Il est rond, coloré et rebondit très haut."
@@ -30,7 +30,7 @@
       "setting": "forest",
       "duration_seconds": 50,
       "characters": [
-        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "dance", "emotion": "thoughtful"},
+        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "walk", "walk_distance": 0.8, "emotion": "thoughtful"},
         {"name": "Mia", "animal": "rabbit", "color": "#F3C6D7", "x": 0.72, "action": "jump", "emotion": "worried"}
       ],
       "line": "Mia aimerait essayer, mais Léo hésite à prêter son ballon."
@@ -60,7 +60,7 @@
       "setting": "garden",
       "duration_seconds": 50,
       "characters": [
-        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "wave", "emotion": "calm"},
+        {"name": "Léo", "animal": "lion", "color": "#E9A23B", "x": 0.34, "action": "walk", "walk_distance": 0.55, "emotion": "calm"},
         {"name": "Mia", "animal": "rabbit", "color": "#F3C6D7", "x": 0.72, "action": "wave", "emotion": "calm"}
       ],
       "line": "Léo et Mia ont compris : attendre son tour et partager, c'est amusant."
