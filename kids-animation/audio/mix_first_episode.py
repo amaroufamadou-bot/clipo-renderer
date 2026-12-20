@@ -45,8 +45,8 @@ def add(path, start, gain, loop=False, fade_out=False):
 
 
 assets = Path("audio-assets/generated")
-add(assets / "gentle_story_music_loop.wav", 0, 0.20, loop=True, fade_out=True)
-add(assets / "garden_birds_ambience.wav", 0, 0.15, loop=True, fade_out=True)
+add(assets / "gentle_story_music_loop.wav", 0, 0.14, loop=True, fade_out=True)
+add(assets / "garden_birds_ambience.wav", 0, 0.075, loop=True, fade_out=True)
 
 for at, name, gain in [
     (8, "balloon_bounce.wav", 0.65), (35, "magic_sparkle.wav", 0.55),
@@ -104,7 +104,14 @@ with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
             check=True
         )
         samples = read_wav(clean)
-        add_samples(samples, start, 0.72)
+        # Short fades prevent clicks; foreground the French dialogue.
+        samples = list(samples)
+        fade_n = min(int(0.035 * RATE), max(1, len(samples) // 3))
+        for j in range(fade_n):
+            ramp = j / fade_n
+            samples[j] *= ramp
+            samples[-1-j] *= ramp
+        add_samples(samples, start, 0.88)
         dialogue_timing.append({
             "speaker": "Léo" if voice == "fr+m3" else "Mia",
             "start_seconds": float(start),
@@ -122,7 +129,7 @@ with wave.open(str(out), "wb") as w:
     for start in range(0, N, chunk_size):
         chunk = base[start:start + chunk_size]
         pcm = array("h", (
-            int(max(-0.9, min(0.9, value)) * 32767)
+            int((0.88 * __import__("math").tanh(value / 0.88)) * 32767)
             for value in chunk
         ))
         if sys.byteorder != "little":
