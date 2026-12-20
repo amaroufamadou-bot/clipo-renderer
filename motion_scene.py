@@ -337,6 +337,7 @@ def money_visual_index(phrase, index=2):
 def specific_visual_kind(phrase):
     """Map each narration beat to a concrete, non-generic visual treatment."""
     s=phrase.lower()
+    if any(k in s for k in ("tokenization","tokenized","blockchain","digital token","tokenized security","tokenized asset","bitcoin","bond","securities","settlement","settle faster","ledger","fractional ownership","issuer risk","liquidity")): return "tokenization"
     if any(k in s for k in ("ai ","artificial intelligence","agentic","agent","digital wallet","stablecoin","crypto payment","automatically pay","spending limit","human approval","transaction alert","software pay","autonomous payment","compare prices","payment authorization")): return "ai"
     if any(k in s for k in ("first $100","one hundred dollars","first one hundred","first payment","first income","revenue","profit","expenses","expense","tax","supplies","software","platform fee","payment fee","reinvest","pay yourself","your own pay","money left","record the sale","business money","costs linked","customer pays","record the amount","list every cost","upcoming costs","review the numbers","every dollar","track every dollar","keep your costs low")): return "money"
     if any(k in s for k in ("first client","first customer","one customer","one owner","potential customer","contact","outreach","send a message","personalized message","reply","follow up","paid customer","paying customers","talk to one","local shop","ask what wastes")): return "client"
@@ -755,6 +756,53 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.line((412,510,420,518,430,502),fill=(255,255,255),width=3)
                 tag(d,"LIMITS. ALERTS. TRUST.",115,655,t,GREEN)
             person(d,445,720,t,.58,index,BLUE)
+        elif specific_visual == "tokenization":
+            # Continuous tokenization sequence: asset certificate, settlement rails,
+            # fractional ownership and risk controls. The props move with the voice beat.
+            variant=(index*3 + int(t/4.5))%4
+            text(d,"ASSET TOKENIZATION",(34,190),21,INK)
+            if variant==0:
+                rounded(d,(55,270,330,610),(255,255,255),BLUE,22,4)
+                text(d,"TOKENIZED BOND",(82,305),18,BLUE)
+                d.rounded_rectangle((85,365,300,455),radius=15,fill=(238,244,240),outline=GREEN,width=3)
+                text(d,"OWNERSHIP",(112,395),16,GREEN)
+                d.line((105,500,280,500),fill=BLUE,width=5)
+                for k in range(4):
+                    x=110+k*52+int(5*math.sin(t*2+k))
+                    d.ellipse((x-10,540,x+10,560),fill=ORANGE,outline=INK,width=2)
+                coin(d,420,360,48,t)
+                tag(d,"A REAL ASSET. A DIGITAL TOKEN.",70,655,t,GREEN)
+            elif variant==1:
+                rounded(d,(35,300,505,575),(255,255,255),BLUE,22,4)
+                for x,lab,col in ((75,"BUYER",BLUE),(215,"LEDGER",ORANGE),(355,"SELLER",GREEN)):
+                    rounded(d,(x,390,x+105,470),(242,246,242),col,13,3)
+                    text(d,lab,(x+18,420),15,col)
+                for x in (185,325):
+                    d.line((x,430,x+25,430),fill=INK,width=5)
+                    d.polygon([(x+20,421),(x+34,430),(x+20,439)],fill=INK)
+                for k in range(3):
+                    yy=345+k*24
+                    d.ellipse((225,yy,239,yy+14),fill=ORANGE if k==1 else GREEN)
+                tag(d,"FASTER SETTLEMENT",115,650,t,ORANGE)
+            elif variant==2:
+                rounded(d,(40,285,500,595),(255,255,255),GREEN,22,4)
+                text(d,"FRACTIONAL OWNERSHIP",(78,320),17,GREEN)
+                d.rounded_rectangle((85,390,455,455),radius=16,fill=(239,244,239),outline=BLUE,width=3)
+                for k in range(8):
+                    x=105+k*45+int(4*math.sin(t*2+k*.5))
+                    d.rounded_rectangle((x,405,x+28,440),radius=7,fill=[BLUE,GREEN,ORANGE][k%3])
+                text(d,"ONE ASSET • MANY UNITS",(100,500),16,INK)
+                tag(d,"SMALLER DIGITAL UNITS",100,655,t,GREEN)
+            else:
+                rounded(d,(45,280,495,600),(255,255,255),ORANGE,22,4)
+                d.ellipse((175,315,365,505),outline=GREEN,width=13)
+                d.line((220,410,265,455,330,365),fill=GREEN,width=13)
+                text(d,"ISSUER RISK",(85,525),15,INK)
+                text(d,"LIQUIDITY",(265,525),15,INK)
+                d.rounded_rectangle((105,565,435,580),radius=7,fill=(225,231,225))
+                d.rounded_rectangle((105,565,105+int(160+90*math.sin(t*1.8)),580),radius=7,fill=ORANGE)
+                tag(d,"OWNERSHIP STILL HAS RISKS",90,655,t,ORANGE)
+            person(d,445,720,t,.62,index,BLUE)
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
             rounded(d,(65,255,475,555),(255,255,255),INK,24,4)
