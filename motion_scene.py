@@ -236,7 +236,7 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         for xx in range(14,SW,34):
             d.ellipse((xx,yy,xx+2,yy+2),fill=(226,220,207))
     rounded(d,(25,24,208,64),(226,239,222),green,15,2)
-    text(d,("THE BIG STORY" if "war" in context.lower() or "history" in context.lower() else "WHAT TO KNOW"),(39,35),15,green)
+    text(d,("LE GRAND SUJET" if "war" in context.lower() or "history" in context.lower() else "À SAVOIR"),(39,35),15,green)
     words=phrase.split()
     headline_lines, headline_size = fit_headline_lines(d, phrase)
     for line_index, headline_line in enumerate(headline_lines):
@@ -382,7 +382,7 @@ def draw_money_scene(d,t,index,phrase):
     dashboard_screen = paper if storybook else (246,248,241)
     visual_index = index if index in (1,11) else money_visual_index(phrase, index)
     titles={
-      1:"YOUR FIRST PAYDAY",2:"THE PAYMENT",3:"THE PAPER TRAIL",4:"THE REAL COST",5:"THE PROFIT SPLIT",
+      1:"TON PREMIER REVENU",2:"LE PAIEMENT",3:"LA TRACE ÉCRITE",4:"LE COÛT RÉEL",5:"RÉPARTIR LES REVENUS",
       6:"TWO SEPARATE POTS",7:"MONEY SET ASIDE",8:"UPGRADE YOUR TOOLS",
       9:"PAY YOURSELF",10:"CHECK THE NUMBERS",11:"SAVE THE PLAN"
     }
@@ -540,7 +540,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     ACTIVE_POSE=select_student_pose(kind,phrase,index)
     specific_visual=specific_visual_kind(phrase)
     low=phrase.lower()
-    labels={"shopping":"PRICES IN ACTION","business":"BUSINESS BASICS","bank":"INSIDE BANKING","growth":"GROWING YOUR MONEY","work":"THE WORLD OF WORK","risk":"WARNING SIGNS","public":"PUBLIC ACTION","general":"IN PLAIN ENGLISH"}
+    labels={"shopping":"LES PRIX EN ACTION","business":"LES BASES DU BUSINESS","bank":"DANS LES COULISSES DES BANQUES","growth":"FAIRE GRANDIR SON ARGENT","work":"LE MONDE DU TRAVAIL","risk":"LES SIGNAUX D’ALERTE","public":"ACTION PUBLIQUE","general":"EN CLAIR"}
     # A specific visual family overrides broad topic labels: the header must describe
     # the current lesson, not a generic customer-acquisition category.
     # Keep every on-screen headline anchored to the actual spoken beat.
@@ -695,7 +695,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 if line:
                     text(d,line.upper(),(78,345+line_no*48),20 if len(line)<30 else 17,INK if line_no else GREEN)
             person(d,270,555,t,.86,index,GREEN)
-            tag(d,"TAKE THE NEXT STEP",155,735,t,ORANGE)
+            tag(d,"PASSE À L’ACTION",155,735,t,ORANGE)
 
         elif specific_visual == "ai":
             # AI/agentic-payment visual system: distinct illustrated cutaways tied to the narration.
@@ -831,7 +831,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         elif specific_visual == "skill":
             # Three practical starter skills shown as a visual service portfolio.
             rounded(d,(48,245,492,635),(255,255,255),INK,24,4)
-            text(d,"YOUR FIRST OFFER",(82,270),23,INK)
+            text(d,"TA PREMIÈRE OFFRE",(82,270),23,INK)
             cards=[(75,"EDIT",BLUE),(218,"DESIGN",ORANGE),(361,"TUTOR",GREEN)]
             for x,label,col in cards:
                 rounded(d,(x,335,x+112,520),(247,248,243),col,16,3)
@@ -1347,7 +1347,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.ellipse((155,260,385,490),outline=BLUE,width=18)
                 d.line((350,460,465,585),fill=INK,width=25)
                 text(d,"?",(215,300),130,ORANGE)
-                tag(d,"WHAT TO KNOW",145,660,t,BLUE)
+                tag(d,"À SAVOIR",145,660,t,BLUE)
             else:
                 # A bridge connects two sides of an idea.
                 d.rectangle((35,500,190,560),fill=BLUE,outline=INK,width=3)
