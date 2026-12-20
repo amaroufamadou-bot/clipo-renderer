@@ -223,6 +223,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
 def make_explainer_card(path,text,index,total,title,kind):
  bg=(247,246,239); ink=(24,25,27); green=(35,155,91)
  im=Image.new("RGB",(W,H),bg); d=ImageDraw.Draw(im,"RGBA")
+ is_english="english" in os.environ.get("VIDEO_AUDIENCE","").lower()
  # Consistent pale city backdrop and ground plane.
  for x in range(0,W,150):
   hh=220+(x//150%3)*55
@@ -297,9 +298,10 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  im=Image.alpha_composite(im,shade); d=ImageDraw.Draw(im,"RGBA")
  accent=(226,184,100,255); white=(250,248,241,255)
  is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
+ is_english="english" in os.environ.get("VIDEO_AUDIENCE","").lower()
  # Stable editorial masthead: consistent margins, restrained archive tag and sequence marker.
  d.rounded_rectangle((54,58,650,132),radius=22,fill=(5,12,22,205),outline=accent,width=2)
- d.text((82,80),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY  /  EXPLICATION",font=font(22,True),fill=white)
+ d.text((82,80),"ARCHIVES • 1939–1945" if is_history else ("WEALTH FACTORY  /  EXPLAINED" if is_english else "WEALTH FACTORY  /  EXPLICATION"),font=font(22,True),fill=white)
  d.text((900,82),f"{index:02d} / {total:02d}",font=font(20,True),fill=accent)
  # A legible three-line maximum headline; never squeeze an entire sentence onto one line.
  headline=" ".join(text.split()[:14]).upper()
@@ -357,7 +359,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  t=text.lower()
  if is_history: motif="history"
  elif any(k in t for k in ["tokenization","tokenized","blockchain","digital token","token","bond","securities","settlement","ledger"]): motif="tokenization"
-  elif any(k in t for k in ["inflation","prix","panier","courses","pouvoir d'achat","coût","cher"]): motif="basket"
+ elif any(k in t for k in ["inflation","prix","panier","courses","pouvoir d'achat","coût","cher"]): motif="basket"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","composé"]): motif="growth"
  elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): motif="bank"
  elif any(k in t for k in ["entreprise","salaire","travail","revenu","budget"]): motif="work"
