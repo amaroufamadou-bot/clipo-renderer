@@ -67,4 +67,4 @@ jobs:
       - name: Run regression tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
 
-# Re-run validation against the default-branch workflow definition.
+# Re-run validation after accepting portrait-format transparent HD sprites.
