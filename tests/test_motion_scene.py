@@ -5,7 +5,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from motion_scene import semantic, specific_visual_kind, select_student_pose, _speech_activity, fit_headline_lines
+from motion_scene import semantic, specific_visual_kind, select_student_pose, approved_student_sprite, _speech_activity, fit_headline_lines
 
 
 class SemanticSceneTests(unittest.TestCase):
@@ -47,6 +47,14 @@ class SemanticSceneTests(unittest.TestCase):
         self.assertEqual(select_student_pose("EXPLICATION", "Here is one example", 1), "presenting")
         self.assertEqual(select_student_pose("CALL TO ACTION", "Take the next step", 2), "presenting")
         self.assertEqual(select_student_pose("EXPLICATION", "The process starts today", 3), "standing")
+
+    def test_all_three_official_hd_mascot_poses_load_without_legacy_fallback(self):
+        for pose in ("standing", "pointing", "presenting"):
+            with self.subTest(pose=pose):
+                sprite = approved_student_sprite(pose)
+                self.assertEqual(sprite.mode, "RGBA")
+                self.assertGreaterEqual(min(sprite.size), 512)
+                self.assertIsNotNone(sprite.getchannel("A").getbbox())
 
     def test_existing_topics_keep_their_scene_families(self):
         self.assertEqual(semantic("La hausse des prix"), "shopping")
