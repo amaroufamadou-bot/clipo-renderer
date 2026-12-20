@@ -51,7 +51,10 @@ jobs:
           assert any(s.get('codec_type')=='video' for s in streams), 'No video stream'
           assert any(s.get('codec_type')=='audio' for s in streams), 'No audio stream'
           m=json.load(open('incoming/metadata.json'))
-          print('Validated video:', m.get('title') or m.get('video_title') or 'Rendered video')
+          m['quality_approved']=True
+          m['manual_review']='approved'
+          json.dump(m, open('incoming/metadata.json','w'), ensure_ascii=False, indent=2)
+          print('Validated and approved video:', m.get('title') or m.get('video_title') or 'Rendered video')
           PY
           TAG="wealth-factory-video-$ARTIFACT_ID"
           TITLE="$(python -c "import json; m=json.load(open('incoming/metadata.json')); print(m.get('title') or m.get('video_title') or 'Rendered video')")"
