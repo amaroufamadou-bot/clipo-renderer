@@ -37,7 +37,46 @@ jobs:
           cache: pip
       - name: Installer les dépendances
         run: python -m pip install -r requirements.txt
-      - name: Vérifier la syntaxe
+      - name: Vérifier les poses officielles de Student Hustler
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from PIL import Image
+          import io
+          assets = Path("assets")
+          archives = list(assets.glob("*.zip"))
+          mapping = {
+              "student-hustler-standing-hd.webp": "student-hustler-standing-hd.png",
+              "student-hustler-pointing-hd.webp": "student-hustler-pointing-hd.png",
+              "student-hustler-presenting-hd.webp": "student-hustler-presenting-hd.png",
+          }
+          required = tuple(mapping.values())
+          matching = []
+          for archive in archives:
+              with ZipFile(archive) as z:
+                  names = set(z.namelist())
+                  if all(any(n.endswith("/" + src) or n == src for n in names) for src in required):
+                      matching.append(archive)
+          if len(matching) != 1:
+              raise SystemExit(f"Archive officielle unique requise ; trouvé : {[p.name for p in archives]}")
+          with ZipFile(matching[0]) as z:
+              names = set(z.namelist())
+              for target, source in mapping.items():
+                  hits = [n for n in names if n.endswith("/" + source) or n == source]
+                  if len(hits) != 1:
+                      raise SystemExit(f"Pose manquante ou dupliquée : {source}")
+                  with Image.open(io.BytesIO(z.read(hits[0]))) as im:
+                      im.load()
+                      if im.format != "PNG" or max(im.size) < 900 or min(im.size) < 250:
+                          raise SystemExit(f"Résolution incorrecte : {source} {im.size}")
+                      if "A" not in im.getbands() or im.getchannel("A").getbbox() is None:
+                          raise SystemExit(f"Transparence absente : {source}")
+                      out = io.BytesIO()
+                      im.convert("RGBA").save(out, format="WEBP", lossless=True, method=6)
+                  (assets / target).write_bytes(out.getvalue())
+          PY
+      - name: Vérifier la syntaxe Python
         run: python -m compileall -q render.py motion_scene.py scripts tests
-      - name: Exécuter les tests
+      - name: Exécuter les tests unitaires
         run: python -m unittest discover -s tests -v
