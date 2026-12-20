@@ -567,6 +567,56 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   events.append("Dialogue: 0,{},{},Default,,0,0,0,,{}".format(ass_stamp(start), ass_stamp(end), caption))
  Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
+def create_thumbnail(video_path, target, title):
+ # Build a real 1280x720 YouTube thumbnail from a frame of the finished video.
+ frame=Path(target).with_suffix(".frame.png")
+ run(["ffmpeg","-y","-ss","3","-i",str(video_path),"-frames:v","1","-q:v","2",str(frame)])
+ with Image.open(frame) as source:
+  source=source.convert("RGB")
+  # A portrait frame becomes a cinematic background plus a crisp character panel.
+  bg=ImageOps.fit(source,(1280,720),method=Image.Resampling.LANCZOS)
+  bg=bg.filter(ImageFilter.GaussianBlur(24))
+  bg=ImageEnhance.Brightness(bg).enhance(.34)
+  canvas=bg.convert("RGBA")
+  panel=ImageOps.fit(source,(500,720),method=Image.Resampling.LANCZOS).convert("RGBA")
+  panel=ImageEnhance.Contrast(panel).enhance(1.12)
+  canvas.alpha_composite(panel,(0,0))
+  shade=Image.new("RGBA",(780,720),(5,12,27,242))
+  canvas.alpha_composite(shade,(500,0))
+  d=ImageDraw.Draw(canvas)
+  gold=(226,184,100,255); white=(250,248,242,255); muted=(177,185,197,255)
+  d.rounded_rectangle((555,70,1000,130),radius=24,fill=(226,184,100,34),outline=gold,width=2)
+  d.text((580,82),"WEALTH FACTORY",font=font(27,True),fill=gold)
+  words=clean(title).upper().split()
+  lines=[]; line=""
+  f=font(64,True)
+  for word in words:
+   candidate=(line+" "+word).strip()
+   if d.textbbox((0,0),candidate,font=f)[2] <= 660: line=candidate
+   else:
+    if line: lines.append(line)
+    line=word
+  if line: lines.append(line)
+  while len(lines)>4 and f.size>48:
+   f=font(f.size-4,True)
+   lines=[]; line=""
+   for word in words:
+    candidate=(line+" "+word).strip()
+    if d.textbbox((0,0),candidate,font=f)[2] <= 660: line=candidate
+    else:
+     if line: lines.append(line)
+     line=word
+   if line: lines.append(line)
+  y=205
+  for i,line in enumerate(lines):
+   d.text((555,y),line,font=f,fill=gold if i==len(lines)-1 else white,stroke_width=1,stroke_fill=(0,0,0,150))
+   y+=f.size+17
+  d.rounded_rectangle((555,600,1110,665),radius=20,fill=(226,184,100,255))
+  d.text((590,616),"THE FUTURE OF FINANCE",font=font(27,True),fill=(15,17,23,255))
+  canvas.convert("RGB").save(target,"JPEG",quality=94,optimize=True)
+ frame.unlink(missing_ok=True)
+ return target
+
 def main():
  title=clean(os.environ.get("VIDEO_TITLE","Finance"))
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
@@ -680,6 +730,7 @@ def main():
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur-(transition if i>1 else 0)
  final=OUT/"clipo-video.mp4"
+ thumbnail=OUT/"thumbnail.jpg"
  if motion_only and motion_proc is not None:
   motion_proc.stdin.close()
   code=motion_proc.wait()
@@ -714,7 +765,8 @@ def main():
   graph=normalized_video+f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
   filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.23[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
   run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Playful storybook 2D explainer with Pip the orange fox mascot, rounded educational diagrams, bold navy backdrops and bright orange, blue and mint accents." if long_form else "Wealth Factory signature editorial 2D/2.5D direction with the approved Student Hustler mascot."),"audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Hard cuts between complete scenes; no crossfade or audio overlap"}
+ create_thumbnail(final,thumbnail,title)
+ meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Playful storybook 2D explainer with Pip the orange fox mascot, rounded educational diagrams, bold navy backdrops and bright orange, blue and mint accents." if long_form else "Wealth Factory signature editorial 2D/2.5D direction with the approved Student Hustler mascot."),"audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Hard cuts between complete scenes; no crossfade or audio overlap"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
