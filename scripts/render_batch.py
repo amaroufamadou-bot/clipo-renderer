@@ -124,7 +124,7 @@ def render_one(pair):
     print(rendered.stdout, end="", flush=True)
 
     target.mkdir(parents=True, exist_ok=True)
-    for name in ("clipo-video.mp4", "subtitles.srt", "metadata.json", "credits.txt"):
+    for name in ("clipo-video.mp4", "thumbnail.jpg", "subtitles.srt", "metadata.json", "credits.txt"):
         source = isolated_out / name
         if not source.exists() or source.stat().st_size == 0:
             raise SystemExit(f"Vidéo {idx}: fichier manquant {name}.")
@@ -148,6 +148,9 @@ def render_one(pair):
     if not audio or audio.get("sample_rate") != "48000" or not min_duration <= duration <= max_duration:
         raise SystemExit(f"Vidéo {idx}: audio ou durée incorrects ({duration:.1f}s; attendu {min_duration}–{max_duration}s).")
     validate_srt(target / "subtitles.srt", duration, hook + " " + script + " " + cta)
+    with Image.open(target / "thumbnail.jpg") as thumb:
+        if thumb.size != (1280, 720):
+            raise SystemExit(f"Vidéo {idx}: miniature invalide ({thumb.size}); attendu 1280x720.")
     # English Wealth Factory batches must never leak euro-denominated copy or overlays.
     if "€" in (title + " " + hook + " " + script + " " + cta):
         raise SystemExit(f"Vidéo {idx}: devise incohérente — utiliser les dollars pour cette audience anglophone.")
