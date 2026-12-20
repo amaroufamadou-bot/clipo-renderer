@@ -1,11 +1,11 @@
-name: Official mascot regression
+name: Wealth Factory FR — contrôle mascotte
 on:
   push:
     branches:
-      - wealth-factory-english
+      - wealth-factory-fr
   pull_request:
     branches:
-      - wealth-factory-english
+      - wealth-factory-fr
 permissions:
   contents: read
 jobs:
