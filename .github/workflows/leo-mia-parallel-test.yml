@@ -117,12 +117,12 @@ jobs:
           blocks=[]; offset=0
           for i, scene in enumerate(story["scenes"],1):
               duration=int(scene["duration_seconds"])
-              line="\n".join(textwrap.wrap(scene.get("line",""), width=58))
+              line="\n".join(textwrap.wrap(scene.get("line",""), width=76))
               blocks.append(f"{i}\n{stamp(offset)} --> {stamp(offset+duration)}\n{line}\n")
               offset+=duration
           Path("captions.srt").write_text("\n".join(blocks),encoding="utf-8")
           PY
-          ffmpeg -y -i leo-mia-video-only.mp4 -vf "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=12,PrimaryColour=&H00FFFFFF,BackColour=&HAA000000,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=65'" -c:v libx264 -preset ultrafast -crf 20 -an leo-mia-captioned.mp4
+          ffmpeg -y -i leo-mia-video-only.mp4 -vf "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=7,PrimaryColour=&H00FFFFFF,BackColour=&HAA000000,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=48'" -c:v libx264 -preset ultrafast -crf 20 -an leo-mia-captioned.mp4
           ffmpeg -y -i leo-mia-captioned.mp4 -i leo-mia-episode-mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -t 300 -movflags +faststart leo-mia-first-episode-parallel.mp4
           ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate -of json leo-mia-first-episode-parallel.mp4 | tee probe.json
           python - <<'PY'
