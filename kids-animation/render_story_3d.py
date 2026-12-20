@@ -253,7 +253,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
         mouth.scale.z = 0.035
         mouth.keyframe_insert(data_path="scale", frame=end)
     # Ease every keyed character motion so gestures flow between poses.
-    for obj in [root, head, *arms, *legs, *eye_whites, *pupils, *[b for _, b in brows], *[e for _, e in ears]]:
+    for obj in [root, head, *[a for _, a in arms], *[leg for _, leg in legs], *eye_whites, *pupils, *[b for _, b in brows], *[ear for _, ear in ears]]:
         if obj.animation_data and obj.animation_data.action:
             for fc in obj.animation_data.action.fcurves:
                 for key in fc.keyframe_points:
