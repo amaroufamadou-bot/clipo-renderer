@@ -35,8 +35,11 @@ jobs:
                       raise SystemExit(f"Job {i+1}: missing required field '{field}'.")
               if len(item["script"].split()) < 110:
                   raise SystemExit(f"Job {i+1}: script must contain at least 110 words.")
-              if len((item["hook"] + " " + item["script"] + " " + item["cta"]).split()) < 110:
+              spoken_words=len((item["hook"] + " " + item["script"] + " " + item["cta"]).split())
+              if spoken_words < 110:
                   raise SystemExit(f"Job {i+1}: hook, script and CTA must contain at least 110 words in total.")
+              if spoken_words > 125:
+                  raise SystemExit(f"Job {i+1}: narration is too long ({spoken_words} words); maximum is 125 to stay within the 75-second Short limit.")
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               f.write("batch_json="+json.dumps(data,separators=(",",":"))+"\n")
           PY
