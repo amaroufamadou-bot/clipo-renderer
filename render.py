@@ -586,7 +586,7 @@ def create_thumbnail(video_path, target, title):
   d=ImageDraw.Draw(canvas)
   gold=(226,184,100,255); white=(250,248,242,255); muted=(177,185,197,255)
   d.rounded_rectangle((555,70,1000,130),radius=24,fill=(226,184,100,34),outline=gold,width=2)
-  d.text((580,82),"WEALTH FACTORY",font=font(27,True),fill=gold)
+  d.text((580,82),"WEALTH FACTORY",font=font(27,True),fill=(15,17,23,255))
   words=clean(title).upper().split()
   lines=[]; line=""
   f=font(64,True)
