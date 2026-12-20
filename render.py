@@ -10,7 +10,7 @@ ROOT=Path(__file__).parent
 OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
 KOKORO_MODEL=ROOT/"models"/"kokoro-v1.0.int8.onnx"
 KOKORO_VOICES=ROOT/"models"/"voices-v1.0.bin"
-KOKORO_VOICE=os.environ.get("CLIPO_VOICE_ID","am_michael")
+KOKORO_VOICE=os.environ.get("CLIPO_VOICE_ID","ff_siwis")
 KOKORO_SPEED=float(os.environ.get("CLIPO_VOICE_SPEED","0.94"))
 KOKORO=None
 W,H,FPS=1080,1920,30
@@ -504,7 +504,7 @@ def synthesize(text,target):
  # Reuse exact narration WAVs across workflow runs. The cache key includes
  # the spoken text and voice settings, so edits regenerate only affected lines.
  cache=ROOT/".cache"/"clipo-voice"
- key=hashlib.sha256(json.dumps([text,KOKORO_VOICE,KOKORO_SPEED,"kokoro-en-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
+ key=hashlib.sha256(json.dumps([text,KOKORO_VOICE,KOKORO_SPEED,"kokoro-fr-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
  cached=cache/(key+".wav")
  target=Path(target); target.parent.mkdir(parents=True,exist_ok=True)
  if cached.is_file() and cached.stat().st_size>44:
@@ -516,7 +516,7 @@ def synthesize(text,target):
   from kokoro_onnx import Kokoro
   KOKORO=Kokoro(str(KOKORO_MODEL),str(KOKORO_VOICES))
  import soundfile as sf
- samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang="en-us")
+ samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang=os.environ.get("CLIPO_VOICE_LANGUAGE","fr-fr"))
  sf.write(str(target),samples,sample_rate,subtype="PCM_16")
  cache.mkdir(parents=True,exist_ok=True)
  shutil.copy2(target,cached)
@@ -782,7 +782,7 @@ def main():
   filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.23[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
   run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  create_thumbnail(final,thumbnail,title)
- meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE}","voice_attribution":"Kokoro-82M ONNX open-source neural voice; retain upstream model and voice-pack license notices.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Playful storybook 2D explainer with Pip the orange fox mascot, rounded educational diagrams, bold navy backdrops and bright orange, blue and mint accents." if long_form else "Wealth Factory signature editorial 2D/2.5D direction with the approved Student Hustler mascot."),"audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Hard cuts between complete scenes; no crossfade or audio overlap"}
+ meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE} (français)","voice_attribution":"Voix neuronale Kokoro-82M ONNX en français; conserver les mentions de licence du modèle et du pack vocal.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Playful storybook 2D explainer with Pip the orange fox mascot, rounded educational diagrams, bold navy backdrops and bright orange, blue and mint accents." if long_form else "Wealth Factory signature editorial 2D/2.5D direction with the approved Student Hustler mascot."),"audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
