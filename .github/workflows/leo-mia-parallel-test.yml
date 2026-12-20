@@ -25,14 +25,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg wget
           python -m pip install --upgrade pip
-          python -m pip install piper-tts
-      - name: Download open neural French voice models
-        run: |
-          mkdir -p voice-models
-          wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx -O voice-models/fr_FR-tom-medium.onnx
-          wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx.json -O voice-models/fr_FR-tom-medium.onnx.json
-          wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx -O voice-models/fr_FR-siwis-medium.onnx
-          wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json -O voice-models/fr_FR-siwis-medium.onnx.json
+          python -m pip install pocket-tts
       - name: Generate original child-friendly audio assets
         run: python kids-animation/audio/generate_kids_sfx.py
       - name: Mix music, ambience, sound effects and French dialogue timing
