@@ -10,7 +10,7 @@ DEST = ROOT / "batch-output"
 CACHE = ROOT / ".cache"
 MUSIC_BED = CACHE / "clipo-music-bed-v3-620s.wav"
 MAX_BATCH = 5
-MAX_WORKERS = 1  # One render process at a time: Kokoro + 1080x1920 animation are CPU-heavy.
+MAX_WORKERS = 5  # Benchmark request: render all five visual variants concurrently.
 
 def words(text):
     return re.findall(r"\b[\wÀ-ÿ'-]+\b", text or "")
@@ -91,7 +91,7 @@ def render_one(pair):
         raise SystemExit(f"Vidéo {idx}: le format long utilise le personnage storybook Pip.")
     if not title or not hook or not cta or len(words(hook + " " + script + " " + cta)) < 30:
         raise SystemExit(f"Vidéo {idx}: titre, hook, CTA et au moins 30 mots requis.")
-    if style not in ("explainer-2d", "navy-gold", "editorial", "terminal"):
+    if style not in ("explainer-2d", "navy-gold", "editorial", "terminal", "cinematic"):
         raise SystemExit(f"Vidéo {idx}: style non autorisé.")
 
     isolated_out = DEST / f"_work-video-{idx:02d}"
