@@ -152,11 +152,7 @@ def render_one(pair):
     with Image.open(target / "thumbnail.jpg") as thumb:
         if thumb.size != (1280, 720):
             raise SystemExit(f"Vidéo {idx}: miniature invalide ({thumb.size}); attendu 1280x720.")
-    # English Wealth Factory batches must never leak euro-denominated copy or overlays.
-    if "€" in (title + " " + hook + " " + script + " " + cta):
-        raise SystemExit(f"Vidéo {idx}: devise incohérente — utiliser les dollars pour cette audience anglophone.")
-    if "€" in (target / "metadata.json").read_text(encoding="utf-8"):
-        raise SystemExit(f"Vidéo {idx}: symbole euro détecté dans les métadonnées.")
+    # French-first production: euro-denominated amounts are valid when relevant to the narration.
     validate_loudness(target / "clipo-video.mp4", idx)
     print(f"VALIDÉE: {title} ({duration:.1f} s)", flush=True)
     shutil.rmtree(isolated_out, ignore_errors=True)
