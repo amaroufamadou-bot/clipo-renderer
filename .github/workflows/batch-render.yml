@@ -39,38 +39,41 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
+          from PIL import Image
           import io
-          archives = list(Path('assets').glob('*.zip'))
+          assets = Path('assets')
+          archives = sorted(assets.glob('*.zip'))
           if not archives:
-              print('No mascot ZIP found; keeping legacy sprites.')
-              raise SystemExit(0)
-          mapping = {
-              'student-hustler-standing-hd.webp': 'student-hustler-standing-hd.png',
-              'student-hustler-pointing-hd.webp': 'student-hustler-pointing-hd.png',
-              'student-hustler-presenting-hd.webp': 'student-hustler-presenting-hd.png',
-          }
-          required = set(mapping.values())
+              raise SystemExit('BLOCKED: official Student Hustler HD archive is missing; legacy mascots are forbidden.')
+          required = (
+              'student-hustler-standing-hd.webp',
+              'student-hustler-pointing-hd.webp',
+              'student-hustler-presenting-hd.webp',
+          )
           matching = []
           for candidate in archives:
               with ZipFile(candidate) as z:
                   names = set(z.namelist())
-                  if all(any(n.endswith('/' + source) or n == source for n in names) for source in required):
+                  if all(any(n.endswith('/' + name) or n == name for n in names) for name in required):
                       matching.append(candidate)
           if len(matching) != 1:
               raise SystemExit(f'Expected exactly one complete approved mascot archive; found {len(matching)}: {[p.name for p in matching]}')
           archive = matching[0]
           with ZipFile(archive) as z:
               names = set(z.namelist())
-              for target, source in mapping.items():
-                  matches = [n for n in names if n.endswith('/' + source) or n == source]
-                  if not matches:
-                      raise SystemExit(f'Missing expected HD sprite in {archive}: {source}')
-                  source_path = Path('/tmp') / source
-                  source_path.write_bytes(z.read(matches[0]))
-                  # Pillow detects the PNG from its file signature; the renderer
-                  # reads the image content, not the filename extension.
-                  (Path('assets') / target).write_bytes(source_path.read_bytes())
-                  print(f'Prepared {target}')
+              for name in required:
+                  matches = [n for n in names if n.endswith('/' + name) or n == name]
+                  if len(matches) != 1:
+                      raise SystemExit(f'Expected one copy of {name} in {archive}; found {len(matches)}.')
+                  raw = z.read(matches[0])
+                  with Image.open(io.BytesIO(raw)) as sprite:
+                      sprite.load()
+                      if sprite.format != 'WEBP' or min(sprite.size) < 512:
+                          raise SystemExit(f'{name} is not a valid high-resolution WebP: format={sprite.format}, size={sprite.size}.')
+                      if 'A' not in sprite.getbands() or sprite.getchannel('A').getbbox() is None:
+                          raise SystemExit(f'{name} must preserve a non-empty transparent background.')
+                  (assets / name).write_bytes(raw)
+                  print(f'Validated official sprite: {assets / name}')
           PY
 
 
