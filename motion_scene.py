@@ -155,15 +155,19 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     frame.putalpha(sprite.resize(frame.size,Image.Resampling.LANCZOS).getchannel("A"))
     # Subtle shoulder/torso sway and breathing continue through pauses; speech
     # adds a restrained rhythmic emphasis to the whole figure, not just the legs.
-    sway=math.sin(t*.72 + ACTIVE_SCENE_INDEX*.31)*1.8
-    breath=breath_phase*1.45 + talking*math.sin(t*7.2)*.45
+    sway=math.sin(t*1.35 + ACTIVE_SCENE_INDEX*.31)*4.2
+    breath=breath_phase*2.9 + talking*math.sin(t*9.0)*1.1
+    # Continuous full-body bounce and walking rhythm, including pauses.
+    gait=math.sin(t*5.2 + ACTIVE_SCENE_INDEX*.4)
+    bounce=abs(math.sin(t*2.6 + ACTIVE_SCENE_INDEX*.3))*4.8
+    sway += gait*1.35
     # Avoid rotating the full raster on every frame: even sub-degree
     # rotations force another interpolation pass and soften the face/edges.
     # Motion remains through restrained positional sway and breathing.
     dock_x=485
     dock_y=790
     px=int((dock_x-w/2+sway)*DRAW_SCALE)
-    py=int((dock_y+breath-(h-250*effective_scale))*DRAW_SCALE)
+    py=int((dock_y+breath-bounce-(h-250*effective_scale))*DRAW_SCALE)
     # Soft contact shadow makes the approved 2D mascot sit inside the scene.
     shadow_alpha=frame.getchannel("A").filter(ImageFilter.GaussianBlur(10*DRAW_SCALE))
     shadow=Image.new("RGBA",frame.size,(18,24,31,0))
