@@ -239,6 +239,10 @@ def add_text(body, name, location, size, mat, start, end):
 
 
 def setup_scene(width, height, fps, total_frames):
+    # Remove Blender's startup objects (especially the default white cube),
+    # which otherwise remain in every render and obscure the characters.
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete(use_global=False)
     scene = bpy.context.scene
     # CPU-friendly stylized 3D rendering. Workbench keeps material colors,
     # smooth geometry, studio shading, shadows and cavity while avoiding
