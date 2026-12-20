@@ -3,6 +3,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 import math, re, subprocess, wave, array, sys, os
 from functools import lru_cache
 from pathlib import Path
+from kinetic_motion import apply_camera_move, ease_out_cubic
 
 SW, SH, RATE = 540, 960, 30
 DRAW_SCALE = 2
@@ -552,8 +553,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot_base=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
-    # Hold a visual beat long enough for the viewer to follow the action.
-    shot_hold=4.5
+    # Motion-maxing pacing: refresh the visual grammar every 2.4s, while each
+    # individual element keeps its own entrance and exit timing.
+    shot_hold=2.4
     previous_frame=LAST_SCENE_FRAME.copy() if LAST_SCENE_FRAME is not None else None
     transition_frame=previous_frame.copy() if previous_frame is not None else None
     active_shot=None
@@ -1411,8 +1413,11 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             # Defensive fallback for unusually long unbroken words.
             header_lines=[header_words[0][:22]]
             header_size=12
+        # Kinetic editorial headline: short eased slide-in, then a clean hold.
+        headline_progress=ease_out_cubic(min(1.0, max(0.0, segment_elapsed/0.38)))
+        headline_x=27+int((1.0-headline_progress)*34)
         for line_no,line in enumerate(header_lines):
-            text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
+            text(d,line,(headline_x,91+line_no*max(20,header_size+7)),header_size,INK)
         # The opening hook should feel like a natural opening, not a production label.
         # Keep chapter labels for the other beats, but never print the word "HOOK".
         if kind != "HOOK":
@@ -1441,6 +1446,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         elif transition_frame is not None:
             transition_frame=None
         previous_frame=im.copy()
+        # Subtle virtual-camera push/pan adds depth without changing the approved
+        # mascot artwork, subtitle safe area or native 1080x1920 output dimensions.
+        im=apply_camera_move(im, segment_elapsed, duration, shot)
         proc.stdin.write(im.tobytes())
     LAST_SCENE_FRAME=previous_frame.copy() if previous_frame is not None else LAST_SCENE_FRAME
     LAST_ACTIVE_SHOT=active_shot
