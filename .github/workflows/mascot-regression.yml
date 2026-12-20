@@ -32,6 +32,10 @@ jobs:
           import io
           assets = Path('assets')
           archives = sorted(assets.glob('*.zip'))
+          print('Asset files:', [str(p) for p in assets.rglob('*') if p.is_file()])
+          for archive_path in archives:
+              with ZipFile(archive_path) as archive:
+                  print('Archive entries', archive_path.name, [n for n in archive.namelist() if 'student' in n.lower() or 'hustler' in n.lower() or n.lower().endswith(('.webp','.png'))][:100])
           if not archives:
               raise SystemExit('Official Student Hustler HD archive missing.')
           required = (
