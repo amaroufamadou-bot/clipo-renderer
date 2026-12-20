@@ -1,6 +1,9 @@
 name: Wealth Factory FR — Production vidéo
 
 on:
+  push:
+    branches:
+      - wealth-factory-fr
   workflow_dispatch:
     inputs:
       batch_json:
@@ -106,7 +109,7 @@ jobs:
 
       - name: Générer les vidéos en français
         env:
-          BATCH_JSON: ${{ inputs.batch_json }}
+          BATCH_JSON: ${{ inputs.batch_json || '[{"title":"Les agents IA peuvent-ils dépenser votre argent ?","hook":"Ton prochain paiement pourrait être décidé par une intelligence artificielle.","script":"Les agents IA ne se contentent plus de répondre à des questions. Certains peuvent déjà comparer des offres, réserver un service ou préparer un achat. La prochaine étape est délicate : leur confier un moyen de paiement. Imagine un agent qui commande un billet selon tes critères. Il peut te faire gagner du temps, mais aussi acheter au mauvais prix ou se tromper de destinataire. La vraie question n'est donc pas de savoir si l'IA peut payer. C'est de savoir qui fixe ses limites. Un budget maximum, une validation avant chaque achat et un historique vérifiable deviennent indispensables. Sans ces garde-fous, l'autonomie peut vite coûter cher.","cta":"Avant de confier ton argent à une IA, fixe toujours ses limites. Abonne-toi à Wealth Factory.","style":"navy-gold","format":"short","character_style":"student-hustler"}]' }}
           CLIPO_VOICE_ID: ff_siwis
           CLIPO_VOICE_LANGUAGE: fr-fr
           CLIPO_VOICE_SPEED: "0.94"
