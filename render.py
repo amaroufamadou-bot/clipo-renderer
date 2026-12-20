@@ -297,9 +297,9 @@ def make_explainer_card(path,text,index,total,title,kind):
   d.line((cx+108*s,top+220*s,cx+122*s,top+246*s),fill=skin,width=max(7,int(18*s)))
   d.line((cx-78*s,top+110*s,cx+78*s,top+110*s),fill=cream,width=max(3,int(9*s)))
   d.line((cx,top+116*s,cx,base-92*s),fill=orange,width=max(2,int(4*s)))
-  # WF shield emblem
+  # Plain orange shield emblem; no repeated WF monogram.
   d.polygon([(cx-27*s,top+155*s),(cx+27*s,top+155*s),(cx+24*s,top+202*s),(cx,top+222*s),(cx-24*s,top+202*s)],fill=orange)
-  d.text((cx-17*s,top+164*s),"WF",font=font(max(10,int(18*s)),True),fill=cream)
+  d.ellipse((cx-8*s,top+171*s,cx+8*s,top+187*s),fill=cream)
   # neck, ears and face
   d.rectangle((cx-17*s,top+48*s,cx+17*s,top+112*s),fill=skin)
   d.ellipse((cx-head-7*s,top+6*s,cx+head+7*s,top+6*s+2*head),fill=skin,outline=cream,width=max(1,int(2*s)))
@@ -638,11 +638,11 @@ def main():
   # Alternate camera movement to avoid every scene feeling like the same still card.
   # Punchier camera language: faster push/pull, lateral drift and alternating direction.
   if i % 3 == 1:
-   camera=f"zoompan=z='min(zoom+0.0028,1.22)':x='iw/2-(iw/zoom/2)+34*sin(on/27)':y='ih/2-(ih/zoom/2)-22*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='min(zoom+0.0012,1.08)':x='iw/2-(iw/zoom/2)+12*sin(on/27)':y='ih/2-(ih/zoom/2)-8*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   elif i % 3 == 2:
-   camera=f"zoompan=z='max(1.20-on*0.0024,1.0)':x='iw/2-(iw/zoom/2)-36*sin(on/29)':y='ih/2-(ih/zoom/2)+20*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='max(1.08-on*0.0012,1.0)':x='iw/2-(iw/zoom/2)-12*sin(on/29)':y='ih/2-(ih/zoom/2)+8*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   else:
-   camera=f"zoompan=z='min(zoom+0.0025,1.18)':x='iw/2-(iw/zoom/2)+42*sin(on/24)':y='ih/2-(ih/zoom/2)+25*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
+   camera=f"zoompan=z='min(zoom+0.0012,1.08)':x='iw/2-(iw/zoom/2)+14*sin(on/24)':y='ih/2-(ih/zoom/2)+9*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
   # Build short, readable subtitle cues; burn them in after all scenes are assembled.
   words=phrase.split()
   # Keep subtitle cards readable: 5-word beats, merge tiny trailing fragments.
@@ -682,7 +682,7 @@ def main():
    "drawbox=x='70+abs(55*sin(t*1.4))':y=1840:w='180+120*abs(sin(t*1.1))':h=7:color=0xE2B864@0.62:t=fill",
   )
   camera+=(","+",".join(overlays) if overlays else "")+",format=yuv420p"
-  live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0008,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=-0.16:saturation=1.18,"+",".join(overlays)+",format=yuv420p"
+  live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0004,1.04)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=-0.16:saturation=1.18,"+",".join(overlays)+",format=yuv420p"
   if video_path and Path(video_path).exists():
    if is_finance_topic and kind=="EXPLICATION" and i%2==0:
     graph_input=str(curve_dir/"curve-%03d.png")
