@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   render:
-    if: github.event.issue.user.login == 'amaroufamadou-bot' && contains(github.event.issue.labels.*.name, 'chatgpt-render')
+    if: github.event.issue.user.login == 'amaroufamadou-bot' && startsWith(github.event.issue.title, '[CHATGPT-RENDER]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -40,9 +40,7 @@ jobs:
         with:
           ref: wealth-factory-english
       - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
