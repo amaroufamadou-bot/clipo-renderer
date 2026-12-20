@@ -149,18 +149,25 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     action = actor.get("action", scene_action)
     emotion = actor.get("emotion", "happy")
     speed = max(0.2, float(actor.get("speed", 1.0)))
+    start_x = float(actor.get("x", 0.5)) * 4 - 2
+    walk_distance = float(actor.get("walk_distance", 0.9 if action == "walk" else 1.5))
+    walk_direction = -1.0 if actor.get("walk_direction") == "left" else 1.0
     root.keyframe_insert(data_path="location", frame=start)
     root.keyframe_insert(data_path="rotation_euler", frame=start)
-    # Keyframe at half-second intervals at most; interpolate between keys.
-    key_step = max(1, round(fps * 0.5))
+    # Smooth gait cycle: alternating legs/arms, vertical body bounce and real
+    # forward displacement. Walk loops are bounded to keep the actor in frame.
+    key_step = max(1, round(fps / 3))
     for frame in range(start, end + 1, key_step):
-        phase = (frame-start) / fps * (7.5 if action in ("run","dance") else 3.2) * speed
-        bob = math.sin(phase) * (0.16 if action in ("jump","dance") else 0.07 if action in ("walk","run") else 0.025)
+        progress = (frame-start) / max(1, end-start)
+        phase = (frame-start) / fps * (7.5 if action in ("run","dance") else 5.2) * speed
+        bob = math.sin(phase * 2.0) * (0.095 if action in ("walk","run") else 0.16 if action=="dance" else 0.025)
         if action == "jump":
             bob += abs(math.sin((frame-start)/fps*2.1))*0.55
         root.location.z = 1.65 + bob
         if action in ("walk", "run"):
-            root.location.x = float(actor.get("x",0.5))*4-2 + math.sin(phase)* (0.55 if action=="run" else 0.28)
+            stride = walk_distance if action == "walk" else walk_distance * 1.7
+            root.location.x = start_x + walk_direction * stride * progress
+            root.rotation_euler[1] = walk_direction * 0.025
         if action == "dance":
             root.rotation_euler[1] = math.sin(phase)*0.16
         elif action == "wave":
