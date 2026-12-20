@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a five-minute mix with original SFX and two distinct French synthetic voices."""
+"""Build a five-minute mix with original SFX and two neural French Piper voices."""
 from pathlib import Path
 import json
 import subprocess
@@ -63,7 +63,7 @@ for at, name, gain in [
     add(assets / name, at, gain)
 
 # Each line is performed once at the beginning of its matching 50-second scene.
-# Voices are synthetic adult French voices, not imitations or clones of children.
+# Stock neural adult French voices; not child voice clones.
 dialogue = [
     (3, "fr+m3", "Coucou, Mia ! Tu viens jouer avec moi ?"),
     (8, "fr+f3", "Bonjour, Léo ! Oui ! Quel beau jardin aujourd'hui !"),
@@ -98,9 +98,10 @@ with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
     for index, (start, voice, words) in enumerate(dialogue):
         raw = tmp / f"voice-{index}.wav"
         clean = tmp / f"voice-{index}-24k.wav"
+        model = Path("voice-models/fr_FR-tom-medium.onnx" if voice == "fr+m3" else "voice-models/fr_FR-siwis-medium.onnx")
         subprocess.run(
-            ["espeak-ng", "-v", voice, "-s", "160", "-p", "76" if voice == "fr+m3" else "82", "-a", "150", "-g", "2", "-w", str(raw), words],
-            check=True
+            ["piper", "--model", str(model), "--output_file", str(raw)],
+            input=words, text=True, check=True
         )
         subprocess.run(
             ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw),
