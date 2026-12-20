@@ -141,8 +141,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: chatgpt-render-${{ github.run_id }}
-          name: ChatGPT render — review required
-          draft: true
+          name: Wealth Factory Short — published
+          draft: false
           prerelease: false
           make_latest: false
           files: release-assets/*
