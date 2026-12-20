@@ -1,0 +1,64 @@
+name: Publish approved video to Wealth Factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_id:
+        description: GitHub Actions artifact ID
+        required: true
+        type: string
+      quality_approved:
+        description: Confirm full technical and visual review
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download selected render artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p incoming
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/$ARTIFACT_ID/zip" -o incoming/render.zip
+          unzip -q incoming/render.zip -d incoming/files
+          MP4="$(find incoming/files -type f -iname '*.mp4' | head -n 1)"
+          test -n "$MP4"
+          cp "$MP4" incoming/video.mp4
+          META="$(find incoming/files -type f -iname '*.json' | head -n 1 || true)"
+          if [ -n "$META" ]; then cp "$META" incoming/metadata.json; else echo '{}' > incoming/metadata.json; fi
+      - name: Validate video and require approval
+        env:
+          APPROVED: ${{ inputs.quality_approved }}
+        run: |
+          set -euo pipefail
+          test "$APPROVED" = "true" || { echo "Publication refused: quality approval is false."; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,width,height -of json incoming/video.mp4 > incoming/probe.json
+          python - <<'PY'
+          import json
+          p=json.load(open('incoming/probe.json'))
+          assert float(p['format']['duration']) >= 60, 'Video too short'
+          streams=p.get('streams', [])
+          assert any(s.get('codec_type')=='video' for s in streams), 'No video stream'
+          assert any(s.get('codec_type')=='audio' for s in streams), 'No audio stream'
+          m=json.load(open('incoming/metadata.json'))
+          print('Validated video:', m.get('title') or m.get('video_title') or 'Rendered video')
+          PY
+          TAG="wealth-factory-video-$ARTIFACT_ID"
+          TITLE="$(python -c "import json; m=json.load(open('incoming/metadata.json')); print(m.get('title') or m.get('video_title') or 'Rendered video')")"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "RELEASE_TITLE=$TITLE" >> "$GITHUB_ENV"
+      - name: Publish permanent release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" incoming/video.mp4 incoming/metadata.json --repo "$GITHUB_REPOSITORY" --title "$RELEASE_TITLE" --notes "Approved video imported from Actions artifact ${{ inputs.artifact_id }}."
