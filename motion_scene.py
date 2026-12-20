@@ -155,15 +155,19 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     frame.putalpha(sprite.resize(frame.size,Image.Resampling.LANCZOS).getchannel("A"))
     # Subtle shoulder/torso sway and breathing continue through pauses; speech
     # adds a restrained rhythmic emphasis to the whole figure, not just the legs.
-    sway=math.sin(t*.72 + ACTIVE_SCENE_INDEX*.31)*1.8
-    breath=breath_phase*1.45 + talking*math.sin(t*7.2)*.45
+    sway=math.sin(t*1.35 + ACTIVE_SCENE_INDEX*.31)*4.2
+    breath=breath_phase*2.9 + talking*math.sin(t*9.0)*1.1
+    # Continuous full-body bounce and walking rhythm, including pauses.
+    gait=math.sin(t*5.2 + ACTIVE_SCENE_INDEX*.4)
+    bounce=abs(math.sin(t*2.6 + ACTIVE_SCENE_INDEX*.3))*4.8
+    sway += gait*1.35
     # Avoid rotating the full raster on every frame: even sub-degree
     # rotations force another interpolation pass and soften the face/edges.
     # Motion remains through restrained positional sway and breathing.
     dock_x=485
     dock_y=790
     px=int((dock_x-w/2+sway)*DRAW_SCALE)
-    py=int((dock_y+breath-(h-250*effective_scale))*DRAW_SCALE)
+    py=int((dock_y+breath-bounce-(h-250*effective_scale))*DRAW_SCALE)
     # Soft contact shadow makes the approved 2D mascot sit inside the scene.
     shadow_alpha=frame.getchannel("A").filter(ImageFilter.GaussianBlur(10*DRAW_SCALE))
     shadow=Image.new("RGBA",frame.size,(18,24,31,0))
@@ -544,6 +548,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot_base=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
+    # Hold a visual beat long enough for the viewer to follow the action.
+    shot_hold=4.5
+    previous_frame=None; transition_frame=None; active_shot=None
     speech_flags=_speech_activity(audio,frames)
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
     # a full PIPE can deadlock both processes on long scenes.
@@ -561,7 +568,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         # Introduce a new illustrated cutaway every 1.8 seconds inside each narration beat.
         # This increases visual density without changing the approved mascot or brand palette.
-        shot=(shot_base + int(t/1.8))%12
+        shot=(shot_base + int(t/4.5))%12
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
         # Continue into the full animated scene compositor; the old early exit
         # skipped every purpose-built background, prop animation and character beat.
@@ -685,7 +692,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         elif specific_visual == "ai":
             # AI/agentic-payment visual system: distinct illustrated cutaways tied to the narration.
             # The beat changes every 1.8 seconds, so the viewer sees the concept rather than a repeated card.
-            variant=(index*3 + int(t/1.8))%5
+            variant=(index*3 + int(t/4.5))%5
             text(d,"AGENTIC PAYMENTS",(34,190),21,INK)
             if variant==0:
                 # AI assistant orchestrating a task across connected services.
@@ -793,7 +800,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             tag(d,"SELL A SKILL",170,735,t,GREEN)
         elif specific_visual == "client":
             # Three distinct customer-interaction shots prevent repeated message-card scenes.
-            variant=(index + int(t/1.8))%3
+            variant=(index + int(t/4.5))%3
             if variant==0:
                 rounded(d,(38,245,238,620),(255,255,255),INK,20,4)
                 d.rounded_rectangle((58,268,218,588),radius=15,fill=(238,244,240),outline=(180,194,184),width=2)
@@ -818,7 +825,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tag(d,"LISTEN FIRST",175,630,t,ORANGE); person(d,95,700,t,.68,index,BLUE)
         elif specific_visual == "service":
             if "booking" in low:
-                variant=(index + int(t/1.8))%3
+                variant=(index + int(t/4.5))%3
                 if variant==0:
                     text(d,"BOOKING FLOW",(42,190),21,INK)
                     rounded(d,(48,270,492,620),(255,255,255),BLUE,22,4)
@@ -858,7 +865,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.ellipse((365,300,435,370),fill=(247,171,76),outline=INK,width=3)
                 tag(d,"CLEARER PRODUCT",145,650,t,ORANGE)
             else:
-                variant=(index + int(t/1.8))%3
+                variant=(index + int(t/4.5))%3
                 if variant==0:
                     text(d,"WEBSITE: BEFORE / AFTER",(34,190),19,INK)
                     rounded(d,(35,280,250,610),(255,255,255),RED,18,3); rounded(d,(290,280,505,610),(255,255,255),GREEN,18,3)
@@ -895,7 +902,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.ellipse((365,540,430,605),fill=(220,241,225),outline=GREEN,width=3); d.line((380,572,397,588,418,557),fill=GREEN,width=6)
             person(d,90,700,t,.67,index,BLUE)
         elif specific_visual == "delivery":
-            variant=(index + int(t/1.8))%3
+            variant=(index + int(t/4.5))%3
             text(d,"DELIVER WHAT YOU PROMISED",(34,190),19,INK)
             if variant==0:
                 d.rectangle((0,590,SW,690),fill=(225,217,199)); rounded(d,(260,300,485,555),(255,255,255),GREEN,20,4)
@@ -946,7 +953,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             tag(d,"PAYMENT = EVIDENCE",125,585,t,GREEN)
             person(d,440,815,t,.48,index,BLUE)
         elif specific_visual == "problem":
-            variant=(index + int(t/1.8))%3
+            variant=(index + int(t/4.5))%3
             text(d,"START WITH A REAL PROBLEM",(34,190),20,INK)
             if variant==0:
                 d.rectangle((0,580,SW,690),fill=(225,217,199)); rounded(d,(55,300,485,575),(255,255,255),ORANGE,20,4)
@@ -1367,6 +1374,16 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Keep the full-resolution RGB frame all the way into FFmpeg.
         if im.size != (SW*DRAW_SCALE, SH*DRAW_SCALE):
             raise RuntimeError(f"Unexpected scene frame size: {im.size}")
+        # Blend scene changes over 450 ms instead of cutting abruptly.
+        if shot != active_shot:
+            transition_frame=previous_frame.copy() if previous_frame is not None else None
+            active_shot=shot
+        transition_progress=(t % shot_hold)/0.45
+        if transition_frame is not None and transition_progress < 1.0:
+            im=Image.blend(transition_frame,im,max(0.0,min(1.0,transition_progress)))
+        elif transition_frame is not None:
+            transition_frame=None
+        previous_frame=im.copy()
         proc.stdin.write(im.tobytes())
     if own_writer:
         proc.stdin.close(); code=proc.wait()
