@@ -203,7 +203,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
             for eye in eye_whites + pupils:
                 eye.scale.z = 0.018
                 eye.keyframe_insert(data_path="scale", frame=frame)
-                eye.scale.z = 1.0 if eye in eye_whites else 1.0
+                eye.scale.z = 0.22 if eye in eye_whites else 0.145
                 eye.keyframe_insert(data_path="scale", frame=min(end, frame + 2))
         if tail is not None:
             tail.rotation_euler[1] = math.sin(phase * 1.2) * 0.32
