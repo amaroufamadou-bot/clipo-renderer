@@ -22,6 +22,7 @@ PALETTES={
  "navy-gold":((5,12,27),(13,30,52),(226,184,100),(247,244,235)),
  "editorial":((15,17,23),(38,40,47),(238,224,198),(250,248,242)),
  "terminal":((3,17,17),(7,37,33),(92,230,174),(230,249,241)),
+ "cinematic":((4,10,23),(17,31,50),(255,126,56),(250,248,242)),
 }
 def run(args, input_text=None):
  subprocess.run(args,input=input_text,text=True,check=True)
