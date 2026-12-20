@@ -45,8 +45,12 @@ def add(path, start, gain, loop=False, fade_out=False):
 
 
 assets = Path("audio-assets/generated")
-add(assets / "gentle_story_music_loop.wav", 0, 0.14, loop=True, fade_out=True)
-add(assets / "garden_birds_ambience.wav", 0, 0.075, loop=True, fade_out=True)
+# Six distinct musical arrangements replace the old single 8-second loop.
+# Each cue is looped only within its own 50-second story chapter.
+for scene_index in range(6):
+    add(assets / ("preschool_theme_scene_" + str(scene_index) + ".wav"),
+        scene_index * 50.0, 0.23, loop=True, fade_out=(scene_index == 5))
+add(assets / "garden_birds_ambience.wav", 0, 0.045, loop=True, fade_out=True)
 
 for at, name, gain in [
     (8, "balloon_bounce.wav", 0.65), (35, "magic_sparkle.wav", 0.55),
@@ -95,7 +99,7 @@ with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
         raw = tmp / f"voice-{index}.wav"
         clean = tmp / f"voice-{index}-24k.wav"
         subprocess.run(
-            ["espeak-ng", "-v", voice, "-s", "142", "-a", "155", "-w", str(raw), words],
+            ["espeak-ng", "-v", voice, "-s", "160", "-p", "76" if voice == "fr+m3" else "82", "-a", "150", "-g", "2", "-w", str(raw), words],
             check=True
         )
         subprocess.run(
@@ -111,7 +115,7 @@ with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
             ramp = j / fade_n
             samples[j] *= ramp
             samples[-1-j] *= ramp
-        add_samples(samples, start, 0.88)
+        add_samples(samples, start, 0.94)
         dialogue_timing.append({
             "speaker": "Léo" if voice == "fr+m3" else "Mia",
             "start_seconds": float(start),
