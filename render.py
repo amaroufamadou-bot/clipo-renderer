@@ -48,18 +48,18 @@ def split_script(script):
   if current: out.append(current)
  return out
 def story_role(phrase, index, total):
- # English narrative beats for Wealth Factory shorts.
+ # Progression narrative française : contexte, idée, mécanisme et conséquence.
  s=phrase.lower()
- if re.search(r"\b(imagine|example|suppose|for instance)\b",s): return "EXAMPLE"
- if re.search(r"\b(therefore|result|consequence|this means|in reality|as a result)\b",s): return "CONSEQUENCE"
- if re.search(r"\b(definition|means|called|is when)\b",s): return "CONCEPT"
- if re.search(r"\b(because|causes|leads to|mechanism|when)\b",s): return "MECHANISM"
+ if re.search(r"\b(imaginez|exemple|par exemple|supposons|imaginons)\b",s): return "EXEMPLE"
+ if re.search(r"\b(donc|résultat|conséquence|cela signifie|en réalité|finalement)\b",s): return "CONSÉQUENCE"
+ if re.search(r"\b(définition|désigne|signifie|appelé|appelée|correspond à)\b",s): return "CONCEPT"
+ if re.search(r"\b(parce que|puisque|vient de|provoque|entraîne|mécanisme|lorsque|quand)\b",s): return "MÉCANISME"
  p=index/max(total-1,1)
- if p<.18: return "CONTEXT"
+ if p<.18: return "CONTEXTE"
  if p<.38: return "CONCEPT"
- if p<.70: return "EXPLANATION"
- if p<.88: return "CONSEQUENCE"
- return "KEY TAKEAWAY"
+ if p<.70: return "EXPLICATION"
+ if p<.88: return "CONSÉQUENCE"
+ return "À RETENIR"
 def fit_lines(draw,text,fnt,max_width):
  words=text.split(); lines=[]; line=""
  for word in words:
@@ -782,7 +782,7 @@ def main():
   filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.23[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
   run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  create_thumbnail(final,thumbnail,title)
- meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE} (français)","voice_attribution":"Voix neuronale Kokoro-82M ONNX en français; conserver les mentions de licence du modèle et du pack vocal.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Playful storybook 2D explainer with Pip the orange fox mascot, rounded educational diagrams, bold navy backdrops and bright orange, blue and mint accents." if long_form else "Wealth Factory signature editorial 2D/2.5D direction with the approved Student Hustler mascot."),"audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
+ meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE} (français)","voice_attribution":"Voix neuronale Kokoro-82M ONNX en français; conserver les mentions de licence du modèle et du pack vocal.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Animation 2D narrative en français, avec décors illustrés, personnages expressifs et palette bleu nuit, crème et orange." if long_form else "Direction artistique éditoriale française Wealth Factory : animation 2D/2.5D, mascotte officielle, décors narratifs et objets en interaction."),"audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
