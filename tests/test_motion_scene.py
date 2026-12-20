@@ -53,7 +53,8 @@ class SemanticSceneTests(unittest.TestCase):
             with self.subTest(pose=pose):
                 sprite = approved_student_sprite(pose)
                 self.assertEqual(sprite.mode, "RGBA")
-                self.assertGreaterEqual(min(sprite.size), 512)
+                self.assertGreaterEqual(max(sprite.size), 900)
+                self.assertGreaterEqual(min(sprite.size), 250)
                 self.assertIsNotNone(sprite.getchannel("A").getbbox())
 
     def test_existing_topics_keep_their_scene_families(self):
