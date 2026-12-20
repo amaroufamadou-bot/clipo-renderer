@@ -41,7 +41,7 @@ def sphere(name, location, scale, mat, parent=None):
     # Adaptive polygon budget: large character forms keep enough curvature;
     # small facial details and props use far fewer CPU-rendered polygons.
     largest = max(abs(float(v)) for v in scale)
-    segments, rings = (32, 20) if largest >= 0.45 else (20, 12) if largest >= 0.16 else (16, 10)
+    segments, rings = (48, 32) if largest >= 0.45 else (32, 20) if largest >= 0.16 else (24, 16)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=location)
     obj = bpy.context.object
     obj.name = name
@@ -105,6 +105,10 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
     parts.append(sphere(name+"_body", (0, 0, 0), (0.66, 0.46, 0.86), fur, root))
     head = sphere(name+"_head", (0, -0.02, 1.12), (0.86, 0.66, 0.80), fur, root)
     parts.append(head)
+    # A softly shaded chest patch and short neck give the characters a more
+    # natural, upright, storybook-animal silhouette without changing their identity.
+    parts.append(sphere(name+"_neck", (0, -0.015, 0.72), (0.38,0.39,0.36), fur, root))
+    parts.append(sphere(name+"_chest", (0, -0.435, -0.18), (0.39,0.075,0.48), cream, root))
     eye_whites, pupils = [], []
     tail = None
     if animal == "lion":
@@ -142,17 +146,30 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
         eye_whites.append(eye_white)
         pupils.append(pupil)
         parts.extend((eye_white, pupil))
-        parts.append(sphere(name+"_eye_glint", (side*0.255, -0.752, 1.355), (0.045,0.02,0.052), eye_glint, root))
+        # Warm iris rings and layered catchlights give the eyes more depth and expression.
+        iris_mat = material("Iris_" + name, (0.30, 0.16, 0.09), 0.28)
+        parts.append(sphere(name+"_iris", (side*0.29, -0.735, 1.29), (0.073,0.028,0.105), iris_mat, root))
+        parts.append(sphere(name+"_eye_glint", (side*0.255, -0.765, 1.355), (0.048,0.018,0.055), eye_glint, root))
+        parts.append(sphere(name+"_eye_glint_small", (side*0.325, -0.765, 1.265), (0.020,0.012,0.023), eye_glint, root))
         parts.append(sphere(name+"_cheek", (side*0.48, -0.655, 1.02), (0.16,0.045,0.095), blush, root))
         brow = sphere(name+"_eyebrow", (side*0.29, -0.645, 1.57), (0.125,0.035,0.025), brow_mat, root)
         brow.rotation_euler[1] = side * -0.12
         parts.append(brow)
         brows.append((side, brow))
-        arm = sphere(name+"_arm", (side*0.69, -0.02, 0.28), (0.20,0.20,0.48), fur, root)
-        leg = sphere(name+"_leg", (side*0.32, 0.0, -0.78), (0.23,0.25,0.38), dark, root)
+        arm = sphere(name+"_arm", (side*0.69, -0.02, 0.28), (0.19,0.19,0.46), fur, root)
+        # Small articulated palms and fingers make gestures read as deliberate actions.
+        hand = sphere(name+"_hand", (side*0.82, -0.035, -0.20), (0.17,0.15,0.16), fur, arm)
+        parts.append(hand)
+        for finger_index in range(3):
+            finger_x = (finger_index - 1) * 0.085
+            finger = sphere(name+"_finger_"+str(side)+"_"+str(finger_index),
+                            (finger_x, -0.035, -0.075), (0.052,0.060,0.095), fur, hand)
+            parts.append(finger)
+        leg = sphere(name+"_leg", (side*0.32, 0.0, -0.78), (0.22,0.23,0.38), fur, root)
+        foot = sphere(name+"_foot", (side*0.32, -0.16, -1.02), (0.25,0.34,0.16), cream, root)
         arms.append((side, arm))
         legs.append((side, leg))
-        parts.extend((arm, leg))
+        parts.extend((arm, leg, foot))
     parts.append(sphere(name+"_muzzle", (0,-0.735,0.98), (0.34,0.13,0.21), cream, root))
     nose_mat = material("Nose_" + name, (0.48,0.29,0.29), 0.55)
     parts.append(sphere(name+"_nose", (0,-0.855,1.105), (0.085,0.055,0.060), nose_mat, root))
