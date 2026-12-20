@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a five-minute mix with original SFX and two neural French Piper voices."""
+"""Build a five-minute mix with original SFX and natural French Pocket TTS narration."""
 from pathlib import Path
 import json
 import subprocess
@@ -63,7 +63,7 @@ for at, name, gain in [
     add(assets / name, at, gain)
 
 # Each line is performed once at the beginning of its matching 50-second scene.
-# Stock neural adult French voices; not child voice clones.
+# Natural French neural narration using Kyutai Pocket TTS (Estelle); not a cloned child voice.
 dialogue = [
     (3, "fr+m3", "Coucou, Mia ! Tu viens jouer avec moi ?"),
     (8, "fr+f3", "Bonjour, Léo ! Oui ! Quel beau jardin aujourd'hui !"),
@@ -98,10 +98,12 @@ with tempfile.TemporaryDirectory(prefix="leo-mia-voices-") as tmp:
     for index, (start, voice, words) in enumerate(dialogue):
         raw = tmp / f"voice-{index}.wav"
         clean = tmp / f"voice-{index}-24k.wav"
-        model = Path("voice-models/fr_FR-tom-medium.onnx" if voice == "fr+m3" else "voice-models/fr_FR-siwis-medium.onnx")
+        # Pocket TTS is a CPU neural model with native French support.
+        # Keep one coherent, warm French voice rather than pitch-shifting synthetic speech.
         subprocess.run(
-            ["piper", "--model", str(model), "--output_file", str(raw)],
-            input=words, text=True, check=True
+            ["pocket-tts", "generate", "--language", "french_24l",
+             "--voice", "estelle", "--text", words, "--output-path", str(raw)],
+            check=True
         )
         subprocess.run(
             ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw),
