@@ -17,10 +17,10 @@ class NativeSubtitleTests(unittest.TestCase):
             content = target.read_text(encoding="utf-8")
         self.assertIn("PlayResX: 1080", content)
         self.assertIn("PlayResY: 1920", content)
-        self.assertIn("Style: Default,DejaVu Sans,94", content)
+        self.assertIn("Style: Default,DejaVu Sans,68", content)
         self.assertIn("Dialogue: 0,0:00:00.00,0:00:01.25", content)
         self.assertIn("Une phrase courte", content)
-        self.assertIn(",3,0,0,5,70,70,0,1", content)
+        self.assertIn(",3,0,0,2,70,70,260,1", content)
 
 
 if __name__ == "__main__":
