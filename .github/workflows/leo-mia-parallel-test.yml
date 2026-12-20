@@ -104,7 +104,7 @@ jobs:
         run: |
           for i in 0 1 2 3 4 5; do
             test -s "scene-$i.mp4"
-            printf "file '%s'\\n" "scene-$i.mp4" >> concat.txt
+            printf "file '%s'\n" "scene-$i.mp4" >> concat.txt
           done
           ffmpeg -y -f concat -safe 0 -i concat.txt -c:v copy leo-mia-video-only.mp4
           python - <<'PY'
@@ -117,10 +117,10 @@ jobs:
           blocks=[]; offset=0
           for i, scene in enumerate(story["scenes"],1):
               duration=int(scene["duration_seconds"])
-              line="\\n".join(textwrap.wrap(scene.get("line",""), width=38))
-              blocks.append(f"{i}\\n{stamp(offset)} --> {stamp(offset+duration)}\\n{line}\\n")
+              line="\n".join(textwrap.wrap(scene.get("line",""), width=38))
+              blocks.append(f"{i}\n{stamp(offset)} --> {stamp(offset+duration)}\n{line}\n")
               offset+=duration
-          Path("captions.srt").write_text("\\n".join(blocks),encoding="utf-8")
+          Path("captions.srt").write_text("\n".join(blocks),encoding="utf-8")
           PY
           ffmpeg -y -i leo-mia-video-only.mp4 -vf "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,BackColour=&H99000000,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=85'" -c:v libx264 -preset ultrafast -crf 20 -an leo-mia-captioned.mp4
           ffmpeg -y -i leo-mia-captioned.mp4 -i leo-mia-episode-mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -t 300 -movflags +faststart leo-mia-first-episode-parallel.mp4
