@@ -68,7 +68,7 @@ jobs:
                   raw = z.read(matches[0])
                   with Image.open(io.BytesIO(raw)) as sprite:
                       sprite.load()
-                      if sprite.format != 'WEBP' or min(sprite.size) < 512:
+                      if sprite.format != 'WEBP' or (max(sprite.size) < 900 or min(sprite.size) < 250):
                           raise SystemExit(f'{name} is not a valid high-resolution WebP: format={sprite.format}, size={sprite.size}.')
                       if 'A' not in sprite.getbands() or sprite.getchannel('A').getbbox() is None:
                           raise SystemExit(f'{name} must preserve a non-empty transparent background.')
