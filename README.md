@@ -45,3 +45,8 @@ Le même workflow accepte de 1 à 5 vidéos dans un lot JSON. Les vidéos sont r
 ## Développement local
 
 Python 3.11, FFmpeg et les dépendances de `requirements.txt` sont nécessaires. Le workflow télécharge automatiquement le modèle vocal Kokoro et son pack de voix.
+
+
+## Production Wealth Factory FR
+
+Le rendu français est déclenché automatiquement à chaque mise à jour de `wealth-factory-fr`. La production utilise la voix française Kokoro, la mascotte officielle Student Hustler et la palette bleu nuit, blanc et orange.
