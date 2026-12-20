@@ -11,6 +11,9 @@ ACTIVE_SPEAKING = True
 ACTIVE_SCENE_INDEX = 0
 ACTIVE_PERSON_DRAWN = False
 ACTIVE_POSE = "standing"
+ACTIVE_TIME_OFFSET = 0.0
+LAST_SCENE_FRAME = None
+LAST_ACTIVE_SHOT = None
 
 class HiResDraw:
     def __init__(self, image):
@@ -512,7 +515,7 @@ def draw_money_scene(d,t,index,phrase):
         person(d,110,650,t,.72,index,BLUE)
 
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context="",writer=None):
-    global ACTIVE_EMOTION, ACTIVE_SPEAKING, ACTIVE_SCENE_INDEX, ACTIVE_PERSON_DRAWN, ACTIVE_POSE
+    global ACTIVE_EMOTION, ACTIVE_SPEAKING, ACTIVE_SCENE_INDEX, ACTIVE_PERSON_DRAWN, ACTIVE_POSE, ACTIVE_TIME_OFFSET, LAST_SCENE_FRAME, LAST_ACTIVE_SHOT
     ACTIVE_SCENE_INDEX = index
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
     # Emotion is derived from the current spoken beat, never the entire script.
@@ -551,7 +554,10 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     frames=max(1,int(math.ceil(duration*RATE)))
     # Hold a visual beat long enough for the viewer to follow the action.
     shot_hold=4.5
-    previous_frame=None; transition_frame=None; active_shot=None
+    previous_frame=LAST_SCENE_FRAME.copy() if LAST_SCENE_FRAME is not None else None
+    transition_frame=previous_frame.copy() if previous_frame is not None else None
+    active_shot=None
+    transition_start=ACTIVE_TIME_OFFSET
     speech_flags=_speech_activity(audio,frames)
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
     # a full PIPE can deadlock both processes on long scenes.
@@ -566,7 +572,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     for n in range(frames):
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
         ACTIVE_PERSON_DRAWN=False
-        t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
+        segment_elapsed=n/RATE
+        t=ACTIVE_TIME_OFFSET+segment_elapsed; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         # Introduce a new illustrated cutaway every 1.8 seconds inside each narration beat.
         # This increases visual density without changing the approved mascot or brand palette.
         shot=(shot_base + int(t/4.5))%12
@@ -1371,8 +1378,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             x=int((t*125+index*47)%(SW+90))-45
             d.ellipse((x,190,x+34,224),fill=ORANGE,outline=INK,width=2)
         # Narrative chapter marker: the viewer always knows where the explanation is.
-        role_colors={"HOOK":ORANGE,"CONTEXT":BLUE,"CONCEPT":GREEN,"EXAMPLE":ORANGE,
-                     "MECHANISM":BLUE,"EXPLANATION":GREEN,"CONSEQUENCE":RED,"REMEMBER THIS":GREEN,
+        role_colors={"HOOK":ORANGE,"CONTEXTE":BLUE,"CONCEPT":GREEN,"EXEMPLE":ORANGE,
+                     "MÉCANISME":BLUE,"EXPLICATION":GREEN,"CONSÉQUENCE":RED,"À RETENIR":GREEN,
                      "CALL TO ACTION":ORANGE}
         role_color=role_colors.get(kind,GREEN)
         text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
@@ -1409,9 +1416,10 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # The opening hook should feel like a natural opening, not a production label.
         # Keep chapter labels for the other beats, but never print the word "HOOK".
         if kind != "HOOK":
-            f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
+            visible_kind={"CALL TO ACTION":"À SUIVRE"}.get(kind,kind)
+            f=font(15,True); role_width=d.textbbox((0,0),visible_kind,font=f)[2]+24
             rounded(d,(27,145,27+role_width,177),role_color,role_color,10,1)
-            text(d,kind,(39,152),15,(255,255,255))
+            text(d,visible_kind,(39,152),15,(255,255,255))
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
         # The virtual camera is applied by FFmpeg after frame input.
@@ -1426,13 +1434,17 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         if shot != active_shot:
             transition_frame=previous_frame.copy() if previous_frame is not None else None
             active_shot=shot
-        transition_progress=(t % shot_hold)/0.45
+            transition_start=t
+        transition_progress=(t-transition_start)/0.45
         if transition_frame is not None and transition_progress < 1.0:
             im=Image.blend(transition_frame,im,max(0.0,min(1.0,transition_progress)))
         elif transition_frame is not None:
             transition_frame=None
         previous_frame=im.copy()
         proc.stdin.write(im.tobytes())
+    LAST_SCENE_FRAME=previous_frame.copy() if previous_frame is not None else LAST_SCENE_FRAME
+    LAST_ACTIVE_SHOT=active_shot
+    ACTIVE_TIME_OFFSET += duration
     if own_writer:
         proc.stdin.close(); code=proc.wait()
         if code: raise RuntimeError(f"FFmpeg motion scene failed with exit code {code}.")
