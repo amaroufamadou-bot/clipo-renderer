@@ -66,11 +66,60 @@ for at, a, b in [(0.8,1700,2400),(3.1,2100,1550),(5.4,1500,2200),(8.6,2300,1750)
     tone=chirp(.42,a,b,.10,2); start=int(at*RATE)
     for j,v in enumerate(tone): birds[start+j]+=v
 save("garden_birds_ambience", mix(noise(12,.035,False), birds))
-# Original calm marimba-like 4-bar loop, deliberately sparse and quiet.
-notes=[523.25,659.25,783.99,659.25,587.33,698.46,880.0,698.46,
-       523.25,659.25,783.99,1046.5,783.99,659.25,587.33,523.25]
-music=[]
-for f in notes:
-    music += chirp(.42,f,f*.985,.12,3) + silence(.08)
-save("gentle_story_music_loop", music)
-print("Created:", *sorted(p.name for p in OUT.glob("*.wav")), sep="\n- ")
+# Six original, bright preschool music cues. Each has a distinct motif,
+# a bouncy plucked lead, warm bass pulse and soft hand-clap-like beat.
+# No copyrighted melody or external sample is used.
+def pluck(freq, duration=0.22, volume=0.12):
+    n=int(RATE*duration); out=[]
+    for i in range(n):
+        t=i/RATE
+        env=(1-t/duration)**2.4
+        tone=(math.sin(2*math.pi*freq*t)
+              +0.34*math.sin(2*math.pi*freq*2*t)
+              +0.12*math.sin(2*math.pi*freq*3*t))
+        out.append(volume*env*tone)
+    return out
+
+def cue(seed, motif, bpm=112):
+    rng=random.Random(seed)
+    beat=60.0/bpm
+    total=8.0
+    out=[0.0]*int(RATE*total)
+    def place(samples, at, gain=1.0):
+        off=int(at*RATE)
+        for k,v in enumerate(samples):
+            if off+k < len(out): out[off+k]+=v*gain
+    # Soft sustained chord pads, changing every two beats.
+    chords=[(261.63,329.63,392.00),(220.00,261.63,329.63),
+            (174.61,220.00,261.63),(196.00,246.94,293.66)]
+    for bar,chord in enumerate(chords):
+        at=bar*2*beat
+        for f in chord:
+            place(chirp(1.05,f,f*1.003,0.035,2),at,0.72)
+    # A skipping, easy-to-hum melody with a little call-and-response.
+    for step,note in enumerate(motif):
+        at=step*beat/2
+        place(pluck(note,0.24,0.17),at)
+        if step%4==2:
+            place(pluck(note*1.5,0.16,0.07),at+beat/4)
+    # Gentle low pulse and soft clap/tap on alternating beats.
+    for beat_i in range(16):
+        at=beat_i*beat/2
+        bass=[130.81,110.00,87.31,98.00][(beat_i//4)%4]
+        place(chirp(0.16,bass,bass*0.98,0.09,2),at,0.8)
+        if beat_i%2==1:
+            place(noise(0.035,0.035),at+0.01,0.55)
+    peak=max(abs(x) for x in out) or 1
+    return [x*min(1.0,0.82/peak) for x in out]
+
+motifs=[
+ [523.25,659.25,783.99,659.25,587.33,659.25,783.99,1046.5, 783.99,659.25,587.33,523.25,587.33,659.25,783.99,659.25],
+ [587.33,783.99,880.00,783.99,659.25,783.99,987.77,880.00, 783.99,659.25,587.33,659.25,783.99,880.00,783.99,659.25],
+ [523.25,587.33,698.46,783.99,698.46,659.25,587.33,523.25, 659.25,783.99,880.00,783.99,698.46,659.25,587.33,523.25],
+ [659.25,783.99,1046.5,987.77,880.00,783.99,659.25,783.99, 1046.5,1174.66,1046.5,880.00,783.99,659.25,783.99,1046.5],
+ [523.25,659.25,783.99,1046.5,987.77,880.00,783.99,659.25, 587.33,698.46,880.00,1046.5,880.00,698.46,659.25,523.25],
+ [523.25,659.25,783.99,659.25,523.25,587.33,659.25,783.99, 880.00,783.99,659.25,587.33,523.25,659.25,783.99,1046.5]
+]
+for i,motif in enumerate(motifs):
+    save("preschool_theme_scene_"+str(i), cue(40+i,motif, bpm=112+(i%3)*4))
+print("Created:", *sorted(p.name for p in OUT.glob("*.wav")), sep="\\n- ")
