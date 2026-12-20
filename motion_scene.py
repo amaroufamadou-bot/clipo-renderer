@@ -1384,7 +1384,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                      "MÉCANISME":BLUE,"EXPLICATION":GREEN,"CONSÉQUENCE":RED,"À RETENIR":GREEN,
                      "CALL TO ACTION":ORANGE}
         role_color=role_colors.get(kind,GREEN)
-        text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
+        # Removed persistent moving Wealth Factory corner watermark; keep the scenes clean.
         d.rectangle((26,52,514,59),fill=(220,222,213))
         d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=role_color)
         # Five chapter ticks make the progression visible without a cluttered timeline.
