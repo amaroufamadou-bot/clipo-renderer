@@ -505,7 +505,8 @@ def synthesize(text,target):
  # Reuse exact narration WAVs across workflow runs. The cache key includes
  # the spoken text and voice settings, so edits regenerate only affected lines.
  cache=ROOT/".cache"/"clipo-voice"
- key=hashlib.sha256(json.dumps([text,KOKORO_VOICE,KOKORO_SPEED,"kokoro-fr-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
+ voice_language=os.environ.get("CLIPO_VOICE_LANGUAGE","fr-fr")
+ key=hashlib.sha256(json.dumps([text,KOKORO_VOICE,KOKORO_SPEED,voice_language,"kokoro-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
  cached=cache/(key+".wav")
  target=Path(target); target.parent.mkdir(parents=True,exist_ok=True)
  if cached.is_file() and cached.stat().st_size>44:
@@ -517,7 +518,7 @@ def synthesize(text,target):
   from kokoro_onnx import Kokoro
   KOKORO=Kokoro(str(KOKORO_MODEL),str(KOKORO_VOICES))
  import soundfile as sf
- samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang=os.environ.get("CLIPO_VOICE_LANGUAGE","fr-fr"))
+ samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang=voice_language)
  sf.write(str(target),samples,sample_rate,subtype="PCM_16")
  cache.mkdir(parents=True,exist_ok=True)
  shutil.copy2(target,cached)
@@ -647,7 +648,7 @@ def main():
  if len(words)<30: raise SystemExit(f"Script trop court ({len(words)} mots) : minimum 30.")
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
  PHOTO_USED.clear()
- is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","bourse","investissement","épargne","trading","économie","argent","marché"))
+ is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","bourse","investissement","épargne","trading","économie","argent","marché","money","payment","spend","wallet","financial","transaction","ai agent","payments"))
  curve_dir=work/"curve"
  # The animated chart is only used for finance explainers; don't build 120 PNGs for other subjects.
  if is_finance_topic and style!="explainer-2d": make_curve_sequence(curve_dir,seed=len(script))
@@ -739,7 +740,7 @@ def main():
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
    else:
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
-  elif not is_history and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
+  elif is_finance_topic and not is_history and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
    graph_input=str(curve_dir/"curve-%03d.png")
    graph_filter=f"[0:v]{camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
