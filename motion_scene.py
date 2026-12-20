@@ -333,6 +333,7 @@ def money_visual_index(phrase, index=2):
 def specific_visual_kind(phrase):
     """Map each narration beat to a concrete, non-generic visual treatment."""
     s=phrase.lower()
+    if any(k in s for k in ("ai ","artificial intelligence","agentic","agent","digital wallet","stablecoin","crypto payment","automatically pay","spending limit","human approval","transaction alert","software pay","autonomous payment","compare prices","payment authorization")): return "ai"
     if any(k in s for k in ("first $100","one hundred dollars","first one hundred","first payment","first income","revenue","profit","expenses","expense","tax","supplies","software","platform fee","payment fee","reinvest","pay yourself","your own pay","money left","record the sale","business money","costs linked","customer pays","record the amount","list every cost","upcoming costs","review the numbers","every dollar","track every dollar","keep your costs low")): return "money"
     if any(k in s for k in ("first client","first customer","one customer","one owner","potential customer","contact","outreach","send a message","personalized message","reply","follow up","paid customer","paying customers","talk to one","local shop","ask what wastes")): return "client"
     if any(k in s for k in ("deliver","delivery","deadline","reliably","carefully","show the owner","what changed")): return "delivery"
@@ -681,6 +682,72 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             person(d,270,555,t,.86,index,GREEN)
             tag(d,"TAKE THE NEXT STEP",155,735,t,ORANGE)
 
+        elif specific_visual == "ai":
+            # AI/agentic-payment visual system: distinct illustrated cutaways tied to the narration.
+            # The beat changes every 1.8 seconds, so the viewer sees the concept rather than a repeated card.
+            variant=(index*3 + int(t/1.8))%5
+            text(d,"AGENTIC PAYMENTS",(34,190),21,INK)
+            if variant==0:
+                # AI assistant orchestrating a task across connected services.
+                rounded(d,(35,270,505,610),(255,255,255),BLUE,22,4)
+                d.ellipse((205,305,335,435),fill=(226,240,233),outline=GREEN,width=5)
+                d.ellipse((242,342,298,398),fill=(38,61,83))
+                d.arc((252,352,288,388),20,160,fill=(255,255,255),width=4)
+                for x,y,lab,col in ((75,330,"TRAVEL",BLUE),(365,330,"HOTEL",ORANGE),(210,500,"PAYMENT",GREEN)):
+                    rounded(d,(x,y,x+105,y+58),(241,246,241),col,12,3); text(d,lab,(x+12,y+20),13,col)
+                d.line((180,360,210,360),fill=BLUE,width=5); d.polygon([(204,352),(216,360),(204,368)],fill=BLUE)
+                d.line((335,360,365,360),fill=ORANGE,width=5); d.polygon([(359,352),(371,360),(359,368)],fill=ORANGE)
+                d.line((270,435,270,500),fill=GREEN,width=5); d.polygon([(262,492),(270,504),(278,492)],fill=GREEN)
+                tag(d,"ONE AGENT. MANY TASKS.",105,650,t,GREEN)
+            elif variant==1:
+                # Stablecoin wallet and a transparent transaction ledger.
+                rounded(d,(55,270,260,630),(255,255,255),GREEN,22,4)
+                d.rounded_rectangle((78,300,238,565),radius=18,fill=(26,48,70),outline=BLUE,width=3)
+                text(d,"WALLET",(110,325),17,(255,255,255))
+                d.ellipse((115,370,200,455),fill=(230,244,234),outline=GREEN,width=4)
+                text(d,"$",(143,379),48,GREEN)
+                text(d,"USDC",(127,480),18,(255,255,255))
+                rounded(d,(295,315,490,555),(246,249,244),BLUE,18,3)
+                text(d,"SETTLEMENT",(315,340),15,BLUE)
+                for k,lab in enumerate(("REQUEST","VERIFY","PAID")):
+                    yy=390+k*48; d.ellipse((315,yy,339,yy+24),fill=GREEN if k==2 else ORANGE)
+                    text(d,lab,(350,yy+4),14,INK)
+                tag(d,"DIGITAL VALUE MOVES",105,665,t,ORANGE)
+            elif variant==2:
+                # Price comparison with a decision made from real options.
+                rounded(d,(35,275,505,615),(255,255,255),BLUE,22,4)
+                text(d,"COMPARE OPTIONS",(70,300),19,BLUE)
+                for k,(lab,price,col) in enumerate((("OPTION A","$420",BLUE),("OPTION B","$365",GREEN),("OPTION C","$399",ORANGE))):
+                    yy=355+k*72; rounded(d,(65,yy,470,yy+55),(241,246,241),col,12,2)
+                    text(d,lab,(88,yy+17),14,INK); text(d,price,(300,yy+13),19,col)
+                    if k==1:
+                        d.ellipse((420,yy+12,455,yy+47),fill=(224,241,229),outline=GREEN,width=2)
+                        d.line((428,yy+29,437,yy+37,449,yy+20),fill=GREEN,width=4)
+                tag(d,"CHOOSE WITH RULES",145,655,t,GREEN)
+            elif variant==3:
+                # Human-in-the-loop approval, not unrestricted autonomous spending.
+                rounded(d,(45,270,495,620),(255,255,255),ORANGE,22,4)
+                d.ellipse((195,300,345,450),fill=(240,232,215),outline=ORANGE,width=4)
+                person(d,270,420,t,.50,index,BLUE)
+                rounded(d,(90,475,450,560),(230,243,233),GREEN,14,3)
+                text(d,"APPROVE PAYMENT?",120,499,20,GREEN)
+                rounded(d,(115,575,255,625),GREEN,GREEN,10,1); text(d,"APPROVE",(130,590),14,(255,255,255))
+                rounded(d,(285,575,425,625),(248,230,224),RED,10,1); text(d,"REVIEW",(309,590),14,RED)
+                tag(d,"HUMAN CONTROL",170,675,t,ORANGE)
+            else:
+                # Spending cap, fraud detection and instant transaction alert.
+                rounded(d,(45,270,495,620),(255,255,255),RED,22,4)
+                text(d,"SPENDING GUARDRAILS",(78,300),18,RED)
+                rounded(d,(85,365,455,445),(239,244,240),BLUE,12,2)
+                text(d,"DAILY LIMIT",(110,380),14,BLUE); text(d,"$100",(335,374),28,INK)
+                d.rounded_rectangle((105,425,425,438),radius=6,fill=(220,226,220))
+                d.rounded_rectangle((105,425,285+int(35*math.sin(t*2)),438),radius=6,fill=GREEN)
+                rounded(d,(85,475,455,550),(255,242,224),ORANGE,12,2)
+                text(d,"TRANSACTION ALERT",(110,500),16,ORANGE)
+                d.ellipse((405,495,435,525),fill=GREEN)
+                d.line((412,510,420,518,430,502),fill=(255,255,255),width=3)
+                tag(d,"LIMITS. ALERTS. TRUST.",115,655,t,GREEN)
+            person(d,445,720,t,.58,index,BLUE)
         elif specific_visual == "student":
             # Student workspace: study calendar, laptop and a bounded focus session.
             rounded(d,(65,255,475,555),(255,255,255),INK,24,4)
