@@ -1,0 +1,102 @@
+name: ChatGPT video render trigger
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: chatgpt-render-trigger
+  cancel-in-progress: false
+jobs:
+  render:
+    if: github.event.issue.user.login == 'amaroufamadou-bot' && contains(github.event.issue.labels.*.name, 'chatgpt-render')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Parse and validate requested batch
+        id: payload
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python - <<'PY'
+          import json, os
+          body=os.environ.get("ISSUE_BODY","").strip()
+          if body.startswith("```"):
+              body=body.split("\n",1)[1].rsplit("```",1)[0].strip()
+          data=json.loads(body)
+          if not isinstance(data,list) or not 1 <= len(data) <= 5:
+              raise SystemExit("Body must be a JSON array containing 1 to 5 video jobs.")
+          for i,item in enumerate(data):
+              if not isinstance(item,dict) or not isinstance(item.get("title"),str) or not item["title"].strip():
+                  raise SystemExit(f"Job {i+1}: missing title.")
+              if not isinstance(item.get("script"),str) or len(item["script"].split()) < 110:
+                  raise SystemExit(f"Job {i+1}: script must contain at least 110 words.")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("batch_json="+json.dumps(data,separators=(",",":"))+"\n")
+          PY
+      - name: Checkout approved renderer branch
+        uses: actions/checkout@v4
+        with:
+          ref: wealth-factory-english
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Validate renderer and tests
+        run: |
+          python -m compileall -q render.py motion_scene.py scripts tests
+          python -m unittest discover -s tests -v
+      - name: Install Kokoro voice engine
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          mkdir -p models batch-output
+          curl -L --fail --retry 3 "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx" -o models/kokoro-v1.0.int8.onnx
+          curl -L --fail --retry 3 "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin" -o models/voices-v1.0.bin
+      - name: Render
+        env:
+          BATCH_JSON: ${{ steps.payload.outputs.batch_json }}
+          CLIPO_VOICE_ID: am_michael
+          CLIPO_VOICE_SPEED: '0.90'
+        run: python scripts/render_batch.py
+      - name: Upload review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt-render-${{ github.event.issue.number }}
+          path: batch-output/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Prepare release files
+        run: |
+          python - <<'PY'
+          import json,re,shutil
+          from pathlib import Path
+          root=Path("batch-output"); out=Path("release-assets"); out.mkdir()
+          for item in json.loads((root/"index.json").read_text()):
+              folder=root/item["folder"]
+              slug=re.sub(r"[^a-z0-9]+","-",item["title"].lower()).strip("-")[:48] or "video"
+              stem=f'{int(item["index"]):02d}-{slug}'
+              for src,ext in [("clipo-video.mp4",".mp4"),("subtitles.srt",".srt"),("metadata.json",".json"),("credits.txt",".txt")]:
+                  shutil.copy2(folder/src,out/(stem+ext))
+          PY
+      - name: Create draft release for review
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: chatgpt-render-${{ github.run_id }}
+          name: ChatGPT render — review required
+          draft: true
+          prerelease: false
+          make_latest: false
+          files: release-assets/*
+      - name: Close trigger issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --comment "Rendu terminé ou workflow échoué. Consultez Actions et les artefacts du workflow."
