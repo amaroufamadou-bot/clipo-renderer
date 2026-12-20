@@ -77,7 +77,7 @@ def draw_person(d,cx,cy,scale,accent,pose=0):
  try:
   with Image.open(asset) as source:
    source.load()
-   if source.format!="WEBP" or min(source.size)<512:
+   if source.format!="WEBP" or (max(source.size)<900 or min(source.size)<250):
     raise ValueError(f"Expected high-resolution WebP, got {source.format} {source.size}")
    if "A" not in source.getbands() or source.getchannel("A").getbbox() is None:
     raise ValueError("Approved mascot must retain transparent background")
