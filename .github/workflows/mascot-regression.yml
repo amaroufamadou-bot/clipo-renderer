@@ -32,39 +32,40 @@ jobs:
           import io
           assets = Path('assets')
           archives = sorted(assets.glob('*.zip'))
-          print('Asset files:', [str(p) for p in assets.rglob('*') if p.is_file()])
-          for archive_path in archives:
-              with ZipFile(archive_path) as archive:
-                  print('Archive entries', archive_path.name, [n for n in archive.namelist() if 'student' in n.lower() or 'hustler' in n.lower() or n.lower().endswith(('.webp','.png'))][:100])
           if not archives:
-              raise SystemExit('Official Student Hustler HD archive missing.')
-          required = (
-              'student-hustler-standing-hd.webp',
-              'student-hustler-pointing-hd.webp',
-              'student-hustler-presenting-hd.webp',
-          )
+              raise SystemExit('BLOCKED: official Student Hustler mascot ZIP is missing.')
+          mapping = {
+              'student-hustler-standing-hd.webp': 'student-hustler-standing-hd.png',
+              'student-hustler-pointing-hd.webp': 'student-hustler-pointing-hd.png',
+              'student-hustler-presenting-hd.webp': 'student-hustler-presenting-hd.png',
+          }
+          required = tuple(mapping.values())
           matching = []
           for candidate in archives:
               with ZipFile(candidate) as z:
                   names = set(z.namelist())
-                  if all(any(n.endswith('/' + name) or n == name for n in names) for name in required):
+                  if all(any(n.endswith('/' + source) or n == source for n in names) for source in required):
                       matching.append(candidate)
           if len(matching) != 1:
-              raise SystemExit(f'Expected exactly one complete approved mascot archive; found {len(matching)}.')
-          with ZipFile(matching[0]) as z:
+              raise SystemExit(f'Expected exactly one complete approved mascot archive; found {len(matching)}: {[p.name for p in archives]}')
+          archive = matching[0]
+          with ZipFile(archive) as z:
               names = set(z.namelist())
-              for name in required:
-                  matches = [n for n in names if n.endswith('/' + name) or n == name]
+              for target, source in mapping.items():
+                  matches = [n for n in names if n.endswith('/' + source) or n == source]
                   if len(matches) != 1:
-                      raise SystemExit(f'Expected one copy of {name}; found {len(matches)}.')
+                      raise SystemExit(f'Expected one copy of {source} in {archive}; found {len(matches)}.')
                   raw = z.read(matches[0])
                   with Image.open(io.BytesIO(raw)) as sprite:
                       sprite.load()
-                      if sprite.format != 'WEBP' or (max(sprite.size) < 900 or min(sprite.size) < 250):
-                          raise SystemExit(f'{name} is not a high-resolution WebP: {sprite.format} {sprite.size}.')
+                      if sprite.format != 'PNG' or max(sprite.size) < 900 or min(sprite.size) < 250:
+                          raise SystemExit(f'{source} is not a valid high-resolution PNG: {sprite.format} {sprite.size}.')
                       if 'A' not in sprite.getbands() or sprite.getchannel('A').getbbox() is None:
-                          raise SystemExit(f'{name} has no valid transparent alpha channel.')
-                  (assets / name).write_bytes(raw)
+                          raise SystemExit(f'{source} must preserve a non-empty transparent background.')
+                      converted = io.BytesIO()
+                      sprite.convert('RGBA').save(converted, format='WEBP', lossless=True, method=6)
+                  (assets / target).write_bytes(converted.getvalue())
+                  print(f'Validated and converted official pose: {assets / target}')
           PY
       - name: Compile renderer
         run: python -m compileall -q render.py motion_scene.py scripts tests
