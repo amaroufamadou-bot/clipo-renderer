@@ -284,7 +284,7 @@ def setup_scene(width, height, fps, total_frames):
     camera.name = "StoryCamera"
     look_at(camera, (0, 0, 2.4))
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = 8.0
+    camera.data.ortho_scale = 8.8
     scene.camera = camera
     bpy.ops.object.light_add(type="AREA", location=(-5, -8, 10))
     key = bpy.context.object
@@ -382,9 +382,21 @@ def build_story(data, output, fps):
     title_mat = material("TitleNavy", (0.08,0.16,0.22))
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0,0,-0.12))
     bpy.context.object.data.materials.append(ground_mat)
-    sphere("BackgroundHillLeft", (-5, 3, 0.4), (5,0.6,2.0), hill_mat)
-    sphere("BackgroundHillRight", (5, 3, 0.2), (5,0.6,1.7), hill_mat)
-    sphere("StorySun", (3.0, 3, 6.8), (0.72,0.30,0.72), sun_mat)
+    # A true sky backdrop prevents the old flat green world from filling the frame.
+    sky_backdrop = material("SoftSkyBackdrop", (0.38, 0.68, 0.88), 1.0)
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 8.5, 6.0))
+    sky_plane = bpy.context.object
+    sky_plane.name = "SoftSkyBackdrop"
+    sky_plane.rotation_euler[0] = math.pi / 2
+    sky_plane.data.materials.append(sky_backdrop)
+    # Layered, rolling hills add depth behind the characters.
+    far_hill = material("FarHillGreen", (0.30, 0.58, 0.40), 1.0)
+    sphere("BackgroundHillLeft", (-5, 4.0, 0.5), (5,0.7,2.0), far_hill)
+    sphere("BackgroundHillRight", (5, 4.0, 0.3), (5,0.7,1.7), hill_mat)
+    sphere("StorySun", (3.0, 7.9, 6.8), (0.72,0.22,0.72), sun_mat)
+    # A soft garden path breaks up the empty foreground without covering the cast.
+    path_mat = material("GardenPath", (0.72, 0.58, 0.40), 1.0)
+    sphere("GardenPath", (0, 1.0, -0.015), (2.7, 1.15, 0.035), path_mat)
     timing_file = Path("leo-mia-dialogue-timing.json")
     dialogue_events = json.loads(timing_file.read_text(encoding="utf-8")) if timing_file.is_file() else []
     elapsed = 0
@@ -405,11 +417,9 @@ def build_story(data, output, fps):
         add_scene_environment(item.get("setting", "meadow"), si, start, end)
         for idx, actor in enumerate(item.get("characters", [])):
             add_character(actor, idx, start, end, fps, item.get("action", "idle"), dialogue_events)
-        # Text remains inside the portrait safe area; no opaque block hides the characters.
-        add_text(item.get("line",""), "Caption_%d"%si, (0,-1.05,0.38), 0.19, title_mat,start,end)
-        add_text(item.get("name",data.get("title","Notre histoire")), "SceneTitle_%d"%si,
-                 (0,-0.72,5.35), 0.30, caption_mat,start,end)
-        # Add a large, colorful story prop so scenes are visually distinct.
+        # Remove floating 3D text: it overlapped the cast and created a distracting
+        # opaque-looking slab in the review frame. Add readable captions in post.
+        # Keep the story prop smaller and behind the characters.
         # The ball is animated independently and appears throughout the shared-ball story.
         ball_colors = [
             (0.98, 0.25, 0.20),
@@ -420,15 +430,15 @@ def build_story(data, output, fps):
             (0.98, 0.25, 0.20),
         ]
         ball_mat = material("StoryBall_%d" % si, ball_colors[si % len(ball_colors)])
-        ball = sphere("StoryBall_%d" % si, (0.0, -0.35, 1.0), (0.48, 0.48, 0.48), ball_mat)
+        ball = sphere("StoryBall_%d" % si, (0.0, 0.85, 0.58), (0.30, 0.30, 0.30), ball_mat)
         key_visibility(ball, start, end)
         # Gentle bounce and side-to-side movement across this scene.
-        ball.location = (-1.0, -0.35, 1.0)
+        ball.location = (-0.85, 0.85, 0.58)
         ball.keyframe_insert(data_path="location", frame=start)
         mid = (start + end) // 2
-        ball.location = (0.9, -0.35, 1.8)
+        ball.location = (0.0, 0.85, 0.95)
         ball.keyframe_insert(data_path="location", frame=mid)
-        ball.location = (1.35, -0.35, 1.0)
+        ball.location = (0.85, 0.85, 0.58)
         ball.keyframe_insert(data_path="location", frame=end)
         elapsed += int(item["duration_seconds"])
     scene.render.filepath = str(output.resolve())
