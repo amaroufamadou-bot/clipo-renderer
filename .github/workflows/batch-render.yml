@@ -108,6 +108,7 @@ jobs:
         env:
           BATCH_JSON: ${{ inputs.batch_json }}
           CLIPO_VOICE_ID: ff_siwis
+          CLIPO_VOICE_LANGUAGE: fr-fr
           CLIPO_VOICE_SPEED: "0.94"
         run: python scripts/render_batch.py
 
