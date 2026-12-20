@@ -504,24 +504,26 @@ def make_curve_sequence(folder, seed=1):
   d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
- # Reuse exact narration WAVs across workflow runs. The cache key includes
- # the spoken text and voice settings, so edits regenerate only affected lines.
+ # Natural French neural narration via Edge TTS. Cache includes voice and prosody.
+ import asyncio
+ import edge_tts
  cache=ROOT/".cache"/"clipo-voice"
- voice_language=os.environ.get("CLIPO_VOICE_LANGUAGE","fr-fr")
- key=hashlib.sha256(json.dumps([text,KOKORO_VOICE,KOKORO_SPEED,voice_language,"kokoro-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
+ voice=os.environ.get("CLIPO_VOICE_ID","fr-FR-HenriNeural")
+ rate=os.environ.get("CLIPO_VOICE_RATE","-4%")
+ pitch=os.environ.get("CLIPO_VOICE_PITCH","-1Hz")
+ key=hashlib.sha256(json.dumps([text,voice,rate,pitch,"edge-tts-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
  cached=cache/(key+".wav")
  target=Path(target); target.parent.mkdir(parents=True,exist_ok=True)
  if cached.is_file() and cached.stat().st_size>44:
   shutil.copy2(cached,target)
   with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
- # Kokoro ONNX: keep one model instance warm for the current render.
- global KOKORO
- if KOKORO is None:
-  from kokoro_onnx import Kokoro
-  KOKORO=Kokoro(str(KOKORO_MODEL),str(KOKORO_VOICES))
- import soundfile as sf
- samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang=voice_language)
- sf.write(str(target),samples,sample_rate,subtype="PCM_16")
+ mp3=target.with_suffix(".edge.mp3")
+ async def generate():
+  communicate=edge_tts.Communicate(text,voice=voice,rate=rate,pitch=pitch)
+  await communicate.save(str(mp3))
+ asyncio.run(generate())
+ run(["ffmpeg","-y","-i",str(mp3),"-ac","1","-ar","24000","-c:a","pcm_s16le",str(target)])
+ mp3.unlink(missing_ok=True)
  cache.mkdir(parents=True,exist_ok=True)
  shutil.copy2(target,cached)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
@@ -786,7 +788,7 @@ def main():
   filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.23[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
   run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  create_thumbnail(final,thumbnail,title)
- meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE} (français)","voice_attribution":"Voix neuronale Kokoro-82M ONNX en français; conserver les mentions de licence du modèle et du pack vocal.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Animation 2D narrative en français, avec décors illustrés, personnages expressifs et palette bleu nuit, blanc et orange." if long_form else "Direction artistique éditoriale française Wealth Factory : animation 2D/2.5D, mascotte officielle, décors narratifs et objets en interaction."),"audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 68px lower-third ASS text with bottom safe margin, white text, navy outline and orange emphasis, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
+ meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Microsoft Edge TTS {os.environ.get('CLIPO_VOICE_ID','fr-FR-HenriNeural')} (français naturel)","voice_attribution":"Voix neuronale française Microsoft Edge TTS; service de synthèse vocale en ligne.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Animation 2D narrative en français, avec décors illustrés, personnages expressifs et palette bleu nuit, blanc et orange." if long_form else "Direction artistique éditoriale française Wealth Factory : animation 2D/2.5D, mascotte officielle, décors narratifs et objets en interaction."),"audio_mastering":f"Microsoft Edge TTS {os.environ.get('CLIPO_VOICE_ID','fr-FR-HenriNeural')} with conversational rate {os.environ.get('CLIPO_VOICE_RATE','-4%')} and pitch {os.environ.get('CLIPO_VOICE_PITCH','-1Hz')}; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 68px lower-third ASS text with bottom safe margin, white text, navy outline and orange emphasis, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
