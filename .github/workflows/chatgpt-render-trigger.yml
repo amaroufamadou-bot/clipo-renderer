@@ -115,6 +115,7 @@ jobs:
         env:
           BATCH_JSON: ${{ steps.payload.outputs.batch_json }}
           CLIPO_VOICE_ID: am_michael
+          CLIPO_VOICE_LANGUAGE: en-us
           CLIPO_VOICE_SPEED: '0.94'
         run: python scripts/render_batch.py
       - name: Upload review artifact
