@@ -745,7 +745,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.ellipse((195,300,345,450),fill=(240,232,215),outline=ORANGE,width=4)
                 person(d,270,420,t,.50,index,BLUE)
                 rounded(d,(90,475,450,560),(230,243,233),GREEN,14,3)
-                text(d,"VALIDER LE PAIEMENT ?",100,499,18,GREEN)
+                text(d,"VALIDER LE PAIEMENT ?",(100,499),18,GREEN)
                 rounded(d,(115,575,255,625),GREEN,GREEN,10,1); text(d,"VALIDER",(130,590),14,(255,255,255))
                 rounded(d,(285,575,425,625),(248,230,224),RED,10,1); text(d,"VÉRIFIER",(300,590),13,RED)
                 tag(d,"CONTRÔLE HUMAIN",165,675,t,ORANGE)
