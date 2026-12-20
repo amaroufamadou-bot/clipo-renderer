@@ -93,7 +93,7 @@ jobs:
             models/voices-v1.0.bin
             .cache/clipo-music-bed-v3-620s.wav
             .cache/clipo-voice/
-          key: wealth-factory-fr-kokoro-ff-siwis-v1
+          key: wealth-factory-fr-edge-henri-v1
 
       - name: Installer Kokoro et son modèle multilingue
         run: |
@@ -110,9 +110,9 @@ jobs:
       - name: Générer les vidéos en français
         env:
           BATCH_JSON: '[{"title":"Les agents IA peuvent-ils dépenser votre argent ?","hook":"Ton prochain paiement pourrait être décidé par une intelligence artificielle.","script":"Imagine un agent intelligent qui peut comparer des offres, réserver un service ou préparer un achat. La prochaine étape est délicate : lui donner accès à un moyen de paiement. Il pourrait commander un billet selon tes critères et te faire gagner du temps. Mais il pourrait aussi choisir le mauvais prix ou le mauvais destinataire. La vraie question est donc de savoir qui fixe ses limites. Un budget maximum, une validation avant chaque achat et un historique vérifiable deviennent indispensables. Sans ces garde-fous, son autonomie peut vite coûter cher.","cta":"Avant de confier ton argent à un agent IA, fixe ses limites. Abonne-toi à Wealth Factory.","style":"navy-gold","format":"short","character_style":"student-hustler"}]'
-          CLIPO_VOICE_ID: ff_siwis
-          CLIPO_VOICE_LANGUAGE: fr-fr
-          CLIPO_VOICE_SPEED: "0.94"
+          CLIPO_VOICE_ID: fr-FR-HenriNeural
+          CLIPO_VOICE_RATE: "-4%"
+          CLIPO_VOICE_PITCH: "-1Hz"
         run: python scripts/render_batch.py
 
       - name: Préparer les fichiers de livraison
