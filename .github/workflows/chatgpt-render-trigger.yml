@@ -39,6 +39,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: wealth-factory-english
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
       - name: Install and validate official Student Hustler HD sprites
         run: |
           python -m pip install --upgrade pip
@@ -85,13 +92,6 @@ jobs:
                   (assets / target).write_bytes(converted.getvalue())
                   print(f'Validated and converted official pose: {assets / target}')
           PY
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
       - name: Validate renderer and tests
         run: |
           python -m compileall -q render.py motion_scene.py scripts tests
