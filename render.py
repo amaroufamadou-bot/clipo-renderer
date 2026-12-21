@@ -8,11 +8,6 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 ROOT=Path(__file__).parent
 OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
-KOKORO_MODEL=ROOT/"models"/"kokoro-v1.0.int8.onnx"
-KOKORO_VOICES=ROOT/"models"/"voices-v1.0.bin"
-KOKORO_VOICE=os.environ.get("CLIPO_VOICE_ID","ff_siwis")
-KOKORO_SPEED=float(os.environ.get("CLIPO_VOICE_SPEED","0.94"))
-KOKORO=None
 W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
@@ -644,8 +639,6 @@ def main():
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
  cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
  is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
- if not KOKORO_MODEL.exists() or not KOKORO_VOICES.exists():
-  raise SystemExit(f"Kokoro voice assets missing: {KOKORO_MODEL} / {KOKORO_VOICES}")
  if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  total_word_count=len(words)
