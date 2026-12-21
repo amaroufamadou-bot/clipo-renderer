@@ -1,4 +1,3 @@
 Pillow==11.1.0
-kokoro-onnx
 soundfile
 edge-tts
