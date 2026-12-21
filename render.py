@@ -99,8 +99,12 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
  context_text=(context or "").lower()
+ combined_text=t+" "+context_text
+ is_pokemon=any(k in combined_text for k in ("pokemon","pokémon","cartes à collectionner","cartes de collection","trading cards","collectible cards"))
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
- if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
+ if is_pokemon:
+  query="Pokémon trading cards collectible card shop store shelves card game retail"; relevant=("pokemon","pokémon","trading card","collectible card","card shop","card store","tcg","card game","booster pack")
+ elif any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
   query="supermarket shopping groceries"; relevant=("supermarket","grocery","groceries","shopping","market","food","retail","store","shop")
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]):
   query="stock market finance trading"; relevant=("stock","exchange","trading","financial","finance","money","market","economy","currency")
@@ -170,7 +174,8 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
- if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
+ if is_pokemon: query="Pokémon trading cards collectible card shop store shelves card game retail"
+ elif any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]): query="stock market trading"
  elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): query="bank finance"
  elif any(k in t for k in ["shoah","génocide","déport","juif","persécution","extermination","camp de concentration"]): query="Holocaust Jewish deportation World War II"
@@ -648,7 +653,7 @@ def main():
  is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","bourse","investissement","épargne","trading","économie","argent","marché","money","payment","spend","wallet","financial","transaction","ai agent","payments"))
  curve_dir=work/"curve"
  # The animated chart is only used for finance explainers; don't build 120 PNGs for other subjects.
- if is_finance_topic and style!="explainer-2d": make_curve_sequence(curve_dir,seed=len(script))
+ # Synthetic charts are disabled unless a scene supplies defined, meaningful data.
  beats=split_script(script)
  segments=[("HOOK",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("CALL TO ACTION",cta)]
  durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
@@ -731,13 +736,13 @@ def main():
   camera+=(","+",".join(overlays) if overlays else "")+",format=yuv420p"
   live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0008,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=0.04:gamma=1.10:contrast=1.04:saturation=1.12,"+",".join(overlays)+",format=yuv420p"
   if video_path and Path(video_path).exists():
-   if is_finance_topic and kind=="EXPLICATION" and i%2==0:
+   if False: # Charts without explicit data are intentionally disabled.
     graph_input=str(curve_dir/"curve-%03d.png")
     graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=330:y=930:shortest=1,format=yuv420p[v]"
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
    else:
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
-  elif is_finance_topic and not is_history and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
+  elif False: # Never display a generic unexplained curve.
    graph_input=str(curve_dir/"curve-%03d.png")
    graph_filter=f"[0:v]{camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
