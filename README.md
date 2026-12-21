@@ -50,3 +50,6 @@ Python 3.11, FFmpeg et les dépendances de `requirements.txt` sont nécessaires.
 ## Production Wealth Factory FR
 
 Le rendu français est déclenché automatiquement à chaque mise à jour de `wealth-factory-fr`. La production utilise la voix française Kokoro, la mascotte officielle Student Hustler et la palette bleu nuit, blanc et orange.
+
+
+<!-- Production rerender trigger: brighter master, content unchanged. -->
