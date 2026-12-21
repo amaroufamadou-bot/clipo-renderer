@@ -170,10 +170,12 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
 def fetch_licensed_video(phrase,folder,index,context=""):
  import urllib.request, urllib.parse, html
  if index%2!=0: return None
+ t=phrase.lower()
  context_text=(context or "").lower()
+ combined_text=t+" "+context_text
+ is_pokemon=any(k in combined_text for k in ("pokemon","pokémon","cartes à collectionner","cartes de collection","trading cards","collectible cards"))
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  folder.mkdir(parents=True,exist_ok=True)
- t=phrase.lower()
  if is_pokemon: query="Pokémon trading cards collectible card shop store shelves card game retail"
  elif any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]): query="stock market trading"
