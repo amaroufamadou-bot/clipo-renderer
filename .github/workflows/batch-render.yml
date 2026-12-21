@@ -4,11 +4,13 @@ on:
   push:
     branches:
       - wealth-factory-fr
+  schedule:
+    - cron: "0 8,16 * * *"
   workflow_dispatch:
     inputs:
       batch_json:
         description: "Lot JSON de 1 à 5 vidéos — scripts en français"
-        required: true
+        required: false
         type: string
 
 permissions:
@@ -90,7 +92,7 @@ jobs:
 
       - name: Générer les vidéos en français
         env:
-          BATCH_JSON: '[{"title":"Les agents IA peuvent-ils dépenser votre argent ?","hook":"Ton prochain paiement pourrait être décidé par une intelligence artificielle.","script":"Imagine un agent intelligent qui peut comparer des offres, réserver un service ou préparer un achat. La prochaine étape est délicate : lui donner accès à un moyen de paiement. Il pourrait commander un billet selon tes critères et te faire gagner du temps. Mais il pourrait aussi choisir le mauvais prix ou le mauvais destinataire. La vraie question est donc de savoir qui fixe ses limites. Un budget maximum, une validation avant chaque achat et un historique vérifiable deviennent indispensables. Sans ces garde-fous, son autonomie peut vite coûter cher.","cta":"Avant de confier ton argent à un agent IA, fixe ses limites. Abonne-toi à Wealth Factory.","style":"navy-gold","format":"short","character_style":"student-hustler"}]'
+          BATCH_JSON: '[{"title":"Investir dans les cartes Pokémon : bonne idée ou folie ?","hook":"Une carte Pokémon peut-elle vraiment valoir une petite fortune ?","script":"Une carte Pokémon peut-elle vraiment valoir une petite fortune ? Certaines cartes rares se vendent à des milliers d’euros. Mais attention : un prix affiché n’est pas forcément un prix de vente. La valeur dépend de la rareté, de l’état, de l’authenticité et surtout de la demande. Et le marché peut se retourner très vite. Ce n’est donc pas un placement garanti : c’est un objet de collection, avec des frais, des risques de contrefaçon et une revente parfois difficile. Avant d’acheter, compare les ventes réellement conclues, pas les annonces les plus folles.","cta":"Investissement malin ou simple pari ? Abonne-toi à Wealth Factory.","style":"navy-gold","format":"short","character_style":"student-hustler"},{"title":"Les agents IA peuvent-ils dépenser votre argent ?","hook":"Ton prochain paiement pourrait être décidé par une intelligence artificielle.","script":"Imagine un agent intelligent qui peut comparer des offres, réserver un service ou préparer un achat. La prochaine étape est délicate : lui donner accès à un moyen de paiement. Il pourrait commander un billet selon tes critères et te faire gagner du temps. Mais il pourrait aussi choisir le mauvais prix ou le mauvais destinataire. La vraie question est donc de savoir qui fixe ses limites. Un budget maximum, une validation avant chaque achat et un historique vérifiable deviennent indispensables. Sans ces garde-fous, son autonomie peut vite coûter cher.","cta":"Avant de confier ton argent à un agent IA, fixe ses limites. Abonne-toi à Wealth Factory.","style":"navy-gold","format":"short","character_style":"student-hustler"}]'
           CLIPO_VOICE_ID: fr-FR-HenriNeural
           CLIPO_VOICE_RATE: "-4%"
           CLIPO_VOICE_PITCH: "-1Hz"
