@@ -45,12 +45,10 @@ def paragraphs(md):
     return out
 
 def make_frame(path, title, body, index, total, width, height):
-    im=Image.new("RGB",(width,height),(9,16,31)); px=im.load()
-    # Subtle original gradient, generated locally.
-    for y in range(height):
-        t=y/max(1,height-1)
-        col=(int(9+9*t),int(16+10*t),int(31+22*t))
-        for x in range(width): px[x,y]=col
+    # Build a cheap vertical gradient and scale it; avoid per-pixel Python loops.
+    strip=Image.new("RGB",(1,height))
+    strip.putdata([(int(9+9*y/max(1,height-1)),int(16+10*y/max(1,height-1)),int(31+22*y/max(1,height-1))) for y in range(height)])
+    im=strip.resize((width,height))
     d=ImageDraw.Draw(im)
     margin=int(width*.09)
     d.rounded_rectangle((margin,int(height*.12),margin+10,int(height*.19)),radius=5,fill=(245,177,66))
