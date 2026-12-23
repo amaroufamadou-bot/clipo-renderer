@@ -46,7 +46,7 @@ jobs:
       - name: Checkout approved renderer branch
         uses: actions/checkout@v4
         with:
-          ref: wealth-factory-english
+          ref: wealth-factory-fr
       - name: Install system dependencies
         run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - name: Set up Python
@@ -114,8 +114,8 @@ jobs:
       - name: Render
         env:
           BATCH_JSON: ${{ steps.payload.outputs.batch_json }}
-          CLIPO_VOICE_ID: am_michael
-          CLIPO_VOICE_LANGUAGE: en-us
+          CLIPO_VOICE_ID: ff_siwis
+          CLIPO_VOICE_LANGUAGE: fr-fr
           CLIPO_VOICE_SPEED: '0.94'
         run: python scripts/render_batch.py
       - name: Upload review artifact
@@ -142,8 +142,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: chatgpt-render-${{ github.run_id }}
-          name: Wealth Factory Short — published
-          draft: false
+          name: Wealth Factory Short — review required
+          draft: true
           prerelease: false
           make_latest: false
           files: release-assets/*
