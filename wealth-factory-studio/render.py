@@ -32,11 +32,9 @@ def wrap(draw, text, font, max_width):
     return lines
 
 def gradient(w, h):
-    im = Image.new("RGB", (w, h)); px = im.load()
-    for y in range(h):
-        t = y / max(1, h - 1); c = (int(7+7*t), int(12+10*t), int(25+20*t))
-        for x in range(w): px[x, y] = c
-    return im
+    strip = Image.new("RGB", (1, 256))
+    strip.putdata([(int(7+7*y/255), int(12+10*y/255), int(25+20*y/255)) for y in range(256)])
+    return strip.resize((w, h))
 
 def draw_texture(draw, w, h, seed=0):
     for i in range(8):
