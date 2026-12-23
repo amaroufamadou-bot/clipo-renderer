@@ -1,0 +1,58 @@
+{
+  "project": {
+    "title": "Titre du documentaire",
+    "language": "fr-FR",
+    "target_duration_minutes": 20,
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "container": "mp4",
+      "video_codec": "h264",
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000
+    }
+  },
+  "editorial": {
+    "topic": "Sujet business en ligne",
+    "audience": "Grand public francophone",
+    "tone": "documentaire, pédagogique, narratif",
+    "target_words_per_minute": 140,
+    "chapters": [],
+    "fact_check_required": true
+  },
+  "voice": {
+    "language": "fr-FR",
+    "engine": "configurable",
+    "voice_id": "configure-in-github-secrets-or-project-settings",
+    "segment_on_paragraphs": true,
+    "normalize_audio": true
+  },
+  "presenter": {
+    "enabled": true,
+    "asset_id": "wealth-factory-presenter-3d",
+    "appearance": "regular",
+    "interventions": [
+      "opening",
+      "chapter_transitions",
+      "key_explanations",
+      "conclusion"
+    ],
+    "requires_rigged_3d_asset": true,
+    "transparent_background": true
+  },
+  "visuals": {
+    "image_search_enabled": true,
+    "video_search_enabled": true,
+    "generated_infographics_enabled": true,
+    "require_license_metadata": true,
+    "require_human_review_before_final_render": true,
+    "providers": []
+  },
+  "render": {
+    "render_by_chapter": true,
+    "resume_failed_segments": true,
+    "publish_automatically": false,
+    "output_directory": "longform-output"
+  }
+}
