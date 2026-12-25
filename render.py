@@ -658,7 +658,7 @@ def main():
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   visual_context=title+" "+hook+" "+script
-  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" else None
+  # Long-form lessons use coherent original motion graphics; avoid unrelated stock footage inserts.\n  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" and not long_form else None
   if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
   footage.append(video.get("path") if video else None)
   photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
