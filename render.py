@@ -226,19 +226,23 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  return None
 
 def make_explainer_card(path,text,index,total,title,kind):
- bg=(247,246,239); ink=(24,25,27); green=(35,155,91)
+ # Bright Wealth Factory treatment: clean white, sky blue and signature orange.
+ bg=(250,253,255); ink=(4,20,39); orange=(255,126,56); blue=(52,151,219)
  im=Image.new("RGB",(W,H),bg); d=ImageDraw.Draw(im,"RGBA")
  is_english="english" in os.environ.get("VIDEO_AUDIENCE","").lower()
- # Consistent pale city backdrop and ground plane.
+ # Airy skyline with a clear blue daylight wash.
+ d.rectangle((0,0,W,1320),fill=(242,249,255,255))
  for x in range(0,W,150):
   hh=220+(x//150%3)*55
-  d.rectangle((x,1190-hh,x+105,1190),fill=(229,231,222,255))
+  d.rectangle((x,1190-hh,x+105,1190),fill=(221,239,251,255))
   for wx in range(x+20,x+90,34):
-   for wy in range(1240-hh,1160,65): d.rectangle((wx,wy,wx+12,wy+22),fill=(247,246,239,220))
- d.rectangle((0,1320,W,H),fill=(239,238,229,255)); d.line((0,1320,W,1320),fill=ink,width=8)
- d.text((62,54),("WEALTH FACTORY  /  EXPLAINED" if is_english else "WEALTH FACTORY  /  EXPLICATION"),font=font(22,True),fill=(90,93,88,255))
- d.rounded_rectangle((62,112,1018,122),radius=5,fill=(218,220,210,255))
- d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),122),radius=5,fill=green)
+   for wy in range(1240-hh,1160,65):
+    d.rectangle((wx,wy,wx+12,wy+22),fill=(250,253,255,255))
+ d.rectangle((0,1320,W,H),fill=(232,244,252,255))
+ d.line((0,1320,W,1320),fill=(180,211,233,255),width=5)
+ d.text((62,54),("WEALTH FACTORY  /  EXPLAINED" if is_english else "WEALTH FACTORY  /  EXPLICATION"),font=font(22,True),fill=(37,77,111,255))
+ d.rounded_rectangle((62,112,1018,122),radius=5,fill=(213,231,245,255))
+ d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),122),radius=5,fill=orange)
  f=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",76)
  lines=[]; line=""
  for word in text.upper().split():
@@ -253,43 +257,33 @@ def make_explainer_card(path,text,index,total,title,kind):
   m=re.search(r"\\d+(?:[,.]\\d+)?%?",s)
   if m:
    xx=62+d.textbbox((0,0),s[:m.start()],font=f)[2]
-   d.text((xx,190+j*91),m.group(),font=f,fill=green)
- # Same mascot throughout all scenes.
- def mascot(cx,base,scale=1):
-  top=base-285*scale; rr=48*scale
-  d.ellipse((cx-rr,top,cx+rr,top+2*rr),fill=(255,224,197,255),outline=ink,width=5)
-  d.pieslice((cx-rr-3,top-9,cx+rr+3,top+45),180,360,fill=ink)
-  for ex in (-18,12): d.ellipse((cx+ex,top+38,cx+ex+8,top+47),fill=ink)
-  d.arc((cx-15,top+50,cx+15,top+70),5,170,fill=(150,70,65,255),width=3)
-  d.rounded_rectangle((cx-63*scale,top+95*scale,cx+63*scale,base-70*scale),radius=24,fill=(38,42,45,255),outline=ink,width=4)
-  d.rectangle((cx-13*scale,top+104*scale,cx+13*scale,top+160*scale),fill="white")
-  d.line((cx-38*scale,base-65*scale,cx-50*scale,base),fill=ink,width=16)
-  d.line((cx+38*scale,base-65*scale,cx+50*scale,base),fill=ink,width=16)
-  d.line((cx-58*scale,top+125*scale,cx-112*scale,top+75*scale),fill=(255,224,197,255),width=18)
-  d.line((cx+58*scale,top+125*scale,cx+115*scale,top+45*scale),fill=(255,224,197,255),width=18)
+   d.text((xx,190+j*91),m.group(),font=f,fill=orange)
  t=text.lower()
- if any(k in t for k in ["mairie","inscri","recensement","document","attestation","papier","permis","bac","concours","liste"]):
-  d.polygon([(570,760),(850,590),(1130,760)],fill="white",outline=ink)
-  d.rectangle((610,760,1090,1120),fill="white",outline=ink,width=7)
-  for xx in (675,805,935): d.rectangle((xx,820,xx+68,1080),fill=(222,231,220,255),outline=ink,width=5)
-  d.rectangle((810,965,895,1120),fill=(225,231,222,255),outline=ink,width=5)
-  d.rounded_rectangle((330,760,530,1080),radius=12,fill="white",outline=ink,width=6)
-  d.text((355,790),"DOSSIER",font=font(23,True),fill=ink)
-  for yy in (860,915,970): d.line((360,yy,500,yy),fill=(145,150,143,255),width=5)
-  d.line((385,1015,425,1045,485,980),fill=green,width=11)
+ # A large, readable prediction-market ticket with a live-looking probability bar.
+ d.rounded_rectangle((555,720,1035,1110),radius=34,fill=(255,255,255,255),outline=(190,220,241,255),width=5)
+ if any(k in t for k in ["oui","non","contrat","probabil","événement","evenement","résultat","resultat","élection","election","prédire","predire","marché prédictif","prediction market"]):
+  d.text((600,770),"CONTRAT D'ÉVÉNEMENT",font=font(25,True),fill=(53,94,130,255))
+  d.rounded_rectangle((600,835,980,935),radius=22,fill=(232,246,255,255),outline=blue,width=3)
+  d.text((630,860),"OUI",font=font(35,True),fill=ink)
+  d.text((850,858),"65¢",font=font(43,True),fill=orange)
+  d.rounded_rectangle((600,955,980,1055),radius=22,fill=(248,250,253,255),outline=(205,218,230,255),width=3)
+  d.text((630,980),"NON",font=font(35,True),fill=ink)
+  d.text((850,978),"35¢",font=font(43,True),fill=blue)
  else:
-  d.rounded_rectangle((570,760,1030,1085),radius=35,fill="white",outline=ink,width=7)
-  if any(k in t for k in ["prix","panier","courses","inflation","consomm"]):
-   d.arc((650,810,930,1050),0,180,fill=ink,width=15); d.line((665,930,920,930),fill=ink,width=12)
+  d.text((600,770),"PROBABILITÉ DU MARCHÉ",font=font(25,True),fill=(53,94,130,255))
   for j,hh in enumerate((90,150,220,290)):
-   xx=650+j*88; d.rounded_rectangle((xx,1030-hh,xx+58,1030),radius=12,fill=(91,165,117,255),outline=ink,width=3)
-  d.line((640,960,980,690),fill=green,width=12)
- mascot(270,1315,1.05)
- m=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|$|ans?|dollars?)?",text,re.I)
- label=m.group() if m else ("À RETENIR" if kind!="HOOK" else "LE SAVAIS-TU ?")
- d.rounded_rectangle((600,390,970,505),radius=26,fill="white",outline=green,width=5)
- d.text((635,420),label.upper(),font=font(42,True),fill=green)
- d.ellipse((125,1305,420,1345),fill=(0,0,0,22))
+   xx=635+j*88
+   color=orange if j==3 else blue
+   d.rounded_rectangle((xx,1050-hh,xx+58,1050),radius=12,fill=(*color,255))
+  d.line((625,950,980,735),fill=orange,width=10)
+  d.ellipse((955,710,1005,760),fill=orange)
+ # Official Student Hustler asset only; no procedural mascot redraw.
+ draw_person(d,270,1315,1.05,orange,index)
+ label_match=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|¢|\\$|ans?|euros?)?",text,re.I)
+ label=label_match.group() if label_match else ("À RETENIR" if kind!="HOOK" else "LE SAVAIS-TU ?")
+ d.rounded_rectangle((600,390,970,505),radius=26,fill=(255,255,255,255),outline=orange,width=5)
+ d.text((635,420),label.upper(),font=font(42,True),fill=orange)
+ d.ellipse((125,1305,420,1345),fill=(4,20,39,20))
  im.save(path,quality=95,optimize=True)
 
 def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path):
