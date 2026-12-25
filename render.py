@@ -653,12 +653,14 @@ def main():
  beats=split_script(script)
  segments=[("HOOK",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("CALL TO ACTION",cta)]
  durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
+ long_form=os.environ.get("CLIPO_VIDEO_FORMAT","short").strip().lower()=="long-form"
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   visual_context=title+" "+hook+" "+script
-  # Long-form lessons use coherent original motion graphics; avoid unrelated stock footage inserts.\n  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" and not long_form else None
+  # Long-form lessons use coherent original motion graphics; avoid unrelated stock footage inserts.
+  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" and not long_form else None
   if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
   footage.append(video.get("path") if video else None)
   photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
