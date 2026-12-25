@@ -49,8 +49,8 @@ class HiResDraw:
     def textbbox(self, xy, value, **kw):
         return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
 if os.environ.get("CLIPO_CHARACTER_STYLE","").lower()=="storybook":
-    INK=(12,27,48); BG=(17,39,67); GREEN=(72,205,166); MINT=(157,235,214)
-    ORANGE=(255,151,64); RED=(255,103,112); BLUE=(83,165,245); SKIN=(238,184,148)
+    INK=(12,27,48); BG=(246,250,255); GREEN=(52,151,219); MINT=(190,222,244)
+    ORANGE=(232,157,48); RED=(220,92,92); BLUE=(116,183,226); SKIN=(238,184,148)
 else:
     INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
     ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
