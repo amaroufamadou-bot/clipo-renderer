@@ -584,21 +584,21 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
         shift=int(38*math.sin(t*3.1))
-        # Warm cream stage and subtle pastel accents echo the supplied retro-anime reference.
+        # Bright Wealth Factory staging: white and pale-sky-blue surfaces with restrained gold accents.
         scenes=[
-            ((10,19,34),(7,13,25),(29,62,88)),
-            ((13,22,38),(8,15,28),(39,68,91)),
-            ((18,24,34),(10,15,25),(67,75,88)),
-            ((11,20,35),(8,14,26),(35,54,78)),
-            ((19,23,31),(10,14,22),(73,78,88)),
-            ((10,24,37),(7,16,27),(34,73,83)),
-            ((17,24,37),(9,15,27),(78,69,57)),
-            ((18,22,30),(10,14,22),(55,68,78))
+            ((246,250,255),(228,240,252),(226,190,112)),
+            ((240,248,255),(224,239,252),(170,205,235)),
+            ((250,252,255),(232,242,252),(235,211,164)),
+            ((239,247,255),(222,237,251),(185,210,236)),
+            ((248,251,255),(230,240,251),(225,196,139)),
+            ((241,249,255),(224,239,252),(174,216,225)),
+            ((250,251,253),(232,240,248),(218,196,157)),
+            ((242,248,254),(225,238,250),(190,207,225))
         ]
         wall,floor,accent_bg=scenes[shot%8]
         d.rectangle((0,0,SW,SH),fill=wall)
-        # Quiet geometric/music-note wallpaper, a signature feature of the supplied reference.
-        pattern=(39,53,72)
+        # Low-contrast pale-blue geometric wallpaper keeps the phone composition calm.
+        pattern=(213,228,243)
         for gy in range(72,690,92):
             for gx in range(24+(gy//92%2)*38,SW,104):
                 d.ellipse((gx,gy,gx+8,gy+8),outline=pattern,width=2)
