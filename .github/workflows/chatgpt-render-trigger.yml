@@ -33,13 +33,22 @@ jobs:
               for field in ("title", "hook", "script", "cta"):
                   if not isinstance(item.get(field),str) or not item[field].strip():
                       raise SystemExit(f"Job {i+1}: missing required field '{field}'.")
-              if len(item["script"].split()) < 90:
-                  raise SystemExit(f"Job {i+1}: script must contain at least 90 words.")
+              video_format=item.get("format","short")
               spoken_words=len((item["hook"] + " " + item["script"] + " " + item["cta"]).split())
-              if spoken_words < 110:
-                  raise SystemExit(f"Job {i+1}: hook, script and CTA must contain at least 110 words in total.")
-              if spoken_words > 125:
-                  raise SystemExit(f"Job {i+1}: narration is too long ({spoken_words} words); maximum is 125 to stay within the 75-second Short limit.")
+              if video_format == "long-form":
+                  if item.get("character_style") != "storybook":
+                      raise SystemExit(f"Job {i+1}: long-form videos require character_style='storybook'.")
+                  if len(item["script"].split()) < 500 or spoken_words < 600 or spoken_words > 1400:
+                      raise SystemExit(f"Job {i+1}: long-form narration must contain 600–1400 total words and at least 500 script words.")
+              elif video_format == "short":
+                  if len(item["script"].split()) < 90:
+                      raise SystemExit(f"Job {i+1}: short script must contain at least 90 words.")
+                  if spoken_words < 110 or spoken_words > 125:
+                      raise SystemExit(f"Job {i+1}: Short narration must contain 110–125 words.")
+              else:
+                  raise SystemExit(f"Job {i+1}: format must be short or long-form.")
+          if any(item.get("format") == "long-form" for item in data) and len(data) > 1:
+              raise SystemExit("Long-form videos must be rendered one at a time; create one issue per video.")
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
               f.write("batch_json="+json.dumps(data,separators=(",",":"))+"\n")
           PY
@@ -142,7 +151,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: chatgpt-render-${{ github.run_id }}
-          name: Wealth Factory Short — review required
+          name: Wealth Factory — video review required
           draft: true
           prerelease: false
           make_latest: false
