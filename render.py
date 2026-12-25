@@ -8,21 +8,18 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 ROOT=Path(__file__).parent
 OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
-KOKORO_MODEL=ROOT/"models"/"kokoro-v1.0.int8.onnx"
-KOKORO_VOICES=ROOT/"models"/"voices-v1.0.bin"
-KOKORO_VOICE=os.environ.get("CLIPO_VOICE_ID","ff_siwis")
-KOKORO_SPEED=float(os.environ.get("CLIPO_VOICE_SPEED","0.94"))
-KOKORO=None
 W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
 PHOTO_USED=set()
+# One coherent Wealth Factory identity across every render preset:
+# deep navy, clean white and orange; no beige, cream, mint or green variants.
 PALETTES={
- "explainer-2d":((247,246,239),(239,238,229),(35,155,91),(24,25,27)),
- "navy-gold":((5,12,27),(13,30,52),(226,184,100),(247,244,235)),
- "editorial":((15,17,23),(38,40,47),(238,224,198),(250,248,242)),
- "terminal":((3,17,17),(7,37,33),(92,230,174),(230,249,241)),
- "cinematic":((4,10,23),(17,31,50),(255,126,56),(250,248,242)),
+ "explainer-2d":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
+ "navy-gold":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
+ "editorial":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
+ "terminal":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
+ "cinematic":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
 }
 def run(args, input_text=None):
  subprocess.run(args,input=input_text,text=True,check=True)
@@ -102,8 +99,12 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
  context_text=(context or "").lower()
+ combined_text=t+" "+context_text
+ is_pokemon=any(k in combined_text for k in ("pokemon","pokémon","cartes à collectionner","cartes de collection","trading cards","collectible cards"))
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
- if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
+ if is_pokemon:
+  query="Pokémon trading cards collectible card shop store shelves card game retail"; relevant=("pokemon","pokémon","trading card","collectible card","card shop","card store","tcg","card game","booster pack")
+ elif any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
   query="supermarket shopping groceries"; relevant=("supermarket","grocery","groceries","shopping","market","food","retail","store","shop")
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]):
   query="stock market finance trading"; relevant=("stock","exchange","trading","financial","finance","money","market","economy","currency")
@@ -169,11 +170,14 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
 def fetch_licensed_video(phrase,folder,index,context=""):
  import urllib.request, urllib.parse, html
  if index%2!=0: return None
+ t=phrase.lower()
  context_text=(context or "").lower()
+ combined_text=t+" "+context_text
+ is_pokemon=any(k in combined_text for k in ("pokemon","pokémon","cartes à collectionner","cartes de collection","trading cards","collectible cards"))
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  folder.mkdir(parents=True,exist_ok=True)
- t=phrase.lower()
- if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
+ if is_pokemon: query="Pokémon trading cards collectible card shop store shelves card game retail"
+ elif any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]): query="stock market trading"
  elif any(k in t for k in ["banque","crédit","prêt","dette","taux"]): query="bank finance"
  elif any(k in t for k in ["shoah","génocide","déport","juif","persécution","extermination","camp de concentration"]): query="Holocaust Jewish deportation World War II"
@@ -222,19 +226,23 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  return None
 
 def make_explainer_card(path,text,index,total,title,kind):
- bg=(247,246,239); ink=(24,25,27); green=(35,155,91)
+ # Bright Wealth Factory treatment: clean white, sky blue and signature orange.
+ bg=(250,253,255); ink=(4,20,39); orange=(255,126,56); blue=(52,151,219)
  im=Image.new("RGB",(W,H),bg); d=ImageDraw.Draw(im,"RGBA")
  is_english="english" in os.environ.get("VIDEO_AUDIENCE","").lower()
- # Consistent pale city backdrop and ground plane.
+ # Airy skyline with a clear blue daylight wash.
+ d.rectangle((0,0,W,1320),fill=(242,249,255,255))
  for x in range(0,W,150):
   hh=220+(x//150%3)*55
-  d.rectangle((x,1190-hh,x+105,1190),fill=(229,231,222,255))
+  d.rectangle((x,1190-hh,x+105,1190),fill=(221,239,251,255))
   for wx in range(x+20,x+90,34):
-   for wy in range(1240-hh,1160,65): d.rectangle((wx,wy,wx+12,wy+22),fill=(247,246,239,220))
- d.rectangle((0,1320,W,H),fill=(239,238,229,255)); d.line((0,1320,W,1320),fill=ink,width=8)
- d.text((62,54),("WEALTH FACTORY  /  EXPLAINED" if is_english else "WEALTH FACTORY  /  EXPLICATION"),font=font(22,True),fill=(90,93,88,255))
- d.rounded_rectangle((62,112,1018,122),radius=5,fill=(218,220,210,255))
- d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),122),radius=5,fill=green)
+   for wy in range(1240-hh,1160,65):
+    d.rectangle((wx,wy,wx+12,wy+22),fill=(250,253,255,255))
+ d.rectangle((0,1320,W,H),fill=(232,244,252,255))
+ d.line((0,1320,W,1320),fill=(180,211,233,255),width=5)
+ d.text((62,54),("WEALTH FACTORY  /  EXPLAINED" if is_english else "WEALTH FACTORY  /  EXPLICATION"),font=font(22,True),fill=(37,77,111,255))
+ d.rounded_rectangle((62,112,1018,122),radius=5,fill=(213,231,245,255))
+ d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),122),radius=5,fill=orange)
  f=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",76)
  lines=[]; line=""
  for word in text.upper().split():
@@ -249,43 +257,33 @@ def make_explainer_card(path,text,index,total,title,kind):
   m=re.search(r"\\d+(?:[,.]\\d+)?%?",s)
   if m:
    xx=62+d.textbbox((0,0),s[:m.start()],font=f)[2]
-   d.text((xx,190+j*91),m.group(),font=f,fill=green)
- # Same mascot throughout all scenes.
- def mascot(cx,base,scale=1):
-  top=base-285*scale; rr=48*scale
-  d.ellipse((cx-rr,top,cx+rr,top+2*rr),fill=(255,224,197,255),outline=ink,width=5)
-  d.pieslice((cx-rr-3,top-9,cx+rr+3,top+45),180,360,fill=ink)
-  for ex in (-18,12): d.ellipse((cx+ex,top+38,cx+ex+8,top+47),fill=ink)
-  d.arc((cx-15,top+50,cx+15,top+70),5,170,fill=(150,70,65,255),width=3)
-  d.rounded_rectangle((cx-63*scale,top+95*scale,cx+63*scale,base-70*scale),radius=24,fill=(38,42,45,255),outline=ink,width=4)
-  d.rectangle((cx-13*scale,top+104*scale,cx+13*scale,top+160*scale),fill="white")
-  d.line((cx-38*scale,base-65*scale,cx-50*scale,base),fill=ink,width=16)
-  d.line((cx+38*scale,base-65*scale,cx+50*scale,base),fill=ink,width=16)
-  d.line((cx-58*scale,top+125*scale,cx-112*scale,top+75*scale),fill=(255,224,197,255),width=18)
-  d.line((cx+58*scale,top+125*scale,cx+115*scale,top+45*scale),fill=(255,224,197,255),width=18)
+   d.text((xx,190+j*91),m.group(),font=f,fill=orange)
  t=text.lower()
- if any(k in t for k in ["mairie","inscri","recensement","document","attestation","papier","permis","bac","concours","liste"]):
-  d.polygon([(570,760),(850,590),(1130,760)],fill="white",outline=ink)
-  d.rectangle((610,760,1090,1120),fill="white",outline=ink,width=7)
-  for xx in (675,805,935): d.rectangle((xx,820,xx+68,1080),fill=(222,231,220,255),outline=ink,width=5)
-  d.rectangle((810,965,895,1120),fill=(225,231,222,255),outline=ink,width=5)
-  d.rounded_rectangle((330,760,530,1080),radius=12,fill="white",outline=ink,width=6)
-  d.text((355,790),"DOSSIER",font=font(23,True),fill=ink)
-  for yy in (860,915,970): d.line((360,yy,500,yy),fill=(145,150,143,255),width=5)
-  d.line((385,1015,425,1045,485,980),fill=green,width=11)
+ # A large, readable prediction-market ticket with a live-looking probability bar.
+ d.rounded_rectangle((555,720,1035,1110),radius=34,fill=(255,255,255,255),outline=(190,220,241,255),width=5)
+ if any(k in t for k in ["oui","non","contrat","probabil","événement","evenement","résultat","resultat","élection","election","prédire","predire","marché prédictif","prediction market"]):
+  d.text((600,770),"CONTRAT D'ÉVÉNEMENT",font=font(25,True),fill=(53,94,130,255))
+  d.rounded_rectangle((600,835,980,935),radius=22,fill=(232,246,255,255),outline=blue,width=3)
+  d.text((630,860),"OUI",font=font(35,True),fill=ink)
+  d.text((850,858),"65¢",font=font(43,True),fill=orange)
+  d.rounded_rectangle((600,955,980,1055),radius=22,fill=(248,250,253,255),outline=(205,218,230,255),width=3)
+  d.text((630,980),"NON",font=font(35,True),fill=ink)
+  d.text((850,978),"35¢",font=font(43,True),fill=blue)
  else:
-  d.rounded_rectangle((570,760,1030,1085),radius=35,fill="white",outline=ink,width=7)
-  if any(k in t for k in ["prix","panier","courses","inflation","consomm"]):
-   d.arc((650,810,930,1050),0,180,fill=ink,width=15); d.line((665,930,920,930),fill=ink,width=12)
+  d.text((600,770),"PROBABILITÉ DU MARCHÉ",font=font(25,True),fill=(53,94,130,255))
   for j,hh in enumerate((90,150,220,290)):
-   xx=650+j*88; d.rounded_rectangle((xx,1030-hh,xx+58,1030),radius=12,fill=(91,165,117,255),outline=ink,width=3)
-  d.line((640,960,980,690),fill=green,width=12)
- mascot(270,1315,1.05)
- m=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|$|ans?|dollars?)?",text,re.I)
- label=m.group() if m else ("À RETENIR" if kind!="HOOK" else "LE SAVAIS-TU ?")
- d.rounded_rectangle((600,390,970,505),radius=26,fill="white",outline=green,width=5)
- d.text((635,420),label.upper(),font=font(42,True),fill=green)
- d.ellipse((125,1305,420,1345),fill=(0,0,0,22))
+   xx=635+j*88
+   color=orange if j==3 else blue
+   d.rounded_rectangle((xx,1050-hh,xx+58,1050),radius=12,fill=(*color,255))
+  d.line((625,950,980,735),fill=orange,width=10)
+  d.ellipse((955,710,1005,760),fill=orange)
+ # Official Student Hustler asset only; no procedural mascot redraw.
+ draw_person(d,270,1315,1.05,orange,index)
+ label_match=re.search(r"\\d+(?:[,.]\\d+)?\\s?(?:%|¢|\\$|ans?|euros?)?",text,re.I)
+ label=label_match.group() if label_match else ("À RETENIR" if kind!="HOOK" else "LE SAVAIS-TU ?")
+ d.rounded_rectangle((600,390,970,505),radius=26,fill=(255,255,255,255),outline=orange,width=5)
+ d.text((635,420),label.upper(),font=font(42,True),fill=orange)
+ d.ellipse((125,1305,420,1345),fill=(4,20,39,20))
  im.save(path,quality=95,optimize=True)
 
 def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path):
@@ -502,24 +500,26 @@ def make_curve_sequence(folder, seed=1):
   d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
 def synthesize(text,target):
- # Reuse exact narration WAVs across workflow runs. The cache key includes
- # the spoken text and voice settings, so edits regenerate only affected lines.
+ # Natural French neural narration via Edge TTS. Cache includes voice and prosody.
+ import asyncio
+ import edge_tts
  cache=ROOT/".cache"/"clipo-voice"
- voice_language=os.environ.get("CLIPO_VOICE_LANGUAGE","fr-fr")
- key=hashlib.sha256(json.dumps([text,KOKORO_VOICE,KOKORO_SPEED,voice_language,"kokoro-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
+ voice=os.environ.get("CLIPO_VOICE_ID","fr-FR-HenriNeural")
+ rate=os.environ.get("CLIPO_VOICE_RATE","-4%")
+ pitch=os.environ.get("CLIPO_VOICE_PITCH","-1Hz")
+ key=hashlib.sha256(json.dumps([text,voice,rate,pitch,"edge-tts-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
  cached=cache/(key+".wav")
  target=Path(target); target.parent.mkdir(parents=True,exist_ok=True)
  if cached.is_file() and cached.stat().st_size>44:
   shutil.copy2(cached,target)
   with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
- # Kokoro ONNX: keep one model instance warm for the current render.
- global KOKORO
- if KOKORO is None:
-  from kokoro_onnx import Kokoro
-  KOKORO=Kokoro(str(KOKORO_MODEL),str(KOKORO_VOICES))
- import soundfile as sf
- samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang=voice_language)
- sf.write(str(target),samples,sample_rate,subtype="PCM_16")
+ mp3=target.with_suffix(".edge.mp3")
+ async def generate():
+  communicate=edge_tts.Communicate(text,voice=voice,rate=rate,pitch=pitch)
+  await communicate.save(str(mp3))
+ asyncio.run(generate())
+ run(["ffmpeg","-y","-i",str(mp3),"-ac","1","-ar","24000","-c:a","pcm_s16le",str(target)])
+ mp3.unlink(missing_ok=True)
  cache.mkdir(parents=True,exist_ok=True)
  shutil.copy2(target,cached)
  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
@@ -569,7 +569,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,94,&H00FFFFFF,&H00E2B864,&H00060D18,&H99060D18,-1,0,0,0,100,100,0,0,3,0,0,5,70,70,0,1
+Style: Default,DejaVu Sans,48,&H00FFFFFF,&H007E6FFF,&H00060D18,&H99060D18,-1,0,0,0,100,100,0,0,3,0,0,2,76,76,145,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -640,8 +640,6 @@ def main():
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
  cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
  is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
- if not KOKORO_MODEL.exists() or not KOKORO_VOICES.exists():
-  raise SystemExit(f"Kokoro voice assets missing: {KOKORO_MODEL} / {KOKORO_VOICES}")
  if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  total_word_count=len(words)
@@ -651,16 +649,18 @@ def main():
  is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","bourse","investissement","épargne","trading","économie","argent","marché","money","payment","spend","wallet","financial","transaction","ai agent","payments"))
  curve_dir=work/"curve"
  # The animated chart is only used for finance explainers; don't build 120 PNGs for other subjects.
- if is_finance_topic and style!="explainer-2d": make_curve_sequence(curve_dir,seed=len(script))
+ # Synthetic charts are disabled unless a scene supplies defined, meaningful data.
  beats=split_script(script)
  segments=[("HOOK",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("CALL TO ACTION",cta)]
  durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
+ long_form=os.environ.get("CLIPO_VIDEO_FORMAT","short").strip().lower()=="long-form"
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   visual_context=title+" "+hook+" "+script
-  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" else None
+  # Long-form lessons use coherent original motion graphics; avoid unrelated stock footage inserts.
+  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" and not long_form else None
   if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
   footage.append(video.get("path") if video else None)
   photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
@@ -732,15 +732,15 @@ def main():
    "drawbox=x='70+abs(55*sin(t*1.4))':y=1840:w='180+120*abs(sin(t*1.1))':h=7:color=0xE2B864@0.62:t=fill",
   )
   camera+=(","+",".join(overlays) if overlays else "")+",format=yuv420p"
-  live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0008,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=-0.16:saturation=1.18,"+",".join(overlays)+",format=yuv420p"
+  live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0008,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=0.04:gamma=1.10:contrast=1.04:saturation=1.12,"+",".join(overlays)+",format=yuv420p"
   if video_path and Path(video_path).exists():
-   if is_finance_topic and kind=="EXPLICATION" and i%2==0:
+   if False: # Charts without explicit data are intentionally disabled.
     graph_input=str(curve_dir/"curve-%03d.png")
     graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=330:y=930:shortest=1,format=yuv420p[v]"
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
    else:
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
-  elif is_finance_topic and not is_history and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
+  elif False: # Never display a generic unexplained curve.
    graph_input=str(curve_dir/"curve-%03d.png")
    graph_filter=f"[0:v]{camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
@@ -773,7 +773,7 @@ def main():
   audio_inputs=sum((["-i",str(p)] for p in wavs),[])
   voice_labels="".join(f"[{j+1}:a]" for j in range(len(wavs)))
   voice_graph=f"{voice_labels}concat=n={len(wavs)}:v=0:a=1[voice_raw];[voice_raw]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(wavs)+1}:a]volume=0.23[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
-  run(["ffmpeg","-y","-i",str(motion_video),*audio_inputs,*music_input,"-filter_complex",f"[0:v]ass=filename={ass_file},format=yuv420p[vsub];{voice_graph}","-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
+  run(["ffmpeg","-y","-i",str(motion_video),*audio_inputs,*music_input,"-filter_complex",f"[0:v]eq=brightness=0.07:gamma=1.10:contrast=1.04,ass=filename={ass_file},format=yuv420p[vsub];{voice_graph}","-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  else:
   all_inputs=sum((["-i",str(p)] for p in clips),[])
   # Normalize every scene's sample aspect ratio before concat. Some encoders
@@ -781,10 +781,10 @@ def main():
   normalized_video="".join(f"[{j}:v]setsar=1[v{j}];" for j in range(len(clips)))
   concat_inputs="".join(f"[v{j}][{j}:a]" for j in range(len(clips)))
   graph=normalized_video+f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
-  filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.23[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+  filtergraph=graph+f";[vout]eq=brightness=0.07:gamma=1.10:contrast=1.04,ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.23[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
   run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","veryfast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  create_thumbnail(final,thumbnail,title)
- meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE} (français)","voice_attribution":"Voix neuronale Kokoro-82M ONNX en français; conserver les mentions de licence du modèle et du pack vocal.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Animation 2D narrative en français, avec décors illustrés, personnages expressifs et palette bleu nuit, crème et orange." if long_form else "Direction artistique éditoriale française Wealth Factory : animation 2D/2.5D, mascotte officielle, décors narratifs et objets en interaction."),"audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
+ meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Microsoft Edge TTS {os.environ.get('CLIPO_VOICE_ID','fr-FR-HenriNeural')} (français naturel)","voice_attribution":"Voix neuronale française Microsoft Edge TTS; service de synthèse vocale en ligne.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Animation 2D narrative en français, avec décors illustrés, personnages expressifs et palette bleu nuit, blanc et orange." if long_form else "Direction artistique éditoriale française Wealth Factory : animation 2D/2.5D, mascotte officielle, décors narratifs et objets en interaction."),"audio_mastering":f"Microsoft Edge TTS {os.environ.get('CLIPO_VOICE_ID','fr-FR-HenriNeural')} with conversational rate {os.environ.get('CLIPO_VOICE_RATE','-4%')} and pitch {os.environ.get('CLIPO_VOICE_PITCH','-1Hz')}; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 68px lower-third ASS text with bottom safe margin, white text, navy outline and orange emphasis, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:

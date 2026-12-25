@@ -1,12 +1,11 @@
-name: Renderer CI
+name: Wealth Factory FR — CI
 
 on:
   push:
-    branches: ["wealth-factory-english", "long-form-storybook"]
+    branches: ["wealth-factory-fr"]
     paths:
       - "render.py"
       - "motion_scene.py"
-      - "storybook_character.py"
       - "scripts/**"
       - "tests/**"
       - "requirements.txt"
@@ -16,11 +15,13 @@ on:
     paths:
       - "render.py"
       - "motion_scene.py"
-      - "storybook_character.py"
       - "scripts/**"
       - "tests/**"
       - "requirements.txt"
       - ".github/workflows/ci.yml"
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -28,60 +29,54 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Installer FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - name: Install Python dependencies
+      - name: Installer les dépendances
         run: python -m pip install -r requirements.txt
-      - name: Install and validate official mascot sprites
+      - name: Vérifier les poses officielles de Student Hustler
         run: |
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
           from PIL import Image
           import io
-          assets = Path('assets')
-          archives = sorted(assets.glob('*.zip'))
-          if not archives:
-              raise SystemExit('BLOCKED: official Student Hustler mascot ZIP is missing.')
+          assets = Path("assets")
+          archives = list(assets.glob("*.zip"))
           mapping = {
-              'student-hustler-standing-hd.webp': 'student-hustler-standing-hd.png',
-              'student-hustler-pointing-hd.webp': 'student-hustler-pointing-hd.png',
-              'student-hustler-presenting-hd.webp': 'student-hustler-presenting-hd.png',
+              "student-hustler-standing-hd.webp": "student-hustler-standing-hd.png",
+              "student-hustler-pointing-hd.webp": "student-hustler-pointing-hd.png",
+              "student-hustler-presenting-hd.webp": "student-hustler-presenting-hd.png",
           }
           required = tuple(mapping.values())
           matching = []
-          for candidate in archives:
-              with ZipFile(candidate) as z:
+          for archive in archives:
+              with ZipFile(archive) as z:
                   names = set(z.namelist())
-                  if all(any(n.endswith('/' + source) or n == source for n in names) for source in required):
-                      matching.append(candidate)
+                  if all(any(n.endswith("/" + src) or n == src for n in names) for src in required):
+                      matching.append(archive)
           if len(matching) != 1:
-              raise SystemExit(f'Expected exactly one complete approved mascot archive; found {len(matching)}: {[p.name for p in archives]}')
+              raise SystemExit(f"Archive officielle unique requise ; trouvé : {[p.name for p in archives]}")
           with ZipFile(matching[0]) as z:
               names = set(z.namelist())
               for target, source in mapping.items():
-                  matches = [n for n in names if n.endswith('/' + source) or n == source]
-                  if len(matches) != 1:
-                      raise SystemExit(f'Expected one copy of {source}; found {len(matches)}.')
-                  raw = z.read(matches[0])
-                  with Image.open(io.BytesIO(raw)) as sprite:
-                      sprite.load()
-                      if sprite.format != 'PNG' or max(sprite.size) < 900 or min(sprite.size) < 250:
-                          raise SystemExit(f'{source} is not a valid high-resolution PNG: {sprite.format} {sprite.size}.')
-                      if 'A' not in sprite.getbands() or sprite.getchannel('A').getbbox() is None:
-                          raise SystemExit(f'{source} must preserve a non-empty transparent background.')
-                      converted = io.BytesIO()
-                      sprite.convert('RGBA').save(converted, format='WEBP', lossless=True, method=6)
-                  (assets / target).write_bytes(converted.getvalue())
-                  print(f'Validated and converted official pose: {assets / target}')
+                  hits = [n for n in names if n.endswith("/" + source) or n == source]
+                  if len(hits) != 1:
+                      raise SystemExit(f"Pose manquante ou dupliquée : {source}")
+                  with Image.open(io.BytesIO(z.read(hits[0]))) as im:
+                      im.load()
+                      if im.format != "PNG" or max(im.size) < 900 or min(im.size) < 250:
+                          raise SystemExit(f"Résolution incorrecte : {source} {im.size}")
+                      if "A" not in im.getbands() or im.getchannel("A").getbbox() is None:
+                          raise SystemExit(f"Transparence absente : {source}")
+                      out = io.BytesIO()
+                      im.convert("RGBA").save(out, format="WEBP", lossless=True, method=6)
+                  (assets / target).write_bytes(out.getvalue())
           PY
-      - name: Compile Python
-        run: python -m compileall -q render.py motion_scene.py storybook_character.py scripts tests
-      - name: Run unit tests
+      - name: Vérifier la syntaxe Python
+        run: python -m compileall -q render.py motion_scene.py scripts tests
+      - name: Exécuter les tests unitaires
         run: python -m unittest discover -s tests -v

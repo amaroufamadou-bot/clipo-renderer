@@ -3,6 +3,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 import math, re, subprocess, wave, array, sys, os
 from functools import lru_cache
 from pathlib import Path
+from kinetic_motion import apply_camera_move, ease_out_cubic
 
 SW, SH, RATE = 540, 960, 30
 DRAW_SCALE = 2
@@ -48,8 +49,8 @@ class HiResDraw:
     def textbbox(self, xy, value, **kw):
         return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
 if os.environ.get("CLIPO_CHARACTER_STYLE","").lower()=="storybook":
-    INK=(12,27,48); BG=(17,39,67); GREEN=(72,205,166); MINT=(157,235,214)
-    ORANGE=(255,151,64); RED=(255,103,112); BLUE=(83,165,245); SKIN=(238,184,148)
+    INK=(12,27,48); BG=(246,250,255); GREEN=(52,151,219); MINT=(190,222,244)
+    ORANGE=(232,157,48); RED=(220,92,92); BLUE=(116,183,226); SKIN=(238,184,148)
 else:
     INK=(27,31,34); BG=(248,247,241); GREEN=(32,151,94); MINT=(185,224,202)
     ORANGE=(245,171,76); RED=(211,79,73); BLUE=(76,139,184); SKIN=(238,184,148)
@@ -552,8 +553,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot_base=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
-    # Hold a visual beat long enough for the viewer to follow the action.
-    shot_hold=4.5
+    # Motion-maxing pacing: refresh the visual grammar every 2.4s, while each
+    # individual element keeps its own entrance and exit timing.
+    shot_hold=2.4
     previous_frame=LAST_SCENE_FRAME.copy() if LAST_SCENE_FRAME is not None else None
     transition_frame=previous_frame.copy() if previous_frame is not None else None
     active_shot=None
@@ -582,21 +584,21 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
         shift=int(38*math.sin(t*3.1))
-        # Warm cream stage and subtle pastel accents echo the supplied retro-anime reference.
+        # Bright Wealth Factory staging: white and pale-sky-blue surfaces with restrained gold accents.
         scenes=[
-            ((10,19,34),(7,13,25),(29,62,88)),
-            ((13,22,38),(8,15,28),(39,68,91)),
-            ((18,24,34),(10,15,25),(67,75,88)),
-            ((11,20,35),(8,14,26),(35,54,78)),
-            ((19,23,31),(10,14,22),(73,78,88)),
-            ((10,24,37),(7,16,27),(34,73,83)),
-            ((17,24,37),(9,15,27),(78,69,57)),
-            ((18,22,30),(10,14,22),(55,68,78))
+            ((246,250,255),(228,240,252),(226,190,112)),
+            ((240,248,255),(224,239,252),(170,205,235)),
+            ((250,252,255),(232,242,252),(235,211,164)),
+            ((239,247,255),(222,237,251),(185,210,236)),
+            ((248,251,255),(230,240,251),(225,196,139)),
+            ((241,249,255),(224,239,252),(174,216,225)),
+            ((250,251,253),(232,240,248),(218,196,157)),
+            ((242,248,254),(225,238,250),(190,207,225))
         ]
         wall,floor,accent_bg=scenes[shot%8]
         d.rectangle((0,0,SW,SH),fill=wall)
-        # Quiet geometric/music-note wallpaper, a signature feature of the supplied reference.
-        pattern=(39,53,72)
+        # Low-contrast pale-blue geometric wallpaper keeps the phone composition calm.
+        pattern=(213,228,243)
         for gy in range(72,690,92):
             for gx in range(24+(gy//92%2)*38,SW,104):
                 d.ellipse((gx,gy,gx+8,gy+8),outline=pattern,width=2)
@@ -1382,7 +1384,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                      "MÉCANISME":BLUE,"EXPLICATION":GREEN,"CONSÉQUENCE":RED,"À RETENIR":GREEN,
                      "CALL TO ACTION":ORANGE}
         role_color=role_colors.get(kind,GREEN)
-        text(d,"WEALTH FACTORY",(26,22),13,(90,94,88))
+        # Removed persistent moving Wealth Factory corner watermark; keep the scenes clean.
         d.rectangle((26,52,514,59),fill=(220,222,213))
         d.rectangle((26,52,26+int(488*index/max(total,1)),59),fill=role_color)
         # Five chapter ticks make the progression visible without a cluttered timeline.
@@ -1411,8 +1413,11 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             # Defensive fallback for unusually long unbroken words.
             header_lines=[header_words[0][:22]]
             header_size=12
+        # Kinetic editorial headline: short eased slide-in, then a clean hold.
+        headline_progress=ease_out_cubic(min(1.0, max(0.0, segment_elapsed/0.38)))
+        headline_x=27+int((1.0-headline_progress)*34)
         for line_no,line in enumerate(header_lines):
-            text(d,line,(27,91+line_no*max(20,header_size+7)),header_size,INK)
+            text(d,line,(headline_x,91+line_no*max(20,header_size+7)),header_size,INK)
         # The opening hook should feel like a natural opening, not a production label.
         # Keep chapter labels for the other beats, but never print the word "HOOK".
         if kind != "HOOK":
@@ -1441,6 +1446,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         elif transition_frame is not None:
             transition_frame=None
         previous_frame=im.copy()
+        # Subtle virtual-camera push/pan adds depth without changing the approved
+        # mascot artwork, subtitle safe area or native 1080x1920 output dimensions.
+        im=apply_camera_move(im, segment_elapsed, duration, shot)
         proc.stdin.write(im.tobytes())
     LAST_SCENE_FRAME=previous_frame.copy() if previous_frame is not None else LAST_SCENE_FRAME
     LAST_ACTIVE_SHOT=active_shot
