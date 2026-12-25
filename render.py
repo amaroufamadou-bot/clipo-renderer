@@ -15,11 +15,11 @@ PHOTO_USED=set()
 # One coherent Wealth Factory identity across every render preset:
 # deep navy, clean white and orange; no beige, cream, mint or green variants.
 PALETTES={
- "explainer-2d":((4,10,23),(17,31,50),(255,126,56),(255,255,255)),
- "navy-gold":((4,10,23),(17,31,50),(255,126,56),(255,255,255)),
- "editorial":((4,10,23),(17,31,50),(255,126,56),(255,255,255)),
- "terminal":((4,10,23),(17,31,50),(255,126,56),(255,255,255)),
- "cinematic":((4,10,23),(17,31,50),(255,126,56),(255,255,255)),
+ "explainer-2d":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
+ "navy-gold":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
+ "editorial":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
+ "terminal":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
+ "cinematic":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
 }
 def run(args, input_text=None):
  subprocess.run(args,input=input_text,text=True,check=True)
