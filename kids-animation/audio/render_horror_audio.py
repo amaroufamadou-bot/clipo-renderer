@@ -27,9 +27,9 @@ def main():
                 raw=tmp/f"voice-{i}.wav"; clean=tmp/f"voice-{i}-processed.wav"
                 run([espeak,"-v",voice,"-s","132","-a","165","-p","38" if speaker=="Léo" else "52","-w",str(raw),line])
                 # Gentle pitch weight, restrained saturation and a short eerie room tail.
-                rate="0.955" if speaker=="Léo" else "0.985"
+                shifted_rate=22920 if speaker=="Léo" else 23640
                 run([ffmpeg,"-y","-loglevel","error","-i",str(raw),"-af",
-                     f"asetrate=24000*{rate},aresample=24000,atempo={1/float(rate):.5f},highpass=f=95,lowpass=f=6200,acompressor=threshold=-22dB:ratio=2.0:attack=12:release=100,aecho=0.8:0.65:55:0.12",
+                     f"asetrate={shifted_rate},aresample=24000,atempo={24000/shifted_rate:.5f},highpass=f=95,lowpass=f=6200,acompressor=threshold=-22dB:ratio=2.0:attack=12:release=100,aecho=0.8:0.65:55:0.12",
                      "-ar","24000","-ac","1","-c:a","pcm_s16le",str(clean)])
                 inputs.append(clean); offsets.append((elapsed+4)*1000)
             elapsed += int(scene["duration_seconds"])
