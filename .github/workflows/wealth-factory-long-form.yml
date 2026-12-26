@@ -157,7 +157,7 @@ jobs:
           if any(not fields[k] for k in ("TITLE", "HOOK", "SCRIPT", "CTA")):
               raise SystemExit("Titre, accroche, script et CTA sont obligatoires.")
           words = re.findall(r"\b[\wÀ-ÿ'-]+\b", " ".join(fields[k] for k in ("HOOK", "SCRIPT", "CTA")))
-          words = re.findall(r"\b[\wÀ-ÿ'-]+\b", " ".join(fields[k] for k in ("HOOK", "SCRIPT", "CTA")))
+          script_words = re.findall(r"\b[\wÀ-ÿ'-]+\b", fields["SCRIPT"])
           if len(words) < 600 or len(words) > 1400 or len(script_words) < 500:
               raise SystemExit(f"Long format attendu : 600–1 400 mots au total et au moins 500 dans le script (actuel : {len(words)} / {len(script_words)}).")
           if fields["STYLE"] not in ("explainer-2d", "navy-gold", "editorial", "cinematic"):
