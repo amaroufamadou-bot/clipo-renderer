@@ -630,7 +630,7 @@ def create_thumbnail(video_path, target, title):
    d.text((555,y),line,font=f,fill=gold if i==len(lines)-1 else white,stroke_width=1,stroke_fill=(0,0,0,150))
    y+=f.size+17
   d.rounded_rectangle((555,600,1110,665),radius=20,fill=(226,184,100,255))
-  d.text((590,616),"THE FUTURE OF FINANCE",font=font(27,True),fill=(15,17,23,255))
+  d.text((590,616),"DÉCRYPTAGE FINANCIER",font=font(27,True),fill=(15,17,23,255))
   canvas.convert("RGB").save(target,"JPEG",quality=94,optimize=True)
  frame.unlink(missing_ok=True)
  return target
