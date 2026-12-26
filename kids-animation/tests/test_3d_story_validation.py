@@ -16,8 +16,11 @@ class ThreeDStoryValidationTests(unittest.TestCase):
 
     def test_full_episode_is_valid_and_has_exact_timeline(self):
         scenes = validate_story(self.story)
-        self.assertEqual(len(scenes), 6)
+        self.assertEqual(len(scenes), 10)
         self.assertEqual(sum(scene["duration_seconds"] for scene in scenes), 300)
+        self.assertEqual(self.story["genre"], "horror_adventure")
+        self.assertEqual(self.story["target_age"], "8-12")
+        self.assertTrue(all(scene["duration_seconds"] == 30 for scene in scenes))
 
     def test_rejects_short_final_episode(self):
         story = copy.deepcopy(self.story)
