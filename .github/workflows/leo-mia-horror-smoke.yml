@@ -21,16 +21,23 @@ concurrency:
 jobs:
   preview:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      EGL_PLATFORM: "surfaceless"
     steps:
       - uses: actions/checkout@v4
-      - name: Install free render and audio tools
+      - name: Install headless Blender runtime and free audio tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg espeak-ng
+          sudo apt-get install -y ffmpeg espeak-ng libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libxext6 wget xz-utils
+          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -O /tmp/blender.tar.xz
+          sudo mkdir -p /opt/blender
+          sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
       - name: Render distinct 3D horror scenes
         run: |
-          blender -b -P kids-animation/render_story_horror_3d.py -- kids-animation/examples/leo-mia-horror-preview.json --output leo-mia-horror-preview-video.mp4 --fps 12 --allow-short-render
+          export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_horror_3d.py -- kids-animation/examples/leo-mia-horror-preview.json --output leo-mia-horror-preview-video.mp4 --fps 12 --allow-short-render
       - name: Generate French dialogue and suspense ambience
         run: |
           python kids-animation/audio/render_horror_audio.py kids-animation/examples/leo-mia-horror-preview.json --output leo-mia-horror-audio.wav
