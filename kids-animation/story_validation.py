@@ -1,23 +1,27 @@
-"""Shared validation for preschool story JSON used by both render engines."""
-from __future__ import annotations
+"""Shared validation for Léo & Mia story JSON used by the 2D and 3D renderers."""
 
 ACTIONS = {"idle", "walk", "run", "jump", "wave", "dance"}
-EMOTIONS = {"happy", "curious", "worried", "thoughtful", "excited", "calm"}
+EMOTIONS = {"happy", "curious", "worried", "thoughtful", "excited", "calm", "afraid", "terrified", "brave", "suspicious"}
 ANIMALS = {"lion", "rabbit"}
-AGES = {"2-5", "2–5", "3-5", "3–5"}
+AGES = {"2-5", "2–5", "3-5", "3–5", "8-12", "8–12"}
 
 
 def validate_story(data, min_duration=300):
     if not isinstance(data, dict):
         raise ValueError("The story root must be a JSON object.")
-    title = data.get("title", "Notre histoire")
+    title = data.get("title", "Léo & Mia")
     if not isinstance(title, str) or not title.strip():
         raise ValueError("title must be a non-empty string.")
     duration = data.get("duration_seconds")
     if isinstance(duration, bool) or not isinstance(duration, int) or not min_duration <= duration <= 600:
-        raise ValueError("The children's long-form format must be 300–600 seconds (5–10 minutes).")
+        raise ValueError("Long-form stories must be 300–600 seconds (5–10 minutes); previews may be shorter.")
     if data.get("target_age") not in AGES:
-        raise ValueError("Set target_age to an approved preschool range such as '2-5'.")
+        raise ValueError("Set target_age to an approved range: '2-5' (legacy) or '8-12' (horror-adventure).")
+    genre = data.get("genre", "preschool")
+    if genre not in {"preschool", "horror_adventure"}:
+        raise ValueError("genre must be 'preschool' or 'horror_adventure'.")
+    if genre == "horror_adventure" and data.get("target_age") not in {"8-12", "8–12"}:
+        raise ValueError("Horror-adventure stories must target ages 8–12.")
     fps = data.get("fps", 24)
     if isinstance(fps, bool) or not isinstance(fps, int) or not 1 <= fps <= 60:
         raise ValueError("fps must be an integer from 1 to 60.")
@@ -26,7 +30,7 @@ def validate_story(data, min_duration=300):
             any(isinstance(v, bool) or not isinstance(v, int) or not 64 <= v <= 4096 for v in resolution)):
         raise ValueError("resolution must be [width, height] with integer dimensions from 64 to 4096.")
     if any(v % 2 for v in resolution):
-        raise ValueError("H.264 output requires even width and height; use dimensions such as 480x854.")
+        raise ValueError("H.264 output requires even width and height.")
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ValueError("A story must contain at least one scene.")
