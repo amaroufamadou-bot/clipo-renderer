@@ -141,8 +141,8 @@ jobs:
           fields = {k: os.environ.get(k, "").strip() for k in ("TITLE", "HOOK", "SCRIPT", "CTA", "STYLE")}
           if any(not fields[k] for k in ("TITLE", "HOOK", "SCRIPT", "CTA")):
               raise SystemExit("Titre, accroche, script et CTA sont obligatoires.")
-          words = re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", " ".join(fields[k] for k in ("HOOK", "SCRIPT", "CTA")))
-          script_words = re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", fields["SCRIPT"])
+          words = re.findall(r"\b[\wÀ-ÿ'-]+\b", " ".join(fields[k] for k in ("HOOK", "SCRIPT", "CTA")))
+          words = re.findall(r"\b[\wÀ-ÿ'-]+\b", " ".join(fields[k] for k in ("HOOK", "SCRIPT", "CTA")))
           if len(words) < 600 or len(words) > 1400 or len(script_words) < 500:
               raise SystemExit(f"Long format attendu : 600–1 400 mots au total et au moins 500 dans le script (actuel : {len(words)} / {len(script_words)}).")
           if fields["STYLE"] not in ("explainer-2d", "navy-gold", "editorial", "cinematic"):
@@ -155,7 +155,7 @@ jobs:
               "series": "Wealth Factory — Décryptage long format"
           }
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write("batch_json=" + json.dumps([job], ensure_ascii=False, separators=(",", ":")) + "\\n")
+              out.write("batch_json=" + json.dumps([job], ensure_ascii=False, separators=(",", ":")) + "\n")
           PY
 
       - name: Vérifier le moteur et les tests
