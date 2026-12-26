@@ -1,45 +1,40 @@
-# Léo & Mia — Character Bible
+# Léo & Mia — Horror Character Bible
 
-This is the visual, acting, and voice continuity reference for the original preschool series. Keep these identities stable in every episode and every generated shot.
+This document preserves the existing Léo (lion cub) and Mia (rabbit) designs while shifting the series into cinematic supernatural mystery and horror-adventure. Target audience: **8–12 years**. The tone should lean clearly toward horror: eerie locations, unsettling sounds, suspense, mysterious silhouettes, escalating dread and genuine jump-in-the-dark moments — without gore, graphic injury, cruelty or realistic violence.
 
 ## Léo — the little lion
-
-- **Role:** curious, affectionate, energetic, sometimes impulsive; learns to listen and solve small problems with friends.
-- **Species and silhouette:** young lion cub; rounded head, compact body, soft oversized paws, rounded ears, unmistakable but friendly mane.
-- **Palette:** warm golden fur `#E9A23B`; deeper honey/amber mane; cream muzzle; warm brown nose and eye details.
-- **Face and acting:** large expressive eyes, clear brows, broad readable smile; ears and mane react subtly to surprise, curiosity, embarrassment, and joy.
-- **Movement:** lively but never frantic; soft anticipation before jumps, visible weight shifts, paw gestures, head turns toward the speaker, and gentle follow-through.
-- **French voice direction:** young-sounding masculine voice, warm medium-low register, friendly and reassuring; articulate French, playful inflection, unhurried preschool pacing. Avoid caricature or shouting.
+- **Identity:** curious, impulsive, protective, brave when his friends need him; fear is visible and never mocked.
+- **Species and silhouette:** same young lion cub, rounded head, compact body, soft oversized paws and recognisable rounded mane.
+- **Palette:** preserve golden fur `#E9A23B`, honey/amber mane, cream muzzle and warm brown details. Use cooler rim lighting in horror scenes without recolouring his identity.
+- **Acting:** alert ears, widened eyes, lowered posture when afraid, controlled breathing, deliberate glances toward off-screen sounds. Courage should look earned, not fearless.
+- **French voice direction:** masculine French character voice, medium-low register, close-mic intimacy, slight natural rasp and occasional breathiness under tension. Keep words intelligible; no imitation of a real person or child.
 
 ## Mia — the little rabbit
+- **Identity:** perceptive, imaginative and emotionally intelligent; notices details Léo misses and challenges him to investigate carefully.
+- **Species and silhouette:** preserve the existing rabbit design, long flexible ears, soft rounded head and body.
+- **Palette:** preserve rose-pink fur `#F3C6D7`, pale muzzle and belly, pink inner ears and dark-brown eye details. Horror lighting may add blue or violet shadows but must not alter her base palette.
+- **Acting:** ears react to tiny sounds, stillness before a reveal, cautious steps, quick looks over her shoulder and believable relief after danger passes.
+- **French voice direction:** feminine French character voice, clear and intimate, controlled breath, lower energy during suspense and firmer delivery when she takes the lead. Do not make her shrill.
 
-- **Role:** observant, imaginative, empathetic, confident enough to express feelings and suggest solutions.
-- **Species and silhouette:** young rabbit; soft rounded head and body, long flexible ears, small paws, clearly distinct silhouette from Léo.
-- **Palette:** soft rose-pink fur `#F3C6D7`; pale cream muzzle and belly; warm pink inner ears; gentle dark-brown eye details.
-- **Face and acting:** bright attentive eyes, subtle nose movement, expressive ear poses; emotions remain readable without exaggerated distress.
-- **Movement:** graceful, light hops, small ear bounces, careful turns, expressive paw gestures, and clear reactions while listening.
-- **French voice direction:** young-sounding feminine voice, light and warm, slightly higher register than Léo; clear French diction, gentle curiosity, lively but calm delivery.
+## Visual language
+- Use a cinematic 3D horror-adventure look: moonlit forests, abandoned buildings, narrow corridors, basements, old toys, moving shadows, distant silhouettes and practical lantern light.
+- The image must remain legible on a phone. Keep faces, eyes and important clues visible; avoid crushed blacks and muddy underexposure.
+- Prefer cold blue/teal moonlight, desaturated violet shadows and restrained amber practical lights. Reserve sudden high-contrast reveals for specific story beats.
+- Use slow tracking shots, controlled push-ins, off-screen space, foreground occlusion and motivated camera movement. No random zooms, repeated shots or arbitrary camera jumps.
+- Make each scene visually distinct through geography, props, blocking and camera angle. Never fake duration by looping a short scene.
+- Build dread through sound design: distant knocks, wood creaks, wind, low drones, reversed swells and silence. Keep dialogue intelligible and avoid painful peaks.
 
-## Continuity rules
+## Horror boundaries
+- Aim for **spooky, tense and genuinely scary**, not preschool-friendly or comedic.
+- No gore, exposed wounds, dismemberment, graphic death, torture, sexual content or realistic depictions of harm to children.
+- Threats may be supernatural or ambiguous. Léo and Mia must retain agency and resolve the mystery through observation, cooperation and courage.
+- A frightening sequence must have a clear narrative payoff; do not rely on constant loud stingers.
+- End with a strong resolution, but do not neutralise the entire horror atmosphere with a childish moral lesson.
 
-1. Preserve each character's species, silhouette, palette, facial proportions, and relative height across all shots.
-2. Léo must remain recognizably a lion cub; Mia must remain recognizably a rabbit. Do not let a video model exchange their faces, colors, ears, mane, or voices.
-3. Keep both characters fully visible during important interactions; do not crop ears, paws, or the object they are handling.
-4. When one character speaks, the other should visibly listen and react naturally rather than mirror the same mouth movement.
-5. Give each character independent blocking, eye-lines, gestures, and emotional beats. Avoid identical synchronized motion unless the story explicitly calls for it.
-6. Prefer medium shots for dialogue, wide shots for play and movement, and close-ups for emotional reactions. Use smooth camera moves and readable staging.
-7. Keep preschool emotions safe and understandable: no frightening expressions, aggressive movement, peril, or prolonged distress.
-8. Use original designs, scripts, voices, and music. Do not imitate any existing studio character or distinctive franchise design.
-
-## Dialogue and sound rules
-
-- Every spoken line must be assigned explicitly to either Léo or Mia; never infer the speaker from scene order.
-- Use two distinct, consistent French voices matching the directions above.
-- Leave short pauses after questions so children can answer.
-- Keep sentences short, concrete, positive, and easy for ages 2–5 to understand.
-- Music and effects must sit below dialogue. Use only original or properly licensed audio.
-- Mouth animation must be driven by the final voice timing where the chosen pipeline supports it. A generic procedural mouth loop is not lip-sync.
-
-## Shot-level review gate
-
-Reject and regenerate a shot if character identity drifts, faces or paws deform, the wrong character speaks, mouth motion conflicts with dialogue, eye-lines miss the other character, motion is jittery, or the action is unclear to a preschool viewer.
+## Continuity and quality gates
+1. Keep Léo a golden lion cub and Mia a rose-pink rabbit in every shot.
+2. Keep their facial proportions, species, body scale and signature colours stable.
+3. Assign every line to a named speaker and drive mouth movement from the corresponding dialogue timing.
+4. Review the full video for scene variety, continuity, lighting legibility, sound balance and pacing.
+5. Reject missing audio, silent dialogue, repeated scene loops, low-frame-rate stutter, black frames, malformed MP4s or renders that fail the requested duration.
+6. Do not publish automatically. Upload only after explicit user approval; default visibility is private.
