@@ -1,6 +1,7 @@
 {
-  "title": "Léo et Mia — Le ballon magique (épisode 1)",
-  "target_age": "2-5",
+  "title": "Léo & Mia — La forêt qui chuchote",
+  "genre": "horror_adventure",
+  "target_age": "8-12",
   "duration_seconds": 300,
   "fps": 12,
   "resolution": [
@@ -9,148 +10,254 @@
   ],
   "scenes": [
     {
-      "name": "Bonjour au jardin",
-      "setting": "garden",
-      "duration_seconds": 50,
+      "name": "La route oubliée",
+      "setting": "foggy_forest",
+      "line": "On aurait dû rentrer avant la nuit…",
+      "speaker": "Léo",
+      "duration_seconds": 30,
       "characters": [
         {
           "name": "Léo",
           "animal": "lion",
           "color": "#E9A23B",
-          "x": 0.34,
-          "action": "wave",
-          "emotion": "happy"
+          "x": 0.35,
+          "action": "walk",
+          "emotion": "worried"
         },
         {
           "name": "Mia",
           "animal": "rabbit",
           "color": "#F3C6D7",
-          "x": 0.72,
+          "x": 0.68,
+          "action": "walk",
+          "emotion": "suspicious"
+        }
+      ]
+    },
+    {
+      "name": "Trois coups dans les arbres",
+      "setting": "haunted_forest",
+      "line": "Trois coups. Toujours trois. Et personne devant nous.",
+      "speaker": "Mia",
+      "duration_seconds": 30,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "idle",
+          "emotion": "afraid"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "terrified"
+        }
+      ]
+    },
+    {
+      "name": "La maison sans fenêtres",
+      "setting": "abandoned_house",
+      "line": "La porte était fermée… pourtant, elle vient de s'ouvrir.",
+      "speaker": "Léo",
+      "duration_seconds": 30,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "walk",
+          "emotion": "afraid"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "suspicious"
+        }
+      ]
+    },
+    {
+      "name": "La lanterne",
+      "setting": "hallway",
+      "line": "La lumière avance toute seule. Ne la quitte pas des yeux.",
+      "speaker": "Mia",
+      "duration_seconds": 30,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "walk",
+          "emotion": "worried"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "afraid"
+        }
+      ]
+    },
+    {
+      "name": "Le miroir fendu",
+      "setting": "mirror_room",
+      "line": "Dans le miroir… notre reflet ne bouge pas comme nous.",
+      "speaker": "Léo",
+      "duration_seconds": 30,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "idle",
+          "emotion": "terrified"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "afraid"
+        }
+      ]
+    },
+    {
+      "name": "Sous la maison",
+      "setting": "basement",
+      "line": "Quelque chose gratte sous les planches. Juste sous nos pieds.",
+      "speaker": "Mia",
+      "duration_seconds": 30,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "idle",
+          "emotion": "afraid"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "brave"
+        }
+      ]
+    },
+    {
+      "name": "Le couloir qui rétrécit",
+      "setting": "underground_tunnel",
+      "line": "Le passage était plus large quand nous sommes entrés.",
+      "speaker": "Léo",
+      "duration_seconds": 30,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "walk",
+          "emotion": "terrified"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "walk",
+          "emotion": "afraid"
+        }
+      ]
+    },
+    {
+      "name": "La silhouette",
+      "setting": "graveyard",
+      "line": "Elle n'a pas de visage… mais elle connaît nos prénoms.",
+      "speaker": "Mia",
+      "duration_seconds": 30,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "idle",
+          "emotion": "terrified"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "afraid"
+        }
+      ]
+    },
+    {
+      "name": "Le secret des murmures",
+      "setting": "mirror_room",
+      "line": "Ce n'est pas un monstre. C'est l'écho d'une promesse oubliée.",
+      "speaker": "Léo",
+      "duration_seconds": 30,
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
           "action": "idle",
           "emotion": "curious"
-        }
-      ],
-      "line": "Bonjour les amis ! Quelle belle journée pour jouer !"
-    },
-    {
-      "name": "Le ballon coloré",
-      "setting": "meadow",
-      "duration_seconds": 50,
-      "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "jump",
-          "emotion": "curious"
         },
         {
           "name": "Mia",
           "animal": "rabbit",
           "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "wave",
-          "emotion": "excited"
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "brave"
         }
-      ],
-      "line": "Oh ! Regardez ce joli ballon !"
+      ]
     },
     {
-      "name": "Un petit rebond",
-      "setting": "forest",
-      "duration_seconds": 50,
+      "name": "La forêt se tait",
+      "setting": "moonlit_clearing",
+      "line": "La forêt est silencieuse… mais, derrière nous, trois coups résonnent encore.",
+      "speaker": "Mia",
+      "duration_seconds": 30,
       "characters": [
         {
           "name": "Léo",
           "animal": "lion",
           "color": "#E9A23B",
-          "x": 0.34,
-          "action": "dance",
-          "emotion": "thoughtful"
+          "x": 0.35,
+          "action": "walk",
+          "emotion": "suspicious"
         },
         {
           "name": "Mia",
           "animal": "rabbit",
           "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "jump",
-          "emotion": "worried"
+          "x": 0.68,
+          "action": "walk",
+          "emotion": "brave"
         }
-      ],
-      "line": "Boum, boum ! Le ballon rebondit doucement !"
-    },
-    {
-      "name": "À toi, Mia",
-      "setting": "pond",
-      "duration_seconds": 50,
-      "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "wave",
-          "emotion": "happy"
-        },
-        {
-          "name": "Mia",
-          "animal": "rabbit",
-          "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "dance",
-          "emotion": "excited"
-        }
-      ],
-      "line": "À toi de jouer, Mia ! On partage !"
-    },
-    {
-      "name": "On joue ensemble",
-      "setting": "hill",
-      "duration_seconds": 50,
-      "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "dance",
-          "emotion": "excited"
-        },
-        {
-          "name": "Mia",
-          "animal": "rabbit",
-          "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "dance",
-          "emotion": "happy"
-        }
-      ],
-      "line": "Youpi ! Jouer ensemble, c'est encore plus amusant !"
-    },
-    {
-      "name": "Bravo les amis",
-      "setting": "garden",
-      "duration_seconds": 50,
-      "characters": [
-        {
-          "name": "Léo",
-          "animal": "lion",
-          "color": "#E9A23B",
-          "x": 0.34,
-          "action": "wave",
-          "emotion": "calm"
-        },
-        {
-          "name": "Mia",
-          "animal": "rabbit",
-          "color": "#F3C6D7",
-          "x": 0.72,
-          "action": "wave",
-          "emotion": "calm"
-        }
-      ],
-      "line": "Bravo ! À bientôt pour une nouvelle aventure !"
+      ]
     }
   ]
 }
