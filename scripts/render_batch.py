@@ -87,8 +87,6 @@ def render_one(pair):
         raise SystemExit(f"Vidéo {idx}: format attendu: short ou long-form.")
     if character_style not in ("storybook", "student-hustler"):
         raise SystemExit(f"Vidéo {idx}: personnage non autorisé.")
-    if long_form and character_style != "student-hustler":
-        raise SystemExit(f"Vidéo {idx}: Wealth Factory long-form utilise la mascotte officielle Student Hustler.")
     if not title or not hook or not cta or len(words(hook + " " + script + " " + cta)) < 30:
         raise SystemExit(f"Vidéo {idx}: titre, hook, CTA et au moins 30 mots requis.")
     if style not in ("explainer-2d", "navy-gold", "editorial", "terminal", "cinematic"):
