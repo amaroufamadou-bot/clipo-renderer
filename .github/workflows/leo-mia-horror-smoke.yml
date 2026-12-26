@@ -1,0 +1,58 @@
+name: Léo & Mia horror preview QA
+
+on:
+  push:
+    branches: [kids-story-animation]
+    paths:
+      - "kids-animation/render_story_horror_3d.py"
+      - "kids-animation/render_story_3d.py"
+      - "kids-animation/story_validation.py"
+      - "kids-animation/examples/leo-mia-horror-preview.json"
+      - "kids-animation/audio/render_horror_audio.py"
+      - ".github/workflows/leo-mia-horror-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leo-mia-horror-smoke
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install free render and audio tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg espeak-ng
+      - name: Render distinct 3D horror scenes
+        run: |
+          blender -b -P kids-animation/render_story_horror_3d.py -- kids-animation/examples/leo-mia-horror-preview.json --output leo-mia-horror-preview-video.mp4 --fps 12 --allow-short-render
+      - name: Generate French dialogue and suspense ambience
+        run: |
+          python kids-animation/audio/render_horror_audio.py kids-animation/examples/leo-mia-horror-preview.json --output leo-mia-horror-audio.wav
+      - name: Mux and validate the MP4
+        run: |
+          ffmpeg -y -i leo-mia-horror-preview-video.mp4 -i leo-mia-horror-audio.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 160k -shortest -movflags +faststart leo-mia-horror-preview.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height -of json leo-mia-horror-preview.mp4 > preview-report.json
+          python - <<'PY'
+          import json, pathlib
+          p=json.load(open("preview-report.json"))
+          assert pathlib.Path("leo-mia-horror-preview.mp4").stat().st_size > 100000, "MP4 is unexpectedly small"
+          assert any(s.get("codec_type")=="video" for s in p["streams"]), "Missing video stream"
+          assert any(s.get("codec_type")=="audio" for s in p["streams"]), "Missing audio stream"
+          duration=float(p["format"]["duration"])
+          assert 10.0 <= duration <= 14.0, f"Preview duration out of range: {duration}"
+          print("PASS: MP4 contains video and audio; duration:", duration)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leo-mia-horror-preview
+          path: |
+            leo-mia-horror-preview.mp4
+            preview-report.json
+          if-no-files-found: error
+          retention-days: 7
