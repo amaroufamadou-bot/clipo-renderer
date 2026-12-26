@@ -3,10 +3,10 @@
   "genre": "horror_adventure",
   "target_age": "8-12",
   "duration_seconds": 12,
-  "fps": 12,
+  "fps": 6,
   "resolution": [
-    720,
-    1280
+    360,
+    640
   ],
   "scenes": [
     {
