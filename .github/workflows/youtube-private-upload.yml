@@ -7,6 +7,7 @@ on:
         description: 'JSON array: artifact_id, title, description, tags, category_id'
         required: true
         type: string
+        default: '[{"artifact_id":"17880233697","title":"Fonds d'urgence : combien épargner pour faire face aux imprévus en 2027","description":"Pourquoi constituer un fonds d'urgence, quel montant viser et comment épargner progressivement pour mieux faire face aux imprévus en 2027.","tags":["fonds d'urgence","épargne","budget","finance personnelle","2027"],"category_id":"27"},{"artifact_id":"17880158382","title":"Paiement fractionné en 2027 : acheter maintenant, payer plus tard, à quel prix ?","description":"Le paiement en plusieurs fois paraît pratique, mais quels frais, risques et conséquences sur le budget faut-il surveiller en 2027 ?","tags":["paiement fractionné","budget","crédit","finance personnelle","2027"],"category_id":"27"},{"artifact_id":"17878702702","title":"Arnaques financières en ligne : 8 signaux pour les repérer","description":"Huit signaux d'alerte pour reconnaître les arnaques financières en ligne et adopter les bons réflexes avant d'envoyer de l'argent.","tags":["arnaques financières","cybersécurité","fraude","finance personnelle"],"category_id":"27"}]'
       contains_synthetic_media:
         description: 'Declare altered or synthetic realistic content to YouTube'
         required: true
