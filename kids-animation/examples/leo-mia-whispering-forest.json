@@ -1,0 +1,253 @@
+{
+  "title": "Léo & Mia — La forêt qui chuchote",
+  "genre": "horror_adventure",
+  "target_age": "8-12",
+  "duration_seconds": 300,
+  "fps": 12,
+  "resolution": [
+    720,
+    1280
+  ],
+  "scenes": [
+    {
+      "name": "La route oubliée",
+      "setting": "foggy_forest",
+      "duration_seconds": 30,
+      "line": "On aurait dû rentrer avant la nuit…",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "walk",
+          "emotion": "worried"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "walk",
+          "emotion": "suspicious"
+        }
+      ]
+    },
+    {
+      "name": "Trois coups dans les arbres",
+      "setting": "haunted_forest",
+      "duration_seconds": 30,
+      "line": "Trois coups. Toujours trois. Et personne devant nous.",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "idle",
+          "emotion": "afraid"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "terrified"
+        }
+      ]
+    },
+    {
+      "name": "La maison sans fenêtres",
+      "setting": "abandoned_house",
+      "duration_seconds": 30,
+      "line": "La porte était fermée… pourtant, elle vient de s'ouvrir.",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "walk",
+          "emotion": "afraid"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.69,
+          "action": "idle",
+          "emotion": "suspicious"
+        }
+      ]
+    },
+    {
+      "name": "La lanterne",
+      "setting": "hallway",
+      "duration_seconds": 30,
+      "line": "La lumière avance toute seule. Ne la quitte pas des yeux.",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "walk",
+          "emotion": "worried"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.69,
+          "action": "walk",
+          "emotion": "afraid"
+        }
+      ]
+    },
+    {
+      "name": "Le miroir fendu",
+      "setting": "mirror_room",
+      "duration_seconds": 30,
+      "line": "Dans le miroir… notre reflet ne bouge pas comme nous.",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.36,
+          "action": "idle",
+          "emotion": "terrified"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "afraid"
+        }
+      ]
+    },
+    {
+      "name": "Sous la maison",
+      "setting": "basement",
+      "duration_seconds": 30,
+      "line": "Quelque chose gratte sous les planches. Juste sous nos pieds.",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "idle",
+          "emotion": "afraid"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.69,
+          "action": "idle",
+          "emotion": "brave"
+        }
+      ]
+    },
+    {
+      "name": "Le couloir qui rétrécit",
+      "setting": "underground_tunnel",
+      "duration_seconds": 30,
+      "line": "Le passage était plus large quand nous sommes entrés.",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "run",
+          "emotion": "terrified"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "run",
+          "emotion": "afraid"
+        }
+      ]
+    },
+    {
+      "name": "La silhouette",
+      "setting": "graveyard",
+      "duration_seconds": 30,
+      "line": "Elle n'a pas de visage… mais elle connaît nos prénoms.",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.34,
+          "action": "idle",
+          "emotion": "terrified"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "afraid"
+        }
+      ]
+    },
+    {
+      "name": "Le secret des murmures",
+      "setting": "mirror_room",
+      "duration_seconds": 30,
+      "line": "Ce n'est pas un monstre. C'est l'écho d'une promesse oubliée.",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "idle",
+          "emotion": "curious"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "idle",
+          "emotion": "brave"
+        }
+      ]
+    },
+    {
+      "name": "La forêt se tait",
+      "setting": "moonlit_clearing",
+      "duration_seconds": 30,
+      "line": "La forêt est silencieuse… mais, derrière nous, trois coups résonnent encore.",
+      "characters": [
+        {
+          "name": "Léo",
+          "animal": "lion",
+          "color": "#E9A23B",
+          "x": 0.35,
+          "action": "walk",
+          "emotion": "suspicious"
+        },
+        {
+          "name": "Mia",
+          "animal": "rabbit",
+          "color": "#F3C6D7",
+          "x": 0.68,
+          "action": "walk",
+          "emotion": "brave"
+        }
+      ]
+    }
+  ]
+}
