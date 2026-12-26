@@ -20,6 +20,11 @@ def download_artifact(artifact_id: str, dest: Path, token: str):
         zip_path = Path(tmp.name)
     try:
         with zipfile.ZipFile(zip_path) as z:
+            base = dest.resolve()
+            for member in z.infolist():
+                target = (dest / member.filename).resolve()
+                if target != base and base not in target.parents:
+                    raise RuntimeError("Artifact contains an unsafe archive path")
             z.extractall(dest)
     finally:
         zip_path.unlink(missing_ok=True)
