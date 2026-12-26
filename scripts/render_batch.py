@@ -135,7 +135,7 @@ def render_one(pair):
             [sys.executable, str(ROOT / "scripts" / "format_long_form.py"),
              str(target / "clipo-video.mp4"), str(target / "metadata.json"),
              str(target / "thumbnail.jpg")],
-            cwd=ROOT, check=True
+            cwd=ROOT, env=env, check=True
         )
 
     meta = json.loads((target / "metadata.json").read_text(encoding="utf-8"))
