@@ -11,8 +11,8 @@ from pathlib import Path
 FILTER = (
     "[0:v]split=2[bg][fg];"
     "[bg]scale=1920:1080:force_original_aspect_ratio=increase,"
-    "crop=1920:1080,boxblur=32:18,eq=brightness=-0.20:saturation=0.78[background];"
-    "[fg]scale=608:1080:force_original_aspect_ratio=decrease[foreground];"
+    "crop=1920:1080,boxblur=32:18,eq=brightness=0.10:contrast=1.02:saturation=1.08[background];"
+    "[fg]scale=608:1080:force_original_aspect_ratio=decrease,eq=brightness=0.06:contrast=1.03:saturation=1.06[foreground];"
     "[background][foreground]overlay=(W-w)/2:(H-h)/2,"
     "drawbox=x=654:y=0:w=612:h=1080:color=0xE2B864@0.72:t=3,"
     "format=yuv420p[out]"
