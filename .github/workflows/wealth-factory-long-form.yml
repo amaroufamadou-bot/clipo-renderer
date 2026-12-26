@@ -6,6 +6,7 @@ on:
       - wealth-factory-english
     paths:
       - tests/wealth-factory-long-form-smoke.json
+      - .github/workflows/wealth-factory-long-form.yml
   workflow_dispatch:
     inputs:
       title:
