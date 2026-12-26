@@ -46,7 +46,7 @@ jobs:
       - name: Render distinct 3D horror scenes
         run: |
           export PYTHONPATH="$GITHUB_WORKSPACE/kids-animation:${PYTHONPATH:-}"
-          /opt/blender/blender -b -noaudio -P kids-animation/render_story_horror_3d.py -- kids-animation/examples/leo-mia-horror-preview.json --output leo-mia-horror-preview-video.mp4 --fps 12 --allow-short-render
+          /opt/blender/blender -b -noaudio -P kids-animation/render_story_horror_3d.py -- kids-animation/examples/leo-mia-horror-preview.json --output leo-mia-horror-preview-video.mp4 --fps 6 --allow-short-render
       - name: Generate French dialogue and suspense ambience
         run: |
           python kids-animation/audio/render_horror_audio.py kids-animation/examples/leo-mia-horror-preview.json --output leo-mia-horror-audio.wav
