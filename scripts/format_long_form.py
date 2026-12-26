@@ -45,10 +45,12 @@ def update_metadata(metadata_path: Path) -> dict:
     data["resolution"] = "1920x1080"
     data["aspect_ratio"] = "16:9"
     data["format"] = "MP4 / H.264 + AAC — YouTube long-form landscape"
+    character_style = os.environ.get("CLIPO_CHARACTER_STYLE", "student-hustler").strip().lower()
+    character_label = "official Student Hustler mascot" if character_style == "student-hustler" else "storybook Pip character"
     data["visuals"] = (
-        "Wealth Factory long-form landscape master: official Student Hustler "
-        "mascot-led finance explainer, navy-and-gold identity, animated scenes, "
-        "blurred contextual side-fill and centered portrait-safe composition."
+        "Wealth Factory long-form landscape master: " + character_label +
+        ", navy-and-gold finance identity, animated scenes, blurred contextual "
+        "side-fill and centered portrait-safe composition."
     )
     data["long_form_layout"] = (
         "16:9 1920x1080 landscape canvas; 608px-wide centered original 9:16 "
