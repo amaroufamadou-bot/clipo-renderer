@@ -1,10 +1,10 @@
 # Clipo Renderer
 
-Cloud-only renderer for original English finance and entrepreneurship videos. It uses GitHub Actions, FFmpeg, Pillow and the open-source Piper English voice model. No local rendering, paid generation API, API key or secret is required.
+Cloud-only renderer for Wealth Factory finance videos. It uses GitHub Actions, FFmpeg, Pillow and open-source Kokoro ONNX voices. No local rendering or paid generation API is required.
 
 ## Output
 
-- Vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz
+- Shorts: vertical 1080 × 1920 MP4, 30 fps, H.264 + AAC at 48 kHz\n- French long-form: 1920 × 1080 MP4 (16:9), 30 fps, H.264 + AAC at 48 kHz, 5–10 minutes
 - English neural narration using Kokoro-82M ONNX, American male voice `am_michael`, at a slightly slower native speaking rate
 - Premium editorial 2D animation with cinematic depth staging, a consistent recurring mascot, expressive acting and topic-specific animated scenes
 - Business-story scenes for local storefronts, responsive websites, client presentations and proposals
@@ -26,7 +26,7 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 ## Batch production and website automation
 
 - The batch workflow accepts 1–5 videos per run and renders them sequentially on one standard GitHub runner.
-- Short videos retain the 20–75 second limit. Long-form jobs use `"format": "long-form"` and are validated between 300 and 600 seconds (5–10 minutes). Long-form uses Pip, an original orange-fox storybook educator, with rounded diagrams and brighter navy/orange/blue/mint scenes. The long-form renderer draws at 15 fps internally to control CPU load and encodes the final MP4 at 30 fps. Every output is checked for H.264, 1080×1920, 30 fps, AAC/48 kHz, duration, exact narration/subtitle alignment and loudness.
+- Short videos retain the 20–75 second limit. Long-form jobs use `"format": "long-form"` and are validated between 300 and 600 seconds (5–10 minutes). The dedicated Wealth Factory French workflow uses the official Student Hustler mascot, French Kokoro voice `ff_siwis`, finance motion design and a 16:9 final master. The existing Pip storybook character remains available for explicitly selected storybook jobs. Long-form rendering draws at 15 fps internally to control CPU load and encodes the final MP4 at 30 fps. Outputs are checked for codec, resolution, frame rate, duration, exact narration/subtitle alignment, thumbnail and loudness.
 - The Vercel website calls the private `/api/queue` serverless endpoint. The browser never receives the GitHub token.
 - Configure these **Production** environment variables in the Vercel project:
   - `CLIPO_GITHUB_TOKEN`: a GitHub fine-grained token restricted to this repository, with **Actions: Read and write** and repository **Metadata: Read-only**.
@@ -34,7 +34,7 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 - The API accepts a maximum of two active batch runs and rejects additional launches until capacity is available. Each batch is limited to five videos. This is a bounded free-tier production lane, not unlimited industrial infrastructure.
 - Workflow artifacts are retained for one day to limit storage use. Download the ZIP after completion.
 
-## Zero-spend safeguards
+## Wealth Factory French long-form\n\nUse **Actions → Wealth Factory FR — Long-form production → Run workflow**. Enter a French title, opening hook, 600–1,400 words across the hook, narration and CTA (at least 500 words in the narration), a CTA and visual style. The renderer also checks the actual synthesized voice duration and blocks anything outside 5–10 minutes.\n\nThe workflow uses the free Kokoro ONNX French voice `ff_siwis`, the official Student Hustler mascot, music, synchronized subtitles, a 1280×720 thumbnail and metadata. The default `explainer-2d` style avoids random external stock-photo inserts. The landscape finalizer places the existing portrait scene composition in a centered 16:9 canvas with a blurred side-fill; this is a landscape YouTube master, not yet a fully native 16:9 scene layout. The MP4 and supporting files are retained in a GitHub Actions artifact for 14 days. The workflow never publishes automatically; human review is required.\n\n## Zero-spend safeguards
 
 - Only GitHub-hosted standard runners are used.
 - The workflow has a 120-minute timeout and does not create persistent cloud machines. Long-form rendering is more CPU-intensive; GitHub Actions quotas and runner availability still apply.
@@ -44,11 +44,11 @@ Cloud-only renderer for original English finance and entrepreneurship videos. It
 
 ## Voice attribution
 
-The renderer uses slower, scene-specific camera movement, distinct money-management illustrations, and readability-gated captions. It downloads the Kokoro-82M quantized ONNX model and its voice pack from the upstream Kokoro ONNX release. The default narration voice is `am_michael` (American male). The speed is set to 0.94 to improve intelligibility and leave room for pauses. Retain the upstream model and voice-pack licensing information when redistributing.
+The renderer uses slower, scene-specific camera movement, distinct money-management illustrations, and readability-gated captions. It downloads the Kokoro-82M quantized ONNX model and its voice pack from the upstream Kokoro ONNX release. The English batch voice is `am_michael` (American male); the French long-form workflow uses `ff_siwis`. Voice speed is configured per workflow to improve intelligibility and leave room for pauses. Retain the upstream model and voice-pack licensing information when redistributing.
 
 ## Honest limitations
 
-This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. The short-form visual direction uses editorial typography and the approved Student Hustler mascot. Long-form uses a separate, playful storybook direction with Pip the orange fox, rounded educational graphics, and a navy/orange/blue/mint palette. It is a deliberately coherent 2D/2.5D motion-design system, not generated 3D footage; character consistency and scene choreography are produced procedurally. The narration uses a free open-source Kokoro neural voice, not a premium human voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
+This is a 2D motion-design renderer, not cinematic AI footage. The explainer renderer draws and animates layered 2D scenes locally on the GitHub runner at 30 fps. The short-form visual direction uses editorial typography and the approved Student Hustler mascot. Wealth Factory French long-form uses the same official mascot and navy/gold finance identity. Explicit storybook jobs may still use Pip the orange fox. It is a deliberately coherent 2D/2.5D motion-design system, not generated 3D footage; character consistency and scene choreography are produced procedurally. The narration uses a free open-source Kokoro neural voice, not a premium human voice actor. The website-to-cloud batch bridge is implemented, but it stays inactive until the private `CLIPO_GITHUB_TOKEN` is configured in Vercel. The website status panel lists recent runs; final MP4s and subtitles are downloaded from the corresponding GitHub Actions artifact. Never put a GitHub token in frontend code or in a chat.
 
 ## Local development
 
