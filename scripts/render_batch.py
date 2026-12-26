@@ -82,13 +82,13 @@ def render_one(pair):
     style = str(item.get("style", "explainer-2d")).strip()
     video_format = str(item.get("format", "short")).strip().lower()
     long_form = video_format == "long-form"
-    character_style = str(item.get("character_style", "storybook" if long_form else "student-hustler")).strip().lower()
+    character_style = str(item.get("character_style", "student-hustler")).strip().lower()
     if video_format not in ("short", "long-form"):
         raise SystemExit(f"Vidéo {idx}: format attendu: short ou long-form.")
     if character_style not in ("storybook", "student-hustler"):
         raise SystemExit(f"Vidéo {idx}: personnage non autorisé.")
-    if long_form and character_style != "storybook":
-        raise SystemExit(f"Vidéo {idx}: le format long utilise le personnage storybook Pip.")
+    if long_form and character_style != "student-hustler":
+        raise SystemExit(f"Vidéo {idx}: Wealth Factory long-form utilise la mascotte officielle Student Hustler.")
     if not title or not hook or not cta or len(words(hook + " " + script + " " + cta)) < 30:
         raise SystemExit(f"Vidéo {idx}: titre, hook, CTA et au moins 30 mots requis.")
     if style not in ("explainer-2d", "navy-gold", "editorial", "terminal", "cinematic"):
@@ -131,6 +131,15 @@ def render_one(pair):
             raise SystemExit(f"Vidéo {idx}: fichier manquant {name}.")
         shutil.copy2(source, target / name)
 
+    # Long-form Wealth Factory masters are delivered in native YouTube 16:9.
+    if long_form:
+        subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "format_long_form.py"),
+             str(target / "clipo-video.mp4"), str(target / "metadata.json"),
+             str(target / "thumbnail.jpg")],
+            cwd=ROOT, check=True
+        )
+
     meta = json.loads((target / "metadata.json").read_text(encoding="utf-8"))
     if int(meta.get("word_count", 0)) < 30:
         raise SystemExit(f"Vidéo {idx}: contrôle qualité refusé, script trop court.")
@@ -143,8 +152,9 @@ def render_one(pair):
     video = next((s for s in streams if s.get("codec_name") == "h264"), None)
     audio = next((s for s in streams if s.get("codec_name") == "aac"), None)
     duration = float(probe.get("format", {}).get("duration", 0))
-    if not video or video.get("width") != 1080 or video.get("height") != 1920 or video.get("r_frame_rate") != "30/1":
-        raise SystemExit(f"Vidéo {idx}: format vidéo incorrect.")
+    expected_dimensions = (1920, 1080) if long_form else (1080, 1920)
+    if not video or (video.get("width"), video.get("height")) != expected_dimensions or video.get("r_frame_rate") != "30/1":
+        raise SystemExit(f"Vidéo {idx}: format vidéo incorrect; attendu {expected_dimensions[0]}x{expected_dimensions[1]}.")
     min_duration, max_duration = (300, 600) if long_form else (20, 75)
     if not audio or audio.get("sample_rate") != "48000" or not min_duration <= duration <= max_duration:
         raise SystemExit(f"Vidéo {idx}: audio ou durée incorrects ({duration:.1f}s; attendu {min_duration}–{max_duration}s).")
