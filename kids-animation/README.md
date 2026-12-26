@@ -1,3 +1,17 @@
+# Current production direction — Horror-adventure
+
+**Léo & Mia is now being transformed into a cinematic French horror-adventure for ages 8–12.** The original Léo lion and Mia rabbit characters, their 3D rigs and the existing GitHub-based production project are retained. The current first episode is **« La forêt qui chuchote »** (5 minutes, 10 distinct scenes).
+
+- Production renderer: `render_story_horror_3d.py`
+- Story file: `examples/leo-mia-first-episode.json`
+- Free French dialogue and suspense audio: `audio/render_horror_audio.py`
+- Full render workflow: `.github/workflows/leo-mia-first-episode.yml` (manual launch; no automatic upload)
+- Full specification: `HORROR_MODE.md`
+
+The older preschool sample files remain only for backward-compatibility tests; they are no longer the editorial direction of the Léo & Mia project.
+
+---
+
 # Kids Story Animation Engine
 
 Independent long-form animated storytelling engine for preschool audiences (roughly ages 2–5).
