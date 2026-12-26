@@ -250,7 +250,8 @@ def setup_scene(width, height, fps, total_frames):
     scene.render.ffmpeg.constant_rate_factor = "HIGH"
     scene.render.image_settings.color_mode = "RGB"
     scene.view_settings.view_transform = "Standard"
-    # Blender 4.2 exposes only the neutral look with the Standard view transform.\n    scene.view_settings.look = "None"
+    # Blender 4.2 exposes only the neutral look with the Standard view transform.
+    scene.view_settings.look = "None"
     scene.view_settings.exposure = 0
     scene.view_settings.gamma = 1
     scene.world.use_nodes = True
