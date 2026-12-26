@@ -1,6 +1,11 @@
 name: Wealth Factory FR — Long-form production
 
 on:
+  push:
+    branches:
+      - wealth-factory-english
+    paths:
+      - tests/wealth-factory-long-form-smoke.json
   workflow_dispatch:
     inputs:
       title:
@@ -135,10 +140,20 @@ jobs:
           SCRIPT: ${{ inputs.script }}
           CTA: ${{ inputs.cta }}
           STYLE: ${{ inputs.style }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           python - <<'PY'
           import json, os, re
-          fields = {k: os.environ.get(k, "").strip() for k in ("TITLE", "HOOK", "SCRIPT", "CTA", "STYLE")}
+          if os.environ.get("EVENT_NAME") == "push":
+              with open("tests/wealth-factory-long-form-smoke.json", encoding="utf-8") as source:
+                  sample = json.load(source)
+              fields = {
+                  "TITLE": sample["title"], "HOOK": sample["hook"],
+                  "SCRIPT": sample["script"], "CTA": sample["cta"],
+                  "STYLE": sample.get("style", "explainer-2d")
+              }
+          else:
+              fields = {k: os.environ.get(k, "").strip() for k in ("TITLE", "HOOK", "SCRIPT", "CTA", "STYLE")}
           if any(not fields[k] for k in ("TITLE", "HOOK", "SCRIPT", "CTA")):
               raise SystemExit("Titre, accroche, script et CTA sont obligatoires.")
           words = re.findall(r"\b[\wÀ-ÿ'-]+\b", " ".join(fields[k] for k in ("HOOK", "SCRIPT", "CTA")))
