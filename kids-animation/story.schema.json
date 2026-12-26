@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Preschool Animated Story",
-  "description": "Shared story format for the isolated 2D Pillow and 3D Blender renderers. Runtime additionally verifies scene-duration totals.",
+  "title": "Léo & Mia Story",
+  "description": "Shared story format for legacy preschool and horror-adventure 3D stories.",
   "type": "object",
   "required": [
     "title",
@@ -14,12 +14,21 @@
       "type": "string",
       "minLength": 1
     },
+    "genre": {
+      "enum": [
+        "preschool",
+        "horror_adventure"
+      ],
+      "default": "preschool"
+    },
     "target_age": {
       "enum": [
         "2-5",
         "2–5",
         "3-5",
-        "3–5"
+        "3–5",
+        "8-12",
+        "8–12"
       ]
     },
     "duration_seconds": {
@@ -124,6 +133,20 @@
                     "jump",
                     "wave",
                     "dance"
+                  ]
+                },
+                "emotion": {
+                  "enum": [
+                    "happy",
+                    "curious",
+                    "worried",
+                    "thoughtful",
+                    "excited",
+                    "calm",
+                    "afraid",
+                    "terrified",
+                    "brave",
+                    "suspicious"
                   ]
                 }
               }
