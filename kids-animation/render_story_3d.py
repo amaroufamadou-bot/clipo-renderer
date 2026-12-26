@@ -163,7 +163,7 @@ def add_character(actor, index, start, end, fps, scene_action="idle", dialogue_e
             root.rotation_euler[1] = math.sin(phase*1.6)*0.035
         root.keyframe_insert(data_path="location", frame=frame)
         root.keyframe_insert(data_path="rotation_euler", frame=frame)
-        brow_lift = {"happy":0.0, "curious":0.08, "worried":-0.06, "thoughtful":0.04, "excited":0.12, "calm":-0.02}.get(emotion, 0.0)
+        brow_lift = {"happy":0.0, "curious":0.08, "worried":-0.06, "thoughtful":0.04, "excited":0.12, "calm":-0.02, "afraid":0.16, "terrified":0.24, "brave":0.08, "suspicious":-0.10}.get(emotion, 0.0)
         for side, brow in brows:
             brow.location.z = 1.52 + brow_lift
             brow.rotation_euler[1] = side * (-0.12 + (0.10 if emotion == "curious" and side == 1 else 0.0))
