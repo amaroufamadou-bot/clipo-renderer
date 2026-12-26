@@ -316,13 +316,17 @@ def add_scene_environment(setting, index, start, end):
     # No flat white cloud discs: keep the upper frame clear and uncluttered.
 
 
-def build_story(data, output, fps):
+def build_story(data, output, fps, preview=False):
     scenes = data["scenes"]
     total_seconds = int(data["duration_seconds"])
-    # Enforce a crisp portrait master even when an old low-quality preset is supplied.
-    fps = max(12, int(fps))
+    # Full episodes retain the HD/12fps floor. Short QA previews may use a
+    # lightweight 360x640/6fps preset to avoid spending minutes on a 12s test.
+    fps = max(2 if preview else 12, int(fps))
     requested_width, requested_height = data.get("resolution", [W, H])
-    width, height = max(720, int(requested_width)), max(1280, int(requested_height))
+    if preview:
+        width, height = max(320, int(requested_width)), max(568, int(requested_height))
+    else:
+        width, height = max(720, int(requested_width)), max(1280, int(requested_height))
     scene = setup_scene(width, height, fps, total_seconds * fps)
     ground_mat = material("MeadowGround", (0.25, 0.58, 0.30))
     hill_mat = material("HillGreen", (0.38, 0.70, 0.40))
@@ -398,7 +402,7 @@ def main():
     if not 1 <= args.fps <= 60:
         raise SystemExit("--fps must be between 1 and 60.")
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    build_story(data,args.output,args.fps)
+    build_story(data,args.output,args.fps,preview=args.allow_short_render)
     if not args.output.is_file() or args.output.stat().st_size == 0:
         raise SystemExit("Blender finished without creating a non-empty output video.")
     print("Rendered 3D story:",args.output)
