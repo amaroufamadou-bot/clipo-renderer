@@ -234,3 +234,5 @@ jobs:
             echo "- Publication : NON PUBLIÉE — revue humaine requise"
             echo "- Livrables : artefact GitHub Actions"
           } >> "$GITHUB_STEP_SUMMARY"
+
+# Explicit horizontal 16:9 long-form master validation remains mandatory.
