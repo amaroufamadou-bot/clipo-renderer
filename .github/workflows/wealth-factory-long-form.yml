@@ -1,0 +1,236 @@
+name: Wealth Factory FR — Long-form production
+
+on:
+  push:
+    branches:
+      - wealth-factory-english
+    paths:
+      - tests/wealth-factory-long-form-smoke.json
+      - .github/workflows/wealth-factory-long-form.yml
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Titre de la vidéo"
+        required: true
+        type: string
+      hook:
+        description: "Accroche d'ouverture"
+        required: true
+        type: string
+      script:
+        description: "Script français complet — 600 à 1 400 mots au total avec accroche et CTA"
+        required: true
+        type: string
+      cta:
+        description: "Appel à l'action final"
+        required: true
+        type: string
+        default: "Abonne-toi à Wealth Factory pour comprendre l'argent et prendre de meilleures décisions."
+      style:
+        description: "Direction artistique"
+        required: true
+        type: choice
+        options:
+          - explainer-2d
+          - navy-gold
+          - editorial
+          - cinematic
+        default: explainer-2d
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wealth-factory-fr-long-form
+  cancel-in-progress: false
+
+jobs:
+  render-long-form:
+    name: Rendu long format français (5 à 10 minutes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout moteur Wealth Factory
+        uses: actions/checkout@v4
+        with:
+          ref: wealth-factory-english
+
+      - name: Installer FFmpeg et les polices
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng python3-pil
+          ffmpeg -version | head -n 1
+
+      - name: Installer Python et dépendances
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Installer les dépendances Python
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          mkdir -p models batch-output
+
+      - name: Mettre en cache voix, musique et modèle Kokoro
+        uses: actions/cache@v4
+        with:
+          path: |
+            models/kokoro-v1.0.int8.onnx
+            models/voices-v1.0.bin
+            .cache/clipo-music-bed-v3-620s.wav
+            .cache/clipo-voice/
+          key: wealth-factory-fr-longform-kokoro-ff-siwis-v1
+
+      - name: Télécharger le modèle vocal gratuit
+        run: |
+          if [ ! -s models/kokoro-v1.0.int8.onnx ]; then
+            curl -L --fail --retry 3 --retry-all-errors "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx" -o models/kokoro-v1.0.int8.onnx
+          fi
+          if [ ! -s models/voices-v1.0.bin ]; then
+            curl -L --fail --retry 3 --retry-all-errors "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin" -o models/voices-v1.0.bin
+          fi
+
+      - name: Installer les poses HD officielles de la mascotte
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from PIL import Image
+          import io
+          assets = Path("assets")
+          archives = sorted(assets.glob("*.zip"))
+          mapping = {
+              "student-hustler-standing-hd.webp": "student-hustler-standing-hd.png",
+              "student-hustler-pointing-hd.webp": "student-hustler-pointing-hd.png",
+              "student-hustler-presenting-hd.webp": "student-hustler-presenting-hd.png",
+          }
+          required = tuple(mapping.values())
+          matching = []
+          for archive in archives:
+              with ZipFile(archive) as z:
+                  names = set(z.namelist())
+                  if all(any(n.endswith("/" + src) or n == src for n in names) for src in required):
+                      matching.append(archive)
+          if len(matching) != 1:
+              raise SystemExit(f"Archive officielle unique requise ; trouvé : {[p.name for p in archives]}")
+          with ZipFile(matching[0]) as z:
+              names = set(z.namelist())
+              for target, source in mapping.items():
+                  hits = [n for n in names if n.endswith("/" + source) or n == source]
+                  if len(hits) != 1:
+                      raise SystemExit(f"Pose manquante ou dupliquée : {source}")
+                  with Image.open(io.BytesIO(z.read(hits[0]))) as im:
+                      im.load()
+                      if im.format != "PNG" or max(im.size) < 900 or min(im.size) < 250:
+                          raise SystemExit(f"Résolution incorrecte : {source} {im.size}")
+                      if "A" not in im.getbands() or im.getchannel("A").getbbox() is None:
+                          raise SystemExit(f"Transparence absente : {source}")
+                      out = io.BytesIO()
+                      im.convert("RGBA").save(out, format="WEBP", lossless=True, method=6)
+                  (assets / target).write_bytes(out.getvalue())
+          PY
+
+      - name: Valider les paramètres du long format
+        id: payload
+        env:
+          TITLE: ${{ inputs.title }}
+          HOOK: ${{ inputs.hook }}
+          SCRIPT: ${{ inputs.script }}
+          CTA: ${{ inputs.cta }}
+          STYLE: ${{ inputs.style }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          if os.environ.get("EVENT_NAME") == "push":
+              with open("tests/wealth-factory-long-form-smoke.json", encoding="utf-8") as source:
+                  sample = json.load(source)
+              fields = {
+                  "TITLE": sample["title"], "HOOK": sample["hook"],
+                  "SCRIPT": sample["script"], "CTA": sample["cta"],
+                  "STYLE": sample.get("style", "explainer-2d")
+              }
+          else:
+              fields = {k: os.environ.get(k, "").strip() for k in ("TITLE", "HOOK", "SCRIPT", "CTA", "STYLE")}
+          if any(not fields[k] for k in ("TITLE", "HOOK", "SCRIPT", "CTA")):
+              raise SystemExit("Titre, accroche, script et CTA sont obligatoires.")
+          words = re.findall(r"\b[\wÀ-ÿ'-]+\b", " ".join(fields[k] for k in ("HOOK", "SCRIPT", "CTA")))
+          script_words = re.findall(r"\b[\wÀ-ÿ'-]+\b", fields["SCRIPT"])
+          if len(words) < 600 or len(words) > 1400 or len(script_words) < 500:
+              raise SystemExit(f"Long format attendu : 600–1 400 mots au total et au moins 500 dans le script (actuel : {len(words)} / {len(script_words)}).")
+          if fields["STYLE"] not in ("explainer-2d", "navy-gold", "editorial", "cinematic"):
+              raise SystemExit("Style visuel non autorisé.")
+          job = {
+              "title": fields["TITLE"], "hook": fields["HOOK"], "script": fields["SCRIPT"],
+              "cta": fields["CTA"], "style": fields["STYLE"],
+              "format": "long-form", "character_style": "student-hustler",
+              "audience": "Public francophone intéressé par les finances personnelles et l'économie.",
+              "series": "Wealth Factory — Décryptage long format"
+          }
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("batch_json=" + json.dumps([job], ensure_ascii=False, separators=(",", ":")) + "\n")
+          PY
+
+      - name: Vérifier le moteur et les tests
+        run: |
+          python -m compileall -q render.py motion_scene.py scripts tests
+          python -m unittest discover -s tests -v
+
+      - name: Générer la vidéo longue française
+        env:
+          BATCH_JSON: ${{ steps.payload.outputs.batch_json }}
+          CLIPO_VOICE_ID: ff_siwis
+          CLIPO_VOICE_LANGUAGE: fr-fr
+          CLIPO_VOICE_SPEED: "0.94"
+        run: python scripts/render_batch.py
+
+      - name: Vérifier le master final 16:9
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          root = Path("batch-output/video-01")
+          video = root / "clipo-video.mp4"
+          probe = json.loads(subprocess.check_output([
+              "ffprobe", "-v", "error", "-show_entries",
+              "format=duration:stream=codec_name,width,height,sample_rate",
+              "-of", "json", str(video)
+          ], text=True))
+          streams = probe.get("streams", [])
+          v = next((x for x in streams if x.get("codec_name") == "h264"), None)
+          a = next((x for x in streams if x.get("codec_name") == "aac"), None)
+          duration = float(probe.get("format", {}).get("duration", 0))
+          if not v or (v.get("width"), v.get("height")) != (1920, 1080):
+              raise SystemExit("Le master final doit être en 1920x1080.")
+          if not a or a.get("sample_rate") != "48000":
+              raise SystemExit("La piste AAC 48 kHz est absente.")
+          if not 300 <= duration <= 600:
+              raise SystemExit(f"Durée hors plage 5–10 minutes : {duration:.1f}s.")
+          metadata = json.loads((root / "metadata.json").read_text(encoding="utf-8"))
+          if metadata.get("aspect_ratio") != "16:9":
+              raise SystemExit("Métadonnées 16:9 absentes.")
+          print(f"MASTER VALIDÉ : {duration/60:.2f} min — 1920x1080 — H.264/AAC")
+          PY
+
+      - name: Conserver le MP4, la miniature, les sous-titres et le rapport
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-fr-long-form-${{ github.run_number }}
+          path: batch-output/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Résumé de production — aucune publication automatique
+        if: always()
+        run: |
+          {
+            echo "## Wealth Factory — long format"
+            echo "- Format attendu : 5 à 10 minutes"
+            echo "- Master : 1920 × 1080 (16:9)"
+            echo "- Langue : français"
+            echo "- Publication : NON PUBLIÉE — revue humaine requise"
+            echo "- Livrables : artefact GitHub Actions"
+          } >> "$GITHUB_STEP_SUMMARY"
