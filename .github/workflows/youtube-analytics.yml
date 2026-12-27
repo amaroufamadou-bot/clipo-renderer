@@ -1,0 +1,45 @@
+name: Wealth Factory - YouTube Analytics
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Start date (YYYY-MM-DD), blank = last 28 days"
+        required: false
+        type: string
+      end_date:
+        description: "End date (YYYY-MM-DD), blank = two days ago"
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: wealth-factory-youtube-analytics
+  cancel-in-progress: false
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install API dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install google-api-python-client google-auth
+      - name: Fetch channel analytics
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          EXPECTED_CHANNEL_ID: UCxIYCYHHdeGSRkvYWPvHlbg
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+        run: python scripts/youtube_analytics.py
+      - name: Save analytics report
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-analytics
+          path: wealth-factory-analytics.json
+          retention-days: 14
