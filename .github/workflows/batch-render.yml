@@ -28,13 +28,11 @@ jobs:
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
-
       - name: Installer FFmpeg et les polices
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng python3-pil
           ffmpeg -version | head -n 1
-
       - name: Installer les poses officielles de la mascotte
         run: |
           python - <<'PY'
@@ -74,30 +72,25 @@ jobs:
                       im.convert("RGBA").save(out, format="WEBP", lossless=True, method=6)
                   (assets / target).write_bytes(out.getvalue())
           PY
-
       - name: Installer Python et dépendances
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-
       - name: Vérifier le code et les tests
         run: |
           python -m pip install -r requirements.txt
           python -m compileall -q render.py motion_scene.py scripts tests
           python -m unittest discover -s tests -v
-
       - name: Utiliser la synthèse vocale française naturelle
         run: python -m pip install edge-tts
-
-      - name: Générer les vidéos en français
+      - name: Générer le Short en français
         env:
-          BATCH_JSON: '[{"title":"Tu peux gagner 3 000 € et rester pauvre : voici pourquoi","hook":"Tu peux gagner 3 000 euros par mois et pourtant ne jamais construire de richesse. Voici pourquoi.","script":"Tu peux gagner 3 000 euros par mois et pourtant ne jamais construire de richesse. Pourquoi ? Parce que le salaire ne suffit pas. Quand tes revenus augmentent, si tes dépenses augmentent au même rythme, tu restes au même point. À l’inverse, investir régulièrement une partie de ton argent dans des actifs diversifiés peut t’aider à construire un patrimoine sur le long terme. Attention : aucun rendement n’est garanti, et chaque investissement comporte des risques. La vraie question n’est pas seulement combien tu gagnes, mais quelle part de ton argent prépare ton avenir.","cta":"Abonne-toi à Wealth Factory : ici, on apprend à comprendre l’argent et à construire son avenir financier.","style":"navy-gold","format":"short","character_style":"student-hustler"}]'
+          BATCH_JSON: '[{"title":"3 abonnements oubliés = presque 180 € perdus par an ?","hook":"Trois petits abonnements oubliés peuvent te coûter près de 180 euros par an.","script":"Tu as peut-être un abonnement à 4,99 euros que tu n’utilises presque jamais. Sur un mois, ça paraît petit. Sur un an, c’est 59,88 euros. Et avec trois abonnements oubliés au même prix, tu arrives à 179,64 euros par an. Fais ce test : ouvre ton application bancaire, recherche les paiements récurrents des trois derniers mois, puis note pour chacun la date de renouvellement et la dernière fois où tu l’as vraiment utilisé. Résilie ceux qui ne te servent plus, en vérifiant d’abord les conditions de résiliation. Ce n’est pas une économie spectaculaire en une journée. C’est de l’argent qui cesse de sortir tous les mois.","cta":"Fais le point sur tes abonnements aujourd’hui et garde uniquement ceux qui te servent. Abonne-toi à Wealth Factory.","style":"navy-gold","format":"short","character_style":"student-hustler"}]'
           CLIPO_VOICE_ID: fr-FR-HenriNeural
           CLIPO_VOICE_RATE: "-4%"
           CLIPO_VOICE_PITCH: "-1Hz"
         run: python scripts/render_batch.py
-
       - name: Préparer les fichiers de livraison
         run: |
           python - <<'PY'
@@ -119,7 +112,6 @@ jobs:
                   shutil.copy2(folder / source, out / (stem + ext))
           shutil.copy2(root / "index.json", out / "index.json")
           PY
-
       - name: Publier les MP4 validés
         uses: softprops/action-gh-release@v2
         with:
@@ -129,7 +121,6 @@ jobs:
           prerelease: false
           make_latest: true
           files: release-assets/*
-
       - name: Résumé de production
         run: |
           echo "## Wealth Factory FR — lot terminé" >> "$GITHUB_STEP_SUMMARY"
