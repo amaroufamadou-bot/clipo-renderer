@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 import tempfile
-from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for
+from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset
 
 class LongFormTests(unittest.TestCase):
     def setUp(self):
@@ -23,6 +23,13 @@ class LongFormTests(unittest.TestCase):
         self.assertNotEqual(question, punch)
         self.assertNotEqual(punch, explanation)
         self.assertNotEqual(question, explanation)
+
+    def test_mascot_pose_uses_official_asset_or_hd_fallback(self):
+        for pose in ("standing", "pointing", "presenting"):
+            asset = mascot_asset(pose)
+            self.assertTrue(asset is None or asset.name in (
+                f"student-hustler-{pose}.webp", f"student-hustler-{pose}-hd.webp"
+            ))
 
     def test_srt_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
