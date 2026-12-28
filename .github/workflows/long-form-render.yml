@@ -71,8 +71,8 @@ jobs:
         env:
           LONG_FORM_JSON: ${{ inputs.long_form_json }}
           CLIPO_VOICE_ID: fr-FR-RemyMultilingualNeural
-          CLIPO_VOICE_RATE: "+16%"
-          CLIPO_VOICE_PITCH: "+4Hz"
+          CLIPO_VOICE_RATE: "+10%"
+          CLIPO_VOICE_PITCH: "+2Hz"
         run: python scripts/render_long_form.py
       - name: Préparer les fichiers de livraison
         run: |
