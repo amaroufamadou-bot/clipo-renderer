@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 import tempfile
-from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats
+from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters
 
 class LongFormTests(unittest.TestCase):
     def setUp(self):
@@ -16,6 +16,14 @@ class LongFormTests(unittest.TestCase):
         scenes = make_scenes(self.item)
         self.assertGreater(len(scenes), 1)
         self.assertTrue(all(len(s.split()) <= 80 for s in scenes))
+    def test_script_is_divided_into_exactly_three_editorial_acts(self):
+        chapters = split_chapters(self.item["script"], [
+            "LE CONSTAT", "LE DÉCRYPTAGE", "LE PLAN"
+        ])
+        self.assertEqual(len(chapters), 3)
+        self.assertEqual([chapter["title"] for chapter in chapters],
+                         ["LE CONSTAT", "LE DÉCRYPTAGE", "LE PLAN"])
+
     def test_voice_performance_changes_with_rhetorical_beat(self):
         question = performance_for("Pourquoi ton budget disparaît-il ?")
         punch = performance_for("Mais attention, le résultat est immédiat !")
