@@ -1,14 +1,53 @@
 {
   "library": "Wealth Factory Original Audio",
   "generator": "scripts/build_audio_library.py",
-  "license": "Original procedural synthesis; no third-party samples",
+  "license": "Original procedural compositions and sound effects; no third-party recordings or samples.",
   "assets": [
-    {"file":"ambience-bed.wav","role":"continuous_background_music","mix_db":-22},
-    {"file":"transition-whoosh.wav","role":"scene_transition","mix_db":-9},
-    {"file":"impact-deep.wav","role":"low_frequency_impact","mix_db":-8},
-    {"file":"chapter-sting.wav","role":"chapter_signature","mix_db":-14},
-    {"file":"editorial-click.wav","role":"editorial_accent","mix_db":-18},
-    {"file":"short-riser.wav","role":"pre_reveal_riser","mix_db":-16}
+    {
+      "file": "music-finance-dynamic.wav",
+      "role": "main_finance_background_music",
+      "bpm": 100
+    },
+    {
+      "file": "music-explainer-focus.wav",
+      "role": "calm_explanation_background_music",
+      "bpm": 84
+    },
+    {
+      "file": "music-suspense-reveal.wav",
+      "role": "suspense_reveal_background_music",
+      "bpm": 96
+    },
+    {
+      "file": "ambience-bed.wav",
+      "role": "continuous_ambient_texture",
+      "mix_db": -22
+    },
+    {
+      "file": "transition-whoosh.wav",
+      "role": "scene_transition",
+      "mix_db": -9
+    },
+    {
+      "file": "impact-deep.wav",
+      "role": "low_frequency_impact",
+      "mix_db": -8
+    },
+    {
+      "file": "chapter-sting.wav",
+      "role": "chapter_signature",
+      "mix_db": -14
+    },
+    {
+      "file": "editorial-click.wav",
+      "role": "editorial_accent",
+      "mix_db": -18
+    },
+    {
+      "file": "short-riser.wav",
+      "role": "pre_reveal_riser",
+      "mix_db": -16
+    }
   ],
-  "target": "Narration remains clearly in front; background bed is subtle and ducked by conservative gain."
+  "target": "Narration stays foregrounded; music ducks under speech."
 }
