@@ -7,6 +7,7 @@ on:
       - "briefs/default_long_form_fr.json"
       - "scripts/render_long_form.py"
       - "tests/test_long_form.py"
+      - "assets/**"
       - ".github/workflows/long-form-render.yml"
   workflow_dispatch:
     inputs:
@@ -44,6 +45,24 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install edge-tts
+      - name: Extraire les poses HD de Student Hustler
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from PIL import Image
+          import io
+          archive = Path("assets/wealth_factory_mascot_hd (1).zip")
+          if archive.is_file():
+              with ZipFile(archive) as zf:
+                  for pose in ("standing", "pointing", "presenting"):
+                      matches = [n for n in zf.namelist() if pose in Path(n).name.lower() and Path(n).suffix.lower() in (".png", ".webp")]
+                      if not matches:
+                          continue
+                      data = zf.read(matches[0])
+                      with Image.open(io.BytesIO(data)) as im:
+                          im.convert("RGBA").save(Path("assets") / f"student-hustler-{pose}-hd.webp", "WEBP", lossless=True, quality=100)
+          PY
       - name: Compilation et tests
         run: |
           python -m compileall -q scripts tests
