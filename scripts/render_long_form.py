@@ -59,32 +59,60 @@ def wrap_text(draw, text, fnt, max_width):
 
 def draw_scene(path, text, index, total, series):
     im = Image.new("RGB", (W, H), NAVY); d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, 18, H), fill=ORANGE)
-    d.text((92, 54), "WEALTH FACTORY  /  FINANCES EN CLAIR", font=font(24, True), fill=GOLD)
-    d.text((92, 104), series[:70], font=font(18), fill=MUTED)
-    d.rounded_rectangle((92, 164, 1828, 174), radius=5, fill=(38, 58, 84))
-    d.rounded_rectangle((92, 164, 92 + int(1736 * (index + 1) / max(total, 1)), 174), radius=5, fill=ORANGE)
-    d.text((92, 220), f"{index + 1:02d}", font=font(70, True), fill=ORANGE)
-    d.text((220, 244), "POINT CLÉ", font=font(22, True), fill=BLUE)
-    y = 310
-    for line in wrap_text(d, text, font(38, True), 1040)[:7]:
-        d.text((112, y), line, font=font(38, True), fill=WHITE); y += 61
-    d.rounded_rectangle((1285, 270, 1805, 855), radius=28, fill=PANEL, outline=(55, 84, 116), width=3)
+    # Alternating editorial compositions: full-bleed typography, data cards and split layouts.
+    accent = [ORANGE, BLUE, GOLD, (78, 190, 160)][index % 4]
+    d.rectangle((0, 0, W, 14), fill=accent)
+    d.text((84, 48), "WEALTH FACTORY", font=font(24, True), fill=GOLD)
+    d.text((84, 84), series[:64].upper(), font=font(17, True), fill=MUTED)
+    d.rounded_rectangle((84, 132, 1836, 140), radius=4, fill=(38, 58, 84))
+    d.rounded_rectangle((84, 132, 84 + int(1752 * (index + 1) / max(total, 1)), 140), radius=4, fill=accent)
+    clean = re.sub(r"[^A-Za-zÀ-ÿ0-9€% ]", " ", text)
+    tokens = clean.split()
+    keyword = max(tokens, key=len).upper()[:18] if tokens else "ARGENT"
     lower = text.lower()
-    if any(k in lower for k in ("budget", "dépense", "revenu", "épargne", "argent")):
-        labels, vals = ["ENTRÉES", "ESSENTIEL", "PROJETS", "MARGE"], [0.88, 0.63, 0.42, 0.25]
-    elif any(k in lower for k in ("risque", "dette", "crédit", "taux")):
-        labels, vals = ["RISQUE", "COÛT", "DURÉE", "MARGE"], [0.82, 0.69, 0.55, 0.31]
+    if index % 3 == 0:
+        # Cinematic title card
+        d.text((88, 220), f"{index + 1:02d}", font=font(112, True), fill=accent)
+        d.text((92, 370), "À RETENIR", font=font(25, True), fill=GOLD)
+        y = 445
+        for line in wrap_text(d, text, font(43, True), 1180)[:5]:
+            d.text((92, y), line, font=font(43, True), fill=WHITE); y += 68
+        d.rounded_rectangle((1430, 250, 1815, 800), radius=34, fill=PANEL, outline=accent, width=3)
+        d.text((1470, 335), "LE MOT CLÉ", font=font(19, True), fill=MUTED)
+        d.text((1465, 430), keyword[:10], font=font(42, True), fill=accent)
+        d.text((1465, 510), keyword[10:], font=font(30, True), fill=WHITE)
+        d.ellipse((1515, 610, 1730, 825), outline=accent, width=12)
+        d.arc((1515, 610, 1730, 825), 210, 330, fill=GOLD, width=16)
+    elif index % 3 == 1:
+        # Editorial split screen
+        d.rectangle((0, 175, 760, 1080), fill=(13, 31, 55))
+        d.text((88, 250), "DÉCRYPTAGE", font=font(23, True), fill=accent)
+        d.text((84, 340), keyword, font=font(58, True), fill=WHITE)
+        d.text((88, 440), f"ÉTAPE {index + 1:02d}", font=font(22, True), fill=GOLD)
+        y = 520
+        for line in wrap_text(d, text, font(29, True), 600)[:7]:
+            d.text((88, y), line, font=font(29, True), fill=WHITE); y += 48
+        d.rounded_rectangle((850, 255, 1805, 850), radius=28, fill=PANEL, outline=(55, 84, 116), width=3)
+        d.text((925, 315), "LES CHIFFRES À SUIVRE", font=font(25, True), fill=GOLD)
+        labels = ["REVENUS", "CHARGES", "OBJECTIFS"]
+        vals = [0.86, 0.58, 0.34]
+        for j, (label, val) in enumerate(zip(labels, vals)):
+            yy = 435 + j * 125
+            d.text((925, yy), label, font=font(21, True), fill=MUTED)
+            d.rounded_rectangle((925, yy + 42, 1715, yy + 72), radius=14, fill=(40, 61, 87))
+            d.rounded_rectangle((925, yy + 42, 925 + int(790 * val), yy + 72), radius=14, fill=[ORANGE, BLUE, GOLD][j])
     else:
-        labels, vals = ["COMPRENDRE", "MESURER", "AGIR", "SUIVRE"], [0.9, 0.72, 0.56, 0.38]
-    d.text((1330, 315), "REPÈRES", font=font(25, True), fill=GOLD)
-    for j, (label, val) in enumerate(zip(labels, vals)):
-        yy = 400 + j * 100
-        d.text((1330, yy), label, font=font(17, True), fill=MUTED)
-        d.rounded_rectangle((1330, yy + 34, 1755, yy + 57), radius=10, fill=(40, 61, 87))
-        d.rounded_rectangle((1330, yy + 34, 1330 + int(425 * val), yy + 57), radius=10, fill=ORANGE if j == index % 4 else BLUE)
-    d.text((92, 935), "UNE MÉTHODE CLAIRE. DES CHOIX ÉCLAIRÉS.", font=font(19, True), fill=MUTED)
-    d.text((1740, 935), f"{index + 1}/{total}", font=font(19, True), fill=GOLD)
+        # Oversized statement with a visual meter
+        d.text((90, 225), "CE QU'IL FAUT COMPRENDRE", font=font(22, True), fill=accent)
+        y = 310
+        for line in wrap_text(d, text, font(40, True), 1450)[:6]:
+            d.text((90, y), line, font=font(40, True), fill=WHITE); y += 65
+        d.rounded_rectangle((90, 790, 1815, 890), radius=22, fill=PANEL, outline=(55, 84, 116), width=2)
+        d.text((125, 820), keyword, font=font(28, True), fill=accent)
+        d.rounded_rectangle((560, 827, 1755, 854), radius=13, fill=(40, 61, 87))
+        d.rounded_rectangle((560, 827, 560 + int(1195 * ((index % 7) + 3) / 10), 854), radius=13, fill=accent)
+    d.text((90, 1000), "UNE MÉTHODE CLAIRE. DES CHOIX ÉCLAIRÉS.", font=font(18, True), fill=MUTED)
+    d.text((1740, 1000), f"{index + 1}/{total}", font=font(18, True), fill=GOLD)
     im.save(path)
 
 def make_srt(text, duration, path):
@@ -111,8 +139,8 @@ def render(item, index):
     narration = item["hook"].strip() + " " + item["script"].strip() + " " + item["cta"].strip()
     audio = folder / "narration.mp3"
     import asyncio, edge_tts
-    voice = os.environ.get("CLIPO_VOICE_ID", "fr-FR-HenriNeural")
-    rate = os.environ.get("CLIPO_VOICE_RATE", "-2%")
+    voice = os.environ.get("CLIPO_VOICE_ID", "fr-FR-RemyMultilingualNeural")
+    rate = os.environ.get("CLIPO_VOICE_RATE", "+6%")
     async def speak():
         await edge_tts.Communicate(narration, voice, rate=rate).save(str(audio))
     asyncio.run(speak())
@@ -122,16 +150,25 @@ def render(item, index):
         raise ValueError(f"Durée de narration hors cible : {duration:.1f}s (attendu 300–600s).")
     scene_texts = [item["hook"].strip()] + make_scenes(item) + [item["cta"].strip()]
     weights = [max(1, len(words(x))) for x in scene_texts]; weight_total = sum(weights)
-    list_path = folder / "scenes.txt"; entries = []
+    concat_path = folder / "motion-scenes.txt"; entries = []
     for i, (scene, weight) in enumerate(zip(scene_texts, weights)):
         png = folder / f"scene-{i:03d}.png"
         draw_scene(png, scene, i, len(scene_texts), item.get("series", "FINANCES PERSONNELLES"))
-        entries.append(f"file '{png.resolve()}'\nduration {duration * weight / weight_total:.6f}\n")
-    entries.append(f"file '{(folder / f'scene-{len(scene_texts)-1:03d}.png').resolve()}'\n")
-    list_path.write_text("".join(entries), encoding="utf-8")
+        scene_duration = duration * weight / weight_total
+        clip = folder / f"motion-{i:03d}.mp4"
+        direction = 1 if i % 2 == 0 else -1
+        zoom = "min(zoom+0.00035,1.075)"
+        x_expr = "iw/2-(iw/zoom/2)" if direction == 1 else "iw/2-(iw/zoom/2)+((iw-iw/zoom)/5)"
+        vf = (f"zoompan=z='{zoom}':x='{x_expr}':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30,"
+              f"fade=t=in:st=0:d=0.25,fade=t=out:st={max(0.1, scene_duration-0.25):.3f}:d=0.25,format=yuv420p")
+        run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-loop", "1", "-framerate", "30",
+             "-i", str(png), "-t", f"{scene_duration:.3f}", "-vf", vf, "-an",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", str(clip)])
+        entries.append(f"file '{clip.resolve()}'\n")
+    concat_path.write_text("".join(entries), encoding="utf-8")
     video = folder / "clipo-video.mp4"
-    run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(list_path), "-i", str(audio),
-         "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-profile:v", "high",
+    run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(concat_path), "-i", str(audio),
+         "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-profile:v", "high",
          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
          "-shortest", "-movflags", "+faststart", str(video)])
     thumb = folder / "thumbnail.jpg"
@@ -141,7 +178,7 @@ def render(item, index):
     make_srt(narration, duration, folder / "subtitles.srt")
     metadata = {"title": item["title"], "description": item.get("description", ""), "format": "YouTube long-form native landscape",
       "resolution": "1920x1080", "aspect_ratio": "16:9", "fps": 30, "duration_seconds": round(duration, 2),
-      "voice": voice, "word_count": len(words(narration)),
+      "voice": voice, "voice_rate": rate, "word_count": len(words(narration)),
       "visual_method": "Native 1920x1080 landscape scenes; no portrait source or blurred side-fill.",
       "publication": "draft release only; never uploaded to YouTube by this workflow."}
     (folder / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
