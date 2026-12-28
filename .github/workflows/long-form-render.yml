@@ -5,6 +5,8 @@ on:
     branches: ["wealth-factory-long-form"]
     paths:
       - "briefs/default_long_form_fr.json"
+      - "scripts/render_long_form.py"
+      - "tests/test_long_form.py"
       - ".github/workflows/long-form-render.yml"
   workflow_dispatch:
     inputs:
@@ -49,8 +51,8 @@ jobs:
       - name: Générer les vidéos longues natives
         env:
           LONG_FORM_JSON: ${{ inputs.long_form_json }}
-          CLIPO_VOICE_ID: fr-FR-HenriNeural
-          CLIPO_VOICE_RATE: "-2%"
+          CLIPO_VOICE_ID: fr-FR-RemyMultilingualNeural
+          CLIPO_VOICE_RATE: "+6%"
         run: python scripts/render_long_form.py
       - name: Préparer les fichiers de livraison
         run: |
