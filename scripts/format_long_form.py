@@ -27,7 +27,7 @@ def format_video(video_path: Path) -> None:
             "-i", str(video_path),
             "-filter_complex", FILTER,
             "-map", "[out]", "-map", "0:a:0",
-            "-c:v", "libx264", "-preset", "fast", "-crf", "17",
+            "-c:v", "libx264", "-preset", "fast", "-profile:v", "high", "-crf", "17",
             "-maxrate", "12M", "-bufsize", "24M",
             "-pix_fmt", "yuv420p", "-r", "30",
             "-c:a", "copy", "-movflags", "+faststart",
