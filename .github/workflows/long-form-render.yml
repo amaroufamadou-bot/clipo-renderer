@@ -48,7 +48,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_long_form.py' -v
       - name: Générer les vidéos longues natives
         env:
-          LONG_FORM_JSON: \${{ inputs.long_form_json }}
+          LONG_FORM_JSON: ${{ inputs.long_form_json }}
           CLIPO_VOICE_ID: fr-FR-HenriNeural
           CLIPO_VOICE_RATE: "-2%"
         run: python scripts/render_long_form.py
@@ -75,8 +75,8 @@ jobs:
       - name: Créer une Release brouillon non publique
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: wealth-factory-long-\${{ github.run_id }}
-          name: Wealth Factory FR — vidéos longues #\${{ github.run_number }} — à vérifier
+          tag_name: wealth-factory-long-${{ github.run_id }}
+          name: Wealth Factory FR — vidéos longues #${{ github.run_number }} — à vérifier
           draft: true
           prerelease: false
           make_latest: false
