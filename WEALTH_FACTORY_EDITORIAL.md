@@ -73,6 +73,8 @@ Lecture : la présence du flux Shorts (79,9 %) montre que les Shorts sont décou
 | Reprendre le contrôle de ses finances | 101 | 0:13 | 0:54 | 24,1 % |
 | Prix d'un pari et anticipations du marché | 35 | 0:16 | 0:49 | 32,7 % |
 
+Les durées sont conservées au format `mm:ss` dans ce tableau (par exemple `0:24` signifie 24 secondes). Les contrôles automatisés vérifient les valeurs et leur contexte, sans imposer une formulation en toutes lettres.
+
 Les quatre premiers contenus cumulent 562 vues, soit environ 79,4 % des 708 vues de la période. Les sujets les plus porteurs dans cet échantillon sont les compétences concrètes, le pouvoir d'achat / niveau de vie et les usages accessibles de l'IA. Ce constat est descriptif : il ne prouve pas à lui seul une causalité ni une préférence durable de l'audience.
 
 Le Short « Gagner 3 000 € et rester pauvre » présente la meilleure durée moyenne parmi les cinq premiers (24 s sur 52 s, environ 46,2 %). « Les 5 compétences essentielles » est le premier en vues. « Reprendre le contrôle de ses finances » attire relativement bien au clic sur miniature (15,8 % sur 19 impressions indiquées), mais sa durée moyenne de 13 s sur 54 s suggère de vérifier l'écart entre promesse et développement ; l'échantillon d'impressions reste très faible.
