@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 import tempfile
-from scripts.render_long_form import validate_item, make_scenes, make_srt
+from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for
 
 class LongFormTests(unittest.TestCase):
     def setUp(self):
@@ -16,6 +16,14 @@ class LongFormTests(unittest.TestCase):
         scenes = make_scenes(self.item)
         self.assertGreater(len(scenes), 1)
         self.assertTrue(all(len(s.split()) <= 80 for s in scenes))
+    def test_voice_performance_changes_with_rhetorical_beat(self):
+        question = performance_for("Pourquoi ton budget disparaît-il ?")
+        punch = performance_for("Mais attention, le résultat est immédiat !")
+        explanation = performance_for("Une méthode simple permet de mieux anticiper les dépenses.")
+        self.assertNotEqual(question, punch)
+        self.assertNotEqual(punch, explanation)
+        self.assertNotEqual(question, explanation)
+
     def test_srt_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "captions.srt"
