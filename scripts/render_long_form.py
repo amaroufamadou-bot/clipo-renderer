@@ -37,22 +37,32 @@ def performance_for(text, base_rate="+10%", base_pitch="+2Hz"):
 
 
 def split_performance_beats(text):
-    """Split long sentences into shorter editorial beats for more frequent cuts."""
+    """Split long sentences into short, readable editorial beats."""
     beats = []
+    max_words = 18
     for sentence in split_sentences(text):
         if len(words(sentence)) <= 22:
             beats.append(sentence)
             continue
-        clauses = re.split(r"(?<=[;:])\\s+|\\s+[—–]\\s+|,\\s+(?=(?:mais|pourtant|donc|car|alors|en revanche|par exemple)\\b)", sentence, flags=re.I)
-        if len(clauses) == 1: clauses = re.split(r"(?<=,)\\s+", sentence)
-        current = ""
+        # Split at natural pauses first, then hard-wrap any unusually long clause.
+        clauses = re.split(r"(?<=[,;:])\\s+|\\s+[—–]\\s+", sentence)
+        current = []
         for clause in clauses:
-            candidate = (current + " " + clause).strip()
-            if current and len(words(candidate)) > 18:
-                beats.append(current)
-                current = clause
-            else: current = candidate
-        if current: beats.append(current)
+            clause_words = clause.split()
+            while clause_words:
+                room = max_words - len(current)
+                if room <= 0:
+                    beats.append(" ".join(current))
+                    current = []
+                    room = max_words
+                take = min(room, len(clause_words))
+                current.extend(clause_words[:take])
+                clause_words = clause_words[take:]
+                if clause_words:
+                    beats.append(" ".join(current))
+                    current = []
+        if current:
+            beats.append(" ".join(current))
     return beats
 
 
