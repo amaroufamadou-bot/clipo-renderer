@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Render and validate up to five Clipo videos, three concurrently."""
 import concurrent.futures
+from collections import Counter
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from PIL import Image
