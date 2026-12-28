@@ -147,7 +147,7 @@ def build_music(name: str, bpm: int, progression: list[tuple[int, ...]], duratio
                     # Rounded piano-like partials with a quick soft attack and long decay.
                     env = (1.0 - math.exp(-t / 0.028)) * math.exp(-t / 0.92)
                     tone = (math.sin(phase) + 0.22 * math.sin(2 * phase) + 0.07 * math.sin(3 * phase))
-                    samples[start + j] += gain * 0.020 * env * tone / max(1, len(notes))
+                    samples[start + j] += gain * 0.13 * env * tone / max(1, len(notes))
                     phase += 2 * math.pi * freq / RATE
     # A quiet, steady low-register pulse provides a subtle period-finance character.
     for i in range(count):
