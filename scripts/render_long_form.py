@@ -24,19 +24,36 @@ def words(text):
 def split_sentences(text):
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
 
-def performance_for(text, base_rate="+16%", base_pitch="+4Hz"):
-    """Vary synthesized delivery by rhetorical beat instead of using one flat setting."""
+def performance_for(text, base_rate="+10%", base_pitch="+2Hz"):
+    """Expressive but intelligible French delivery by rhetorical intent."""
     count = len(words(text))
     lower = text.lower()
-    if "?" in text:
-        return "+11%", "+8Hz"
-    if "!" in text or any(term in lower for term in ("attention", "pourtant", "mais", "résultat", "erreur", "jamais", "immédiatement")):
-        return "+20%", "+6Hz"
-    if count > 26:
-        return "+11%", "+2Hz"
-    if count < 10:
-        return "+18%", "+5Hz"
+    if "?" in text: return "+7%", "+5Hz"
+    if "!" in text or any(term in lower for term in ("attention", "pourtant", "résultat", "erreur", "jamais", "immédiatement", "voici")): return "+17%", "+4Hz"
+    if count > 25: return "+5%", "+1Hz"
+    if count < 8: return "+13%", "+3Hz"
+    if any(term in lower for term in ("premièrement", "deuxièmement", "en revanche", "par exemple")): return "+8%", "+2Hz"
     return base_rate, base_pitch
+
+
+def split_performance_beats(text):
+    """Split long sentences into shorter editorial beats for more frequent cuts."""
+    beats = []
+    for sentence in split_sentences(text):
+        if len(words(sentence)) <= 22:
+            beats.append(sentence)
+            continue
+        clauses = re.split(r"(?<=[;:])\\s+|\\s+[—–]\\s+|,\\s+(?=(?:mais|pourtant|donc|car|alors|en revanche|par exemple)\\b)", sentence, flags=re.I)
+        if len(clauses) == 1: clauses = re.split(r"(?<=,)\\s+", sentence)
+        current = ""
+        for clause in clauses:
+            candidate = (current + " " + clause).strip()
+            if current and len(words(candidate)) > 18:
+                beats.append(current)
+                current = clause
+            else: current = candidate
+        if current: beats.append(current)
+    return beats
 
 
 def split_chapters(script, titles=None):
@@ -159,7 +176,10 @@ def draw_scene(path, text, index, total, series, chapter):
             d.text((730, y), line, font=f, fill=WHITE); y += step
     d.text((78, 1000), "BUSINESS • ARGENT • DÉCISIONS", font=font(18, True), fill=MUTED)
     d.text((1730, 1000), f"{index+1:02d}/{total:02d}", font=font(20, True), fill=GOLD)
-    paste_mascot(im, ("standing", "pointing", "presenting")[index % 3], height=350)
+    if index % 2 == 0:
+        paste_mascot(im, ("standing", "pointing", "presenting")[index % 3], height=350, x=1510, y=650)
+    else:
+        paste_mascot(im, ("pointing", "presenting", "standing")[index % 3], height=315, x=82, y=650)
     im.save(path)
 
 def draw_chapter_card(path, title, number, total):
@@ -234,7 +254,7 @@ def add_audio_and_fx(video_path, narration_path, output, chapter_start=False):
     fx_filter="anoisesrc=color=white:duration=0.55:amplitude=0.18,highpass=f=500,lowpass=f=7000,afade=t=out:st=0.18:d=0.37,volume=0.75[whoosh];sine=frequency=72:duration=0.32:sample_rate=48000,afade=t=out:st=0.05:d=0.27,volume=0.9[hit];[whoosh][hit]amix=inputs=2:duration=longest[sfx]"
     if chapter_start:
         run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(narration_path),"-f","lavfi","-i",fx_filter,
-             "-filter_complex","[0:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-12.5:TP=-1.2:LRA=7[voice];[voice][sfx]amix=inputs=2:duration=first:dropout_transition=0[out]",
+             "-filter_complex","[0:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-14:TP=-1.5:LRA=7[voice];[voice][sfx]amix=inputs=2:duration=first:dropout_transition=0[out]",
              "-map","0:v","-map","[out]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(output)])
     else:
         run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(narration_path),"-i",str(video_path),
