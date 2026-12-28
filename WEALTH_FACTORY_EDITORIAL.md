@@ -50,8 +50,7 @@ Diagnostic :
 - démarrage correct puis chute : raccourcir les explications, accélérer la démonstration et mieux payer la promesse ;
 - rétention correcte sans conversion : renforcer la cohérence entre sujet, série et proposition de valeur.
 
-Comparer les vidéos de durée et de sujet proches. Ne pas tirer de conclusion sur une seule vidéo ni sur les premières heures. Le score éditorial automatique est un outil interne de relecture, jamais une prédiction de l'algorithme YouTube.
-
+Comparer les vidéos de durée et de sujet proches. Ne pas tirer de conclusion sur une seule vidéo ni sur les premières heures. Le score éditorial automatique est un outil interne de relecture, jamais une prédiction de l'algorithme.
 
 ## Ajustements issus des Analytics du 28 décembre 2026
 Période observée : 30 novembre–27 décembre 2026 (28 jours).
@@ -64,6 +63,21 @@ Période observée : 30 novembre–27 décembre 2026 (28 jours).
 - Sources : flux Shorts 79,9 %, pages de chaîne 8,9 %, recherche YouTube 7,3 %, autres fonctionnalités 3,1 %, navigation 0,3 %.
 
 Lecture : la présence du flux Shorts (79,9 %) montre que les Shorts sont découverts via ce flux ; les données ne prouvent pas une suppression de distribution. Le signal éditorial prioritaire est le choix de continuer (40,1 %). Ne pas confondre vues publiques, vues engagées et impressions ; ces métriques ont des dénominateurs différents.
+
+### Résultats par contenu — 28 jours
+| Short | Vues | Durée moyenne | Durée vidéo | Moyenne regardée approx. |
+|---|---:|---:|---:|---:|
+| Les 5 compétences essentielles pour 2027 | 189 | 0:20 | 0:56 | 35,7 % |
+| Gagner 3 000 € et rester pauvre | 144 | 0:24 | 0:52 | 46,2 % |
+| En 2027, pas besoin d'argent pour l'IA | 128 | 0:19 | 0:56 | 33,9 % |
+| Reprendre le contrôle de ses finances | 101 | 0:13 | 0:54 | 24,1 % |
+| Prix d'un pari et anticipations du marché | 35 | 0:16 | 0:49 | 32,7 % |
+
+Les quatre premiers contenus cumulent 562 vues, soit environ 79,4 % des 708 vues de la période. Les sujets les plus porteurs dans cet échantillon sont les compétences concrètes, le pouvoir d'achat / niveau de vie et les usages accessibles de l'IA. Ce constat est descriptif : il ne prouve pas à lui seul une causalité ni une préférence durable de l'audience.
+
+Le Short « Gagner 3 000 € et rester pauvre » présente la meilleure durée moyenne parmi les cinq premiers (24 s sur 52 s, environ 46,2 %). « Les 5 compétences essentielles » est le premier en vues. « Reprendre le contrôle de ses finances » attire relativement bien au clic sur miniature (15,8 % sur 19 impressions indiquées), mais sa durée moyenne de 13 s sur 54 s suggère de vérifier l'écart entre promesse et développement ; l'échantillon d'impressions reste très faible.
+
+Les titres vagues ou sujets plus abstraits visibles dans le tableau (par exemple « your business idea ») sont moins performants dans cette capture. Ne pas les déclarer définitivement mauvais sur la base d'un seul test.
 
 ### Règles de création renforcées
 - La toute première phrase doit être la promesse ou le problème ; aucune salutation, aucun logo animé ni présentation de chaîne avant.
