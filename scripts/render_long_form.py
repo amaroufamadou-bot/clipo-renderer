@@ -159,8 +159,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", default=os.environ.get("LONG_FORM_JSON", ""))
     args = parser.parse_args()
-    if not args.input: raise SystemExit("Fournir LONG_FORM_JSON avec un tableau JSON contenant une vidéo longue.")
-    batch = json.loads(args.input)
+    if args.input.strip():
+        batch = json.loads(args.input)
+    else:
+        default_brief = ROOT / "briefs" / "default_long_form_fr.json"
+        if not default_brief.is_file():
+            raise SystemExit("Aucun JSON fourni et brief long format par défaut introuvable.")
+        batch = json.loads(default_brief.read_text(encoding="utf-8"))
     if not isinstance(batch, list) or not 1 <= len(batch) <= 2: raise SystemExit("Le lot doit contenir 1 ou 2 vidéos longues.")
     results = [render(item, i) for i, item in enumerate(batch, 1)]
     (OUT / "index.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
