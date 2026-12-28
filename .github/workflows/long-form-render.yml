@@ -6,6 +6,7 @@ on:
     paths:
       - "briefs/default_long_form_fr.json"
       - "scripts/render_long_form.py"
+      - "scripts/build_audio_library.py"
       - "tests/test_long_form.py"
       - "assets/**"
       - ".github/workflows/long-form-render.yml"
@@ -62,7 +63,7 @@ jobs:
               with wave.open(str(path), "rb") as audio:
                   if audio.getframerate() != 48000 or audio.getnchannels() != 2:
                       raise SystemExit(f"Format audio invalide : {path}")
-          print("6 assets audio stéréo 48 kHz validés.")
+          print(f"{len(required)} assets audio stéréo 48 kHz validés.")
           PY
       - name: Extraire les poses HD de Student Hustler
         run: |
