@@ -1,0 +1,36 @@
+name: Wealth Factory FR — planificateur cloud
+
+on:
+  schedule:
+    - cron: "0 8,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: wealth-factory-fr-scheduler
+  cancel-in-progress: false
+
+jobs:
+  dispatch-french-production:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer les briefs français
+        uses: actions/checkout@v4
+        with:
+          ref: wealth-factory-fr
+          persist-credentials: false
+      - name: Déclencher le workflow français sur sa branche
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -s briefs/default_fr_batch.json
+          gh workflow run batch-render.yml \
+            --repo "$GH_REPO" \
+            --ref wealth-factory-fr \
+            -f batch_json="$(cat briefs/default_fr_batch.json)"
+          echo "Workflow français déclenché sur wealth-factory-fr."
