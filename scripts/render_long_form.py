@@ -24,7 +24,7 @@ def words(text):
 def split_sentences(text):
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
 
-def split_chapters(script):
+def split_chapters(script, titles=None):
     paragraphs = [p.strip() for p in script.split("\n") if p.strip()]
     if len(paragraphs) < 4:
         sentences = split_sentences(script)
@@ -40,7 +40,8 @@ def split_chapters(script):
             idx += 1
         buckets[idx].append(p)
         running += len(words(p))
-    return [{"title": CHAPTER_NAMES[i % len(CHAPTER_NAMES)], "paragraphs": b}
+    titles = titles or CHAPTER_NAMES
+    return [{"title": (titles[i] if i < len(titles) else CHAPTER_NAMES[i % len(CHAPTER_NAMES)]), "paragraphs": b}
             for i, b in enumerate(buckets) if b]
 
 def make_scenes(item):
@@ -115,18 +116,20 @@ def draw_scene(path, text, index, total, series, chapter):
     im.save(path)
 
 def draw_chapter_card(path, title, number, total):
-    im=Image.new("RGB",(W,H),(5,10,22)); d=ImageDraw.Draw(im)
+    im=Image.new("RGB",(W,H),(4,8,19)); d=ImageDraw.Draw(im)
     accent=[ORANGE,BLUE,GOLD,RED][(number-1)%4]
-    d.rectangle((0,0,W,22),fill=accent)
-    d.text((100,180),"WEALTH FACTORY  /  DOSSIER",font=font(25,True),fill=GOLD)
-    d.text((100,290),f"PARTIE {number:02d}",font=font(46,True),fill=accent)
-    f,lines,step=fitted_lines(d,title,1550,340,104,54,1.18)
-    y=390
+    d.rectangle((0,0,W,18),fill=accent)
+    d.ellipse((1390,-260,2140,490),outline=accent,width=9)
+    d.ellipse((1510,-140,2020,370),outline=(55,75,105),width=3)
+    d.polygon([(0,780),(W,540),(W,1080),(0,1080)],fill=(9,22,42))
+    d.text((112,170),"WEALTH FACTORY  /  DOSSIER",font=font(24,True),fill=GOLD)
+    d.rounded_rectangle((112,245,126,785),radius=6,fill=accent)
+    f,lines,step=fitted_lines(d,title,1450,450,112,54,1.12)
+    y=330
     for line in lines:
-        d.text((100,y),line,font=f,fill=WHITE); y+=step
-    d.rectangle((100,850,1820,862),fill=(34,48,68))
-    d.rectangle((100,850,100+int(1720*number/total),862),fill=accent)
-    d.text((100,910),"ON PASSE À LA SUITE",font=font(22,True),fill=MUTED)
+        d.text((174,y),line,font=f,fill=WHITE,stroke_width=1,stroke_fill=(4,8,19)); y+=step
+    d.text((174,825),"LE DÉCRYPTAGE CONTINUE",font=font(22,True),fill=MUTED)
+    d.text((1730,825),f"{number:02d} / {total:02d}",font=font(20,True),fill=accent)
     im.save(path)
 
 def run(cmd):
@@ -154,11 +157,11 @@ def add_audio_and_fx(video_path, narration_path, output, chapter_start=False):
     fx_filter="anoisesrc=color=white:duration=0.55:amplitude=0.18,highpass=f=500,lowpass=f=7000,afade=t=out:st=0.18:d=0.37,volume=0.75[whoosh];sine=frequency=72:duration=0.32:sample_rate=48000,afade=t=out:st=0.05:d=0.27,volume=0.9[hit];[whoosh][hit]amix=inputs=2:duration=longest[sfx]"
     if chapter_start:
         run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(narration_path),"-f","lavfi","-i",fx_filter,
-             "-filter_complex","[0:a]volume=1.45,highpass=f=75,loudnorm=I=-14:TP=-1.0:LRA=8[voice];[voice][sfx]amix=inputs=2:duration=first:dropout_transition=0[out]",
+             "-filter_complex","[0:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-12.5:TP=-1.2:LRA=7[voice];[voice][sfx]amix=inputs=2:duration=first:dropout_transition=0[out]",
              "-map","0:v","-map","[out]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(output)])
     else:
         run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(narration_path),"-i",str(video_path),
-             "-filter_complex","[0:a]volume=1.45,highpass=f=75,loudnorm=I=-14:TP=-1.0:LRA=8[a]",
+             "-filter_complex","[0:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-12.5:TP=-1.2:LRA=7[a]",
              "-map","1:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(output)])
 
 def render(item, index):
@@ -169,7 +172,7 @@ def render(item, index):
     voice=os.environ.get("CLIPO_VOICE_ID","fr-FR-RemyMultilingualNeural")
     rate=os.environ.get("CLIPO_VOICE_RATE","+12%")
     pitch=os.environ.get("CLIPO_VOICE_PITCH","+2Hz")
-    chapters=split_chapters(item["script"])
+    chapters=split_chapters(item["script"], item.get("chapter_titles"))
     parts=[]
     narration_text=item["hook"].strip()
     intro_audio=folder/"intro.mp3"
@@ -211,7 +214,7 @@ def render(item, index):
                 dur=probe_duration(audio); clip=folder/f"end-{pi:03d}.mp4"; video_clip(still,dur,clip,scene_index)
             mux=folder/f"mux-{pi:03d}.mp4"
             run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
-                 "-filter_complex","[1:a]volume=1.45,highpass=f=75,loudnorm=I=-14:TP=-1.0:LRA=8[a]",
+                 "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-12.5:TP=-1.2:LRA=7[a]",
                  "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(mux)])
             final_entries.append(mux)
     concat=folder/"concat.txt"
