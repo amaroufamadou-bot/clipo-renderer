@@ -72,7 +72,8 @@ def split_chapters(script, titles=None):
         sentences = split_sentences(script)
         size = max(1, (len(sentences) + 4) // 5)
         paragraphs = [" ".join(sentences[i:i+size]) for i in range(0, len(sentences), size)]
-    count = min(6, max(4, round(len(paragraphs) / 2)))
+    # This format is deliberately structured in exactly three editorial acts.
+    count = 3
     buckets = [[] for _ in range(count)]
     total = sum(len(words(p)) for p in paragraphs)
     target = total / count
@@ -83,7 +84,11 @@ def split_chapters(script, titles=None):
         buckets[idx].append(p)
         running += len(words(p))
     titles = titles or CHAPTER_NAMES
-    return [{"title": (titles[i] if i < len(titles) else CHAPTER_NAMES[i % len(CHAPTER_NAMES)]), "paragraphs": b}
+    if len(titles) != 3:
+        titles = ["LE CONSTAT : CE QUI SE PASSE VRAIMENT",
+                  "LE DÉCRYPTAGE : CE QUI CHANGE TOUT",
+                  "LE PLAN : COMMENT PASSER À L’ACTION"]
+    return [{"title": titles[i], "paragraphs": b}
             for i, b in enumerate(buckets) if b]
 
 def make_scenes(item):
@@ -291,7 +296,7 @@ def render(item, index):
     scene_index=0
     for ci,chapter in enumerate(chapters,1):
         card=folder/f"chapter-{ci:02d}.png"; draw_chapter_card(card,chapter["title"],ci,len(chapters))
-        card_video=folder/f"chapter-{ci:02d}.mp4"; video_clip(card,2.1,card_video,scene_index); scene_index+=1
+        card_video=folder/f"chapter-{ci:02d}.mp4"; video_clip(card,3.2,card_video,scene_index); scene_index+=1
         parts.append(("card",chapter["title"],None,card_video))
         for paragraph in chapter["paragraphs"]:
             for sentence in split_sentences(paragraph):
@@ -317,9 +322,10 @@ def render(item, index):
             sfx=folder/f"chapter-sfx-{pi:03d}.mp4"
             # short synthesized transition layered over the chapter card
             run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(silent),"-f","lavfi","-i",
-                 "anoisesrc=color=white:duration=0.55:amplitude=0.15","-f","lavfi","-i",
-                 "sine=frequency=68:duration=0.32:sample_rate=48000",
-                 "-filter_complex","[1:a]highpass=f=500,lowpass=f=7000,afade=t=out:st=0.15:d=0.4,volume=0.7[w];[2:a]afade=t=out:st=0.05:d=0.27,volume=0.9[h];[w][h]amix=inputs=2[s]",
+                 "anoisesrc=color=white:duration=1.15:amplitude=0.22","-f","lavfi","-i",
+                 "sine=frequency=68:duration=0.62:sample_rate=48000","-f","lavfi","-i",
+                 "sine=frequency=440:duration=0.9:sample_rate=48000",
+                 "-filter_complex","[1:a]highpass=f=450,lowpass=f=8500,afade=t=out:st=0.12:d=0.95,volume=0.95[w];[2:a]lowpass=f=150,afade=t=out:st=0.08:d=0.5,volume=1.15[h];[3:a]afade=t=out:st=0.35:d=0.5,volume=0.22[t];[w][h][t]amix=inputs=3:duration=longest[s]",
                  "-map","0:v","-map","[s]","-c:v","copy","-c:a","aac","-b:a","160k","-shortest",str(sfx)])
             final_entries.append(sfx)
         else:
@@ -327,9 +333,17 @@ def render(item, index):
                 still=folder/f"end-{pi:03d}.png"; draw_scene(still,label,scene_index,1000,item.get("series","WEALTH FACTORY"),"CONCLUSION")
                 dur=probe_duration(audio); clip=folder/f"end-{pi:03d}.mp4"; video_clip(still,dur,clip,scene_index)
             mux=folder/f"mux-{pi:03d}.mp4"
-            run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
-                 "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-12.5:TP=-1.2:LRA=7[a]",
-                 "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(mux)])
+            # Add restrained editorial accents every third spoken beat, not on every sentence.
+            if pi % 3 == 1:
+                run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
+                     "-f","lavfi","-i","anoisesrc=color=white:duration=0.42:amplitude=0.11",
+                     "-f","lavfi","-i","sine=frequency=92:duration=0.24:sample_rate=48000",
+                     "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]highpass=f=900,lowpass=f=6500,afade=t=out:st=0.08:d=0.34,volume=0.38[w];[3:a]lowpass=f=130,afade=t=out:st=0.03:d=0.21,volume=0.48[h];[v][w][h]amix=inputs=3:duration=first:dropout_transition=0[out]",
+                     "-map","0:v","-map","[out]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(mux)])
+            else:
+                run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
+                     "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-14:TP=-1.5:LRA=7[a]",
+                     "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(mux)])
             final_entries.append(mux)
     concat=folder/"concat.txt"
     concat.write_text("".join(f"file '{p.resolve()}'\n" for p in final_entries),encoding="utf-8")
@@ -344,8 +358,8 @@ def render(item, index):
     make_timed_srt(subtitle_entries, folder/"subtitles.srt")
     metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
       "resolution":"1920x1080","aspect_ratio":"16:9","fps":30,"duration_seconds":round(duration,2),
-      "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"voice loudness target -14 LUFS, original synthesized chapter impacts and whooshes",
-      "chapters":[c["title"] for c in chapters],"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards, approved Student Hustler mascot overlays using official poses",
+      "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"voice target -14 LUFS; original synthesized chapter whoosh, sub impact and tonal sting; restrained whoosh/impact accents on selected narration cuts",
+      "chapters":[c["title"] for c in chapters],"chapter_count":3,"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards, approved Student Hustler mascot overlays using official poses",
       "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback; identity preserved",
       "publication":"draft release only; never uploaded to YouTube by this workflow."}
     (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
