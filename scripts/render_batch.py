@@ -245,7 +245,7 @@ def main():
             idx, item = futures[future]
             try:
                 results.append(future.result())
-            except Exception as exc:
+            except BaseException as exc:
                 message = f"{type(exc).__name__}: {exc}"
                 failures.append({"index": idx, "title": str(item.get("title", "")), "error": message})
                 print(f"\nÉCHEC VIDÉO {idx}: {message}", flush=True)
