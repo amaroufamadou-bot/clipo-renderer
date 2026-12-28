@@ -1,11 +1,16 @@
 name: Wealth Factory FR — Vidéos longues 16:9
 
 on:
+  push:
+    branches: ["wealth-factory-long-form"]
+    paths:
+      - "briefs/default_long_form_fr.json"
+      - ".github/workflows/long-form-render.yml"
   workflow_dispatch:
     inputs:
       long_form_json:
-        description: "Tableau JSON de 1 à 2 vidéos longues (680 à 1 350 mots chacune)"
-        required: true
+        description: "JSON facultatif ; vide = brief français de démonstration intégré au dépôt"
+        required: false
         type: string
 
 permissions:
