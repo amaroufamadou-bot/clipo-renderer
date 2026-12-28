@@ -45,6 +45,25 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install edge-tts
+      - name: Construire la bibliothèque audio originale
+        run: python scripts/build_audio_library.py
+      - name: Vérifier les fichiers audio générés
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import wave
+          root = Path("assets/audio/generated")
+          required = ("ambience-bed.wav", "transition-whoosh.wav", "impact-deep.wav",
+                      "chapter-sting.wav", "editorial-click.wav", "short-riser.wav")
+          for name in required:
+              path = root / name
+              if not path.is_file():
+                  raise SystemExit(f"Audio manquant : {path}")
+              with wave.open(str(path), "rb") as audio:
+                  if audio.getframerate() != 48000 or audio.getnchannels() != 2:
+                      raise SystemExit(f"Format audio invalide : {path}")
+          print("6 assets audio stéréo 48 kHz validés.")
+          PY
       - name: Extraire les poses HD de Student Hustler
         run: |
           python - <<'PY'
