@@ -248,7 +248,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # a full PIPE can deadlock both processes on long scenes.
     proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
       "-vf",f"zoompan=z='1.005+0.020*on/{frames}+0.002*sin(on/30*1.15+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.10*sin(on/30*0.72+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.05*cos(on/30*0.61+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
-      "-c:v","libx264","-preset","ultrafast","-tune","fastdecode","-profile:v","main","-level:v","4.1","-crf","18","-maxrate","8M","-bufsize","16M","-c:a","aac","-b:a","160k","-shortest",str(out)],
+      "-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     for n in range(frames):
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
@@ -657,14 +657,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         text(d,kind,(39,149),15,(255,255,255))
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
-        # The virtual camera is applied by FFmpeg after frame input.
-        # This avoids resizing and cropping a full 1080x1920 PIL image on every frame.
-        # Intentional 8-bit treatment: reduce the vector frame to a compact pixel grid,
-        # quantize the palette, then enlarge with nearest-neighbour interpolation.
-        # This reproduces the blocky illustrated language of the user's reference clip.
-        pixel=im.resize((270,480),Image.Resampling.BILINEAR)
-        pixel=pixel.quantize(colors=64,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert("RGB")
-        im=pixel.resize((SW*DRAW_SCALE,SH*DRAW_SCALE),Image.Resampling.NEAREST)
+        # Keep the native 1080x1920 render intact: downscaling to 270x480 and
+        # enlarging with nearest-neighbour interpolation destroyed fine detail and text.
+        # Feed the full-resolution RGB frame directly to FFmpeg.
         proc.stdin.write(im.tobytes())
     proc.stdin.close(); code=proc.wait()
     if code: raise RuntimeError(f"FFmpeg motion scene failed with exit code {code}.")
