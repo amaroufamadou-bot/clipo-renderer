@@ -88,13 +88,26 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
+          import re
+
           editorial = Path("WEALTH_FACTORY_EDITORIAL.md").read_text(encoding="utf-8")
           baseline = Path("WEALTH_FACTORY_ANALYTICS_BASELINE_2026-12-28.md").read_text(encoding="utf-8")
-          required_editorial = ["40,1 %", "79,9 %", "Gagner 3 000 €", "24 secondes", "24 h", "7 jours"]
+
+          required_editorial = ["40,1 %", "79,9 %", "Gagner 3 000 €", "24 h", "7 jours"]
           required_baseline = ["708", "286", "40,1 %", "59,9 %", "189", "144", "128", "101"]
           missing = [f"editorial:{item}" for item in required_editorial if item not in editorial]
           missing += [f"baseline:{item}" for item in required_baseline if item not in baseline]
+
+          # Validate the actual Markdown row, not a wording-specific phrase such as "24 secondes".
+          top_video_row = re.search(
+              r"^\|\s*Gagner 3 000 €[^\n]*\|\s*144\s*\|\s*0:24\s*\|\s*0:52\s*\|",
+              editorial,
+              flags=re.MULTILINE,
+          )
+          if not top_video_row:
+              missing.append("editorial:ligne Analytics « Gagner 3 000 € » (144 vues, 0:24 / 0:52)")
+
           if missing:
-              raise SystemExit("Éléments Analytics absents : " + ", ".join(missing))
+              raise SystemExit("Éléments Analytics absents ou incohérents : " + ", ".join(missing))
           print("Rapport Analytics et stratégie éditoriale cohérents.")
           PY
