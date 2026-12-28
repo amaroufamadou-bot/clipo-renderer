@@ -1,9 +1,7 @@
 name: Wealth Factory FR — Production vidéo
 
 on:
-  push:
-    branches:
-      - wealth-factory-fr
+  # Code changes must not launch a production render; use the schedule or manual dispatch.
   schedule:
     - cron: "0 8,16 * * *"
   workflow_dispatch:
