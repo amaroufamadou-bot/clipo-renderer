@@ -29,7 +29,7 @@ Le rendu long format est **désactivé**. Le moteur de scènes actuel est portra
 
 ## Déclenchement automatique
 
-GitHub ne lance les événements schedule que depuis la branche par défaut. La branche de production française n'étant pas la branche par défaut, le workflow de production est volontairement manuel. Un workflow planifié sur main devra déclencher la branche française pour réactiver l'automatisation sans fusionner les branches.
+GitHub ne lance les événements schedule que depuis la branche par défaut. Le workflow « Wealth Factory FR — planificateur cloud », présent sur main, déclenche donc le workflow de production sur wealth-factory-fr à 08:00 et 16:00 UTC. Il est également possible de le lancer manuellement depuis Actions.
 
 ## Budget et sécurité
 
