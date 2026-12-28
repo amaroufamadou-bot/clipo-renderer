@@ -1,16 +1,22 @@
 # Wealth Factory — bibliothèque audio
 
-Cette bibliothèque est générée localement dans GitHub Actions à chaque rendu, sans abonnement, téléchargement tiers ni échantillon soumis à une licence externe.
+Bibliothèque d'effets et de musiques instrumentales originales, générées automatiquement dans GitHub Actions. Aucun enregistrement commercial, sample tiers ou morceau protégé n'est incorporé.
 
-## Catégories générées
-- `ambience-bed.wav` : fond instrumental discret, continu et sans voix.
-- `transition-whoosh.wav` : transitions et changements de plans.
-- `impact-deep.wav` : impacts graves pour les titres et les révélations.
-- `chapter-sting.wav` : signature sonore des trois actes.
-- `editorial-click.wav` : accents ponctuels sur les chiffres et mots-clés.
-- `short-riser.wav` : montée courte avant une révélation.
+## Musiques de fond originales
+- `music-finance-dynamic.wav` — rythme moderne et énergique (100 BPM), piste par défaut des vidéos finance.
+- `music-explainer-focus.wav` — ambiance calme pour les explications (84 BPM).
+- `music-suspense-reveal.wav` — tension légère pour les révélations (96 BPM).
 
-Les fichiers sont synthétisés par `scripts/build_audio_library.py` avec Python standard. Ils sont originaux et reproductibles. Les WAV générés sont des artefacts de build, pas des binaires committés dans Git.
+## Bruitages
+- `ambience-bed.wav` — texture ambiante continue.
+- `transition-whoosh.wav` — transitions.
+- `impact-deep.wav` — impacts graves.
+- `chapter-sting.wav` — signature des actes.
+- `editorial-click.wav` — accents ponctuels.
+- `short-riser.wav` — montées avant révélation.
+
+## Droits et utilisation
+Les compositions et effets sont synthétisés par le projet à partir de code original, sans sample ni enregistrement tiers. Ils ne nécessitent donc pas de licence musicale tierce ni d'attribution. Cela réduit le risque de réclamation liée à une piste commerciale, sans garantir contre une éventuelle réclamation automatisée erronée sur YouTube.
 
 ## Mixage
-Le fond est ajouté après assemblage, à faible niveau, avec priorité à la narration. Les effets ponctuels restent courts et ne doivent jamais masquer la voix. Sortie audio finale : AAC stéréo 48 kHz.
+La piste finance est utilisée par défaut. Elle est atténuée automatiquement sous la narration (sidechain ducking). Les autres musiques sont disponibles comme alternatives pour les prochains briefs.
