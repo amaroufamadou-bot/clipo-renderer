@@ -121,6 +121,50 @@ def build_riser() -> None:
     write_wav("short-riser.wav", samples)
 
 
+def build_music(name: str, bpm: int, progression: list[tuple[int, ...]], duration: float = 24.0) -> None:
+    """Create an original, loopable instrumental bed from synthesized tones only."""
+    count = int(RATE * duration)
+    beat = 60.0 / bpm
+    bar = beat * 4
+    # A gentle, restrained synth arrangement: bass pulse, chord pad and high pluck.
+    roots = [55.0, 65.41, 73.42, 49.0, 55.0, 65.41, 82.41, 73.42]
+    samples: list[float] = []
+    phases = [0.0] * 8
+    for i in range(count):
+        t = i / RATE
+        bar_index = int(t / bar) % len(progression)
+        within = t % bar
+        chord = progression[bar_index]
+        root = roots[bar_index]
+        beat_phase = (t % beat) / beat
+        pulse = max(0.0, 1.0 - beat_phase) ** 2
+        # Soft bass on every beat; chord tones are sustained with slow modulation.
+        bass = math.sin(2 * math.pi * root * t) * (0.34 + 0.16 * pulse)
+        pad = 0.0
+        for j, semitones in enumerate(chord[:4]):
+            freq = 220.0 * (2 ** (semitones / 12.0))
+            phases[j] += 2 * math.pi * freq / RATE
+            pad += math.sin(phases[j] + 0.08 * math.sin(2 * math.pi * 0.07 * t)) / (j + 1)
+        pluck_freq = 440.0 * (2 ** (chord[int((t / beat) % 4)] / 12.0))
+        pluck = math.sin(2 * math.pi * pluck_freq * t) * math.exp(-5.5 * (within % beat))
+        swell = 0.78 + 0.22 * math.sin(2 * math.pi * 0.045 * t)
+        value = swell * (0.075 * bass + 0.030 * pad + 0.012 * pluck)
+        # 40 ms edge fades make the loop seamless when FFmpeg stream-loops it.
+        edge = min(1.0, t / 0.04, (duration - t) / 0.04)
+        samples.append(value * max(0.0, edge))
+    write_wav(name, samples)
+
+
+def build_music_library() -> None:
+    # Chord intervals relative to A: minor/major color kept subtle under narration.
+    build_music("music-finance-dynamic.wav", 100,
+                [(0, 3, 7, 10), (5, 8, 12, 15), (3, 7, 10, 14), (7, 10, 14, 17)])
+    build_music("music-explainer-focus.wav", 84,
+                [(0, 4, 7, 11), (5, 9, 12, 16), (2, 5, 9, 12), (7, 11, 14, 17)])
+    build_music("music-suspense-reveal.wav", 96,
+                [(0, 3, 6, 10), (1, 5, 8, 12), (5, 8, 11, 15), (7, 10, 14, 17)])
+
+
 if __name__ == "__main__":
     build_bed()
     build_whoosh()
@@ -128,4 +172,5 @@ if __name__ == "__main__":
     build_sting()
     build_click()
     build_riser()
+    build_music_library()
     print(f"Audio library generated: {OUT}")
