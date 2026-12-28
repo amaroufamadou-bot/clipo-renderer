@@ -5,8 +5,9 @@
   "assets": [
     {
       "file": "music-finance-dynamic.wav",
-      "role": "main_finance_background_music",
-      "bpm": 100
+      "role": "quiet_vintage_piano_finance_background_music",
+      "bpm": 82,
+      "license": "original procedural composition"
     },
     {
       "file": "music-explainer-focus.wav",
@@ -20,34 +21,35 @@
     },
     {
       "file": "ambience-bed.wav",
-      "role": "continuous_ambient_texture",
+      "role": "legacy_unused_continuous_ambience",
       "mix_db": -22
     },
     {
       "file": "transition-whoosh.wav",
-      "role": "scene_transition",
-      "mix_db": -9
+      "role": "soft_chapter_transition_only",
+      "mix_db": -20,
+      "duration_seconds": 0.62
     },
     {
       "file": "impact-deep.wav",
-      "role": "low_frequency_impact",
+      "role": "legacy_unused_effect",
       "mix_db": -8
     },
     {
       "file": "chapter-sting.wav",
-      "role": "chapter_signature",
+      "role": "legacy_unused_effect",
       "mix_db": -14
     },
     {
       "file": "editorial-click.wav",
-      "role": "editorial_accent",
+      "role": "legacy_unused_effect",
       "mix_db": -18
     },
     {
       "file": "short-riser.wav",
-      "role": "pre_reveal_riser",
+      "role": "legacy_unused_effect",
       "mix_db": -16
     }
   ],
-  "target": "Narration stays foregrounded; music ducks under speech."
+  "target": "Narration foreground; quiet original piano bed ducked under speech; one soft tonal whoosh at each of three chapter cards; no continuous ambience or sentence-level SFX."
 }
