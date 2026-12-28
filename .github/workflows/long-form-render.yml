@@ -1,0 +1,83 @@
+name: Wealth Factory FR — Vidéos longues 16:9
+
+on:
+  workflow_dispatch:
+    inputs:
+      long_form_json:
+        description: "Tableau JSON de 1 à 2 vidéos longues (680 à 1 350 mots chacune)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wealth-factory-long-form
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Rendu natif paysage et contrôles qualité
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer FFmpeg et les polices
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          ffmpeg -version | head -n 1
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Installer les dépendances
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install edge-tts
+      - name: Compilation et tests
+        run: |
+          python -m compileall -q scripts tests
+          python -m unittest tests.test_long_form -v
+      - name: Générer les vidéos longues natives
+        env:
+          LONG_FORM_JSON: \${{ inputs.long_form_json }}
+          CLIPO_VOICE_ID: fr-FR-HenriNeural
+          CLIPO_VOICE_RATE: "-2%"
+        run: python scripts/render_long_form.py
+      - name: Préparer les fichiers de livraison
+        run: |
+          python - <<'PY'
+          import json, re, shutil
+          from pathlib import Path
+          root = Path("long-form-output")
+          release = Path("release-assets")
+          release.mkdir(exist_ok=True)
+          items = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          if not items:
+              raise SystemExit("Aucun master long format validé.")
+          for item in items:
+              folder = root / item["folder"]
+              slug = re.sub(r"[^a-z0-9]+", "-", item["title"].lower()).strip("-")[:48] or "video-longue"
+              stem = f"{item['folder']}-{slug}"
+              for source, suffix in (("clipo-video.mp4", ".mp4"), ("thumbnail.jpg", "-thumbnail.jpg"),
+                                     ("subtitles.srt", ".srt"), ("metadata.json", ".json"), ("credits.txt", "-credits.txt")):
+                  shutil.copy2(folder / source, release / (stem + suffix))
+          shutil.copy2(root / "index.json", release / "index.json")
+          PY
+      - name: Créer une Release brouillon non publique
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: wealth-factory-long-\${{ github.run_id }}
+          name: Wealth Factory FR — vidéos longues #\${{ github.run_number }} — à vérifier
+          draft: true
+          prerelease: false
+          make_latest: false
+          files: release-assets/*
+      - name: Résumé de production
+        if: always()
+        run: |
+          echo "## Wealth Factory FR — vidéos longues" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f long-form-output/index.json ]; then cat long-form-output/index.json >> "$GITHUB_STEP_SUMMARY"; else echo "Aucun master validé." >> "$GITHUB_STEP_SUMMARY"; fi
