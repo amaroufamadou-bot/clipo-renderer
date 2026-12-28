@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse, asyncio, json, os, re, shutil, subprocess
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "long-form-output"
@@ -95,6 +95,37 @@ def fitted_lines(draw, text, max_width, max_height, start=64, minimum=30, spacin
     f = font(minimum, True)
     return f, wrap_text(draw, text, f, max_width)[:max(1, max_height // int(minimum*spacing))], int(minimum*spacing)
 
+def mascot_asset(pose):
+    """Prefer the approved HD Student Hustler sprites; retain legacy sprites as fallback."""
+    hd = ROOT / "assets" / f"student-hustler-{pose}-hd.webp"
+    legacy = ROOT / "assets" / f"student-hustler-{pose}.webp"
+    return hd if hd.is_file() else (legacy if legacy.is_file() else None)
+
+
+def paste_mascot(canvas, pose="standing", height=360, x=None, y=None):
+    """Composite the real approved mascot without redrawing or altering its identity."""
+    source = mascot_asset(pose)
+    if source is None:
+        return False
+    with Image.open(source) as opened:
+        sprite = opened.convert("RGBA")
+    ratio = height / max(1, sprite.height)
+    sprite = sprite.resize((max(1, int(sprite.width * ratio)), height), Image.Resampling.LANCZOS)
+    if x is None:
+        x = W - sprite.width - 54
+    if y is None:
+        y = H - height - 86
+    alpha = sprite.getchannel("A")
+    shadow = alpha.filter(ImageFilter.GaussianBlur(13)).point(lambda p: int(p * 0.62))
+    shadow_layer = Image.new("RGBA", sprite.size, (0, 0, 0, 0))
+    shadow_layer.putalpha(shadow)
+    canvas_rgba = canvas.convert("RGBA")
+    canvas_rgba.alpha_composite(shadow_layer, (x + 8, y + 10))
+    canvas_rgba.alpha_composite(sprite, (x, y))
+    canvas.paste(canvas_rgba.convert("RGB"))
+    return True
+
+
 def draw_scene(path, text, index, total, series, chapter):
     im = Image.new("RGB", (W, H), NAVY); d = ImageDraw.Draw(im)
     accent = [ORANGE, BLUE, GOLD, RED][index % 4]
@@ -111,7 +142,7 @@ def draw_scene(path, text, index, total, series, chapter):
     if index % 2 == 0:
         d.text((78, 225), f"{index+1:02d}", font=font(100, True), fill=accent)
         d.text((82, 355), "À RETENIR", font=font(24, True), fill=GOLD)
-        f, lines, step = fitted_lines(d, text, 1500, 470, 58, 34, 1.2)
+        f, lines, step = fitted_lines(d, text, 1230, 470, 58, 32, 1.2)
         y = 430
         for line in lines:
             d.text((82, y), line, font=f, fill=WHITE, stroke_width=0); y += step
@@ -122,12 +153,13 @@ def draw_scene(path, text, index, total, series, chapter):
         d.text((78, 245), "DÉCRYPTAGE", font=font(24, True), fill=accent)
         d.text((78, 325), keyword, font=font(49, True), fill=GOLD)
         d.rounded_rectangle((660, 220, 1830, 900), radius=28, fill=PANEL, outline=(58, 87, 118), width=3)
-        f, lines, step = fitted_lines(d, text, 1030, 560, 56, 32, 1.2)
+        f, lines, step = fitted_lines(d, text, 760, 560, 56, 30, 1.2)
         y = 300
         for line in lines:
             d.text((730, y), line, font=f, fill=WHITE); y += step
     d.text((78, 1000), "BUSINESS • ARGENT • DÉCISIONS", font=font(18, True), fill=MUTED)
     d.text((1730, 1000), f"{index+1:02d}/{total:02d}", font=font(20, True), fill=GOLD)
+    paste_mascot(im, ("standing", "pointing", "presenting")[index % 3], height=350)
     im.save(path)
 
 def draw_chapter_card(path, title, number, total):
@@ -139,12 +171,13 @@ def draw_chapter_card(path, title, number, total):
     d.polygon([(0,780),(W,540),(W,1080),(0,1080)],fill=(9,22,42))
     d.text((112,170),"WEALTH FACTORY  /  DOSSIER",font=font(24,True),fill=GOLD)
     d.rounded_rectangle((112,245,126,785),radius=6,fill=accent)
-    f,lines,step=fitted_lines(d,title,1450,450,112,54,1.12)
+    f,lines,step=fitted_lines(d,title,1050,450,112,48,1.12)
     y=330
     for line in lines:
         d.text((174,y),line,font=f,fill=WHITE,stroke_width=1,stroke_fill=(4,8,19)); y+=step
     d.text((174,825),"LE DÉCRYPTAGE CONTINUE",font=font(22,True),fill=MUTED)
     d.text((1730,825),f"{number:02d} / {total:02d}",font=font(20,True),fill=accent)
+    paste_mascot(im, "presenting", height=390)
     im.save(path)
 
 def make_srt(text, duration, target):
@@ -282,7 +315,8 @@ def render(item, index):
     metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
       "resolution":"1920x1080","aspect_ratio":"16:9","fps":30,"duration_seconds":round(duration,2),
       "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"voice loudness target -14 LUFS, original synthesized chapter impacts and whooshes",
-      "chapters":[c["title"] for c in chapters],"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards",
+      "chapters":[c["title"] for c in chapters],"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards, approved Student Hustler mascot overlays using official poses",
+      "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback; identity preserved",
       "publication":"draft release only; never uploaded to YouTube by this workflow."}
     (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
     (folder/"credits.txt").write_text("Visuels : compositions graphiques originales générées par Clipo.\nVoix : Edge TTS.\nEffets : bruitages synthétiques originaux générés par FFmpeg.\n",encoding="utf-8")
