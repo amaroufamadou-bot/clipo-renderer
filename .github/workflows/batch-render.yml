@@ -1,13 +1,11 @@
 name: Wealth Factory FR — Production vidéo
 
 on:
-  # Code changes must not launch a production render; use the schedule or manual dispatch.
-  schedule:
-    - cron: "0 8,16 * * *"
+  # Le déclenchement planifié est géré depuis la branche par défaut (main).
   workflow_dispatch:
     inputs:
       batch_json:
-        description: "Lot JSON de 1 à 5 vidéos — scripts en français"
+        description: "Lot JSON de 1 à 5 Shorts — laisser vide pour utiliser le lot français par défaut"
         required: false
         type: string
 
@@ -80,11 +78,11 @@ jobs:
           python -m pip install -r requirements.txt
           python -m compileall -q render.py motion_scene.py scripts tests
           python -m unittest discover -s tests -v
-      - name: Utiliser la synthèse vocale française naturelle
+      - name: Installer la synthèse vocale française
         run: python -m pip install edge-tts
-      - name: Générer le Short en français
+      - name: Générer les Shorts demandés
         env:
-          BATCH_JSON: '[{"title":"2027 : 5 réglages financiers à faire avant le 1er janvier","hook":"Avant de commencer 2027, vérifie ces cinq points : ils peuvent éviter que ton budget parte dans tous les sens.","script":"Le premier janvier arrive vite. Avant 2027, fais cinq vérifications simples. Un : regarde tes dépenses fixes et repère ce qui a augmenté. Deux : liste tes abonnements et supprime ceux que tu n’utilises plus. Trois : fixe un montant réaliste à mettre de côté à chaque rentrée d’argent, même petit. Quatre : note toutes tes échéances de crédit et de factures pour éviter les frais de retard. Cinq : définis une limite pour tes achats plaisir. Ne cherche pas à tout changer en une journée. Un budget clair et suivi chaque mois vaut mieux qu’une résolution impossible à tenir.","cta":"Enregistre ce Short et fais ton bilan avant le 1er janvier. Abonne-toi à Wealth Factory.","style":"navy-gold","format":"short","character_style":"student-hustler"},{"title":"En 2027, évite ces 3 pièges qui vident ton compte","hook":"Nouvelle année, mêmes erreurs ? Voici trois pièges financiers à éviter en 2027.","script":"En 2027, méfie-toi de trois pièges qui peuvent coûter cher. Premier piège : acheter en plusieurs fois sans regarder le coût total et les échéances qui s’accumulent. Deuxième piège : investir dans une offre qui promet des gains rapides ou garantis. Un rendement élevé n’est jamais sans risque, et une promesse de profit certain doit t’alerter. Troisième piège : augmenter ton train de vie dès que tes revenus progressent, sans renforcer ton épargne de sécurité. Avant chaque décision, prends le temps de vérifier les frais, les conditions et les risques. La meilleure résolution financière, c’est de décider avec des chiffres, pas sous pression.","cta":"Partage ce Short à quelqu’un qui prépare ses finances pour 2027. Abonne-toi à Wealth Factory.","style":"navy-gold","format":"short","character_style":"student-hustler"}]'
+          BATCH_JSON: ${{ inputs.batch_json || '' }}
           CLIPO_VOICE_ID: fr-FR-HenriNeural
           CLIPO_VOICE_RATE: "-4%"
           CLIPO_VOICE_PITCH: "-1Hz"
@@ -97,7 +95,11 @@ jobs:
           root = Path("batch-output")
           out = Path("release-assets")
           out.mkdir(exist_ok=True)
-          for item in json.loads((root / "index.json").read_text(encoding="utf-8")):
+          items = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          failures = json.loads((root / "failures.json").read_text(encoding="utf-8"))
+          if failures or not items:
+              raise SystemExit("Lot incomplet ou vide : aucune Release ne sera créée.")
+          for item in items:
               folder = root / item["folder"]
               slug = re.sub(r"[^a-z0-9]+", "-", item["title"].lower()).strip("-")[:48] or "video"
               stem = f"{int(item['index']):02d}-{slug}"
@@ -110,26 +112,31 @@ jobs:
                   shutil.copy2(folder / source, out / (stem + ext))
           shutil.copy2(root / "index.json", out / "index.json")
           PY
-      - name: Publier les MP4 validés
+      - name: Créer une Release brouillon non publique
         uses: softprops/action-gh-release@v2
         with:
           tag_name: wealth-factory-fr-${{ github.run_id }}
-          name: Wealth Factory FR — lot #${{ github.run_number }}
-          draft: false
+          name: Wealth Factory FR — lot #${{ github.run_number }} — à vérifier
+          draft: true
           prerelease: false
-          make_latest: true
+          make_latest: false
           files: release-assets/*
       - name: Résumé de production
+        if: always()
         run: |
-          echo "## Wealth Factory FR — lot terminé" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Wealth Factory FR — rapport de production" >> "$GITHUB_STEP_SUMMARY"
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           from pathlib import Path
-          items = json.loads(Path("batch-output/index.json").read_text(encoding="utf-8"))
-          failures = json.loads(Path("batch-output/failures.json").read_text(encoding="utf-8"))
+          root = Path("batch-output")
+          if not (root / "index.json").exists():
+              print("Aucun résultat de rendu disponible.")
+              raise SystemExit(0)
+          items = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          failures = json.loads((root / "failures.json").read_text(encoding="utf-8"))
           print(f"Vidéos validées : {len(items)}")
           for item in items:
-              print(f"- {item['title']} — {item['duration_seconds']} s")
+              print(f"- {item['title']} — {item.get('duration_seconds', 'durée non indiquée')} s")
           print(f"Échecs : {len(failures)}")
           for item in failures:
               print(f"- {item['title']} — {item['error']}")
