@@ -69,7 +69,6 @@ def wrap_text(draw, text, fnt, max_width):
             if line: result.append(line)
             line = word
     if line: result.append(line)
-    if line: result.append(line)
     return result
 
 def fitted_lines(draw, text, max_width, max_height, start=64, minimum=30, spacing=1.2):
