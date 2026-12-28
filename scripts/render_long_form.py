@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Native 16:9 French long-form renderer for Wealth Factory."""
+"""Punchy chapter-based 16:9 French renderer for Wealth Factory."""
 from __future__ import annotations
-import argparse, json, os, re, subprocess
+import argparse, asyncio, json, os, re, shutil, subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "long-form-output"
 W, H = 1920, 1080
-NAVY, PANEL = (9, 22, 43), (19, 39, 67)
-WHITE, MUTED = (245, 248, 252), (171, 190, 211)
-ORANGE, BLUE, GOLD = (245, 155, 55), (73, 158, 219), (230, 190, 105)
+NAVY, PANEL = (7, 15, 30), (18, 35, 59)
+WHITE, MUTED = (248, 250, 255), (170, 190, 215)
+ORANGE, BLUE, GOLD, RED = (255, 139, 38), (54, 166, 244), (255, 205, 76), (244, 76, 82)
+CHAPTER_NAMES = ["LE VRAI PROBLÈME", "REPRENDRE LE CONTRÔLE", "LES CHIFFRES À SURVEILLER",
+                 "LA MÉTHODE CONCRÈTE", "PASSER À L’ACTION", "CE QU’IL FAUT RETENIR"]
 
 def font(size, bold=False):
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
@@ -22,15 +24,27 @@ def words(text):
 def split_sentences(text):
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
 
+def split_chapters(script):
+    paragraphs = [p.strip() for p in script.split("\n") if p.strip()]
+    if len(paragraphs) < 4:
+        sentences = split_sentences(script)
+        size = max(1, (len(sentences) + 4) // 5)
+        paragraphs = [" ".join(sentences[i:i+size]) for i in range(0, len(sentences), size)]
+    count = min(6, max(4, round(len(paragraphs) / 2)))
+    buckets = [[] for _ in range(count)]
+    total = sum(len(words(p)) for p in paragraphs)
+    target = total / count
+    idx, running = 0, 0
+    for p in paragraphs:
+        if idx < count - 1 and running >= target * (idx + 1):
+            idx += 1
+        buckets[idx].append(p)
+        running += len(words(p))
+    return [{"title": CHAPTER_NAMES[i % len(CHAPTER_NAMES)], "paragraphs": b}
+            for i, b in enumerate(buckets) if b]
+
 def make_scenes(item):
-    scenes, current, count = [], [], 0
-    for sentence in split_sentences(item["script"]):
-        n = len(words(sentence))
-        if current and count + n > 62:
-            scenes.append(" ".join(current)); current, count = [], 0
-        current.append(sentence); count += n
-    if current: scenes.append(" ".join(current))
-    return scenes
+    return [s for p in item["script"].split("\n") if p.strip() for s in split_sentences(p)]
 
 def validate_item(item):
     if not isinstance(item, dict):
@@ -55,158 +69,195 @@ def wrap_text(draw, text, fnt, max_width):
             if line: result.append(line)
             line = word
     if line: result.append(line)
+    if line: result.append(line)
     return result
 
-def draw_scene(path, text, index, total, series):
+def fitted_lines(draw, text, max_width, max_height, start=64, minimum=30, spacing=1.2):
+    for size in range(start, minimum - 1, -2):
+        f = font(size, True); lines = wrap_text(draw, text, f, max_width)
+        if len(lines) * int(size * spacing) <= max_height:
+            return f, lines, int(size * spacing)
+    f = font(minimum, True)
+    return f, wrap_text(draw, text, f, max_width)[:max(1, max_height // int(minimum*spacing))], int(minimum*spacing)
+
+def draw_scene(path, text, index, total, series, chapter):
     im = Image.new("RGB", (W, H), NAVY); d = ImageDraw.Draw(im)
-    # Alternating editorial compositions: full-bleed typography, data cards and split layouts.
-    accent = [ORANGE, BLUE, GOLD, (78, 190, 160)][index % 4]
-    d.rectangle((0, 0, W, 14), fill=accent)
-    d.text((84, 48), "WEALTH FACTORY", font=font(24, True), fill=GOLD)
-    d.text((84, 84), series[:64].upper(), font=font(17, True), fill=MUTED)
-    d.rounded_rectangle((84, 132, 1836, 140), radius=4, fill=(38, 58, 84))
-    d.rounded_rectangle((84, 132, 84 + int(1752 * (index + 1) / max(total, 1)), 140), radius=4, fill=accent)
+    accent = [ORANGE, BLUE, GOLD, RED][index % 4]
+    # Strong editorial frame, safe margins, responsive typography.
+    d.rectangle((0, 0, W, 18), fill=accent)
+    d.text((76, 48), "WEALTH FACTORY", font=font(25, True), fill=GOLD)
+    d.text((76, 91), chapter.upper()[:54], font=font(20, True), fill=MUTED)
+    d.rounded_rectangle((76, 142, 1844, 151), radius=4, fill=(37, 54, 76))
+    d.rounded_rectangle((76, 142, 76 + int(1768 * (index+1) / max(total,1)), 151), radius=4, fill=accent)
     clean = re.sub(r"[^A-Za-zÀ-ÿ0-9€% ]", " ", text)
     tokens = clean.split()
-    keyword = max(tokens, key=len).upper()[:18] if tokens else "ARGENT"
-    lower = text.lower()
-    if index % 3 == 0:
-        # Cinematic title card
-        d.text((88, 220), f"{index + 1:02d}", font=font(112, True), fill=accent)
-        d.text((92, 370), "À RETENIR", font=font(25, True), fill=GOLD)
-        y = 445
-        for line in wrap_text(d, text, font(43, True), 1180)[:5]:
-            d.text((92, y), line, font=font(43, True), fill=WHITE); y += 68
-        d.rounded_rectangle((1430, 250, 1815, 800), radius=34, fill=PANEL, outline=accent, width=3)
-        d.text((1470, 335), "LE MOT CLÉ", font=font(19, True), fill=MUTED)
-        d.text((1465, 430), keyword[:10], font=font(42, True), fill=accent)
-        d.text((1465, 510), keyword[10:], font=font(30, True), fill=WHITE)
-        d.ellipse((1515, 610, 1730, 825), outline=accent, width=12)
-        d.arc((1515, 610, 1730, 825), 210, 330, fill=GOLD, width=16)
-    elif index % 3 == 1:
-        # Editorial split screen
-        d.rectangle((0, 175, 760, 1080), fill=(13, 31, 55))
-        d.text((88, 250), "DÉCRYPTAGE", font=font(23, True), fill=accent)
-        d.text((84, 340), keyword, font=font(58, True), fill=WHITE)
-        d.text((88, 440), f"ÉTAPE {index + 1:02d}", font=font(22, True), fill=GOLD)
-        y = 520
-        for line in wrap_text(d, text, font(29, True), 600)[:7]:
-            d.text((88, y), line, font=font(29, True), fill=WHITE); y += 48
-        d.rounded_rectangle((850, 255, 1805, 850), radius=28, fill=PANEL, outline=(55, 84, 116), width=3)
-        d.text((925, 315), "LES CHIFFRES À SUIVRE", font=font(25, True), fill=GOLD)
-        labels = ["REVENUS", "CHARGES", "OBJECTIFS"]
-        vals = [0.86, 0.58, 0.34]
-        for j, (label, val) in enumerate(zip(labels, vals)):
-            yy = 435 + j * 125
-            d.text((925, yy), label, font=font(21, True), fill=MUTED)
-            d.rounded_rectangle((925, yy + 42, 1715, yy + 72), radius=14, fill=(40, 61, 87))
-            d.rounded_rectangle((925, yy + 42, 925 + int(790 * val), yy + 72), radius=14, fill=[ORANGE, BLUE, GOLD][j])
+    keyword = max(tokens, key=len).upper()[:16] if tokens else "ARGENT"
+    # Alternating layouts, no arbitrary fake financial figures.
+    if index % 2 == 0:
+        d.text((78, 225), f"{index+1:02d}", font=font(100, True), fill=accent)
+        d.text((82, 355), "À RETENIR", font=font(24, True), fill=GOLD)
+        f, lines, step = fitted_lines(d, text, 1500, 470, 58, 34, 1.2)
+        y = 430
+        for line in lines:
+            d.text((82, y), line, font=f, fill=WHITE, stroke_width=0); y += step
+        d.rounded_rectangle((1450, 780, 1830, 900), radius=22, fill=PANEL, outline=accent, width=4)
+        d.text((1480, 815), keyword[:13], font=font(31, True), fill=accent)
     else:
-        # Oversized statement with a visual meter
-        d.text((90, 225), "CE QU'IL FAUT COMPRENDRE", font=font(22, True), fill=accent)
-        y = 310
-        for line in wrap_text(d, text, font(40, True), 1450)[:6]:
-            d.text((90, y), line, font=font(40, True), fill=WHITE); y += 65
-        d.rounded_rectangle((90, 790, 1815, 890), radius=22, fill=PANEL, outline=(55, 84, 116), width=2)
-        d.text((125, 820), keyword, font=font(28, True), fill=accent)
-        d.rounded_rectangle((560, 827, 1755, 854), radius=13, fill=(40, 61, 87))
-        d.rounded_rectangle((560, 827, 560 + int(1195 * ((index % 7) + 3) / 10), 854), radius=13, fill=accent)
-    d.text((90, 1000), "UNE MÉTHODE CLAIRE. DES CHOIX ÉCLAIRÉS.", font=font(18, True), fill=MUTED)
-    d.text((1740, 1000), f"{index + 1}/{total}", font=font(18, True), fill=GOLD)
+        d.rectangle((0, 190, 580, 1080), fill=(12, 27, 47))
+        d.text((78, 245), "DÉCRYPTAGE", font=font(24, True), fill=accent)
+        d.text((78, 325), keyword, font=font(49, True), fill=GOLD)
+        d.rounded_rectangle((660, 220, 1830, 900), radius=28, fill=PANEL, outline=(58, 87, 118), width=3)
+        f, lines, step = fitted_lines(d, text, 1030, 560, 56, 32, 1.2)
+        y = 300
+        for line in lines:
+            d.text((730, y), line, font=f, fill=WHITE); y += step
+    d.text((78, 1000), "BUSINESS • ARGENT • DÉCISIONS", font=font(18, True), fill=MUTED)
+    d.text((1730, 1000), f"{index+1:02d}/{total:02d}", font=font(20, True), fill=GOLD)
     im.save(path)
 
-def make_srt(text, duration, path):
-    tokens = words(text); groups = [" ".join(tokens[i:i+7]) for i in range(0, len(tokens), 7)]
-    weights = [max(1, len(words(g))) for g in groups]; total = sum(weights)
-    def stamp(t):
-        ms = int(round(t * 1000)); h, ms = divmod(ms, 3600000); m, ms = divmod(ms, 60000); s, ms = divmod(ms, 1000)
-        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
-    blocks, cursor = [], 0.0
-    for i, (group, weight) in enumerate(zip(groups, weights), 1):
-        end = duration * sum(weights[:i]) / total
-        blocks.append(f"{i}\n{stamp(cursor)} --> {stamp(end)}\n{group}"); cursor = end
-    path.write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+def draw_chapter_card(path, title, number, total):
+    im=Image.new("RGB",(W,H),(5,10,22)); d=ImageDraw.Draw(im)
+    accent=[ORANGE,BLUE,GOLD,RED][(number-1)%4]
+    d.rectangle((0,0,W,22),fill=accent)
+    d.text((100,180),"WEALTH FACTORY  /  DOSSIER",font=font(25,True),fill=GOLD)
+    d.text((100,290),f"PARTIE {number:02d}",font=font(46,True),fill=accent)
+    f,lines,step=fitted_lines(d,title,1550,340,104,54,1.18)
+    y=390
+    for line in lines:
+        d.text((100,y),line,font=f,fill=WHITE); y+=step
+    d.rectangle((100,850,1820,862),fill=(34,48,68))
+    d.rectangle((100,850,100+int(1720*number/total),862),fill=accent)
+    d.text((100,910),"ON PASSE À LA SUITE",font=font(22,True),fill=MUTED)
+    im.save(path)
 
 def run(cmd):
     subprocess.run(cmd, check=True)
 
+def probe_duration(path):
+    data=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","json",str(path)],text=True))
+    return float(data["format"]["duration"])
+
+async def tts(text, path, voice, rate, pitch):
+    import edge_tts
+    await edge_tts.Communicate(text, voice, rate=rate, pitch=pitch).save(str(path))
+
+def video_clip(image_path, duration, output, index):
+    direction=1 if index%2==0 else -1
+    x_expr="iw/2-(iw/zoom/2)" if direction==1 else "iw/2-(iw/zoom/2)+((iw-iw/zoom)/4)"
+    z="min(zoom+0.0012,1.12)"
+    vf=(f"zoompan=z='{z}':x='{x_expr}':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30,"
+        f"eq=contrast=1.08:saturation=1.12,format=yuv420p")
+    run(["ffmpeg","-y","-hide_banner","-loglevel","error","-loop","1","-framerate","30","-i",str(image_path),
+         "-t",f"{duration:.3f}","-vf",vf,"-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",str(output)])
+
+def add_audio_and_fx(video_path, narration_path, output, chapter_start=False):
+    # Synthesized original impact + short noise whoosh; no copyrighted sound library.
+    fx_filter="anoisesrc=color=white:duration=0.55:amplitude=0.18,highpass=f=500,lowpass=f=7000,afade=t=out:st=0.18:d=0.37,volume=0.75[whoosh];sine=frequency=72:duration=0.32:sample_rate=48000,afade=t=out:st=0.05:d=0.27,volume=0.9[hit];[whoosh][hit]amix=inputs=2:duration=longest[sfx]"
+    if chapter_start:
+        run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(narration_path),"-f","lavfi","-i",fx_filter,
+             "-filter_complex","[0:a]volume=1.45,highpass=f=75,loudnorm=I=-14:TP=-1.0:LRA=8[voice];[voice][sfx]amix=inputs=2:duration=first:dropout_transition=0[out]",
+             "-map","0:v","-map","[out]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(output)])
+    else:
+        run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(narration_path),"-i",str(video_path),
+             "-filter_complex","[0:a]volume=1.45,highpass=f=75,loudnorm=I=-14:TP=-1.0:LRA=8[a]",
+             "-map","1:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(output)])
+
 def render(item, index):
     validate_item(item); OUT.mkdir(parents=True, exist_ok=True)
-    folder = OUT / f"video-{index:02d}"
-    if folder.exists():
-        import shutil; shutil.rmtree(folder)
+    folder=OUT/f"video-{index:02d}"
+    if folder.exists(): shutil.rmtree(folder)
     folder.mkdir(parents=True)
-    narration = item["hook"].strip() + " " + item["script"].strip() + " " + item["cta"].strip()
-    audio = folder / "narration.mp3"
-    import asyncio, edge_tts
-    voice = os.environ.get("CLIPO_VOICE_ID", "fr-FR-RemyMultilingualNeural")
-    rate = os.environ.get("CLIPO_VOICE_RATE", "+6%")
-    async def speak():
-        await edge_tts.Communicate(narration, voice, rate=rate).save(str(audio))
-    asyncio.run(speak())
-    probe = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(audio)], text=True))
-    duration = float(probe["format"]["duration"])
-    if not 300 <= duration <= 600:
-        raise ValueError(f"Durée de narration hors cible : {duration:.1f}s (attendu 300–600s).")
-    scene_texts = [item["hook"].strip()] + make_scenes(item) + [item["cta"].strip()]
-    weights = [max(1, len(words(x))) for x in scene_texts]; weight_total = sum(weights)
-    concat_path = folder / "motion-scenes.txt"; entries = []
-    for i, (scene, weight) in enumerate(zip(scene_texts, weights)):
-        png = folder / f"scene-{i:03d}.png"
-        draw_scene(png, scene, i, len(scene_texts), item.get("series", "FINANCES PERSONNELLES"))
-        scene_duration = duration * weight / weight_total
-        clip = folder / f"motion-{i:03d}.mp4"
-        direction = 1 if i % 2 == 0 else -1
-        zoom = "min(zoom+0.00035,1.075)"
-        x_expr = "iw/2-(iw/zoom/2)" if direction == 1 else "iw/2-(iw/zoom/2)+((iw-iw/zoom)/5)"
-        vf = (f"zoompan=z='{zoom}':x='{x_expr}':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30,"
-              f"fade=t=in:st=0:d=0.25,fade=t=out:st={max(0.1, scene_duration-0.25):.3f}:d=0.25,format=yuv420p")
-        run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-loop", "1", "-framerate", "30",
-             "-i", str(png), "-t", f"{scene_duration:.3f}", "-vf", vf, "-an",
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", str(clip)])
-        entries.append(f"file '{clip.resolve()}'\n")
-    concat_path.write_text("".join(entries), encoding="utf-8")
-    video = folder / "clipo-video.mp4"
-    run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(concat_path), "-i", str(audio),
-         "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-profile:v", "high",
-         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
-         "-shortest", "-movflags", "+faststart", str(video)])
-    thumb = folder / "thumbnail.jpg"
-    draw_scene(thumb, item["hook"], 0, 1, "WEALTH FACTORY — VIDÉO LONGUE")
-    with Image.open(thumb) as image:
-        image.resize((1280, 720), Image.Resampling.LANCZOS).save(thumb, quality=94)
-    make_srt(narration, duration, folder / "subtitles.srt")
-    metadata = {"title": item["title"], "description": item.get("description", ""), "format": "YouTube long-form native landscape",
-      "resolution": "1920x1080", "aspect_ratio": "16:9", "fps": 30, "duration_seconds": round(duration, 2),
-      "voice": voice, "voice_rate": rate, "word_count": len(words(narration)),
-      "visual_method": "Native 1920x1080 landscape scenes; no portrait source or blurred side-fill.",
-      "publication": "draft release only; never uploaded to YouTube by this workflow."}
-    (folder / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
-    (folder / "credits.txt").write_text("Visuels : illustrations et graphiques originaux générés par Clipo.\nVoix : Edge TTS, voix française indiquée dans metadata.json.\n", encoding="utf-8")
-    result = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_name,width,height,sample_rate", "-of", "json", str(video)], text=True))
-    streams = result.get("streams", []); v = next((x for x in streams if x.get("codec_name") == "h264"), None); a = next((x for x in streams if x.get("codec_name") == "aac"), None)
-    actual = float(result.get("format", {}).get("duration", 0))
-    if not v or (v.get("width"), v.get("height")) != (1920, 1080):
-        raise ValueError("Contrôle final refusé : master non 1920x1080.")
-    if not a or a.get("sample_rate") != "48000" or not 300 <= actual <= 600:
-        raise ValueError(f"Contrôle final audio/durée refusé : {actual:.1f}s.")
-    return {"title": item["title"], "folder": folder.name, "duration_seconds": round(actual, 2), "resolution": "1920x1080"}
+    voice=os.environ.get("CLIPO_VOICE_ID","fr-FR-RemyMultilingualNeural")
+    rate=os.environ.get("CLIPO_VOICE_RATE","+12%")
+    pitch=os.environ.get("CLIPO_VOICE_PITCH","+2Hz")
+    chapters=split_chapters(item["script"])
+    parts=[]
+    narration_text=item["hook"].strip()
+    intro_audio=folder/"intro.mp3"
+    asyncio.run(tts(narration_text,intro_audio,voice,rate,pitch))
+    parts.append(("speech",narration_text,intro_audio,None))
+    scene_index=0
+    for ci,chapter in enumerate(chapters,1):
+        card=folder/f"chapter-{ci:02d}.png"; draw_chapter_card(card,chapter["title"],ci,len(chapters))
+        card_video=folder/f"chapter-{ci:02d}.mp4"; video_clip(card,2.1,card_video,scene_index); scene_index+=1
+        parts.append(("card",chapter["title"],None,card_video))
+        for paragraph in chapter["paragraphs"]:
+            for sentence in split_sentences(paragraph):
+                audio=folder/f"speech-{scene_index:03d}.mp3"
+                asyncio.run(tts(sentence,audio,voice,rate,pitch))
+                still=folder/f"scene-{scene_index:03d}.png"
+                draw_scene(still,sentence,scene_index,1000,item.get("series","WEALTH FACTORY"),chapter["title"])
+                dur=probe_duration(audio)
+                clip=folder/f"scene-{scene_index:03d}.mp4"; video_clip(still,dur,clip,scene_index)
+                parts.append(("speech",sentence,audio,clip)); scene_index+=1
+    outro=folder/"outro.mp3"
+    asyncio.run(tts(item["cta"].strip(),outro,voice,rate,pitch))
+    parts.append(("speech",item["cta"].strip(),outro,None))
+    # Every segment carries its own audio; chapter cards get an original impact/whoosh transition.
+    final_entries=[]
+    for pi,(kind,label,audio,clip) in enumerate(parts):
+        if kind=="card":
+            silent=clip
+            sfx=folder/f"chapter-sfx-{pi:03d}.mp4"
+            # short synthesized transition layered over the chapter card
+            run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(silent),"-f","lavfi","-i",
+                 "anoisesrc=color=white:duration=0.55:amplitude=0.15","-f","lavfi","-i",
+                 "sine=frequency=68:duration=0.32:sample_rate=48000",
+                 "-filter_complex","[1:a]highpass=f=500,lowpass=f=7000,afade=t=out:st=0.15:d=0.4,volume=0.7[w];[2:a]afade=t=out:st=0.05:d=0.27,volume=0.9[h];[w][h]amix=inputs=2[s]",
+                 "-map","0:v","-map","[s]","-c:v","copy","-c:a","aac","-b:a","160k","-shortest",str(sfx)])
+            final_entries.append(sfx)
+        else:
+            if clip is None:
+                still=folder/f"end-{pi:03d}.png"; draw_scene(still,label,scene_index,1000,item.get("series","WEALTH FACTORY"),"CONCLUSION")
+                dur=probe_duration(audio); clip=folder/f"end-{pi:03d}.mp4"; video_clip(still,dur,clip,scene_index)
+            mux=folder/f"mux-{pi:03d}.mp4"
+            run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
+                 "-filter_complex","[1:a]volume=1.45,highpass=f=75,loudnorm=I=-14:TP=-1.0:LRA=8[a]",
+                 "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(mux)])
+            final_entries.append(mux)
+    concat=folder/"concat.txt"
+    concat.write_text("".join(f"file '{p.resolve()}'\n" for p in final_entries),encoding="utf-8")
+    video=folder/"clipo-video.mp4"
+    run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i",str(concat),
+         "-c","copy","-movflags","+faststart",str(video)])
+    duration=probe_duration(video)
+    if not 300 <= duration <= 600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
+    thumb=folder/"thumbnail.jpg"; draw_chapter_card(thumb,item["title"],1,1)
+    with Image.open(thumb) as image: image.resize((1280,720),Image.Resampling.LANCZOS).save(thumb,quality=94)
+    # Basic full-length subtitle file, timed proportionally for delivery.
+    narration=" ".join([item["hook"],item["script"],item["cta"]])
+    tokens=words(narration); groups=[" ".join(tokens[i:i+7]) for i in range(0,len(tokens),7)]
+    def stamp(t):
+        ms=int(round(t*1000)); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000)
+        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+    total=sum(max(1,len(words(g))) for g in groups); cursor=0; blocks=[]
+    for n,g in enumerate(groups,1):
+        end=duration*sum(max(1,len(words(x))) for x in groups[:n])/total
+        blocks.append(f"{n}\n{stamp(cursor)} --> {stamp(end)}\n{g}"); cursor=end
+    (folder/"subtitles.srt").write_text("\n\n".join(blocks)+"\n",encoding="utf-8")
+    metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
+      "resolution":"1920x1080","aspect_ratio":"16:9","fps":30,"duration_seconds":round(duration,2),
+      "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"voice loudness target -14 LUFS, original synthesized chapter impacts and whooshes",
+      "chapters":[c["title"] for c in chapters],"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards",
+      "publication":"draft release only; never uploaded to YouTube by this workflow."}
+    (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
+    (folder/"credits.txt").write_text("Visuels : compositions graphiques originales générées par Clipo.\nVoix : Edge TTS.\nEffets : bruitages synthétiques originaux générés par FFmpeg.\n",encoding="utf-8")
+    probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_name,width,height,sample_rate","-of","json",str(video)],text=True))
+    streams=probe.get("streams",[]); v=next((x for x in streams if x.get("codec_name")=="h264"),None); a=next((x for x in streams if x.get("codec_name")=="aac"),None)
+    if not v or (v.get("width"),v.get("height"))!=(1920,1080) or not a or a.get("sample_rate")!="48000":
+        raise ValueError("Contrôle final du master refusé.")
+    return {"title":item["title"],"folder":folder.name,"duration_seconds":round(duration,2),"resolution":"1920x1080","chapters":len(chapters)}
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--input", default=os.environ.get("LONG_FORM_JSON", ""))
-    args = parser.parse_args()
-    if args.input.strip():
-        batch = json.loads(args.input)
+    parser=argparse.ArgumentParser(); parser.add_argument("--input",default=os.environ.get("LONG_FORM_JSON","")); args=parser.parse_args()
+    if args.input.strip(): batch=json.loads(args.input)
     else:
-        default_brief = ROOT / "briefs" / "default_long_form_fr.json"
-        if not default_brief.is_file():
-            raise SystemExit("Aucun JSON fourni et brief long format par défaut introuvable.")
-        batch = json.loads(default_brief.read_text(encoding="utf-8"))
-    if not isinstance(batch, list) or not 1 <= len(batch) <= 2: raise SystemExit("Le lot doit contenir 1 ou 2 vidéos longues.")
-    results = [render(item, i) for i, item in enumerate(batch, 1)]
-    (OUT / "index.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(results, ensure_ascii=False, indent=2))
+        default=ROOT/"briefs"/"default_long_form_fr.json"
+        if not default.is_file(): raise SystemExit("Brief par défaut introuvable.")
+        batch=json.loads(default.read_text(encoding="utf-8"))
+    if not isinstance(batch,list) or not 1<=len(batch)<=2: raise SystemExit("Le lot doit contenir 1 ou 2 vidéos longues.")
+    results=[render(item,i) for i,item in enumerate(batch,1)]
+    (OUT/"index.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
+    print(json.dumps(results,ensure_ascii=False,indent=2))
 
-if __name__ == "__main__":
-    main()
+if __name__=="__main__": main()
