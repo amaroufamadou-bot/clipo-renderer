@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 import tempfile
-from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters
+from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters, should_add_transition_sfx
 
 class LongFormTests(unittest.TestCase):
     def setUp(self):
@@ -46,6 +46,11 @@ class LongFormTests(unittest.TestCase):
             self.assertTrue(asset is None or asset.name in (
                 f"student-hustler-{pose}.webp", f"student-hustler-{pose}-hd.webp"
             ))
+
+    def test_sound_effects_are_reserved_for_chapter_cards(self):
+        self.assertTrue(should_add_transition_sfx("card"))
+        self.assertFalse(should_add_transition_sfx("speech"))
+        self.assertFalse(should_add_transition_sfx("scene"))
 
     def test_srt_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
