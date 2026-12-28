@@ -136,6 +136,8 @@ def render(item, index):
          "-shortest", "-movflags", "+faststart", str(video)])
     thumb = folder / "thumbnail.jpg"
     draw_scene(thumb, item["hook"], 0, 1, "WEALTH FACTORY — VIDÉO LONGUE")
+    with Image.open(thumb) as image:
+        image.resize((1280, 720), Image.Resampling.LANCZOS).save(thumb, quality=94)
     make_srt(narration, duration, folder / "subtitles.srt")
     metadata = {"title": item["title"], "description": item.get("description", ""), "format": "YouTube long-form native landscape",
       "resolution": "1920x1080", "aspect_ratio": "16:9", "fps": 30, "duration_seconds": round(duration, 2),
