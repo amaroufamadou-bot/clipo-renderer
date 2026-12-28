@@ -1,22 +1,17 @@
 # Wealth Factory — bibliothèque audio
 
-Bibliothèque d'effets et de musiques instrumentales originales, générées automatiquement dans GitHub Actions. Aucun enregistrement commercial, sample tiers ou morceau protégé n'est incorporé.
+Bibliothèque d'instrumentaux et d'effets originaux générés automatiquement dans GitHub Actions.
 
-## Musiques de fond originales
-- `music-finance-dynamic.wav` — rythme moderne et énergique (100 BPM), piste par défaut des vidéos finance.
-- `music-explainer-focus.wav` — ambiance calme pour les explications (84 BPM).
-- `music-suspense-reveal.wav` — tension légère pour les révélations (96 BPM).
+## Bande musicale utilisée
+- `music-finance-dynamic.wav` — piano instrumental doux, couleur rétro inspirée du ragtime et des ambiances de salles de marché du début du XXe siècle (82 BPM). Composition originale, sans reprise d'une mélodie historique, sample ni enregistrement tiers.
+- La musique reste en retrait sous la narration et baisse automatiquement lorsque la voix parle (sidechain ducking).
 
-## Bruitages
-- `ambience-bed.wav` — texture ambiante continue.
-- `transition-whoosh.wav` — transitions.
-- `impact-deep.wav` — impacts graves.
-- `chapter-sting.wav` — signature des actes.
-- `editorial-click.wav` — accents ponctuels.
-- `short-riser.wav` — montées avant révélation.
+## Bruitages utilisés
+- `transition-whoosh.wav` — balayage tonal doux de 0,62 seconde, utilisé uniquement à l'ouverture des trois cartes de chapitre.
+- Aucun bruitage continu, aucune nappe de souffle, aucun impact grave superposé et aucun accent sonore sur les phrases ordinaires.
 
-## Droits et utilisation
-Les compositions et effets sont synthétisés par le projet à partir de code original, sans sample ni enregistrement tiers. Ils ne nécessitent donc pas de licence musicale tierce ni d'attribution. Cela réduit le risque de réclamation liée à une piste commerciale, sans garantir contre une éventuelle réclamation automatisée erronée sur YouTube.
+## Bibliothèque complémentaire
+Les anciens fichiers `ambience-bed.wav`, `impact-deep.wav`, `chapter-sting.wav`, `editorial-click.wav` et `short-riser.wav` restent générés pour compatibilité, mais ne sont plus intégrés au mix long format par défaut.
 
-## Mixage
-La piste finance est utilisée par défaut. Elle est atténuée automatiquement sous la narration (sidechain ducking). Les autres musiques sont disponibles comme alternatives pour les prochains briefs.
+## Droits
+La musique et le whoosh sont synthétisés par le projet à partir de code original, sans sample ni enregistrement tiers. Ils ne nécessitent donc pas de licence musicale tierce ni d'attribution. Cela réduit le risque de réclamation liée à une piste commerciale, sans garantir contre une éventuelle réclamation automatisée erronée sur YouTube.
