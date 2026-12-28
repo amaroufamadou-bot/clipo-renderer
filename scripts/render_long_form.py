@@ -24,6 +24,21 @@ def words(text):
 def split_sentences(text):
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
 
+def performance_for(text, base_rate="+16%", base_pitch="+4Hz"):
+    """Vary synthesized delivery by rhetorical beat instead of using one flat setting."""
+    count = len(words(text))
+    lower = text.lower()
+    if "?" in text:
+        return "+11%", "+8Hz"
+    if "!" in text or any(term in lower for term in ("attention", "pourtant", "mais", "résultat", "erreur", "jamais", "immédiatement")):
+        return "+20%", "+6Hz"
+    if count > 26:
+        return "+11%", "+2Hz"
+    if count < 10:
+        return "+18%", "+5Hz"
+    return base_rate, base_pitch
+
+
 def split_chapters(script, titles=None):
     paragraphs = [p.strip() for p in script.split("\n") if p.strip()]
     if len(paragraphs) < 4:
@@ -206,7 +221,8 @@ def render(item, index):
     subtitle_entries=[]
     narration_text=item["hook"].strip()
     intro_audio=folder/"intro.mp3"
-    asyncio.run(tts(narration_text,intro_audio,voice,rate,pitch))
+    intro_rate, intro_pitch = performance_for(narration_text, rate, pitch)
+    asyncio.run(tts(narration_text,intro_audio,voice,intro_rate,intro_pitch))
     parts.append(("speech",narration_text,intro_audio,None))
     subtitle_entries.append((narration_text,probe_duration(intro_audio)))
     scene_index=0
@@ -217,14 +233,17 @@ def render(item, index):
         for paragraph in chapter["paragraphs"]:
             for sentence in split_sentences(paragraph):
                 audio=folder/f"speech-{scene_index:03d}.mp3"
-                asyncio.run(tts(sentence,audio,voice,rate,pitch))
+                scene_rate, scene_pitch = performance_for(sentence, rate, pitch)
+                asyncio.run(tts(sentence,audio,voice,scene_rate,scene_pitch))
                 still=folder/f"scene-{scene_index:03d}.png"
                 draw_scene(still,sentence,scene_index,1000,item.get("series","WEALTH FACTORY"),chapter["title"])
                 dur=probe_duration(audio)
                 clip=folder/f"scene-{scene_index:03d}.mp4"; video_clip(still,dur,clip,scene_index)
                 parts.append(("speech",sentence,audio,clip)); subtitle_entries.append((sentence,dur)); scene_index+=1
     outro=folder/"outro.mp3"
-    asyncio.run(tts(item["cta"].strip(),outro,voice,rate,pitch))
+    outro_text = item["cta"].strip()
+    outro_rate, outro_pitch = performance_for(outro_text, rate, pitch)
+    asyncio.run(tts(outro_text,outro,voice,outro_rate,outro_pitch))
     parts.append(("speech",item["cta"].strip(),outro,None))
     subtitle_entries.append((item["cta"].strip(),probe_duration(outro)))
     # Every segment carries its own audio; chapter cards get an original impact/whoosh transition.
