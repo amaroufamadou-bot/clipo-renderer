@@ -355,10 +355,10 @@ def render(item, index):
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i",str(concat),
          "-c","copy","-movflags","+faststart",str(dry_video)])
     # Add a continuous original ambient bed after assembly; keep narration clearly in front.
-    bed=AUDIO_LIBRARY/"ambience-bed.wav"
+    bed=AUDIO_LIBRARY/"music-finance-dynamic.wav"
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(dry_video),
          "-stream_loop","-1","-i",str(bed),
-         "-filter_complex","[1:a]volume=0.12[bed];[0:a][bed]amix=inputs=2:duration=first:dropout_transition=2:weights='1 0.20':normalize=0[a]",
+         "-filter_complex","[1:a]volume=0.38[bed];[bed][0:a]sidechaincompress=threshold=0.025:ratio=5:attack=25:release=420:makeup=1[ducked];[0:a][ducked]amix=inputs=2:duration=first:dropout_transition=2:weights='1 0.42':normalize=0[a]",
          "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest","-movflags","+faststart",str(video)])
     duration=probe_duration(video)
     if not 300 <= duration <= 600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
