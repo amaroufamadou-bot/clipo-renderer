@@ -1,55 +1,54 @@
 # Wealth Factory FR — moteur vidéo
 
-Moteur open source de production de vidéos courtes de finance en **français**. Le rendu est exécuté dans GitHub Actions avec Python, FFmpeg et Kokoro-82M ONNX. Aucun service de génération payant ni clé API n'est nécessaire.
+Moteur cloud de production de Shorts financiers en **français**. Le rendu s'exécute dans GitHub Actions avec Python, FFmpeg et des outils gratuits.
 
-## Production
+## Production Shorts
 
-- Format vertical : 1080 × 1920, 30 i/s, MP4 H.264 + AAC 48 kHz.
-- Narration française : voix Kokoro `ff_siwis`, vitesse réglable.
-- Direction artistique : animation explicative 2D/2.5D, bleu nuit, blanc et orange Wealth Factory.
-- Mascotte : Student Hustler officiel uniquement, sans redessin ni personnage de remplacement.
-- Sous-titres français synchronisés avec la narration.
-- Contrôles automatiques : durée, résolution, cadence, audio, sous-titres et niveau sonore.
-- Artéfacts conservés 1 jour ; les versions validées sont publiées dans les Releases.
+- Format vertical natif : 1080 × 1920, 30 i/s, MP4 H.264 + AAC 48 kHz.
+- Voix française : Microsoft Edge TTS (fr-FR-HenriNeural), installée pendant le workflow.
+- Direction artistique : bleu nuit, blanc et orange Wealth Factory.
+- Mascotte : Student Hustler officiel en poses HD.
+- Sous-titres synchronisés avec la narration.
+- Contrôles : durée, résolution, cadence, audio, sous-titres, loudness et contrôle éditorial.
+- Les lots incomplets sont refusés : aucune Release n'est créée si une vidéo échoue.
+- Les livraisons sont créées en **Release brouillon**. Elles ne sont pas publiées publiquement avant vérification et action humaine.
 
-## Lancer une vidéo
+## Lancer un lot
 
 1. Ouvrir l'onglet **Actions**.
 2. Choisir **Wealth Factory FR — Production vidéo**.
 3. Cliquer sur **Run workflow**.
-4. Saisir le titre, l'accroche, le script et l'appel à l'action, tous en français.
-5. Télécharger l'artéfact MP4 après validation.
+4. Coller un tableau JSON de 1 à 5 objets vidéo dans le champ batch_json, ou laisser le champ vide pour utiliser briefs/default_fr_batch.json.
+5. Télécharger les fichiers depuis la Release brouillon après le rendu et les contrôler avant toute publication.
 
-Le script doit contenir au moins 30 mots. Pour un Short de 30 à 45 secondes, viser environ 70 à 100 mots parlés.
+Chaque objet doit contenir au minimum title, hook, script et cta. Le seul format activé est short.
 
-## Lancer un lot
+## Vidéos longues
 
-Le même workflow accepte de 1 à 5 vidéos dans un lot JSON. Les vidéos sont rendues sur un runner GitHub standard et les sorties sont vérifiées avant publication.
+Le rendu long format est **désactivé**. Le moteur de scènes actuel est portrait 1080 × 1920. L'ancien convertisseur ajoutait des bandes floutées autour d'une image portrait et ne constituait pas une véritable composition 16:9. Les vidéos longues ne seront réactivées qu'après la création et les tests d'un moteur paysage natif 1920 × 1080.
+
+## Déclenchement automatique
+
+GitHub ne lance les événements schedule que depuis la branche par défaut. La branche de production française n'étant pas la branche par défaut, le workflow de production est volontairement manuel. Un workflow planifié sur main devra déclencher la branche française pour réactiver l'automatisation sans fusionner les branches.
 
 ## Budget et sécurité
 
-- Aucun service IA payant, API de génération payante ou machine cloud persistante.
-- Utilisation de GitHub Actions standard, dans les limites du compte GitHub.
-- Aucun secret n'est nécessaire pour lancer le rendu.
-- Ne jamais publier de jeton GitHub, de clé privée ou de donnée personnelle dans le dépôt.
+- Aucun GPU payant ni service de génération payant n'est utilisé par ce workflow.
+- Utilisation de GitHub Actions standard, dans les limites du compte.
+- Aucun secret n'est nécessaire pour le rendu.
+- Les Releases de production sont des brouillons ; ne jamais publier un jeton GitHub, une clé privée ou une donnée personnelle dans le dépôt.
+- Les anciennes Releases déjà publiées restent publiques et doivent être traitées séparément.
 
 ## Structure
 
-- `render.py` : moteur de rendu, narration, animation et export.
-- `motion_scene.py` : scènes animées.
-- `scripts/render_batch.py` : rendu et validation des lots.
-- `assets/` : poses officielles de Student Hustler.
-- `tests/` : tests unitaires et scénario de contrôle en français.
-- `.github/workflows/` : production et intégration continue.
+- render.py : moteur de rendu, narration, animation et export.
+- motion_scene.py : scènes animées.
+- scripts/render_batch.py : chargement du lot, rendu et validations.
+- briefs/default_fr_batch.json : lot par défaut éditable.
+- assets/ : poses officielles de Student Hustler.
+- tests/ : tests unitaires.
+- .github/workflows/ : production et intégration continue.
 
-## Développement local
+## Développement
 
-Python 3.11, FFmpeg et les dépendances de `requirements.txt` sont nécessaires. Le workflow télécharge automatiquement le modèle vocal Kokoro et son pack de voix.
-
-
-## Production Wealth Factory FR
-
-Le rendu français est déclenché automatiquement à chaque mise à jour de `wealth-factory-fr`. La production utilise la voix française Kokoro, la mascotte officielle Student Hustler et la palette bleu nuit, blanc et orange.
-
-
-<!-- Production rerender trigger: brighter master, content unchanged. -->
+Python 3.11, FFmpeg et les dépendances de requirements.txt sont nécessaires.
