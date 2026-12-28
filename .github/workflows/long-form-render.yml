@@ -54,7 +54,7 @@ jobs:
           import wave
           root = Path("assets/audio/generated")
           required = ("ambience-bed.wav", "transition-whoosh.wav", "impact-deep.wav",
-                      "chapter-sting.wav", "editorial-click.wav", "short-riser.wav")
+                      "chapter-sting.wav", "editorial-click.wav", "short-riser.wav", "music-finance-dynamic.wav", "music-explainer-focus.wav", "music-suspense-reveal.wav")
           for name in required:
               path = root / name
               if not path.is_file():
