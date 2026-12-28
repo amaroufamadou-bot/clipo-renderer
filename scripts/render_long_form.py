@@ -132,6 +132,35 @@ def draw_chapter_card(path, title, number, total):
     d.text((1730,825),f"{number:02d} / {total:02d}",font=font(20,True),fill=accent)
     im.save(path)
 
+def make_srt(text, duration, target):
+    tokens=words(text)
+    groups=[" ".join(tokens[i:i+7]) for i in range(0,len(tokens),7)]
+    def stamp(t):
+        ms=int(round(t*1000)); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); sec,ms=divmod(ms,1000)
+        return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
+    total=max(1,len(tokens)); cursor=0.0; blocks=[]
+    for n,group in enumerate(groups,1):
+        end=duration*min(total,n*7)/total
+        blocks.append(f"{n}\\n{stamp(cursor)} --> {stamp(end)}\\n{group}")
+        cursor=end
+    Path(target).write_text("\\n\\n".join(blocks)+"\\n",encoding="utf-8")
+
+def make_timed_srt(entries, target):
+    def stamp(t):
+        ms=int(round(t*1000)); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); sec,ms=divmod(ms,1000)
+        return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
+    cursor=0.0; blocks=[]; number=0
+    for text, seconds in entries:
+        tokens=words(text)
+        chunks=[" ".join(tokens[i:i+10]) for i in range(0,len(tokens),10)] or [text]
+        count=sum(max(1,len(words(chunk))) for chunk in chunks)
+        for chunk in chunks:
+            number+=1
+            span=seconds*max(1,len(words(chunk)))/count
+            blocks.append(f"{number}\\n{stamp(cursor)} --> {stamp(cursor+span)}\\n{chunk}")
+            cursor+=span
+    Path(target).write_text("\\n\\n".join(blocks)+"\\n",encoding="utf-8")
+
 def run(cmd):
     subprocess.run(cmd, check=True)
 
@@ -177,7 +206,7 @@ def render(item, index):
     narration_text=item["hook"].strip()
     intro_audio=folder/"intro.mp3"
     asyncio.run(tts(narration_text,intro_audio,voice,rate,pitch))
-    parts.append(("speech",narration_text,intro_audio,None))
+    parts.append(("speech",narration_text,intro_audio,None))\n    subtitle_entries.append((narration_text,probe_duration(intro_audio)))
     scene_index=0
     for ci,chapter in enumerate(chapters,1):
         card=folder/f"chapter-{ci:02d}.png"; draw_chapter_card(card,chapter["title"],ci,len(chapters))
@@ -191,10 +220,10 @@ def render(item, index):
                 draw_scene(still,sentence,scene_index,1000,item.get("series","WEALTH FACTORY"),chapter["title"])
                 dur=probe_duration(audio)
                 clip=folder/f"scene-{scene_index:03d}.mp4"; video_clip(still,dur,clip,scene_index)
-                parts.append(("speech",sentence,audio,clip)); scene_index+=1
+                parts.append(("speech",sentence,audio,clip)); subtitle_entries.append((sentence,dur)); scene_index+=1
     outro=folder/"outro.mp3"
     asyncio.run(tts(item["cta"].strip(),outro,voice,rate,pitch))
-    parts.append(("speech",item["cta"].strip(),outro,None))
+    parts.append(("speech",item["cta"].strip(),outro,None))\n    subtitle_entries.append((item["cta"].strip(),probe_duration(outro)))
     # Every segment carries its own audio; chapter cards get an original impact/whoosh transition.
     final_entries=[]
     for pi,(kind,label,audio,clip) in enumerate(parts):
@@ -226,18 +255,7 @@ def render(item, index):
     if not 300 <= duration <= 600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
     thumb=folder/"thumbnail.jpg"; draw_chapter_card(thumb,item["title"],1,1)
     with Image.open(thumb) as image: image.resize((1280,720),Image.Resampling.LANCZOS).save(thumb,quality=94)
-    # Basic full-length subtitle file, timed proportionally for delivery.
-    narration=" ".join([item["hook"],item["script"],item["cta"]])
-    tokens=words(narration); groups=[" ".join(tokens[i:i+7]) for i in range(0,len(tokens),7)]
-    def stamp(t):
-        ms=int(round(t*1000)); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000)
-        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
-    total=sum(max(1,len(words(g))) for g in groups); cursor=0; blocks=[]
-    for n,g in enumerate(groups,1):
-        end=duration*sum(max(1,len(words(x))) for x in groups[:n])/total
-        blocks.append(f"{n}\n{stamp(cursor)} --> {stamp(end)}\n{g}"); cursor=end
-    (folder/"subtitles.srt").write_text("\n\n".join(blocks)+"\n",encoding="utf-8")
-    metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
+    # Align subtitles to the real duration of each generated voice segment.\n    make_timed_srt(subtitle_entries, folder/"subtitles.srt")\n    metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
       "resolution":"1920x1080","aspect_ratio":"16:9","fps":30,"duration_seconds":round(duration,2),
       "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"voice loudness target -14 LUFS, original synthesized chapter impacts and whooshes",
       "chapters":[c["title"] for c in chapters],"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards",
