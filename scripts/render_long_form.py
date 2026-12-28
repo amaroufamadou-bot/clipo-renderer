@@ -325,7 +325,7 @@ def render(item, index):
                  "anoisesrc=color=white:duration=1.15:amplitude=0.22","-f","lavfi","-i",
                  "sine=frequency=68:duration=0.62:sample_rate=48000","-f","lavfi","-i",
                  "sine=frequency=440:duration=0.9:sample_rate=48000",
-                 "-filter_complex","[1:a]highpass=f=450,lowpass=f=8500,afade=t=out:st=0.12:d=0.95,volume=0.95[w];[2:a]lowpass=f=150,afade=t=out:st=0.08:d=0.5,volume=1.15[h];[3:a]afade=t=out:st=0.35:d=0.5,volume=0.22[t];[w][h][t]amix=inputs=3:duration=longest[s]",
+                 "-filter_complex","[1:a]highpass=f=450,lowpass=f=8500,afade=t=out:st=0.12:d=0.95,volume=0.95[w];[2:a]lowpass=f=150,afade=t=out:st=0.08:d=0.5,volume=1.15[h];[3:a]afade=t=out:st=0.35:d=0.5,volume=0.22[t];[w][h][t]amix=inputs=3:duration=longest,apad=pad_dur=2.1[s]",
                  "-map","0:v","-map","[s]","-c:v","copy","-c:a","aac","-b:a","160k","-shortest",str(sfx)])
             final_entries.append(sfx)
         else:
