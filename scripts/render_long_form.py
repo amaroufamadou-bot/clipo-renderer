@@ -277,6 +277,11 @@ def add_audio_and_fx(video_path, narration_path, output, chapter_start=False):
              "-filter_complex","[0:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-12.5:TP=-1.2:LRA=7[a]",
              "-map","1:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(output)])
 
+def should_add_transition_sfx(kind):
+    """Only chapter title cards receive a transition cue; speech scenes stay clean."""
+    return kind == "card"
+
+
 def render(item, index):
     validate_item(item); OUT.mkdir(parents=True, exist_ok=True)
     folder=OUT/f"video-{index:02d}"
@@ -320,33 +325,25 @@ def render(item, index):
     for pi,(kind,label,audio,clip) in enumerate(parts):
         if kind=="card":
             silent=clip
-            sfx=folder/f"chapter-sfx-{pi:03d}.mp4"
-            # short synthesized transition layered over the chapter card
-            whoosh = AUDIO_LIBRARY / "transition-whoosh.wav"
-            impact = AUDIO_LIBRARY / "impact-deep.wav"
-            sting = AUDIO_LIBRARY / "chapter-sting.wav"
-            run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(silent),
-                 "-i",str(whoosh),"-i",str(impact),"-i",str(sting),
-                 "-filter_complex","[1:a]afade=t=out:st=0.18:d=0.85,volume=0.78[w];[2:a]afade=t=out:st=0.08:d=0.58,volume=0.82[h];[3:a]afade=t=out:st=0.35:d=0.55,volume=0.34[t];[w][h][t]amix=inputs=3:duration=longest,apad=pad_dur=2.1[s]",
-                 "-map","0:v","-map","[s]","-c:v","copy","-c:a","aac","-b:a","160k","-shortest",str(sfx)])
-            final_entries.append(sfx)
+            if should_add_transition_sfx(kind):
+                sfx=folder/f"chapter-sfx-{pi:03d}.mp4"
+                whoosh = AUDIO_LIBRARY / "transition-whoosh.wav"
+                # One short, quiet sweep at the chapter boundary. No impact stack or sting.
+                run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(silent),"-i",str(whoosh),
+                     "-filter_complex","[1:a]atrim=duration=0.62,afade=t=out:st=0.18:d=0.44,volume=0.10,adelay=120|120[s]",
+                     "-map","0:v","-map","[s]","-c:v","copy","-c:a","aac","-b:a","96k","-shortest",str(sfx)])
+                final_entries.append(sfx)
+            else:
+                final_entries.append(silent)
         else:
             if clip is None:
                 still=folder/f"end-{pi:03d}.png"; draw_scene(still,label,scene_index,1000,item.get("series","WEALTH FACTORY"),"CONCLUSION")
                 dur=probe_duration(audio); clip=folder/f"end-{pi:03d}.mp4"; video_clip(still,dur,clip,scene_index)
             mux=folder/f"mux-{pi:03d}.mp4"
-            # Add restrained editorial accents every third spoken beat, not on every sentence.
-            if pi % 3 == 1:
-                whoosh = AUDIO_LIBRARY / "transition-whoosh.wav"
-                impact = AUDIO_LIBRARY / "impact-deep.wav"
-                run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
-                     "-i",str(whoosh),"-i",str(impact),
-                     "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]afade=t=out:st=0.10:d=0.75,volume=0.22[w];[3:a]afade=t=out:st=0.04:d=0.48,volume=0.28[h];[v][w][h]amix=inputs=3:duration=first:dropout_transition=0[out]",
-                     "-map","0:v","-map","[out]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(mux)])
-            else:
-                run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
-                     "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-14:TP=-1.5:LRA=7[a]",
-                     "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(mux)])
+            # Speech segments contain narration only: no per-sentence sound effects.
+            run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
+                 "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-20dB:ratio=2:attack=12:release=140:makeup=2,loudnorm=I=-16:TP=-1.5:LRA=7[a]",
+                 "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000","-shortest",str(mux)])
             final_entries.append(mux)
     concat=folder/"concat.txt"
     concat.write_text("".join(f"file '{p.resolve()}'\n" for p in final_entries),encoding="utf-8")
@@ -354,12 +351,12 @@ def render(item, index):
     video=folder/"clipo-video.mp4"
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i",str(concat),
          "-c","copy","-movflags","+faststart",str(dry_video)])
-    # Add a continuous original ambient bed after assembly; keep narration clearly in front.
+    # A very low, warm piano bed; no ambience/noise layer. Duck gently under speech.
     bed=AUDIO_LIBRARY/"music-finance-dynamic.wav"
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(dry_video),
          "-stream_loop","-1","-i",str(bed),
-         "-filter_complex","[1:a]volume=0.38[bed];[bed][0:a]sidechaincompress=threshold=0.025:ratio=5:attack=25:release=420:makeup=1[ducked];[0:a][ducked]amix=inputs=2:duration=first:dropout_transition=2:weights='1 0.42':normalize=0[a]",
-         "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest","-movflags","+faststart",str(video)])
+         "-filter_complex","[1:a]volume=0.16[bed];[bed][0:a]sidechaincompress=threshold=0.018:ratio=8:attack=18:release=520:makeup=1[ducked];[0:a][ducked]amix=inputs=2:duration=first:dropout_transition=2:weights='1 0.45':normalize=0[a]",
+         "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000","-shortest","-movflags","+faststart",str(video)])
     duration=probe_duration(video)
     if not 300 <= duration <= 600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
     thumb=folder/"thumbnail.jpg"; draw_chapter_card(thumb,item["title"],1,1)
@@ -368,12 +365,12 @@ def render(item, index):
     make_timed_srt(subtitle_entries, folder/"subtitles.srt")
     metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
       "resolution":"1920x1080","aspect_ratio":"16:9","fps":30,"duration_seconds":round(duration,2),
-      "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"voice target -14 LUFS; original synthesized chapter whoosh, sub impact and tonal sting; restrained whoosh/impact accents on selected narration cuts",
+      "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"clear narration foreground; quiet original vintage-piano-inspired music bed with sidechain ducking; one soft whoosh at each of three chapter cards; no continuous ambience or speech-scene SFX",
       "chapters":[c["title"] for c in chapters],"chapter_count":3,"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards, approved Student Hustler mascot overlays using official poses",
       "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback; identity preserved",
       "publication":"draft release only; never uploaded to YouTube by this workflow."}
     (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
-    (folder/"credits.txt").write_text("Visuels : compositions graphiques originales générées par Clipo.\nVoix : Edge TTS.\nEffets : bruitages synthétiques originaux générés par FFmpeg.\n",encoding="utf-8")
+    (folder/"credits.txt").write_text("Visuels : compositions graphiques originales générées par Clipo.\nVoix : Edge TTS.\nMusique : composition instrumentale originale de piano doux, inspirée de la couleur musicale du début du XXe siècle, sans sample.\nEffets : un whoosh tonal discret aux trois changements de chapitre uniquement.\n",encoding="utf-8")
     probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_name,width,height,sample_rate","-of","json",str(video)],text=True))
     streams=probe.get("streams",[]); v=next((x for x in streams if x.get("codec_name")=="h264"),None); a=next((x for x in streams if x.get("codec_name")=="aac"),None)
     if not v or (v.get("width"),v.get("height"))!=(1920,1080) or not a or a.get("sample_rate")!="48000":
