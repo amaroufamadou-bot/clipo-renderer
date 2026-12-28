@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "long-form-output"
+AUDIO_LIBRARY = ROOT / "assets" / "audio" / "generated"
 W, H = 1920, 1080
 NAVY, PANEL = (7, 15, 30), (18, 35, 59)
 WHITE, MUTED = (248, 250, 255), (170, 190, 215)
@@ -321,11 +322,12 @@ def render(item, index):
             silent=clip
             sfx=folder/f"chapter-sfx-{pi:03d}.mp4"
             # short synthesized transition layered over the chapter card
-            run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(silent),"-f","lavfi","-i",
-                 "anoisesrc=color=white:duration=1.15:amplitude=0.22","-f","lavfi","-i",
-                 "sine=frequency=68:duration=0.62:sample_rate=48000","-f","lavfi","-i",
-                 "sine=frequency=440:duration=0.9:sample_rate=48000",
-                 "-filter_complex","[1:a]highpass=f=450,lowpass=f=8500,afade=t=out:st=0.12:d=0.95,volume=0.95[w];[2:a]lowpass=f=150,afade=t=out:st=0.08:d=0.5,volume=1.15[h];[3:a]afade=t=out:st=0.35:d=0.5,volume=0.22[t];[w][h][t]amix=inputs=3:duration=longest,apad=pad_dur=2.1[s]",
+            whoosh = AUDIO_LIBRARY / "transition-whoosh.wav"
+            impact = AUDIO_LIBRARY / "impact-deep.wav"
+            sting = AUDIO_LIBRARY / "chapter-sting.wav"
+            run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(silent),
+                 "-i",str(whoosh),"-i",str(impact),"-i",str(sting),
+                 "-filter_complex","[1:a]afade=t=out:st=0.18:d=0.85,volume=0.78[w];[2:a]afade=t=out:st=0.08:d=0.58,volume=0.82[h];[3:a]afade=t=out:st=0.35:d=0.55,volume=0.34[t];[w][h][t]amix=inputs=3:duration=longest,apad=pad_dur=2.1[s]",
                  "-map","0:v","-map","[s]","-c:v","copy","-c:a","aac","-b:a","160k","-shortest",str(sfx)])
             final_entries.append(sfx)
         else:
@@ -335,10 +337,11 @@ def render(item, index):
             mux=folder/f"mux-{pi:03d}.mp4"
             # Add restrained editorial accents every third spoken beat, not on every sentence.
             if pi % 3 == 1:
+                whoosh = AUDIO_LIBRARY / "transition-whoosh.wav"
+                impact = AUDIO_LIBRARY / "impact-deep.wav"
                 run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
-                     "-f","lavfi","-i","anoisesrc=color=white:duration=0.42:amplitude=0.11",
-                     "-f","lavfi","-i","sine=frequency=92:duration=0.24:sample_rate=48000",
-                     "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]highpass=f=900,lowpass=f=6500,afade=t=out:st=0.08:d=0.34,volume=0.38[w];[3:a]lowpass=f=130,afade=t=out:st=0.03:d=0.21,volume=0.48[h];[v][w][h]amix=inputs=3:duration=first:dropout_transition=0[out]",
+                     "-i",str(whoosh),"-i",str(impact),
+                     "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-14:TP=-1.5:LRA=7[v];[2:a]afade=t=out:st=0.10:d=0.75,volume=0.22[w];[3:a]afade=t=out:st=0.04:d=0.48,volume=0.28[h];[v][w][h]amix=inputs=3:duration=first:dropout_transition=0[out]",
                      "-map","0:v","-map","[out]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(mux)])
             else:
                 run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
@@ -347,9 +350,16 @@ def render(item, index):
             final_entries.append(mux)
     concat=folder/"concat.txt"
     concat.write_text("".join(f"file '{p.resolve()}'\n" for p in final_entries),encoding="utf-8")
+    dry_video=folder/"clipo-video-dry.mp4"
     video=folder/"clipo-video.mp4"
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i",str(concat),
-         "-c","copy","-movflags","+faststart",str(video)])
+         "-c","copy","-movflags","+faststart",str(dry_video)])
+    # Add a continuous original ambient bed after assembly; keep narration clearly in front.
+    bed=AUDIO_LIBRARY/"ambience-bed.wav"
+    run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(dry_video),
+         "-stream_loop","-1","-i",str(bed),
+         "-filter_complex","[1:a]volume=0.12[bed];[0:a][bed]amix=inputs=2:duration=first:dropout_transition=2:weights='1 0.20':normalize=0[a]",
+         "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest","-movflags","+faststart",str(video)])
     duration=probe_duration(video)
     if not 300 <= duration <= 600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
     thumb=folder/"thumbnail.jpg"; draw_chapter_card(thumb,item["title"],1,1)
