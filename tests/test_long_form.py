@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 import tempfile
-from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset
+from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats
 
 class LongFormTests(unittest.TestCase):
     def setUp(self):
@@ -23,6 +23,14 @@ class LongFormTests(unittest.TestCase):
         self.assertNotEqual(question, punch)
         self.assertNotEqual(punch, explanation)
         self.assertNotEqual(question, explanation)
+
+    def test_long_sentences_split_into_editable_beats(self):
+        text = ("On entend souvent qu'il faut gagner davantage pour être à l'aise financièrement, "
+                "mais ce n'est pas toute l'histoire, et pourtant beaucoup de personnes oublient "
+                "de regarder leurs dépenses réelles avant de prendre une décision.")
+        beats = split_performance_beats(text)
+        self.assertGreater(len(beats), 1)
+        self.assertTrue(all(len(beat.split()) <= 22 for beat in beats))
 
     def test_mascot_pose_uses_official_asset_or_hd_fallback(self):
         for pose in ("standing", "pointing", "presenting"):
