@@ -203,10 +203,12 @@ def render(item, index):
     pitch=os.environ.get("CLIPO_VOICE_PITCH","+2Hz")
     chapters=split_chapters(item["script"], item.get("chapter_titles"))
     parts=[]
+    subtitle_entries=[]
     narration_text=item["hook"].strip()
     intro_audio=folder/"intro.mp3"
     asyncio.run(tts(narration_text,intro_audio,voice,rate,pitch))
-    parts.append(("speech",narration_text,intro_audio,None))\n    subtitle_entries.append((narration_text,probe_duration(intro_audio)))
+    parts.append(("speech",narration_text,intro_audio,None))
+    subtitle_entries.append((narration_text,probe_duration(intro_audio)))
     scene_index=0
     for ci,chapter in enumerate(chapters,1):
         card=folder/f"chapter-{ci:02d}.png"; draw_chapter_card(card,chapter["title"],ci,len(chapters))
@@ -223,7 +225,8 @@ def render(item, index):
                 parts.append(("speech",sentence,audio,clip)); subtitle_entries.append((sentence,dur)); scene_index+=1
     outro=folder/"outro.mp3"
     asyncio.run(tts(item["cta"].strip(),outro,voice,rate,pitch))
-    parts.append(("speech",item["cta"].strip(),outro,None))\n    subtitle_entries.append((item["cta"].strip(),probe_duration(outro)))
+    parts.append(("speech",item["cta"].strip(),outro,None))
+    subtitle_entries.append((item["cta"].strip(),probe_duration(outro)))
     # Every segment carries its own audio; chapter cards get an original impact/whoosh transition.
     final_entries=[]
     for pi,(kind,label,audio,clip) in enumerate(parts):
@@ -255,7 +258,9 @@ def render(item, index):
     if not 300 <= duration <= 600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
     thumb=folder/"thumbnail.jpg"; draw_chapter_card(thumb,item["title"],1,1)
     with Image.open(thumb) as image: image.resize((1280,720),Image.Resampling.LANCZOS).save(thumb,quality=94)
-    # Align subtitles to the real duration of each generated voice segment.\n    make_timed_srt(subtitle_entries, folder/"subtitles.srt")\n    metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
+    # Align subtitles to the real duration of each generated voice segment.
+    make_timed_srt(subtitle_entries, folder/"subtitles.srt")
+    metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
       "resolution":"1920x1080","aspect_ratio":"16:9","fps":30,"duration_seconds":round(duration,2),
       "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"voice loudness target -14 LUFS, original synthesized chapter impacts and whooshes",
       "chapters":[c["title"] for c in chapters],"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards",
