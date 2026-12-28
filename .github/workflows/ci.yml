@@ -10,6 +10,8 @@ on:
       - "tests/**"
       - "requirements.txt"
       - "assets/**"
+      - "WEALTH_FACTORY_EDITORIAL.md"
+      - "WEALTH_FACTORY_ANALYTICS_BASELINE_2026-12-28.md"
       - ".github/workflows/ci.yml"
   pull_request:
     paths:
@@ -18,6 +20,8 @@ on:
       - "scripts/**"
       - "tests/**"
       - "requirements.txt"
+      - "WEALTH_FACTORY_EDITORIAL.md"
+      - "WEALTH_FACTORY_ANALYTICS_BASELINE_2026-12-28.md"
       - ".github/workflows/ci.yml"
 
 permissions:
@@ -80,3 +84,17 @@ jobs:
         run: python -m compileall -q render.py motion_scene.py scripts tests
       - name: Exécuter les tests unitaires
         run: python -m unittest discover -s tests -v
+      - name: Vérifier le rapport Analytics et les règles éditoriales
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          editorial = Path("WEALTH_FACTORY_EDITORIAL.md").read_text(encoding="utf-8")
+          baseline = Path("WEALTH_FACTORY_ANALYTICS_BASELINE_2026-12-28.md").read_text(encoding="utf-8")
+          required_editorial = ["40,1 %", "79,9 %", "Gagner 3 000 €", "24 secondes", "24 h", "7 jours"]
+          required_baseline = ["708", "286", "40,1 %", "59,9 %", "189", "144", "128", "101"]
+          missing = [f"editorial:{item}" for item in required_editorial if item not in editorial]
+          missing += [f"baseline:{item}" for item in required_baseline if item not in baseline]
+          if missing:
+              raise SystemExit("Éléments Analytics absents : " + ", ".join(missing))
+          print("Rapport Analytics et stratégie éditoriale cohérents.")
+          PY
