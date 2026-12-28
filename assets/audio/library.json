@@ -1,0 +1,14 @@
+{
+  "library": "Wealth Factory Original Audio",
+  "generator": "scripts/build_audio_library.py",
+  "license": "Original procedural synthesis; no third-party samples",
+  "assets": [
+    {"file":"ambience-bed.wav","role":"continuous_background_music","mix_db":-22},
+    {"file":"transition-whoosh.wav","role":"scene_transition","mix_db":-9},
+    {"file":"impact-deep.wav","role":"low_frequency_impact","mix_db":-8},
+    {"file":"chapter-sting.wav","role":"chapter_signature","mix_db":-14},
+    {"file":"editorial-click.wav","role":"editorial_accent","mix_db":-18},
+    {"file":"short-riser.wav","role":"pre_reveal_riser","mix_db":-16}
+  ],
+  "target": "Narration remains clearly in front; background bed is subtle and ducked by conservative gain."
+}
