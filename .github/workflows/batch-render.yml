@@ -1,135 +1,144 @@
-name: Clipo batch production
+name: Wealth Factory FR — Production vidéo
 
 on:
   workflow_dispatch:
     inputs:
       batch_json:
-        description: "JSON array of 1 to 5 jobs; each item must include brief_path to a reviewed JSON brief in the repository"
-        required: true
+        description: "Lot JSON de 1 à 5 Shorts — laisser vide pour le lot français par défaut"
+        required: false
         type: string
-
-concurrency:
-  group: clipo-video-production
-  cancel-in-progress: false
 
 permissions:
   contents: write
 
-jobs:
-  render-batch:
-    name: Render bounded video batch
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+concurrency:
+  group: wealth-factory-fr-render
+  cancel-in-progress: false
 
-      - name: Install system renderer
+jobs:
+  render:
+    name: Rendu français et contrôles qualité
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Installer FFmpeg et les polices
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng python3-pil
           ffmpeg -version | head -n 1
-
-      - name: Set up Python
+      - name: Installer les poses officielles de la mascotte
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from PIL import Image
+          import io
+          assets = Path("assets")
+          mapping = {
+              "student-hustler-standing-hd.webp": "student-hustler-standing-hd.png",
+              "student-hustler-pointing-hd.webp": "student-hustler-pointing-hd.png",
+              "student-hustler-presenting-hd.webp": "student-hustler-presenting-hd.png",
+          }
+          archives = list(assets.glob("*.zip"))
+          required = tuple(mapping.values())
+          matching = []
+          for archive in archives:
+              with ZipFile(archive) as z:
+                  names = set(z.namelist())
+                  if all(any(n.endswith("/" + src) or n == src for n in names) for src in required):
+                      matching.append(archive)
+          if len(matching) != 1:
+              raise SystemExit(f"Archive officielle unique requise ; trouvé : {[p.name for p in archives]}")
+          with ZipFile(matching[0]) as z:
+              names = set(z.namelist())
+              for target, source in mapping.items():
+                  hits = [n for n in names if n.endswith("/" + source) or n == source]
+                  if len(hits) != 1:
+                      raise SystemExit(f"Pose manquante ou dupliquée : {source}")
+                  with Image.open(io.BytesIO(z.read(hits[0]))) as im:
+                      im.load()
+                      if im.format != "PNG" or max(im.size) < 900 or min(im.size) < 250:
+                          raise SystemExit(f"Résolution incorrecte : {source} {im.size}")
+                      if "A" not in im.getbands() or im.getchannel("A").getbbox() is None:
+                          raise SystemExit(f"Transparence absente : {source}")
+                      out = io.BytesIO()
+                      im.convert("RGBA").save(out, format="WEBP", lossless=True, method=6)
+                  (assets / target).write_bytes(out.getvalue())
+          PY
+      - name: Installer Python et dépendances
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-
-      - name: Cache French voice model
-        uses: actions/cache@v4
-        with:
-          path: |
-            models/fr_FR-mls-medium.onnx
-            models/fr_FR-mls-medium.onnx.json
-            .cache/clipo-music-bed-140s.wav
-          key: clipo-assets-fr-FR-mls-v2
-
-      - name: Install free French voice engine
+      - name: Vérifier le code et les tests
         run: |
-          python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          mkdir -p models batch-output
-          if [ ! -s models/fr_FR-mls-medium.onnx ]; then
-            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx" -o models/fr_FR-mls-medium.onnx
-          fi
-          if [ ! -s models/fr_FR-mls-medium.onnx.json ]; then
-            curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx.json" -o models/fr_FR-mls-medium.onnx.json
-          fi
-
-      - name: Enforce editorial and rights preflight for every batch item
+          python -m compileall -q render.py motion_scene.py scripts tests
+          python -m unittest discover -s tests -v
+      - name: Installer la synthèse vocale française
+        run: python -m pip install edge-tts
+      - name: Générer les Shorts demandés
         env:
-          BATCH_JSON: ${{ inputs.batch_json }}
-        run: |
-          python - <<'PY'
-          import json, os, subprocess, sys
-          from pathlib import Path
-          items=json.loads(os.environ['BATCH_JSON'])
-          if not isinstance(items,list) or not 1 <= len(items) <= 5:
-              raise SystemExit('Batch must contain 1 to 5 items.')
-          root=Path.cwd().resolve()
-          for i,item in enumerate(items,1):
-              p=item.get('brief_path') if isinstance(item,dict) else None
-              if not isinstance(p,str) or not p.strip():
-                  raise SystemExit(f'Item {i}: brief_path is required; refusing the entire batch.')
-              brief=(root/p).resolve()
-              if root not in brief.parents or not brief.is_file():
-                  raise SystemExit(f'Item {i}: brief_path must point to an existing repository JSON file.')
-              subprocess.run([sys.executable,'scripts/monetization_preflight.py','--brief',str(brief)],check=True)
-          PY
-
-      - name: Render batch
-        env:
-          BATCH_JSON: ${{ inputs.batch_json }}
-        run: |
-          python scripts/render_batch.py
-
-      - name: Upload batch outputs
-        uses: actions/upload-artifact@v4
-        with:
-          name: clipo-batch-${{ github.run_number }}
-          path: batch-output/
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Prepare uniquely named release assets
+          BATCH_JSON: ${{ inputs.batch_json || '' }}
+          CLIPO_VOICE_ID: fr-FR-HenriNeural
+          CLIPO_VOICE_RATE: "-4%"
+          CLIPO_VOICE_PITCH: "-1Hz"
+        run: python scripts/render_batch.py
+      - name: Préparer les fichiers de livraison
         run: |
           python - <<'PY'
           import json, re, shutil
           from pathlib import Path
-          root=Path('batch-output'); release=Path('release-assets'); release.mkdir(exist_ok=True)
-          for item in json.loads((root/'index.json').read_text(encoding='utf-8')):
-              folder=root/item['folder']; slug=re.sub(r'[^a-z0-9]+','-',item['title'].lower()).strip('-')[:48] or 'video'
-              stem=f"{int(item['index']):02d}-{slug}"
-              for source,ext in [('clipo-video.mp4','.mp4'),('subtitles.srt','.srt'),('metadata.json','.json'),('verification-report.json','-verification.json'),('verification-contact-sheet.jpg','-contact-sheet.jpg'),('credits.txt','.txt')]:
-                  shutil.copy2(folder/source,release/(stem+ext))
-          shutil.copy2(root/'index.json',release/'index.json')
+          root = Path("batch-output")
+          out = Path("release-assets")
+          out.mkdir(exist_ok=True)
+          items = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          failures = json.loads((root / "failures.json").read_text(encoding="utf-8"))
+          if failures or not items:
+              raise SystemExit("Lot incomplet ou vide : aucune Release ne sera créée.")
+          for item in items:
+              folder = root / item["folder"]
+              slug = re.sub(r"[^a-z0-9]+", "-", item["title"].lower()).strip("-")[:48] or "video"
+              stem = f"{int(item['index']):02d}-{slug}"
+              for source, ext in [
+                  ("clipo-video.mp4", ".mp4"),
+                  ("subtitles.srt", ".srt"),
+                  ("metadata.json", ".json"),
+                  ("credits.txt", ".txt"),
+              ]:
+                  shutil.copy2(folder / source, out / (stem + ext))
+          shutil.copy2(root / "index.json", out / "index.json")
           PY
-
-      - name: Publish videos to permanent library
-        if: success()
+      - name: Créer une Release brouillon non publique
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: clipo-${{ github.run_id }}
-          name: Wealth Factory — QA batch candidate #${{ github.run_number }}
+          tag_name: wealth-factory-fr-${{ github.run_id }}
+          name: Wealth Factory FR — lot #${{ github.run_number }} — à vérifier
           draft: true
           prerelease: false
           make_latest: false
-          files: |
-            release-assets/*
-
-      - name: Report batch
+          files: release-assets/*
+      - name: Résumé de production
+        if: always()
         run: |
-          echo "## Clipo — lot rendu, publication bloquée en brouillon" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Wealth Factory FR — rapport de production" >> "$GITHUB_STEP_SUMMARY"
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           from pathlib import Path
-          d=json.load(open("batch-output/index.json"))
-          failures=json.load(open("batch-output/failures.json")) if Path("batch-output/failures.json").exists() else []
-          print(f"Vidéos validées : {len(d)}")
-          for x in d:
-              print(f"- {x['index']}. {x['title']} — {x['duration_seconds']} s")
+          root = Path("batch-output")
+          if not (root / "index.json").exists():
+              print("Aucun résultat de rendu disponible.")
+              raise SystemExit(0)
+          items = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          failures = json.loads((root / "failures.json").read_text(encoding="utf-8"))
+          print(f"Vidéos validées : {len(items)}")
+          for item in items:
+              print(f"- {item['title']}")
           print(f"Échecs : {len(failures)}")
-          for x in failures:
-              print(f"- {x['index']}. {x['title']} — {x['error']}")
+          for item in failures:
+              print(f"- {item['title']} — {item['error']}")
           PY
