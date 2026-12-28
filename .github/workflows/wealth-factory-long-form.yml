@@ -166,7 +166,7 @@ jobs:
           job = {
               "title": fields["TITLE"], "hook": fields["HOOK"], "script": fields["SCRIPT"],
               "cta": fields["CTA"], "style": fields["STYLE"],
-              "format": "long-form", "character_style": "student-hustler",
+              "format": "long-form", "character_style": "storybook",
               "audience": "Public francophone intéressé par les finances personnelles et l'économie.",
               "series": "Wealth Factory — Décryptage long format"
           }
