@@ -51,3 +51,32 @@ Diagnostic :
 - rétention correcte sans conversion : renforcer la cohérence entre sujet, série et proposition de valeur.
 
 Comparer les vidéos de durée et de sujet proches. Ne pas tirer de conclusion sur une seule vidéo ni sur les premières heures. Le score éditorial automatique est un outil interne de relecture, jamais une prédiction de l'algorithme YouTube.
+
+
+## Ajustements issus des Analytics du 28 décembre 2026
+Période observée : 30 novembre–27 décembre 2026 (28 jours).
+- Vues : 708.
+- Vues engagées : 286.
+- J'aime : 54.
+- Abonnés nets gagnés : +3.
+- Ont continué de regarder : 40,1 %.
+- Ont balayé : 59,9 %.
+- Sources : flux Shorts 79,9 %, pages de chaîne 8,9 %, recherche YouTube 7,3 %, autres fonctionnalités 3,1 %, navigation 0,3 %.
+
+Lecture : la présence du flux Shorts (79,9 %) montre que les Shorts sont découverts via ce flux ; les données ne prouvent pas une suppression de distribution. Le signal éditorial prioritaire est le choix de continuer (40,1 %). Ne pas confondre vues publiques, vues engagées et impressions ; ces métriques ont des dénominateurs différents.
+
+### Règles de création renforcées
+- La toute première phrase doit être la promesse ou le problème ; aucune salutation, aucun logo animé ni présentation de chaîne avant.
+- Montrer ou énoncer un élément concret dès la première seconde : somme, comparaison, erreur courante, conséquence ou question ciblée.
+- Une seule idée par Short. Donner la réponse ou le premier élément de valeur avant de développer.
+- Créer une progression visuelle toutes les 2–4 secondes lorsque le sujet le permet : chiffre à l'écran, exemple, graphique, changement de cadrage ou illustration pertinente. Ne pas ajouter de mouvement décoratif sans valeur.
+- La miniature/titre et la première phrase doivent annoncer le même bénéfice ; éviter le sensationnalisme et les promesses financières.
+- Vérifier le son, les sous-titres, la lisibilité mobile et la netteté sur un export réel avant publication.
+- Pour chaque sujet, produire une version éditoriale originale avec sources vérifiées, exemple chiffré et conclusion nuancée ; pas de simple reformulation d'une vidéo précédente.
+
+### Test de relance et critères
+Pendant 14 jours, publier au maximum un Short par jour, puis comparer les résultats à la médiane des Shorts précédents de durée comparable.
+- Mesure principale : part « ont choisi de regarder » / « ont continué de regarder ».
+- Mesures secondaires : durée moyenne, pourcentage moyen regardé, vues engagées, abonnés gagnés par 1 000 vues engagées, commentaires et partages.
+- Décision : conserver les formats qui progressent sur la mesure principale sans dégrader la rétention ; arrêter les variantes qui sous-performent sur plusieurs publications comparables.
+- Ne pas fixer de seuil universel ni prétendre prédire l'algorithme ; utiliser la progression réelle de la chaîne comme référence.
