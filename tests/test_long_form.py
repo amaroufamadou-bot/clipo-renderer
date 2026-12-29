@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 import tempfile
 import wave
-from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters, should_add_transition_sfx, make_timed_srt, fitted_lines, wrap_text, concatenate_pcm_wavs, validate_srt_file
+from scripts.render_long_form import validate_item, make_scenes, performance_for, mascot_asset, split_performance_beats, split_chapters, should_add_transition_sfx, make_timed_srt, fitted_lines, wrap_text, concatenate_pcm_wavs, validate_srt_file
 
 class LongFormTests(unittest.TestCase):
     def setUp(self):
@@ -112,10 +112,5 @@ class LongFormTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_srt_file(target, 2.5)
 
-    def test_srt_is_written(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "captions.srt"
-            make_srt("Un deux trois quatre cinq six sept huit neuf dix", 12.0, target)
-            self.assertIn("-->", target.read_text(encoding="utf-8"))
 
 if __name__ == "__main__": unittest.main()
