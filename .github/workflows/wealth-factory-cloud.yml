@@ -136,7 +136,7 @@ jobs:
           WF_EPISODE_ID: ${{ steps.approved.outputs.episode_id }}
         run: |
           python - <<'PY'
-          import json, os, re, subprocess, sys
+          import json, os, subprocess, sys
           from pathlib import Path
           brief = json.loads(Path(os.environ["WF_BRIEF_PATH"]).read_text(encoding="utf-8"))
           titles = brief.get("thumbnail_titles") or [brief["title"]]
@@ -144,13 +144,15 @@ jobs:
               raise SystemExit("thumbnail_titles must contain one to three title options.")
           if any(not isinstance(title, str) or not title.strip() or len(title) > 100 for title in titles):
               raise SystemExit("Every thumbnail title must be non-empty text of at most 100 characters.")
-          # run_local.py names the render folder from the episode title, not episode_id.
-          slug = re.sub(r"[^a-z0-9]+", "-", brief["title"].lower()).strip("-")[:48] or "wealth-factory-video"
-          work_dir = Path("work") / slug
-          video = work_dir / "clipo-video.mp4"
-          if not video.is_file():
-              candidates = list(Path("work").glob("*/clipo-video.mp4"))
-              raise SystemExit(f"Rendered MP4 not found at {video}; available render outputs: {[str(p) for p in candidates]}")
+          # Resolve the actual render output instead of assuming episode_id equals its title slug.
+          candidates = sorted(
+              path for path in Path("work").glob("*/clipo-video.mp4")
+              if path.is_file() and path.stat().st_size > 100_000
+          )
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected exactly one rendered MP4, found: {[str(path) for path in candidates]}")
+          video = candidates[0]
+          work_dir = video.parent
           command = [
               sys.executable, "scripts/thumbnail_variants.py",
               "--video", str(video),
