@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Punchy chapter-based 16:9 French renderer for Wealth Factory."""
 from __future__ import annotations
-import argparse, asyncio, json, os, re, shutil, subprocess
+import argparse, asyncio, json, os, re, shutil, subprocess, wave
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -46,7 +46,7 @@ def split_performance_beats(text):
             beats.append(sentence)
             continue
         # Split at natural pauses first, then hard-wrap any unusually long clause.
-        clauses = re.split(r"(?<=[,;:])\\s+|\\s+[—–]\\s+", sentence)
+        clauses = re.split(r"(?<=[,;:])\s+|\s+[—–]\s+", sentence)
         current = []
         for clause in clauses:
             clause_words = clause.split()
@@ -230,20 +230,24 @@ def make_srt(text, duration, target):
     Path(target).write_text("\\n\\n".join(blocks)+"\\n",encoding="utf-8")
 
 def make_timed_srt(entries, target):
+    """Empty text entries advance time over silent chapter cards without displaying captions."""
     def stamp(t):
         ms=int(round(t*1000)); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); sec,ms=divmod(ms,1000)
         return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
     cursor=0.0; blocks=[]; number=0
-    for text, seconds in entries:
+    for text,seconds in entries:
         tokens=words(text)
-        chunks=[" ".join(tokens[i:i+10]) for i in range(0,len(tokens),10)] or [text]
-        count=sum(max(1,len(words(chunk))) for chunk in chunks)
+        if not tokens:
+            cursor+=seconds
+            continue
+        chunks=[" ".join(tokens[i:i+10]) for i in range(0,len(tokens),10)]
+        total=len(tokens)
         for chunk in chunks:
+            span=seconds*len(words(chunk))/total
             number+=1
-            span=seconds*max(1,len(words(chunk)))/count
-            blocks.append(f"{number}\\n{stamp(cursor)} --> {stamp(cursor+span)}\\n{chunk}")
+            blocks.append(f"{number}\n{stamp(cursor)} --> {stamp(cursor+span)}\n{chunk}")
             cursor+=span
-    Path(target).write_text("\\n\\n".join(blocks)+"\\n",encoding="utf-8")
+    Path(target).write_text("\n\n".join(blocks)+"\n",encoding="utf-8")
 
 def run(cmd):
     subprocess.run(cmd, check=True)
@@ -251,6 +255,34 @@ def run(cmd):
 def probe_duration(path):
     data=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","json",str(path)],text=True))
     return float(data["format"]["duration"])
+
+def speech_to_pcm(source,target):
+    run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(source),
+         "-af","highpass=f=75,acompressor=threshold=-20dB:ratio=2:attack=12:release=140:makeup=2",
+         "-ar","48000","-ac","2","-c:a","pcm_s16le",str(target)])
+
+def card_to_pcm(whoosh,target,duration=3.2):
+    run(["ffmpeg","-y","-hide_banner","-loglevel","error",
+         "-f","lavfi","-i",f"anullsrc=r=48000:cl=stereo:d={duration}","-i",str(whoosh),
+         "-filter_complex",f"[1:a]atrim=duration=0.62,afade=t=out:st=0.18:d=0.44,volume=0.22,adelay=120|120[fx];[0:a][fx]amix=inputs=2:duration=first:dropout_transition=0,atrim=duration={duration}[a]",
+         "-map","[a]","-ar","48000","-ac","2","-c:a","pcm_s16le",str(target)])
+
+def concatenate_pcm_wavs(sources,target):
+    if not sources: raise ValueError("Aucun segment audio.")
+    with wave.open(str(sources[0]),"rb") as first: params=first.getparams()
+    if (params.nchannels,params.sampwidth,params.framerate)!=(2,2,48000):
+        raise ValueError("Format PCM inattendu.")
+    with wave.open(str(target),"wb") as out:
+        out.setparams(params)
+        for source in sources:
+            with wave.open(str(source),"rb") as seg:
+                p=seg.getparams()
+                if (p.nchannels,p.sampwidth,p.framerate)!=(2,2,48000): raise ValueError(f"PCM incompatible: {source}")
+                while True:
+                    frames=seg.readframes(65536)
+                    if not frames: break
+                    out.writeframesraw(frames)
+        out.writeframes(b"")
 
 async def tts(text, path, voice, rate, pitch):
     import edge_tts
@@ -282,99 +314,77 @@ def should_add_transition_sfx(kind):
     return kind == "card"
 
 
-def render(item, index):
-    validate_item(item); OUT.mkdir(parents=True, exist_ok=True)
+def render(item,index):
+    validate_item(item); OUT.mkdir(parents=True,exist_ok=True)
     folder=OUT/f"video-{index:02d}"
     if folder.exists(): shutil.rmtree(folder)
     folder.mkdir(parents=True)
     voice=os.environ.get("CLIPO_VOICE_ID","fr-FR-RemyMultilingualNeural")
-    rate=os.environ.get("CLIPO_VOICE_RATE","+12%")
-    pitch=os.environ.get("CLIPO_VOICE_PITCH","+2Hz")
-    chapters=split_chapters(item["script"], item.get("chapter_titles"))
-    parts=[]
-    subtitle_entries=[]
-    narration_text=item["hook"].strip()
-    intro_audio=folder/"intro.mp3"
-    intro_rate, intro_pitch = performance_for(narration_text, rate, pitch)
-    asyncio.run(tts(narration_text,intro_audio,voice,intro_rate,intro_pitch))
-    parts.append(("speech",narration_text,intro_audio,None))
-    subtitle_entries.append((narration_text,probe_duration(intro_audio)))
-    scene_index=0
+    rate=os.environ.get("CLIPO_VOICE_RATE","+12%"); pitch=os.environ.get("CLIPO_VOICE_PITCH","+2Hz")
+    chapters=split_chapters(item["script"],item.get("chapter_titles"))
+    video_parts=[]; audio_parts=[]; subtitle_entries=[]
+    def add_speech(text,label,chapter,scene_no):
+        audio=folder/f"{label}.mp3"
+        rr,pp=performance_for(text,rate,pitch)
+        asyncio.run(tts(text,audio,voice,rr,pp))
+        duration=probe_duration(audio)
+        still=folder/f"{label}.png"; draw_scene(still,text,scene_no,1000,item.get("series","WEALTH FACTORY"),chapter)
+        clip=folder/f"{label}.mp4"; video_clip(still,duration,clip,scene_no)
+        pcm=folder/f"{label}.wav"; speech_to_pcm(audio,pcm)
+        video_parts.append(clip); audio_parts.append(pcm); subtitle_entries.append((text,duration))
+    add_speech(item["hook"].strip(),"intro","INTRODUCTION",0)
+    scene_no=1
     for ci,chapter in enumerate(chapters,1):
         card=folder/f"chapter-{ci:02d}.png"; draw_chapter_card(card,chapter["title"],ci,len(chapters))
-        card_video=folder/f"chapter-{ci:02d}.mp4"; video_clip(card,3.2,card_video,scene_index); scene_index+=1
-        parts.append(("card",chapter["title"],None,card_video))
+        clip=folder/f"chapter-{ci:02d}.mp4"; video_clip(card,3.2,clip,scene_no)
+        pcm=folder/f"chapter-{ci:02d}.wav"
+        card_to_pcm(AUDIO_LIBRARY/"transition-whoosh.wav",pcm,3.2)
+        video_parts.append(clip); audio_parts.append(pcm); subtitle_entries.append(("",3.2))
+        scene_no+=1
         for paragraph in chapter["paragraphs"]:
-            for sentence in split_sentences(paragraph):
-                audio=folder/f"speech-{scene_index:03d}.mp3"
-                scene_rate, scene_pitch = performance_for(sentence, rate, pitch)
-                asyncio.run(tts(sentence,audio,voice,scene_rate,scene_pitch))
-                still=folder/f"scene-{scene_index:03d}.png"
-                draw_scene(still,sentence,scene_index,1000,item.get("series","WEALTH FACTORY"),chapter["title"])
-                dur=probe_duration(audio)
-                clip=folder/f"scene-{scene_index:03d}.mp4"; video_clip(still,dur,clip,scene_index)
-                parts.append(("speech",sentence,audio,clip)); subtitle_entries.append((sentence,dur)); scene_index+=1
-    outro=folder/"outro.mp3"
-    outro_text = item["cta"].strip()
-    outro_rate, outro_pitch = performance_for(outro_text, rate, pitch)
-    asyncio.run(tts(outro_text,outro,voice,outro_rate,outro_pitch))
-    parts.append(("speech",item["cta"].strip(),outro,None))
-    subtitle_entries.append((item["cta"].strip(),probe_duration(outro)))
-    # Every segment carries its own audio; chapter cards get an original impact/whoosh transition.
-    final_entries=[]
-    for pi,(kind,label,audio,clip) in enumerate(parts):
-        if kind=="card":
-            silent=clip
-            if should_add_transition_sfx(kind):
-                sfx=folder/f"chapter-sfx-{pi:03d}.mp4"
-                whoosh = AUDIO_LIBRARY / "transition-whoosh.wav"
-                # One short, quiet sweep at the chapter boundary. No impact stack or sting.
-                run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(silent),"-i",str(whoosh),
-                     "-filter_complex","[1:a]atrim=duration=0.62,afade=t=out:st=0.18:d=0.44,volume=0.35,adelay=120|120,apad=pad_dur=3.0,atrim=duration=3.2[s]",
-                     "-map","0:v","-map","[s]","-c:v","copy","-c:a","aac","-b:a","96k","-shortest",str(sfx)])
-                final_entries.append(sfx)
-            else:
-                final_entries.append(silent)
-        else:
-            if clip is None:
-                still=folder/f"end-{pi:03d}.png"; draw_scene(still,label,scene_index,1000,item.get("series","WEALTH FACTORY"),"CONCLUSION")
-                dur=probe_duration(audio); clip=folder/f"end-{pi:03d}.mp4"; video_clip(still,dur,clip,scene_index)
-            mux=folder/f"mux-{pi:03d}.mp4"
-            # Speech segments contain narration only: no per-sentence sound effects.
-            run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(clip),"-i",str(audio),
-                 "-filter_complex","[1:a]highpass=f=75,acompressor=threshold=-20dB:ratio=2:attack=12:release=140:makeup=2,loudnorm=I=-16:TP=-1.5:LRA=7[a]",
-                 "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000","-shortest",str(mux)])
-            final_entries.append(mux)
-    concat=folder/"concat.txt"
-    concat.write_text("".join(f"file '{p.resolve()}'\n" for p in final_entries),encoding="utf-8")
-    dry_video=folder/"clipo-video-dry.mp4"
-    video=folder/"clipo-video.mp4"
+            for sentence in split_performance_beats(paragraph):
+                add_speech(sentence,f"speech-{scene_no:03d}",chapter["title"],scene_no)
+                scene_no+=1
+    add_speech(item["cta"].strip(),"outro","CONCLUSION",scene_no)
+
+    # Silent video segments are concatenated independently; all speech is decoded to
+    # 48 kHz stereo PCM, concatenated without AAC padding, then encoded to AAC once.
+    concat=folder/"video-concat.txt"
+    concat.write_text("".join(f"file '{p.resolve()}'\n" for p in video_parts),encoding="utf-8")
+    silent=folder/"video-silent.mp4"
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i",str(concat),
-         "-c","copy","-movflags","+faststart",str(dry_video)])
-    # Diagnostic clean master: no music bed, ambience, looping audio, or background SFX.
-    # This isolates narration and chapter-card cues so any continuous tick cannot be masked.
-    run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(dry_video),
-         "-map","0:v","-map","0:a","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000",
+         "-an","-c:v","copy","-movflags","+faststart",str(silent)])
+    timeline=folder/"audio-timeline.wav"; concatenate_pcm_wavs(audio_parts,timeline)
+    video=folder/"clipo-video.mp4"
+    run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(silent),"-i",str(timeline),
+         "-filter_complex","[1:a]loudnorm=I=-16:TP=-1.5:LRA=7[a]",
+         "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000",
          "-shortest","-movflags","+faststart",str(video)])
     duration=probe_duration(video)
-    if not 300 <= duration <= 600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
+    if not 300<=duration<=600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
     thumb=folder/"thumbnail.jpg"; draw_chapter_card(thumb,item["title"],1,1)
-    with Image.open(thumb) as image: image.resize((1280,720),Image.Resampling.LANCZOS).save(thumb,quality=94)
-    # Align subtitles to the real duration of each generated voice segment.
-    make_timed_srt(subtitle_entries, folder/"subtitles.srt")
-    metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
-      "resolution":"1920x1080","aspect_ratio":"16:9","fps":30,"duration_seconds":round(duration,2),
-      "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"diagnostic clean master: narration only; no continuous music, ambience, loop, or background SFX; chapter-card transition cue only",
-      "chapters":[c["title"] for c in chapters],"chapter_count":3,"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards, approved Student Hustler mascot overlays using official poses",
-      "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback; identity preserved",
+    with Image.open(thumb) as im: im.resize((1280,720),Image.Resampling.LANCZOS).save(thumb,quality=94)
+    make_timed_srt(subtitle_entries,folder/"subtitles.srt")
+    metadata={"title":item["title"],"description":item.get("description",""),
+      "format":"Native 16:9 chapter-based editorial video","resolution":"1920x1080","aspect_ratio":"16:9",
+      "fps":30,"duration_seconds":round(duration,2),"voice":voice,"voice_rate":rate,"voice_pitch":pitch,
+      "audio_mix":"continuous 48 kHz stereo PCM timeline; one final AAC encode; narration normalized once; quiet chapter whoosh only; no continuous music or ambience",
+      "chapters":[c["title"] for c in chapters],"chapter_count":3,
+      "visual_method":"responsive typography, performance-beat cuts, animated camera moves, chapter cards and official mascot overlays",
+      "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback",
       "publication":"draft release only; never uploaded to YouTube by this workflow."}
     (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
-    (folder/"credits.txt").write_text("Visuels : compositions graphiques originales générées par Clipo.\nVoix : Edge TTS.\nMusique : composition instrumentale originale de piano doux, inspirée de la couleur musicale du début du XXe siècle, sans sample.\nEffets : un whoosh tonal discret aux trois changements de chapitre uniquement.\n",encoding="utf-8")
+    (folder/"credits.txt").write_text("Visuels : compositions graphiques originales générées par Clipo.\nVoix : Edge TTS.\nMusique : aucune musique de fond dans ce master de diagnostic.\nEffets : un whoosh discret aux changements de chapitre uniquement.\n",encoding="utf-8")
     probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_name,width,height,sample_rate","-of","json",str(video)],text=True))
-    streams=probe.get("streams",[]); v=next((x for x in streams if x.get("codec_name")=="h264"),None); a=next((x for x in streams if x.get("codec_name")=="aac"),None)
-    if not v or (v.get("width"),v.get("height"))!=(1920,1080) or not a or a.get("sample_rate")!="48000":
+    streams=probe.get("streams",[])
+    v=next((x for x in streams if x.get("codec_name")=="h264"),None)
+    aud=next((x for x in streams if x.get("codec_name")=="aac"),None)
+    if not v or (v.get("width"),v.get("height"))!=(1920,1080) or not aud or aud.get("sample_rate")!="48000":
         raise ValueError("Contrôle final du master refusé.")
-    return {"title":item["title"],"folder":folder.name,"duration_seconds":round(duration,2),"resolution":"1920x1080","chapters":len(chapters)}
+    if abs(sum(sec for _,sec in subtitle_entries)-duration)>1.0:
+        raise ValueError("Durée des sous-titres incohérente avec le master.")
+    return {"title":item["title"],"folder":folder.name,"duration_seconds":round(duration,2),
+            "resolution":"1920x1080","chapters":len(chapters),"audio":"PCM continu / AAC encodé une seule fois"}
 
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument("--input",default=os.environ.get("LONG_FORM_JSON","")); args=parser.parse_args()
