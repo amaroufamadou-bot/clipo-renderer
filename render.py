@@ -887,7 +887,7 @@ def main():
    "duration_seconds":round(scene_duration,2),
    "visual_type":source_type,
    "source":source_record or ({"file":str(photo_path)} if photo_path else {"description":"Original Wealth Factory animated scene"}),
-   "source_visual_file":Path(video_path).name if video_path else (Path(photo_path).name if photo_path else Path(images[scene_index-1]).name),
+   "source_visual_file":Path(video_path).relative_to(work).as_posix() if video_path else (Path(photo_path).relative_to(work).as_posix() if photo_path else Path(images[scene_index-1]).relative_to(work).as_posix()),
    "voice_file":Path(wavs[scene_index-1]).name,
    "rendered_clip_file":Path(clips[scene_index-1]).name,
    "editable_assets":True,
