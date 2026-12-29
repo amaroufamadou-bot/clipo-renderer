@@ -95,9 +95,12 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
             return False, f"{scene_id}: narration fingerprint mismatch"
         for key in required_files:
             filename = item.get(key)
-            if not isinstance(filename, str) or not filename or Path(filename).name != filename:
+            relative = Path(filename) if isinstance(filename, str) else Path("/")
+            if (not isinstance(filename, str) or not filename or relative.is_absolute()
+                    or ".." in relative.parts or not relative.parts):
                 return False, f"{scene_id}: unsafe or missing {key}"
-            if not (Path(base_dir) / filename).is_file():
+            asset = Path(base_dir) / relative
+            if not asset.is_file():
                 return False, f"{scene_id}: retained asset {filename} is missing"
     return True, f"{len(manifest)} scene records with unique IDs, matching narration hashes and retained assets"
 
