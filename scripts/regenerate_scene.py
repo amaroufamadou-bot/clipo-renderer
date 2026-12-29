@@ -121,8 +121,7 @@ def regenerate(folder: Path, scene_id: str, replacement: Path | None = None,
     scene = matches[0]
     voice = safe_asset(folder, scene["voice_file"])
     original_clip = safe_asset(folder, scene["rendered_clip_file"])
-    if semantic == (replacement is not None):
-        raise ValueError("Choose exactly one mode: --semantic or --visual")
+    validate_regeneration_mode(replacement, semantic)
 
     duration = float(scene["duration_seconds"])
     preview_clip = folder / f"{scene_id}-replacement.mp4"
