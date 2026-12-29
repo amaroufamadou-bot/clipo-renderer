@@ -98,16 +98,15 @@
     "financial_limits_and_risks": "Contenu éducatif général, pas un conseil financier personnalisé. Le montant de la réserve dépend de la situation de chacun ; ne pas présenter un montant fixe comme obligatoire. La réserve de précaution doit être disponible et sûre ; ne pas la confondre avec un placement destiné à rechercher du rendement.",
     "narrative_arc": [
       "HOOK",
-      "PROBLEM",
-      "THREE_STEPS",
-      "CLARIFICATION",
+      "CONTEXT",
+      "EXPLANATION",
+      "EXAMPLE",
       "CTA"
     ],
     "retention_devices": [
-      "NEW_YEAR_RESET",
-      "CONCRETE_SCENARIO",
-      "THREE_STEP_SEQUENCE",
-      "VISUAL_TRANSFORMATION"
+      "OPEN_LOOP",
+      "CONCRETE_EXAMPLE",
+      "VISUAL_REVEAL"
     ],
     "voice_and_audio": {
       "language": "fr-FR",
