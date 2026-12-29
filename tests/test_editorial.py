@@ -80,7 +80,7 @@ class EditorialPipelineTests(unittest.TestCase):
             path, warnings = compile_episode(brief, Path(temp))
             payload = json.loads((path / "render-input.json").read_text())
             self.assertEqual(payload["title"], brief["title"])
-            self.assertTrue((path / "narration-en.txt").is_file())
+            self.assertTrue((path / "narration-fr.txt").is_file())
             self.assertTrue((path / "research-dossier.md").is_file())
             self.assertTrue(any("fact-check is pending" in item for item in warnings))
 
