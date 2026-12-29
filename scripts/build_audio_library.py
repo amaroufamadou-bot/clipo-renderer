@@ -28,18 +28,20 @@ def write_wav(name: str, samples: list[float]) -> None:
 
 
 def build_whoosh() -> None:
-    """A short, soft tonal sweep for chapter boundaries; no noise or percussion."""
-    duration = 0.62
+    """Clear, short cinematic sweep with a soft low-frequency landing."""
+    duration = 0.95
     count = int(RATE * duration)
     samples = []
     for i in range(count):
         t = i / RATE
         x = i / max(1, count - 1)
-        sweep = math.sin(math.pi * x) ** 1.7
-        freq = 360.0 + 300.0 * x
+        sweep = math.sin(math.pi * x) ** 1.15
+        freq = 250.0 + 720.0 * x
         tone = math.sin(2 * math.pi * freq * t)
         warm_harmonic = math.sin(2 * math.pi * (freq * 0.5) * t)
-        samples.append((0.055 * tone + 0.018 * warm_harmonic) * sweep)
+        impact_env = math.exp(-max(0.0, t - 0.58) * 13.0) if t >= 0.58 else 0.0
+        impact = math.sin(2 * math.pi * 92.0 * t) * impact_env
+        samples.append((0.145 * tone + 0.038 * warm_harmonic) * sweep + 0.12 * impact)
     write_wav("transition-whoosh.wav", samples)
 
 
