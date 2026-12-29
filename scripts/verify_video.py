@@ -99,12 +99,14 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
             if (not isinstance(filename, str) or not filename or relative.is_absolute()
                     or ".." in relative.parts or not relative.parts):
                 return False, f"{scene_id}: unsafe or missing {key}"
-            # Renderer stores scene images, narration WAVs, footage and rendered
-            # scene clips under output/work/. Resolve against that retained bundle
-            # root rather than output/ itself.
-            asset = Path(base_dir) / "work" / relative
-            if not asset.is_file():
-                return False, f"{scene_id}: retained asset work/{filename} is missing"
+            # Accept both manifest conventions used by existing renderer builds:
+            # paths relative to output/ (work/...) and paths relative to output/work/.
+            root = Path(base_dir)
+            candidates = [root / relative]
+            if relative.parts[0] != "work":
+                candidates.append(root / "work" / relative)
+            if not any(candidate.is_file() for candidate in candidates):
+                return False, f"{scene_id}: retained asset {filename} is missing from the episode bundle"
     return True, f"{len(manifest)} scene records with unique IDs, matching narration hashes and retained assets"
 
 
