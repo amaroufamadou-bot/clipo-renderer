@@ -18,7 +18,18 @@ The runner is temporary; the artifact is retained for 14 days. No local Python, 
 
 ## Scene-level editing
 
-A rendered episode keeps a stable scene manifest with scene IDs, narration fingerprints, source visuals, voice files and rendered clips. To replace one scene visual without regenerating the narration, provide a replacement PNG/JPG/WebP and run:
+A rendered episode keeps a stable scene manifest with scene IDs, narration fingerprints, source visuals, voice files and rendered clips.
+
+Recreate a topic-specific Wealth Factory animated scene from its narration:
+
+```bash
+python scripts/regenerate_scene.py \
+  --work-dir work/<episode-folder> \
+  --scene scene-003 \
+  --semantic
+```
+
+Or provide a replacement PNG/JPG/WebP:
 
 ```bash
 python scripts/regenerate_scene.py \
@@ -27,7 +38,7 @@ python scripts/regenerate_scene.py \
   --visual /path/to/replacement.png
 ```
 
-The command regenerates that scene using its existing voice track, reassembles the complete MP4 with the original transitions, subtitles and music bed, updates source attribution as a user-provided asset, and runs the mandatory QA gate. The original scene clip is retained as `scene-003-original-clip.mp4`. A successful technical QA still requires human review of relevance, rights and final presentation; the command never publishes.
+Semantic mode reuses the scene's existing voice and narration, invokes the native topic-aware motion-scene compositor, then extracts a poster frame for the editable manifest. Visual mode animates a replacement image. Both modes reassemble the full MP4 with original transitions, subtitles and music, preserve the original clip as `scene-003-original-clip.mp4`, and run mandatory QA. Human review of relevance, rights and final presentation remains required; the command never publishes.
 
 ## Mandatory editorial gate
 
