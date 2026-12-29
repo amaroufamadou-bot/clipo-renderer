@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 import tempfile
-from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters, should_add_transition_sfx
+from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters, should_add_transition_sfx, make_timed_srt
 
 class LongFormTests(unittest.TestCase):
     def setUp(self):
@@ -51,6 +51,18 @@ class LongFormTests(unittest.TestCase):
         self.assertTrue(should_add_transition_sfx("card"))
         self.assertFalse(should_add_transition_sfx("speech"))
         self.assertFalse(should_add_transition_sfx("scene"))
+
+    def test_subtitles_skip_chapter_cards_and_keep_timeline_offset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "captions.srt"
+            make_timed_srt([
+                ("Première phrase de narration.", 2.0),
+                ("", 3.2),
+                ("Deuxième phrase après le carton.", 2.0),
+            ], target)
+            content = target.read_text(encoding="utf-8")
+            self.assertIn("00:00:05,200 -->", content)
+            self.assertNotIn("00:00:02,000 --> 00:00:05,200", content)
 
     def test_srt_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
