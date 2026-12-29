@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.verify_video import brightness_gate, determine_status, pale_palette_gate
+from scripts.verify_video import brightness_gate, determine_status, pale_palette_gate, scene_narration_pace_gate
 
 
 class PostRenderQualityGateTests(unittest.TestCase):
@@ -46,6 +46,28 @@ class PostRenderQualityGateTests(unittest.TestCase):
 
     def test_missing_frame_samples_fail_brand_gate(self):
         self.assertFalse(pale_palette_gate([])[0])
+
+    def test_narration_pace_accepts_clear_deliberate_speech(self):
+        scenes = [
+            {"scene_id": "scene-001", "narration": "Voici une explication simple de ton budget.", "duration_seconds": 3.0},
+            {"scene_id": "scene-002", "narration": "Tu peux avancer étape par étape.", "duration_seconds": 2.8},
+        ]
+        self.assertTrue(scene_narration_pace_gate(scenes)[0])
+
+    def test_narration_pace_rejects_rushed_scene(self):
+        scenes = [
+            {"scene_id": "scene-001", "narration": "Voici une explication simple de ton budget.", "duration_seconds": 1.0},
+        ]
+        ok, detail = scene_narration_pace_gate(scenes)
+        self.assertFalse(ok)
+        self.assertIn("words/min", detail)
+
+    def test_narration_pace_rejects_missing_duration(self):
+        scenes = [{"scene_id": "scene-001", "narration": "Une phrase sans durée."}]
+        self.assertFalse(scene_narration_pace_gate(scenes)[0])
+
+    def test_narration_pace_rejects_empty_manifest(self):
+        self.assertFalse(scene_narration_pace_gate([])[0])
 
 
 if __name__ == "__main__":
