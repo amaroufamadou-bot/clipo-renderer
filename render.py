@@ -264,7 +264,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    # The API metadata and licence are still checked before any asset can be used.
    if len(valid)<2 and is_savings_topic:
     if any(k in t for k in ("panne","facture","imprévu","imprevu")):
-     candidates=["File:A Whirlpool Microwave from 2015.webm","File:The washing machine that is being operated.webm","File:The opening and usage of a refrigerator.webm"]
+     candidates=["File:A Whirlpool Microwave from 2015.webm","File:The washing machine that is being operated.webm","File:Video of Laundry machines.webm","File:The opening and usage of a refrigerator.webm"]
     elif any(k in t for k in ("dépenses","depenses","budget","indispensables")):
      candidates=["File:Video4 Managing Debt and Credit v3 navy.webm","File:What happens with damaged U.S. dollars- - VOA Connect.webm"]
     else:
