@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 import tempfile
 import wave
-from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters, should_add_transition_sfx, make_timed_srt, fitted_lines, wrap_text, concatenate_pcm_wavs
+from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters, should_add_transition_sfx, make_timed_srt, fitted_lines, wrap_text, concatenate_pcm_wavs, validate_srt_file
 
 class LongFormTests(unittest.TestCase):
     def setUp(self):
@@ -100,6 +100,17 @@ class LongFormTests(unittest.TestCase):
                 self.assertEqual(audio.getframerate(), 48000)
                 self.assertEqual(audio.getnchannels(), 2)
                 self.assertEqual(audio.getnframes(), 360)
+
+    def test_srt_validator_accepts_ordered_cues_and_rejects_out_of_range(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "captions.srt"
+            target.write_text(
+                "1\n00:00:00,000 --> 00:00:01,000\nPremier sous-titre.\n\n"
+                "2\n00:00:02,000 --> 00:00:03,000\nDeuxième sous-titre.\n",
+                encoding="utf-8")
+            self.assertEqual(validate_srt_file(target, 3.1), 2)
+            with self.assertRaises(ValueError):
+                validate_srt_file(target, 2.5)
 
     def test_srt_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
