@@ -15,6 +15,11 @@ on:
   push:
     paths:
       - "episodes/05-rendement-net/brief.json"
+      - "render.py"
+      - "motion_scene.py"
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/wealth-factory-cloud.yml"
 
 permissions:
   contents: read
