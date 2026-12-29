@@ -13,8 +13,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = ROOT / "models" / "en_US-lessac-medium.onnx"
-MODEL_CONFIG = ROOT / "models" / "en_US-lessac-medium.onnx.json"
+MODEL = ROOT / "models" / "fr_FR-siwis-medium.onnx"
+MODEL_CONFIG = ROOT / "models" / "fr_FR-siwis-medium.onnx.json"
 
 
 def slugify(value: str) -> str:
@@ -53,8 +53,8 @@ def require_environment() -> None:
         raise SystemExit("Missing system tools: " + ", ".join(missing) + ". Install FFmpeg first.")
     if not MODEL.is_file() or not MODEL_CONFIG.is_file():
         raise SystemExit(
-            "Piper voice model is missing. Follow docs/SELF_HOSTED.md to install "
-            "en_US-lessac-medium.onnx and its .json config."
+            "French Piper voice model is missing. Install "
+            "fr_FR-siwis-medium.onnx and its .json config."
         )
 
 
