@@ -234,18 +234,6 @@ def draw_chapter_card(path, title, number, total):
     paste_mascot(im, "presenting", height=390)
     im.save(path)
 
-def make_srt(text, duration, target):
-    tokens=words(text)
-    groups=[" ".join(tokens[i:i+7]) for i in range(0,len(tokens),7)]
-    def stamp(t):
-        ms=int(round(t*1000)); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); sec,ms=divmod(ms,1000)
-        return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
-    total=max(1,len(tokens)); cursor=0.0; blocks=[]
-    for n,group in enumerate(groups,1):
-        end=duration*min(total,n*7)/total
-        blocks.append(f"{n}\\n{stamp(cursor)} --> {stamp(end)}\\n{group}")
-        cursor=end
-    Path(target).write_text("\\n\\n".join(blocks)+"\\n",encoding="utf-8")
 
 def make_timed_srt(entries, target):
     """Empty text entries advance time over silent chapter cards without displaying captions."""
