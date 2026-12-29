@@ -723,7 +723,7 @@ def main():
   if video_path and Path(video_path).exists():
    if is_finance_topic and kind=="EXPLICATION" and i%2==0:
     ensure_curve_sequence(curve_dir,seed=len(script))
-    graph_input=str(curve_dir/"curve-%03d.png")
+   graph_input=str(curve_dir/"curve-%03d.png")
     graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=330:y=930:shortest=1,format=yuv420p[v]"
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
    else:
