@@ -901,6 +901,7 @@ def main():
    "narration":scene_text,
    "narration_sha256":hashlib.sha256(scene_text.encode("utf-8")).hexdigest(),
    "duration_seconds":round(scene_duration,2),
+   "voice_duration_seconds":round(durations[scene_index-1],2),
    "visual_type":source_type,
    "source":source_record or ({"file":str(photo_path)} if photo_path else {"description":"Original Wealth Factory animated scene"}),
    "source_visual_file":Path(video_path).relative_to(OUT).as_posix() if video_path else (Path(photo_path).relative_to(OUT).as_posix() if photo_path else Path(images[scene_index-1]).relative_to(OUT).as_posix()),
