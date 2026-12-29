@@ -341,7 +341,7 @@ def score_visual_relevance(narration, source):
 
 def accepted_license_label(value):
     """Return whether a retained source label names an accepted open licence."""
-    return bool(re.search(r"CC0|Public Domain|CC BY(?:-SA)?(?:\\s|$)|Attribution", str(value or ""), re.I))
+    return bool(re.search(r"CC0|Public Domain|CC BY(?:-SA)?(?:\s|$)|Attribution", str(value or ""), re.I))
 
 
 def determine_status(score, checks, publish_threshold=78, hard_threshold=65):
@@ -517,7 +517,6 @@ def main():
               len(video_paths)==len(unique_video_paths),
               f"{len(video_paths)} documentary scenes use {len(unique_video_paths)} distinct source files; repeated source files are rejected",
               "editorial_provenance")
-        licence_pattern=re.compile(r"CC0|Public Domain|CC BY(?:-SA)?(?:\s|$)|Attribution",re.I)
         video_licences=[]
         for item in video_scenes:
             source=item.get("source") if isinstance(item.get("source"),dict) else {}
