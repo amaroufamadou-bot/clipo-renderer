@@ -108,6 +108,8 @@ def semantic(phrase, context=""):
     c=context.lower()
 
     def classify(value):
+        # Subscription language wins over generic shopping terms to avoid repetitive basket shots.
+        if any(k in value for k in ("abonnement","abonnements","prélèvement","prelevement","paiement récurrent","paiements récurrents","mensuel","mensualité","mensualite","résiliation","resiliation","offre gratuite","essai gratuit")): return "subscription"
         if any(k in value for k in ("intérêts composés","interets composes","compound interest")): return "growth"
         if any(k in value for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket")): return "shopping"
         if any(k in value for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client")): return "business"
@@ -239,7 +241,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_EMOTION="warm"
     category=semantic(phrase,context)
     low=phrase.lower()
-    labels={"shopping":"LES PRIX EN ACTION","business":"DU CONTACT AU CLIENT","bank":"COMPRENDRE LA BANQUE","growth":"LA CROISSANCE EN ACTION","work":"LE MONDE DU TRAVAIL","risk":"SIGNAL DE RISQUE","public":"POLITIQUES PUBLIQUES","general":"EN CLAIR"}
+    labels={"subscription":"SUIVRE SES ABONNEMENTS","shopping":"LES PRIX EN ACTION","business":"DU CONTACT AU CLIENT","bank":"COMPRENDRE LA BANQUE","growth":"LA CROISSANCE EN ACTION","work":"LE MONDE DU TRAVAIL","risk":"SIGNAL DE RISQUE","public":"POLITIQUES PUBLIQUES","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
@@ -332,6 +334,61 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             rounded(d,(55,710,485,835),(255,255,255),GREEN,24,4)
             text(d,"WEALTH FACTORY",(91,742),31,GREEN)
             text(d,"COMPRENDRE • DÉCODER • AGIR",(75,790),16,INK)
+        elif category=="subscription":
+            # Six topic-specific shots: subscription, annualisation, accumulation,
+            # bank statement, trial terms and a keep/review decision.
+            variant=(index-1)%6
+            if variant==0:
+                rounded(d,(72,260,468,590),(255,255,255),INK,24,4)
+                rounded(d,(100,290,440,360),BG,ORANGE,16,3)
+                text(d,"ABONNEMENT",(130,310),22,(255,255,255))
+                text(d,"9,99 €",(120,400),76,ORANGE)
+                text(d,"PAR MOIS",(150,500),24,INK)
+                tag(d,"PAIEMENT RÉCURRENT",115,690,t,ORANGE)
+            elif variant==1:
+                rounded(d,(38,245,502,620),(255,255,255),INK,20,4)
+                text(d,"12 MOIS",(180,270),30,INK)
+                for k in range(12):
+                    col=k%4; row=k//4; x=70+col*110; y=335+row*78
+                    rounded(d,(x,y,x+88,y+58),ORANGE if k<int(12*p) else (225,231,235),INK,8,2)
+                    text(d,str(k+1),(x+31,y+12),22,(255,255,255) if k<int(12*p) else INK)
+                text(d,"12 × 9,99 € = 119,88 €",(65,600),25,ORANGE)
+            elif variant==2:
+                for k in range(3):
+                    x=35+k*165
+                    rounded(d,(x,300,x+145,520),(255,255,255),INK,16,3)
+                    text(d,f"OFFRE {k+1}",(x+18,325),17,BLUE)
+                    text(d,"9,99 €",(x+9,395),27,ORANGE)
+                    text(d,"/ MOIS",(x+18,445),17,INK)
+                rounded(d,(80,565,460,660),BG,ORANGE,18,3)
+                text(d,"359,64 € / AN",(105,592),31,(255,255,255))
+            elif variant==3:
+                rounded(d,(55,245,485,650),(255,255,255),INK,14,3)
+                text(d,"RELEVÉ BANCAIRE",(95,270),24,INK)
+                for k,(label,amount) in enumerate((("STREAMING","− 9,99 €"),("MUSIQUE","− 9,99 €"),("APPLICATION","− 9,99 €"))):
+                    yy=350+k*82
+                    d.line((85,yy+58,455,yy+58),fill=(205,214,220),width=2)
+                    text(d,label,(90,yy),17,INK)
+                    text(d,amount,(310,yy),18,RED)
+                    d.rounded_rectangle((78,yy-7,460,yy+63),radius=10,outline=ORANGE,width=2)
+                tag(d,"REPÉRER LES DOUBLONS",105,700,t,ORANGE)
+            elif variant==4:
+                rounded(d,(50,255,490,630),(255,255,255),INK,18,3)
+                rounded(d,(78,285,462,365),(220,239,229),GREEN,12,2)
+                text(d,"ESSAI GRATUIT",(135,310),28,GREEN)
+                text(d,"Puis abonnement payant",(100,405),23,INK)
+                for k in range(3):
+                    d.line((105,480+k*42,435-(k%2)*45,480+k*42),fill=(150,163,170),width=4)
+                tag(d,"LIRE LES CONDITIONS",110,665,t,RED)
+            else:
+                for x,label,col in ((35,"UTILE",GREEN),(280,"À VÉRIFIER",ORANGE)):
+                    rounded(d,(x,280,x+225,590),(255,255,255),INK,18,3)
+                    text(d,label,(x+30,310),23,col)
+                    for k in range(3):
+                        yy=390+k*55
+                        d.ellipse((x+28,yy,x+52,yy+24),fill=col)
+                        d.line((x+72,yy+12,x+190,yy+12),fill=(160,170,175),width=4)
+                tag(d,"DÉCIDER AVANT DE RÉSILIER",85,665,t,ORANGE)
         elif category=="shopping":
             shot_type=shot%12
             if shot_type==0:
