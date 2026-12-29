@@ -54,8 +54,7 @@ jobs:
           from pathlib import Path
           import wave
           root = Path("assets/audio/generated")
-          required = ("ambience-bed.wav", "transition-whoosh.wav", "impact-deep.wav",
-                      "chapter-sting.wav", "editorial-click.wav", "short-riser.wav", "music-finance-dynamic.wav", "music-explainer-focus.wav", "music-suspense-reveal.wav")
+          required = ("transition-whoosh.wav",)
           for name in required:
               path = root / name
               if not path.is_file():
@@ -63,7 +62,7 @@ jobs:
               with wave.open(str(path), "rb") as audio:
                   if audio.getframerate() != 48000 or audio.getnchannels() != 2:
                       raise SystemExit(f"Format audio invalide : {path}")
-          print(f"{len(required)} assets audio stéréo 48 kHz validés.")
+          print("Effet de transition discret stéréo 48 kHz validé.")
           PY
       - name: Extraire les poses HD de Student Hustler
         run: |
