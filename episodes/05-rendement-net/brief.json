@@ -4,7 +4,7 @@
   "pillar": "personal-finance",
   "audience": "Jeunes adultes et débutants qui veulent mieux contrôler leurs dépenses récurrentes.",
   "angle": "Un mini-cas chiffré transforme un prix mensuel apparemment faible en coût annuel, puis montre comment auditer ses prélèvements sans culpabiliser ni supprimer automatiquement les services utiles.",
-  "hook": "9,99 € par mois, ça semble minuscule. Mais regarde ce que ça représente vraiment sur un an.",
+  "hook": "9,99 € par mois : ça paraît peu. Mais sur un an, le total surprend.",
   "cta": "Abonne-toi à Wealth Factory pour mieux comprendre ton argent, un mécanisme à la fois.",
   "style": "editorial",
   "sources": [
@@ -46,19 +46,19 @@
   ],
   "beats": [
     {
-      "narration": "Un abonnement à 9,99 euros par mois, ça semble presque rien. Mais sur douze mois, tu dépenses 119,88 euros. Et avec trois abonnements au même prix, le total atteint 359,64 euros par an. Ce sont des calculs simples, mais le résultat change la perspective.",
+      "narration": "À 9,99 euros par mois, tu dépenses 119,88 euros en un an. Avec trois abonnements au même prix, le total grimpe à 359,64 euros. Un petit montant mensuel peut donc peser lourd sur ton budget.",
       "claim_ids": [
         "annual-cost"
       ]
     },
     {
-      "narration": "Le vrai piège, ce n'est pas toujours le prix. C'est parfois de ne plus savoir ce que tu paies, ni pourquoi. La DGCCRF alerte notamment sur certaines offres présentées comme gratuites qui peuvent cacher un abonnement. Vérifie le coût total, la durée et les conditions avant de t'engager.",
+      "narration": "Le piège, ce n'est pas seulement le prix : c'est d'oublier ce que tu paies. La DGCCRF alerte sur des offres dites gratuites qui peuvent cacher un abonnement. Vérifie le coût total, la durée et les conditions avant de t'engager.",
       "claim_ids": [
         "check-total-duration-terms"
       ]
     },
     {
-      "narration": "Fais le test : ouvre tes relevés, repère les paiements qui reviennent chaque mois, puis demande-toi lesquels tu utilises vraiment. Garde ceux qui t'apportent de la valeur. Pour les autres, vérifie les conditions de résiliation et décide en connaissance de cause.",
+      "narration": "Regarde tes relevés. Repère les paiements récurrents et demande-toi lesquels tu utilises vraiment. Garde les services utiles. Pour les autres, vérifie les conditions de résiliation avant de décider.",
       "claim_ids": [
         "audit-recurring-spend",
         "check-total-duration-terms"
@@ -102,7 +102,7 @@
     ],
     "voice_and_audio": {
       "language": "fr-FR",
-      "narrator_direction": "Voix française professionnelle, naturelle et énergique, débit vivant mais parfaitement intelligible, articulation nette des montants en euros, intonation conversationnelle et emphase sur les révélations chiffrées sans ton alarmiste.",
+      "narrator_direction": "Voix française professionnelle, posée et naturelle. Débit lent, articulation nette, pauses marquées après les montants et les idées clés. Ne pas accélérer pour respecter la durée.",
       "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action final.",
       "continuous_narration_checked": false,
       "silence_reviewed": false,
