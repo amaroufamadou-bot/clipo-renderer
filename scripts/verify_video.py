@@ -254,6 +254,66 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
     return True, f"{len(manifest)} scene records with unique IDs, matching narration hashes, retained assets and verified voice durations"
 
 
+
+def score_visual_relevance(narration, source):
+    """Deterministic bilingual topic-match proxy; not an AI judgement of scene meaning."""
+    import unicodedata
+
+    def normalize(value):
+        value = unicodedata.normalize("NFKD", str(value or "").lower())
+        value = "".join(ch for ch in value if not unicodedata.combining(ch))
+        return re.sub(r"[^a-z0-9]+", " ", value).strip()
+
+    spoken = normalize(narration)
+    visual = normalize(" ".join((
+        str(source.get("title", "")),
+        str(source.get("description", "")),
+        " ".join(str(x) for x in source.get("tags", []) if isinstance(x, str))
+            if isinstance(source.get("tags", []), list) else "",
+    )))
+    if not spoken or not visual:
+        return False, "narration or visual source description missing"
+
+    concepts = [
+        (("panne", "reparation", "facture", "imprevu", "electromenager", "fuite"),
+         ("repair", "appliance", "household", "maintenance", "plumbing", "electric",
+          "home", "microwave", "refrigerator", "washing machine", "laundry", "bill")),
+        (("depense", "budget", "indispensable", "loyer", "courses", "achat", "prix"),
+         ("budget", "bill", "household", "expense", "calculator", "personal finance",
+          "debt", "credit", "dollar", "currency", "banknote", "emergency", "funds",
+          "spending plan", "groceries", "rent", "shopping")),
+        (("virement", "revenu", "automatique", "transfert", "salaire", "compte"),
+         ("bank", "transfer", "mobile banking", "online banking", "payment", "salary",
+          "income", "payroll")),
+        (("interet", "capital", "invest", "rendement", "placement", "bourse", "action", "etf"),
+         ("stock", "exchange", "trading", "investment", "investing", "portfolio",
+          "dividend", "bond", "interest rate", "financial market")),
+        (("epargne", "economiser", "economies", "reserve", "tirelire", "mettre de cote"),
+         ("saving", "savings", "piggy bank", "savings account", "emergency fund",
+          "deposit", "nest egg")),
+    ]
+    matched_groups = []
+    matched_terms = []
+    for triggers, candidates in concepts:
+        if any(re.search(r"\\b" + re.escape(term) + r"\\b", spoken) for term in triggers):
+            hits = [term for term in candidates
+                    if re.search(r"\\b" + re.escape(normalize(term)) + r"\\b", visual)]
+            if hits:
+                matched_groups.append(triggers[0])
+                matched_terms.extend(hits[:2])
+    if matched_groups:
+        return True, "matched " + ", ".join(sorted(set(matched_terms)))
+    # A generic finance image is not enough: require a specific finance subject
+    # rather than broad words such as "money", "cash" or "business".
+    specific = ("bank", "banking", "investment", "investing", "stock", "trading",
+                "budget", "savings", "saving", "loan", "credit", "currency",
+                "financial market", "accounting", "tax", "insurance")
+    hits = [term for term in specific
+            if re.search(r"\\b" + re.escape(term) + r"\\b", visual)]
+    return (bool(hits), "specific finance match " + ", ".join(hits[:3])
+            if hits else "no specific topic match; generic money imagery is insufficient")
+
+
 def determine_status(score, checks, publish_threshold=78, hard_threshold=65):
     """A single failed measurable quality gate must prevent PASS."""
     if not isinstance(checks, list) or not checks:
@@ -450,22 +510,12 @@ def main():
         relevance_details=[]
         for item in video_scenes:
             source=item.get("source") if isinstance(item.get("source"),dict) else {}
-            haystack=(str(source.get("title",""))+" "+str(source.get("description",""))).lower()
-            narration=str(item.get("narration","")).lower()
-            if any(term in narration for term in ("panne","facture","imprévu","imprevu")):
-                terms=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine","laundry","laundromat","cash","money")
-            elif any(term in narration for term in ("dépense","depense","budget","indispensable")):
-                terms=("budget","bill","household","expense","calculator","personal finance","money","cash","debt","credit","dollar","currency","banknote","emergency","funds","spending plan","coin","coins","coin counter")
-            elif any(term in narration for term in ("virement","revenu","automatique")):
-                terms=("bank","transfer","mobile banking","online banking","payment","money")
-            else:
-                terms=("saving","savings","money","coin","cash","piggy bank","bank","dollar","currency","banknote","bill")
-            relevant=any(term in haystack for term in terms)
+            relevant, relevance_detail=score_visual_relevance(item.get("narration",""),source)
             relevant_video_count+=int(relevant)
-            relevance_details.append(f"{item.get('scene_id','?')}:{'relevant' if relevant else 'unmatched'}")
+            relevance_details.append(f"{item.get('scene_id','?')}:{'matched' if relevant else 'unmatched'} ({relevance_detail})")
         relevance_ok=bool(video_scenes) and relevant_video_count==len(video_scenes)
         check("Footage relevance to narrated scene",relevance_ok,
-              f"{relevant_video_count}/{len(video_scenes)} documentary scenes match their narration ({', '.join(relevance_details)})",
+              f"{relevant_video_count}/{len(video_scenes)} documentary scenes have a specific bilingual topic match ({'; '.join(relevance_details)})",
               "editorial_provenance")
         if savings_topic:
             check("Real footage coverage for emergency-savings topic",
