@@ -71,12 +71,12 @@ def split_script(script):
    if chunk: out.append(chunk)
  return out
 def story_role(phrase, index, total):
- # Build an intentional explanatory arc instead of treating every sentence as an equal scene.
+ # Build an intentional explanatory arc and recognize French narrative signals.
  s=phrase.lower()
- if re.search(r"\b(imagine|example|suppose|for instance|let's say)\b",s): return "EXEMPLE"
- if re.search(r"\b(therefore|result|consequence|this means|ultimately|in reality)\b",s): return "CONSÉQUENCE"
- if re.search(r"\b(definition|refers to|means|known as|called)\b",s): return "CONCEPT"
- if re.search(r"\b(because|since|comes from|causes|leads to|mechanism|when)\b",s): return "MÉCANISME"
+ if re.search(r"\b(imagine|imaginez|imaginons|example|suppose|supposons|for instance|let's say)\b|par exemple|prenons un exemple",s): return "EXEMPLE"
+ if re.search(r"\b(therefore|result|consequence|this means|ultimately|in reality|donc|résultat|conséquence|finalement)\b|cela signifie|au final|en réalité",s): return "CONSÉQUENCE"
+ if re.search(r"\b(definition|refers to|means|known as|called|définition|désigne|signifie|appelé|appelée)\b",s): return "CONCEPT"
+ if re.search(r"\b(because|since|comes from|causes|leads to|mechanism|when|parce que|puisque|entraîne|provoque|mécanisme|lorsque|quand)\b|vient de|provient de|conduit à",s): return "MÉCANISME"
  p=index/max(total-1,1)
  if p<.18: return "CONTEXTE"
  if p<.38: return "CONCEPT"
