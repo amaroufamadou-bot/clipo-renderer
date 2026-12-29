@@ -1,0 +1,137 @@
+{
+  "episode_id": "05-rendement-net",
+  "title": "Le rendement affiché n'est pas ce que tu gardes",
+  "pillar": "financial-literacy",
+  "audience": "Débutants qui découvrent l'épargne et l'investissement.",
+  "angle": "Un Short pédagogique qui démonte l'idée qu'un taux affiché suffit à comparer deux placements. Il suit le parcours du rendement brut vers le rendement réellement conservé, puis rappelle le rôle du risque et de l'horizon de placement. Il ne recommande aucun produit.",
+  "hook": "Un placement affiche un beau rendement. Mais est-ce vraiment ce que tu vas garder ? Pas forcément.",
+  "cta": "Abonne-toi à Wealth Factory pour comprendre les mécanismes de l'argent, sans promesses faciles.",
+  "style": "editorial",
+  "sources": [
+    {
+      "id": "amf-fees",
+      "title": "Comprendre les frais des placements financiers",
+      "publisher": "Autorité des marchés financiers",
+      "url": "https://www.amf-france.org/fr/espace-epargnants/les-frais-des-placements-financiers/comprendre-les-frais-des-placements-financiers",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-29"
+    },
+    {
+      "id": "amf-risk-return",
+      "title": "Rendement et risque des placements en actions",
+      "publisher": "Autorité des marchés financiers",
+      "url": "https://www.amf-france.org/fr/espace-epargnants/savoir-bien-investir/cadrer-son-projet/rendement-et-risque-des-placements-en-actions-0",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-29"
+    },
+    {
+      "id": "amf-horizon",
+      "title": "Avant de souscrire : bien connaître son horizon de placement",
+      "publisher": "Autorité des marchés financiers",
+      "url": "https://www.amf-france.org/fr/espace-epargnants/savoir-bien-investir/cadrer-son-projet/fixer-son-horizon-de-placement",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-29"
+    }
+  ],
+  "claims": [
+    {
+      "id": "fees-net-return",
+      "type": "financial",
+      "text": "Les placements financiers peuvent comporter des frais ponctuels et récurrents, notamment des frais de courtage, d'exécution ou de gestion, qui réduisent le rendement final obtenu par l'investisseur.",
+      "source_ids": [
+        "amf-fees"
+      ]
+    },
+    {
+      "id": "risk-not-guaranteed",
+      "type": "financial",
+      "text": "Un rendement élevé n'est pas garanti et le potentiel de rendement d'un placement est lié au risque accepté ; un investisseur peut perdre une partie de son capital.",
+      "source_ids": [
+        "amf-risk-return"
+      ]
+    },
+    {
+      "id": "horizon-matters",
+      "type": "financial",
+      "text": "L'horizon de placement correspond à la durée pendant laquelle l'épargnant prévoit de détenir le produit ; la disponibilité de l'argent et la durée envisagée doivent être prises en compte avant de souscrire.",
+      "source_ids": [
+        "amf-horizon"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "narration": "Le taux affiché ne raconte pas toute l'histoire. Certains frais sont prélevés à l'achat, à la vente ou chaque année. Ils diminuent ce que tu conserves réellement.",
+      "claim_ids": [
+        "fees-net-return"
+      ]
+    },
+    {
+      "narration": "Et attention : un rendement potentiel n'est jamais une promesse. Chercher une performance plus élevée signifie généralement accepter davantage de risques, y compris celui de perdre une partie de son capital.",
+      "claim_ids": [
+        "risk-not-guaranteed"
+      ]
+    },
+    {
+      "narration": "Enfin, demande-toi quand tu auras besoin de cet argent. Un placement qui peut fluctuer ou immobiliser ton épargne ne correspond pas forcément à un projet proche.",
+      "claim_ids": [
+        "horizon-matters"
+      ]
+    },
+    {
+      "narration": "Avant de comparer deux placements, regarde donc les frais, le risque et la durée. Ne choisis jamais sur un pourcentage isolé.",
+      "claim_ids": [
+        "fees-net-return",
+        "risk-not-guaranteed",
+        "horizon-matters"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "Test interne uniquement. Les affirmations sont reliées aux pages officielles de l'AMF, mais une vérification humaine mot à mot reste à faire avant toute diffusion."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "Le sujet est distinct des épisodes archivés sur inflation, intérêts composés et chiffre d'affaires. La comparaison finale avec toutes les vidéos déjà publiées sur Wealth Factory reste à confirmer."
+  },
+  "asset_rights": [],
+  "rights_review": {
+    "status": "pending",
+    "note": "Rendu interne uniquement. Les licences et droits des éléments audio et visuels doivent être vérifiés avant toute diffusion publique."
+  },
+  "editorial_plan": {
+    "format": "EXPLAINER",
+    "viewer_promise": "Le spectateur comprendra pourquoi un taux de rendement affiché ne suffit pas pour comparer des placements et retiendra trois critères concrets à examiner.",
+    "distinctive_value": "Le récit suit un pourcentage affiché qui se transforme en trois filtres visuels successifs : frais, risque et horizon. L'explication ne recommande aucun produit et insiste sur ce que le pourcentage seul ne dit pas.",
+    "previous_video_comparison": "Les épisodes archivés du dépôt abordent l'inflation, les intérêts composés et la différence entre chiffre d'affaires et bénéfice. Ce sujet traite de la lecture critique d'une offre de placement et de ses trois dimensions de comparaison.",
+    "visual_storytelling": "Un taux apparaît seul sur un écran clair, puis des frais viennent réduire le résultat illustré ; un graphique fluctuant représente le risque ; un calendrier matérialise l'horizon avant une synthèse des trois critères.",
+    "source_citation_plan": "Utiliser les pages officielles de l'AMF sur les frais, le couple rendement-risque et l'horizon de placement. Mentionner l'AMF dans la description et associer chaque idée à sa source dans le dossier de recherche.",
+    "financial_limits_and_risks": "Aucun taux de rendement ni résultat chiffré n'est présenté comme une promesse. La vidéo rappelle qu'un investisseur peut perdre une partie du capital et que les frais et l'horizon varient selon le produit et la situation. Il s'agit d'une explication générale, pas d'un conseil personnalisé.",
+    "narrative_arc": [
+      "HOOK",
+      "CONTEXT",
+      "EXPLANATION",
+      "EXAMPLE",
+      "IMPLICATION",
+      "CTA"
+    ],
+    "retention_devices": [
+      "OPEN_LOOP",
+      "VISUAL_REVEAL",
+      "GUIDING_QUESTION"
+    ],
+    "voice_and_audio": {
+      "language": "fr-FR",
+      "narrator_direction": "Voix française claire, professionnelle et énergique, débit maîtrisé, articulation nette, accent français naturel, emphase sur les trois critères sans ton publicitaire ni dramatisation excessive.",
+      "brand_pronunciation": "Prononcer « Wealth Factory » distinctement et de façon constante dans l'appel à l'action final.",
+      "continuous_narration_checked": false,
+      "silence_reviewed": false,
+      "music_sfx_rights_reviewed": false,
+      "human_review_required": true
+    }
+  }
+}
