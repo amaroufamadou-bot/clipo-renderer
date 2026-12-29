@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.verify_video import brightness_gate, determine_status, pale_palette_gate, scene_narration_pace_gate
+from scripts.verify_video import brightness_gate, determine_status, pale_palette_gate, scene_narration_pace_gate, score_visual_relevance
 
 
 class PostRenderQualityGateTests(unittest.TestCase):
@@ -88,6 +88,44 @@ class PostRenderQualityGateTests(unittest.TestCase):
 
     def test_narration_pace_rejects_empty_manifest(self):
         self.assertFalse(scene_narration_pace_gate([])[0])
+
+
+    def test_visual_relevance_matches_french_budget_to_english_source(self):
+        relevant, detail = score_visual_relevance(
+            "Cette dépense doit entrer dans ton budget mensuel.",
+            {"title": "Household budget planning with bills and expenses"}
+        )
+        self.assertTrue(relevant, detail)
+
+    def test_visual_relevance_matches_savings_to_piggy_bank(self):
+        relevant, detail = score_visual_relevance(
+            "Constitue une épargne de précaution progressivement.",
+            {"title": "Building savings with a piggy bank"}
+        )
+        self.assertTrue(relevant, detail)
+
+    def test_generic_money_visual_is_not_enough(self):
+        relevant, detail = score_visual_relevance(
+            "Compare le rendement de plusieurs placements financiers.",
+            {"title": "A person holding cash money"}
+        )
+        self.assertFalse(relevant)
+        self.assertIn("generic money imagery is insufficient", detail)
+
+    def test_visual_relevance_rejects_missing_source_description(self):
+        relevant, detail = score_visual_relevance(
+            "Le virement automatique alimente ton compte chaque mois.",
+            {}
+        )
+        self.assertFalse(relevant)
+        self.assertIn("missing", detail)
+
+    def test_visual_relevance_matches_banking_transfer(self):
+        relevant, detail = score_visual_relevance(
+            "Programme un virement automatique vers ton compte.",
+            {"title": "Mobile banking transfer between accounts"}
+        )
+        self.assertTrue(relevant, detail)
 
 
 if __name__ == "__main__":
