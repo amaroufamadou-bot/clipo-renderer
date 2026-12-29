@@ -287,6 +287,16 @@ def main():
         check("Documentary licence evidence retained",licences_ok,
               f"{sum(bool(licence_pattern.search(value)) for value in video_licences)}/{len(video_scenes)} documentary scenes retain an accepted licence label",
               "editorial_provenance")
+        resolution_ok=bool(video_scenes) and all(
+            max(int((item.get("source") or {}).get("width",0) or 0),
+                int((item.get("source") or {}).get("height",0) or 0))>=1280
+            for item in video_scenes)
+        resolution_details=", ".join(
+            f"{item.get('scene_id','?')}:{(item.get('source') or {}).get('width',0)}x{(item.get('source') or {}).get('height',0)}"
+            for item in video_scenes)
+        check("Documentary footage resolution",resolution_ok,
+              f"All documentary sources must be at least 720p ({resolution_details})",
+              "editorial_provenance")
         relevant_video_count=0
         relevance_details=[]
         for item in video_scenes:
@@ -300,7 +310,7 @@ def main():
             elif any(term in narration for term in ("virement","revenu","automatique")):
                 terms=("bank","transfer","mobile banking","online banking","payment","money")
             else:
-                terms=("saving","savings","money","coin","cash","piggy bank","bank")
+                terms=("saving","savings","money","coin","cash","piggy bank","bank","dollar","currency","banknote","bill")
             relevant=any(term in haystack for term in terms)
             relevant_video_count+=int(relevant)
             relevance_details.append(f"{item.get('scene_id','?')}:{'relevant' if relevant else 'unmatched'}")
@@ -310,7 +320,7 @@ def main():
               "editorial_provenance")
         if savings_topic:
             check("Real footage coverage for emergency-savings topic",
-                  licensed_video_count>=2 and len(unique_video_paths)>=2 and licences_ok and relevant_video_count>=2,
+                  licensed_video_count>=2 and len(unique_video_paths)>=2 and licences_ok and resolution_ok and relevant_video_count>=2,
                   f"{licensed_video_count} licence-checked scenes, {len(unique_video_paths)} distinct files, {relevant_video_count} narration-matched scenes; minimum 2 distinct relevant sources required",
                   "editorial_provenance")
         total_sources=sum(int(counts.get(k,0) or 0) for k in
