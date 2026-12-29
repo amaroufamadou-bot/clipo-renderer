@@ -47,16 +47,29 @@ def reassemble(folder: Path, manifest: list[dict]) -> Path:
         inputs += ["-i", str(music)]
 
     filters: list[str] = []
-    vprev, aprev = "0:v", "0:a"
+    filters.append(
+        "[0:v]settb=AVTB,setpts=PTS-STARTPTS,fps=30,scale=1080:1920,setsar=1,format=yuv420p[v0]"
+    )
+    filters.append(
+        "[0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS[a0]"
+    )
+    vprev, aprev = "v0", "a0"
     elapsed = float(manifest[0]["duration_seconds"])
     for index in range(1, len(clips)):
         vout, aout = f"v{index}", f"a{index}"
+        vnorm, anorm = f"vn{index}", f"an{index}"
+        filters.append(
+            f"[{index}:v]settb=AVTB,setpts=PTS-STARTPTS,fps=30,scale=1080:1920,setsar=1,format=yuv420p[{vnorm}]"
+        )
+        filters.append(
+            f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS[{anorm}]"
+        )
         offset = max(0.0, elapsed - TRANSITION)
         effect = ["smoothleft", "wipeleft", "fade", "slideup", "circleopen"][index % 5]
         filters.append(
-            f"[{vprev}][{index}:v]xfade=transition={effect}:duration={TRANSITION}:offset={offset:.3f}[{vout}]"
+            f"[{vprev}][{vnorm}]xfade=transition={effect}:duration={TRANSITION}:offset={offset:.3f}[{vout}]"
         )
-        filters.append(f"[{aprev}][{index}:a]acrossfade=d={TRANSITION}:c1=tri:c2=tri[{aout}]")
+        filters.append(f"[{aprev}][{anorm}]acrossfade=d={TRANSITION}:c1=tri:c2=tri[{aout}]")
         vprev, aprev = vout, aout
         elapsed += float(manifest[index]["duration_seconds"]) - TRANSITION
 
