@@ -206,7 +206,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  context_text=(context or "").lower()
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  is_savings_topic=any(k in context_text for k in ["filet de sécurité","filet de securite","épargne de précaution","epargne de precaution","imprévus financiers","imprevus financiers"])
- if is_savings_topic and not any(k in phrase.lower() for k in ("panne","dépenses","depenses","budget","indispensables")): return None
+ if is_savings_topic and not any(k in phrase.lower() for k in ("panne","dépenses","depenses","budget","indispensables","emprunter")): return None
  if not is_savings_topic and index%2!=0: return None
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
@@ -215,6 +215,9 @@ def fetch_licensed_video(phrase,folder,index,context=""):
   if any(k in t for k in ["panne","facture","imprévu","imprevu"]):
    query="home appliance repair household maintenance unexpected bill"
    relevant=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine","laundry","laundromat")
+  elif any(k in t for k in ["emprunter","emprunt","crédit","credit","prêt","pret","dette"]):
+   query="household debt credit borrowing financial planning"
+   relevant=("debt","credit","loan","borrowing","financial planning","finance")
   elif any(k in t for k in ["dépenses","depenses","budget","indispensables"]):
    query="household expenses calculator receipts utility bills rent groceries budgeting"
    relevant=("household","expense","expenses","calculator","receipt","receipts","utility bill","utilities","rent","grocery","groceries","invoice","bill","cost of living","shopping list","price tag","budget")
@@ -276,6 +279,8 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    if len(valid)<2 and is_savings_topic:
     if any(k in t for k in ("panne","facture","imprévu","imprevu")):
      candidates=["File:The washing machine that is being operated.webm","File:Video of Laundry machines.webm"]
+    elif any(k in t for k in ("emprunter","emprunt","crédit","credit","prêt","pret","dette")):
+     candidates=["File:Video4 Managing Debt and Credit v3 navy.webm"]
     elif any(k in t for k in ("dépenses","depenses","budget","indispensables")):
      candidates=["File:201905 Coin counter working.webm"]
     else:
