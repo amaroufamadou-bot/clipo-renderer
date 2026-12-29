@@ -256,10 +256,11 @@ def probe_duration(path):
     data=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","json",str(path)],text=True))
     return float(data["format"]["duration"])
 
-def speech_to_pcm(source,target):
+def speech_to_pcm(source,target,duration=None):
+    af="highpass=f=75,acompressor=threshold=-20dB:ratio=2:attack=12:release=140:makeup=2"
+    if duration is not None: af+=f",apad,atrim=duration={duration:.6f}"
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(source),
-         "-af","highpass=f=75,acompressor=threshold=-20dB:ratio=2:attack=12:release=140:makeup=2",
-         "-ar","48000","-ac","2","-c:a","pcm_s16le",str(target)])
+         "-af",af,"-ar","48000","-ac","2","-c:a","pcm_s16le",str(target)])
 
 def card_to_pcm(whoosh,target,duration=3.2):
     run(["ffmpeg","-y","-hide_banner","-loglevel","error",
@@ -330,8 +331,9 @@ def render(item,index):
         duration=probe_duration(audio)
         still=folder/f"{label}.png"; draw_scene(still,text,scene_no,1000,item.get("series","WEALTH FACTORY"),chapter)
         clip=folder/f"{label}.mp4"; video_clip(still,duration,clip,scene_no)
-        pcm=folder/f"{label}.wav"; speech_to_pcm(audio,pcm)
-        video_parts.append(clip); audio_parts.append(pcm); subtitle_entries.append((text,duration))
+        clip_duration=probe_duration(clip)
+        pcm=folder/f"{label}.wav"; speech_to_pcm(audio,pcm,clip_duration)
+        video_parts.append(clip); audio_parts.append(pcm); subtitle_entries.append((text,clip_duration))
     add_speech(item["hook"].strip(),"intro","INTRODUCTION",0)
     scene_no=1
     for ci,chapter in enumerate(chapters,1):
