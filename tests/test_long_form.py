@@ -1,7 +1,8 @@
 import unittest
 from pathlib import Path
 import tempfile
-from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters, should_add_transition_sfx, make_timed_srt
+import wave
+from scripts.render_long_form import validate_item, make_scenes, make_srt, performance_for, mascot_asset, split_performance_beats, split_chapters, should_add_transition_sfx, make_timed_srt, fitted_lines, wrap_text, concatenate_pcm_wavs
 
 class LongFormTests(unittest.TestCase):
     def setUp(self):
@@ -63,6 +64,42 @@ class LongFormTests(unittest.TestCase):
             content = target.read_text(encoding="utf-8")
             self.assertIn("00:00:05,200 -->", content)
             self.assertNotIn("00:00:02,000 --> 00:00:05,200", content)
+
+    def test_performance_beats_preserve_all_words_and_limit_scene_length(self):
+        text = ("Chaque décision financière doit être prise après avoir comparé les coûts, "
+                "les risques, les revenus et les conséquences à long terme.")
+        beats = split_performance_beats(text)
+        self.assertTrue(all(len(beat.split()) <= 14 for beat in beats))
+        self.assertEqual([w.lower() for beat in beats for w in beat.split()],
+                         [w.lower() for w in text.split()])
+
+    def test_text_fitting_never_silently_truncates(self):
+        from PIL import Image, ImageDraw
+        draw = ImageDraw.Draw(Image.new("RGB", (800, 500)))
+        text = " ".join(["motimportant"] * 30)
+        font_obj, lines, _ = fitted_lines(draw, text, 700, 450)
+        self.assertEqual(" ".join(lines).split(), text.split())
+        with self.assertRaises(ValueError):
+            fitted_lines(draw, text, 90, 40, start=30, minimum=24)
+
+    def test_pcm_concatenation_keeps_every_frame_without_codec_padding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = []
+            for index, frame_count in enumerate((120, 240)):
+                path = root / f"part-{index}.wav"
+                with wave.open(str(path), "wb") as audio:
+                    audio.setnchannels(2)
+                    audio.setsampwidth(2)
+                    audio.setframerate(48000)
+                    audio.writeframes(b"\\x00\\x00\\x00\\x00" * frame_count)
+                paths.append(path)
+            output = root / "timeline.wav"
+            concatenate_pcm_wavs(paths, output)
+            with wave.open(str(output), "rb") as audio:
+                self.assertEqual(audio.getframerate(), 48000)
+                self.assertEqual(audio.getnchannels(), 2)
+                self.assertEqual(audio.getnframes(), 360)
 
     def test_srt_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
