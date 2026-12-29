@@ -13,61 +13,17 @@ MUSIC_BED = CACHE / "clipo-music-bed-v3-620s.wav"
 MAX_BATCH = 5
 MAX_WORKERS = 5  # Benchmark request: render all five visual variants concurrently.
 
-def words(text):
-    return re.findall(r"\b[\wÀ-ÿ'-]+\b", text or "")
+from editorial_gate import evaluate as evaluate_editorial
 
 
-def editorial_quality(title, hook, script, cta, video_format):
-    """Deterministic editorial checks; advisory only, never a proxy for YouTube ranking."""
-    all_words = words(" ".join((hook, script, cta)))
-    hook_words = words(hook)
-    sentences = [x.strip() for x in re.split(r"(?<=[.!?])\\s+", script) if x.strip()]
-    normalized = [re.sub(r"[^a-z0-9à-ÿ]+", " ", x.lower()).strip() for x in sentences]
-    warnings = []
-    generic = (
-        "bonjour tout le monde", "salut tout le monde", "aujourd'hui nous allons",
-        "dans cette vidéo nous allons", "bienvenue sur cette chaîne"
-    )
-    hook_norm = re.sub(r"[^a-z0-9à-ÿ]+", " ", hook.lower()).strip()
-    if any(hook_norm.startswith(x) for x in generic):
-        warnings.append("Accroche générique : commencer par une tension, un chiffre contextualisé ou une question précise.")
-    if len(hook_words) < 7 or len(hook_words) > 28:
-        warnings.append("Accroche trop courte ou trop longue : viser 7 à 20 mots parlés.")
-    if len(title) > 70:
-        warnings.append("Titre trop long : viser 45 à 70 caractères.")
-    if video_format == "short" and not 90 <= len(all_words) <= 140:
-        warnings.append("Short hors cible éditoriale : viser environ 110 à 125 mots, sans remplissage.")
-    if video_format == "long-form" and not 600 <= len(all_words) <= 1400:
-        warnings.append("Vidéo longue hors cible : viser 600 à 1 400 mots.")
-    fourgrams = Counter(
-        tuple(w.lower() for w in all_words[i:i+4])
-        for i in range(max(0, len(all_words)-3))
-    )
-    repeated = [ " ".join(k) for k,v in fourgrams.items() if v >= 3 ]
-    if repeated:
-        warnings.append("Répétition détectée : reformuler les expressions récurrentes (" + "; ".join(repeated[:3]) + ").")
-    long_sentences = sum(1 for s in sentences if len(words(s)) > 32)
-    if long_sentences:
-        warnings.append(f"{long_sentences} phrase(s) dépassent 32 mots : simplifier pour la narration.")
-    unique_ratio = len(set(w.lower() for w in all_words)) / max(1, len(all_words))
-    if unique_ratio < 0.42:
-        warnings.append("Vocabulaire très répétitif : varier les formulations et les exemples.")
-    score = max(0, 100 - 18*sum("Accroche générique" in x for x in warnings)
-                - 8*sum("Accroche trop" in x for x in warnings)
-                - 8*sum("Répétition détectée" in x for x in warnings)
-                - 5*long_sentences - 10*sum("Vocabulaire très" in x for x in warnings)
-                - 10*sum("hors cible" in x for x in warnings))
-    return {
-        "score": score,
-        "status": "review" if warnings else "pass",
-        "word_count": len(all_words),
-        "hook_word_count": len(hook_words),
-        "sentence_count": len(sentences),
-        "long_sentences": long_sentences,
-        "unique_word_ratio": round(unique_ratio, 3),
-        "warnings": warnings,
-        "note": "Contrôle éditorial interne, pas une prédiction des recommandations YouTube."
-    }
+def editorial_quality(title, hook, script, cta, video_format, item=None):
+    brief = dict(item or {})
+    brief.update({
+        "title": title, "hook": hook, "script": script, "cta": cta,
+        "format": video_format,
+    })
+    return evaluate_editorial(brief)
+
 
 def srt_seconds(value):
     h, m, rest = value.split(":")
@@ -146,6 +102,15 @@ def render_one(pair):
     if style not in ("explainer-2d", "navy-gold", "editorial", "terminal", "cinematic"):
         raise SystemExit(f"Vidéo {idx}: style non autorisé.")
 
+    # Editorial gate runs before CPU-intensive rendering.
+    quality = editorial_quality(title, hook, script, cta, video_format, item)
+    if quality["status"] == "blocked":
+        details = " | ".join(quality["blockers"])
+        raise SystemExit(f"Vidéo {idx}: PRÉRENDU BLOQUÉ — {details}")
+    print(f"Contrôle éditorial avant rendu : {quality['score']}/100 — {quality['status']}", flush=True)
+    for warning in quality["warnings"]:
+        print(f"À revoir avant publication : {warning}", flush=True)
+
     isolated_out = DEST / f"_work-video-{idx:02d}"
     target = DEST / f"video-{idx:02d}"
     shutil.rmtree(isolated_out, ignore_errors=True)
@@ -193,8 +158,10 @@ def render_one(pair):
         )
 
     meta = json.loads((target / "metadata.json").read_text(encoding="utf-8"))
-    quality = editorial_quality(title, hook, script, cta, video_format)
     meta["editorial_quality"] = quality
+    meta["editorial_sources"] = quality["sources"]
+    meta["editorial_research_notes"] = quality["research_notes"]
+    meta["editorial_originality_angle"] = quality["originality_angle"]
     (target / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Contrôle éditorial : {quality['score']}/100 — {quality['status']}", flush=True)
     for warning in quality["warnings"]:
