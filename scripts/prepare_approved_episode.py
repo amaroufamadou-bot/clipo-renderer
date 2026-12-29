@@ -8,6 +8,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.monetization_preflight import validate_release_policy
 from wealth_factory.editorial import validate_brief, compile_episode
 from wealth_factory.originality import check_episode_originality
+from wealth_factory.editorial_quality import validate_editorial_quality, write_editorial_plan
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -31,7 +32,8 @@ def main() -> int:
         policy_errors = validate_release_policy(brief)
         structural_errors, warnings = validate_brief(brief)
         originality_errors = check_episode_originality(brief, ROOT / "episodes")
-        errors = policy_errors + structural_errors + originality_errors
+        editorial_errors = validate_editorial_quality(brief)
+        errors = policy_errors + structural_errors + originality_errors + editorial_errors
         if errors:
             print("APPROVED EPISODE PREPARATION BLOCKED")
             for error in errors:
@@ -44,7 +46,9 @@ def main() -> int:
         render_input = destination / "render-input.json"
         if not render_input.is_file():
             raise ValueError("Renderer input was not generated.")
+        write_editorial_plan(brief, destination)
         print(f"APPROVED BRIEF VALIDATED: {brief['episode_id']}")
+        print(f"EDITORIAL PLAN: {(destination / 'editorial-plan.md').relative_to(ROOT)}")
         print(f"RENDER INPUT: {render_input.relative_to(ROOT)}")
         print("Declarations are not independent proof; no upload or public release is authorized.")
         for warning in warnings + compile_warnings:
