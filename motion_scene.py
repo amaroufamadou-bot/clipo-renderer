@@ -122,6 +122,11 @@ def semantic(phrase, context=""):
 
     category=classify(s)
     contextual=classify(c)
+    # A clear episode-level topic must govern every spoken beat. Without this,
+    # beats such as "le total surprend" or "regarde tes relevés" fall back to
+    # shopping/bank and reuse unrelated basket or growth visuals.
+    if contextual == "subscription":
+        return "subscription"
     # Generic verbs ("faire travailler son argent") and isolated mentions of interest
     # must not override a clear topic such as compound interest or investing.
     if contextual in ("growth","business","shopping","risk","public") and category in ("general","work","bank"):
