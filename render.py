@@ -15,6 +15,14 @@ W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
 VIDEO_USED=set()
+
+def sha256_file(path):
+ digest=hashlib.sha256()
+ with Path(path).open("rb") as source:
+  for chunk in iter(lambda: source.read(1024*1024),b""):
+   digest.update(chunk)
+ return digest.hexdigest()
+VIDEO_USED=set()
 PHOTO_USED=set()
 PALETTES={
  "explainer-2d":((16,34,53),(17,24,32),(247,143,54),(255,255,255)),
@@ -926,6 +934,15 @@ def main():
    "editable_assets":True,
    "editorial_relevance_review":"required"
   })
+ # Fingerprint the retained source, voice and rendered clip for every scene.
+ # The QA stage re-hashes these files to detect accidental edits or corruption.
+ for item in scene_manifest:
+  for file_key,hash_key in (
+   ("source_visual_file","source_visual_sha256"),
+   ("voice_file","voice_sha256"),
+   ("rendered_clip_file","rendered_clip_sha256")
+  ):
+   item[hash_key]=sha256_file(OUT/item[file_key])
  meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium, speaker_id 0","voice_attribution":"Piper French (France) fr_FR-siwis-medium neural voice.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Piper fr_FR-siwis-medium at native length_scale 1.18 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 550 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
