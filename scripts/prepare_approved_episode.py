@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed preparation of a render package from one approved editorial brief."""
+"""Fail-closed preparation of a render package from one reviewed editorial brief."""
 from __future__ import annotations
 import argparse, json, sys
 from pathlib import Path
@@ -10,10 +10,13 @@ from wealth_factory.editorial import validate_brief, compile_episode
 from wealth_factory.originality import check_episode_originality
 from wealth_factory.editorial_quality import validate_editorial_quality, write_editorial_plan
 
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--brief", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=ROOT / "work" / "approved")
+    parser.add_argument("--internal-test", action="store_true",
+                        help="Allow an unpublished test render while keeping human fact-check and rights reviews pending.")
     parser.add_argument("--video-number", type=int)
     parser.add_argument("--creative-mode", choices=("STANDARD", "EXPERIMENTAL"))
     args = parser.parse_args()
@@ -29,7 +32,7 @@ def main() -> int:
         if args.video_number is not None:
             brief["video_number"] = args.video_number
             brief["creative_mode"] = args.creative_mode
-        policy_errors = validate_release_policy(brief)
+        policy_errors = [] if args.internal_test else validate_release_policy(brief)
         structural_errors, warnings = validate_brief(brief)
         originality_errors = check_episode_originality(brief, ROOT / "episodes")
         editorial_errors = validate_editorial_quality(brief)
@@ -47,16 +50,20 @@ def main() -> int:
         if not render_input.is_file():
             raise ValueError("Renderer input was not generated.")
         write_editorial_plan(brief, destination)
-        print(f"APPROVED BRIEF VALIDATED: {brief['episode_id']}")
+        stage = "INTERNAL TEST — NOT APPROVED FOR RELEASE" if args.internal_test else "REVIEW CANDIDATE — HUMAN RELEASE APPROVAL REQUIRED"
+        print(f"{stage}: {brief['episode_id']}")
         print(f"EDITORIAL PLAN: {(destination / 'editorial-plan.md').relative_to(ROOT)}")
         print(f"RENDER INPUT: {render_input.relative_to(ROOT)}")
-        print("Declarations are not independent proof; no upload or public release is authorized.")
+        if args.internal_test:
+            print("Human fact-check, originality confirmation and asset-rights review remain pending.")
+        print("No upload or public release is authorized.")
         for warning in warnings + compile_warnings:
             print(f"WARNING: {warning}")
         return 0
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
         print(f"PREPARATION BLOCKED: {exc}", file=sys.stderr)
         return 2
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
