@@ -622,16 +622,15 @@ def main():
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
  cta=clean(os.environ.get("VIDEO_CTA","Subscribe for more.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
  is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
- if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit("English Piper voice model is missing.")
+ if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit("French Piper voice model fr_FR-siwis-medium is missing.")
  if not hook or not script or not cta: raise SystemExit("Title, hook, script and CTA are required.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  total_word_count=len(words)
  if len(words)<30: raise SystemExit(f"Script is too short ({len(words)} words): minimum 30.")
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
  PHOTO_USED.clear()
- is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","stock market","investment","savings","trading","economics","money","market","bank","loan"))
+ is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","financier","stock market","investment","investissement","investir","épargne","epargne","trading","économie","economie","argent","money","market","marché","marche","bourse","banque","bank","loan","crédit","credit","rendement","placement","etf"))
  curve_dir=work/"curve"
- # The animated chart is only used for finance explainers; don't build 120 PNGs for other subjects.
  # The animated chart is requested by documentary explanation scenes.
  # Generate it for every non-2D, non-historical episode; French finance briefs
  # must not depend on English-only topic keywords to receive the chart asset.
