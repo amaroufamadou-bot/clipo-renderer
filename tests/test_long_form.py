@@ -32,6 +32,8 @@ class LongFormTests(unittest.TestCase):
         self.assertNotEqual(question, punch)
         self.assertNotEqual(punch, explanation)
         self.assertNotEqual(question, explanation)
+        self.assertLessEqual(int(question[0].replace("%", "")), 0)
+        self.assertLessEqual(int(explanation[0].replace("%", "")), 0)
 
     def test_long_sentences_split_into_editable_beats(self):
         text = ("On entend souvent qu'il faut gagner davantage pour être à l'aise financièrement, "
@@ -69,7 +71,7 @@ class LongFormTests(unittest.TestCase):
         text = ("Chaque décision financière doit être prise après avoir comparé les coûts, "
                 "les risques, les revenus et les conséquences à long terme.")
         beats = split_performance_beats(text)
-        self.assertTrue(all(len(beat.split()) <= 14 for beat in beats))
+        self.assertTrue(all(len(beat.split()) <= 10 for beat in beats))
         self.assertEqual([w.lower() for beat in beats for w in beat.split()],
                          [w.lower() for w in text.split()])
 
