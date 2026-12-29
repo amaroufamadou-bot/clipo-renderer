@@ -431,7 +431,6 @@ def main():
     (OUT/"index.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(results,ensure_ascii=False,indent=2))
 
-if __name__=="__main__": main()
 async def generate_tts_batch(specs, voice, base_rate, base_pitch, folder, concurrency=3):
     """Generate narration concurrently with a small cap to reduce cloud-render time safely."""
     semaphore=asyncio.Semaphore(concurrency)
