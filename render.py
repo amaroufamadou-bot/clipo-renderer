@@ -295,7 +295,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
 
 def make_explainer_card(path,text,index,total,title,kind):
  # Wealth Factory brand system: navy / cream / orange, with mint as a supporting accent.
- navy=(19,35,54); navy_light=(29,53,76); cream=(249,246,236)
+ navy=(16,34,53); navy_light=(22,39,57); cream=(232,239,246)
  orange=(245,139,52); mint=(155,211,183); ink=(17,29,43)
  im=Image.new("RGB",(W,H),navy); d=ImageDraw.Draw(im,"RGBA")
  # Subtle architectural grid and layered panels give the vertical frame depth.
@@ -530,54 +530,54 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  elif motif=="safety":
   variant=(index-1)%6
   if variant==0:
-   d.rounded_rectangle((190,420,670,930),radius=48,fill=(225,236,242,255),outline=(*accent,255),width=12)
+   d.rounded_rectangle((190,420,670,930),radius=48,fill=(24,43,62,255),outline=(*accent,255),width=12)
    d.rounded_rectangle((250,500,610,820),radius=28,fill=(35,57,76,255),outline=(*fg,220),width=6)
    d.ellipse((360,610,500,750),outline=(*accent,255),width=18)
    d.line((430,625,430,700,485,700),fill=(*fg,255),width=12)
-   d.polygon([(720,420),(850,550),(720,680),(590,550)],fill=(255,255,255,245),outline=(*accent,255))
+   d.polygon([(720,420),(850,550),(720,680),(590,550)],fill=(19,35,54,245),outline=(*accent,255))
    d.text((660,520),"!",font=font(105,True),fill=(190,70,70,255))
-   d.rounded_rectangle((610,900,930,1050),radius=22,fill=(255,255,255,245),outline=(*accent,255),width=5)
+   d.rounded_rectangle((610,900,930,1050),radius=22,fill=(19,35,54,245),outline=(*accent,255),width=5)
    d.text((650,935),"FACTURE",font=font(32,True),fill=(*fg,255))
    d.text((650,980),"IMPRÉVUE",font=font(30,True),fill=(190,70,70,255))
   elif variant==1:
-   d.rounded_rectangle((125,360,920,1030),radius=34,fill=(248,248,242,255),outline=(*accent,255),width=6)
+   d.rounded_rectangle((125,360,920,1030),radius=34,fill=(22,39,57,255),outline=(*accent,255),width=6)
    d.text((190,410),"DÉPENSES ESSENTIELLES",font=font(36,True),fill=(*fg,255))
    for j,(label,ratio) in enumerate([("LOGEMENT",.82),("ALIMENTATION",.58),("ÉNERGIE",.34)]):
     yy=545+j*145
     d.text((190,yy),label,font=font(27,True),fill=(*fg,255))
-    d.rounded_rectangle((190,yy+52,850,yy+90),radius=18,fill=(215,223,227,255))
+    d.rounded_rectangle((190,yy+52,850,yy+90),radius=18,fill=(31,49,66,255))
     d.rounded_rectangle((190,yy+52,190+int(660*ratio),yy+90),radius=18,fill=(*accent,255))
   elif variant==2:
    d.ellipse((180,350,900,1070),outline=(*accent,255),width=18)
    d.arc((230,400,850,1020),190,345,fill=(*fg,255),width=12)
-   d.rounded_rectangle((330,590,750,850),radius=36,fill=(248,248,242,255),outline=(*accent,255),width=7)
+   d.rounded_rectangle((330,590,750,850),radius=36,fill=(22,39,57,255),outline=(*accent,255),width=7)
    d.text((385,635),"PREMIER",font=font(38,True),fill=(*fg,255))
    d.text((385,700),"PALIER",font=font(58,True),fill=(*accent,255))
    for j in range(5): draw_coin(d,380+j*70,930-(j%2)*18,25,accent)
   elif variant==3:
-   d.rounded_rectangle((100,430,405,790),radius=35,fill=(248,248,242,255),outline=(*accent,255),width=7)
+   d.rounded_rectangle((100,430,405,790),radius=35,fill=(22,39,57,255),outline=(*accent,255),width=7)
    d.text((155,485),"REVENUS",font=font(34,True),fill=(*fg,255))
    d.ellipse((195,585,310,700),outline=(*accent,255),width=10)
    d.text((225,610),"€",font=font(58,True),fill=(*accent,255))
    d.line((425,610,635,610),fill=(*fg,255),width=18)
    d.polygon([(635,560),(710,610),(635,660)],fill=(*fg,255))
-   d.rounded_rectangle((735,420,970,820),radius=38,fill=(248,248,242,255),outline=(*accent,255),width=7)
+   d.rounded_rectangle((735,420,970,820),radius=38,fill=(22,39,57,255),outline=(*accent,255),width=7)
    d.text((765,475),"RÉSERVE",font=font(27,True),fill=(*fg,255))
    d.ellipse((800,570,900,670),fill=(*accent,255),outline=(*fg,255),width=5)
    d.text((830,590),"€",font=font(46,True),fill=(*fg,255))
-   d.rounded_rectangle((245,900,800,1020),radius=24,fill=(255,255,255,230),outline=(*accent,255),width=5)
+   d.rounded_rectangle((245,900,800,1020),radius=24,fill=(19,35,54,230),outline=(*accent,255),width=5)
    d.text((330,940),"VIREMENT AUTOMATIQUE",font=font(28,True),fill=(*fg,255))
   elif variant==4:
-   d.polygon([(540,330),(865,450),(825,820),(540,1050),(255,820),(215,450)],fill=(248,248,242,255),outline=(*accent,255))
+   d.polygon([(540,330),(865,450),(825,820),(540,1050),(255,820),(215,450)],fill=(22,39,57,255),outline=(*accent,255))
    d.polygon([(540,440),(755,515),(725,780),(540,930),(355,780),(325,515)],fill=(35,74,96,255),outline=(*fg,255))
    d.line((430,690,510,770,670,585),fill=(*accent,255),width=30)
    d.text((365,1120),"DISPONIBLE  •  SÛRE",font=font(34,True),fill=(*fg,255))
   else:
-   d.rounded_rectangle((110,390,970,1035),radius=35,fill=(248,248,242,255),outline=(*accent,255),width=6)
+   d.rounded_rectangle((110,390,970,1035),radius=35,fill=(22,39,57,255),outline=(*accent,255),width=6)
    d.text((180,435),"UN PETIT GESTE, CHAQUE MOIS",font=font(34,True),fill=(*fg,255))
    for j in range(6):
     x=180+j*125
-    d.rounded_rectangle((x,650,x+82,900),radius=18,fill=(218,228,232,255),outline=(*accent,255),width=4)
+    d.rounded_rectangle((x,650,x+82,900),radius=18,fill=(32,54,72,255),outline=(*accent,255),width=4)
     d.rounded_rectangle((x+12,790-(j*18),x+70,900),radius=12,fill=(*accent,255))
     d.text((x+22,925),str(j+1),font=font(25,True),fill=(*fg,255))
   draw_person(d,870,1160,.42,accent,index%3)
@@ -594,7 +594,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   draw_person(d,180,690,.58,accent,1);draw_person(d,900,760,.43,accent,0);d.line((260,850,860,340),fill=(*accent,245),width=15);d.polygon([(860,340),(785,358),(842,420)],fill=(*accent,255))
  elif motif=="bank":
   d.rounded_rectangle((430,480,870,960),radius=35,fill=(27,48,70,255),outline=(*accent,230),width=5);d.polygon([(390,500),(650,320),(910,500)],fill=(*accent,245))
-  for x in [500,630,760]:d.rounded_rectangle((x,555,x+70,900),radius=18,fill=(207,216,218,230))
+  for x in [500,630,760]:d.rounded_rectangle((x,555,x+70,900),radius=18,fill=(31,49,66,230))
   d.ellipse((575,660,735,820),outline=(*accent,255),width=20);draw_person(d,220,610,.65,accent,0);draw_person(d,905,820,.42,accent,1)
   for x,y in [(350,420),(880,640),(360,930)]:draw_coin(d,x,y,45,accent)
  elif motif=="work":
