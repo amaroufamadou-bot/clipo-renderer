@@ -339,6 +339,11 @@ def score_visual_relevance(narration, source):
             if hits else "no specific topic match; generic money imagery is insufficient")
 
 
+def accepted_license_label(value):
+    """Return whether a retained source label names an accepted open licence."""
+    return bool(re.search(r"CC0|Public Domain|CC BY(?:-SA)?(?:\\s|$)|Attribution", str(value or ""), re.I))
+
+
 def determine_status(score, checks, publish_threshold=78, hard_threshold=65):
     """A single failed measurable quality gate must prevent PASS."""
     if not isinstance(checks, list) or not checks:
@@ -512,12 +517,12 @@ def main():
               len(video_paths)==len(unique_video_paths),
               f"{len(video_paths)} documentary scenes use {len(unique_video_paths)} distinct source files; repeated source files are rejected",
               "editorial_provenance")
-        licence_pattern=re.compile(r"CC0|Public Domain|CC BY(?:-SA)?(?:\\s|$)|Attribution",re.I)
+        licence_pattern=re.compile(r"CC0|Public Domain|CC BY(?:-SA)?(?:\s|$)|Attribution",re.I)
         video_licences=[]
         for item in video_scenes:
             source=item.get("source") if isinstance(item.get("source"),dict) else {}
             video_licences.append(str(source.get("license","")))
-        licences_ok=all(licence_pattern.search(value) for value in video_licences)
+        licences_ok=all(accepted_license_label(value) for value in video_licences)
         resolution_ok=all(
             max(int((item.get("source") or {}).get("width",0) or 0),
                 int((item.get("source") or {}).get("height",0) or 0))>=1280
@@ -548,7 +553,7 @@ def main():
                   "editorial_provenance")
         else:
             check("Documentary licence evidence retained",bool(video_scenes) and licences_ok,
-                  f"{sum(bool(licence_pattern.search(value)) for value in video_licences)}/{len(video_scenes)} documentary scenes retain an accepted licence label",
+                  f"{sum(accepted_license_label(value) for value in video_licences)}/{len(video_scenes)} documentary scenes retain an accepted licence label",
                   "editorial_provenance")
             check("Documentary footage resolution",bool(video_scenes) and resolution_ok,
                   f"All documentary sources must be at least 720p ({resolution_details})",
