@@ -1,6 +1,7 @@
 import hashlib
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 
 from scripts.verify_video import validate_scene_manifest
@@ -27,6 +28,42 @@ class SceneManifestTests(unittest.TestCase):
             scene = self.make_scene(folder)
             ok, detail = validate_scene_manifest([scene], 1, folder)
             self.assertTrue(ok, detail)
+
+    def write_voice_wav(self, path, seconds=1.0):
+        with wave.open(str(path), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(22050)
+            wav.writeframes(b"\\x00\\x00" * int(22050 * seconds))
+
+    def test_declared_voice_duration_matches_retained_wav(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scene = self.make_scene(folder)
+            self.write_voice_wav(folder / "voice.wav", 1.0)
+            scene["voice_duration_seconds"] = 1.0
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertTrue(ok, detail)
+            self.assertIn("verified voice durations", detail)
+
+    def test_voice_duration_mismatch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scene = self.make_scene(folder)
+            self.write_voice_wav(folder / "voice.wav", 1.0)
+            scene["voice_duration_seconds"] = 2.0
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertFalse(ok)
+            self.assertIn("differs from manifest", detail)
+
+    def test_unreadable_voice_wav_is_rejected_when_duration_declared(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scene = self.make_scene(folder)
+            scene["voice_duration_seconds"] = 1.0
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertFalse(ok)
+            self.assertIn("unreadable", detail)
 
     def test_duplicate_scene_ids_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
