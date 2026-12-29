@@ -266,9 +266,26 @@ def main():
         savings_topic=any(term in str(meta.get("title","")).lower() for term in
                           ("filet de sécurité","filet de securite","épargne de précaution","epargne de precaution"))
         licensed_video_count=int(counts.get("licensed_video",0) or 0)
+        video_scenes=[item for item in manifest if item.get("visual_type")=="licensed_video"]
+        video_paths=[str(item.get("source_visual_file","")).strip() for item in video_scenes]
+        unique_video_paths=set(video_paths)
+        check("Distinct documentary footage sources",
+              len(video_paths)==len(unique_video_paths),
+              f"{len(video_paths)} documentary scenes use {len(unique_video_paths)} distinct source files; repeated source files are rejected",
+              "editorial_provenance")
+        licence_pattern=re.compile(r"CC0|Public Domain|CC BY(?:-SA)?(?:\\s|$)|Attribution",re.I)
+        video_licences=[]
+        for item in video_scenes:
+            source=item.get("source") if isinstance(item.get("source"),dict) else {}
+            video_licences.append(str(source.get("license","")))
+        licences_ok=bool(video_scenes) and all(licence_pattern.search(value) for value in video_licences)
+        check("Documentary licence evidence retained",licences_ok,
+              f"{sum(bool(licence_pattern.search(value)) for value in video_licences)}/{len(video_scenes)} documentary scenes retain an accepted licence label",
+              "editorial_provenance")
         if savings_topic:
-            check("Real footage coverage for emergency-savings topic",licensed_video_count>=2,
-                  f"{licensed_video_count} relevant, licence-checked video scenes; minimum 2 required",
+            check("Real footage coverage for emergency-savings topic",
+                  licensed_video_count>=2 and len(unique_video_paths)>=2 and licences_ok,
+                  f"{licensed_video_count} relevant, licence-checked scenes across {len(unique_video_paths)} distinct files; minimum 2 distinct sources required",
                   "editorial_provenance")
         total_sources=sum(int(counts.get(k,0) or 0) for k in
                           ("licensed_video","licensed_photo","original_animation"))
