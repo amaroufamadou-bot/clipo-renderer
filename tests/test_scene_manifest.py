@@ -55,6 +55,16 @@ class SceneManifestTests(unittest.TestCase):
             self.assertFalse(ok)
             self.assertIn("missing", detail)
 
+    def test_safe_nested_visual_asset_path_is_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scene = self.make_scene(folder)
+            (folder / "photos").mkdir()
+            (folder / "visual.jpg").rename(folder / "photos" / "visual.jpg")
+            scene["source_visual_file"] = "photos/visual.jpg"
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertTrue(ok, detail)
+
     def test_path_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
