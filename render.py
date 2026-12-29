@@ -21,6 +21,11 @@ PALETTES={
  "editorial":((12,18,27),(27,36,48),(247,143,54),(255,255,255)),
  "terminal":((10,20,34),(16,34,53),(247,143,54),(255,255,255)),
 }
+def should_use_motion_scene(style, is_savings_topic, video_path=None):
+ # Emergency-savings explainers must use dedicated semantic motion scenes
+ # even when an editorial brief requests the general editorial style.
+ return not video_path and (style == "explainer-2d" or is_savings_topic)
+
 def run(args, input_text=None):
  subprocess.run(args,input=input_text,text=True,check=True)
 def font_path(bold=False):
@@ -780,7 +785,7 @@ def main():
    if cue_end-cue_start>=0.45:
     subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
-  if style=="explainer-2d" and not video_path:
+  if should_use_motion_scene(style,is_savings_topic,video_path):
    from motion_scene import render_motion_scene
    render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script)
    clips.append(clip); cursor+=dur-transition
