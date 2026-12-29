@@ -259,19 +259,23 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
         shift=int(38*math.sin(t*3.1))
-        # Warm cream stage and subtle pastel accents echo the supplied retro-anime reference.
+        # Wealth Factory brand system: deep navy / anthracite foundations with a visible orange signature.
+        # Rotate restrained dark environments; keep the orange rails present in every sampled frame.
         scenes=[
-            ((247,241,225),(235,224,202),(218,229,218)),
-            ((247,241,225),(235,224,202),(205,220,232)),
-            ((247,241,225),(235,224,202),(225,207,181)),
-            ((247,241,225),(235,224,202),(208,211,230)),
-            ((247,241,225),(235,224,202),(215,198,187)),
-            ((247,241,225),(235,224,202),(195,219,207))
+            ((16,34,53),(17,24,32),(48,78,108)),
+            ((17,24,32),(16,34,53),(48,78,108)),
+            ((16,34,53),(17,24,32),(34,58,82)),
+            ((17,24,32),(16,34,53),(34,58,82)),
+            ((16,34,53),(17,24,32),(48,78,108)),
+            ((17,24,32),(16,34,53),(48,78,108))
         ]
         wall,floor,accent_bg=scenes[shot%6]
         d.rectangle((0,0,SW,SH),fill=wall)
-        # Quiet geometric/music-note wallpaper, a signature feature of the supplied reference.
-        pattern=(226,218,196)
+        # Persistent brand rails make the orange identity legible without overwhelming the scene.
+        d.rectangle((0,0,SW,18),fill=ORANGE)
+        d.rectangle((0,18,12,SH),fill=ORANGE)
+        # Subtle navy-on-navy geometric wallpaper preserves depth while keeping the frame calm.
+        pattern=(48,78,108)
         for gy in range(72,690,92):
             for gx in range(24+(gy//92%2)*38,SW,104):
                 d.ellipse((gx,gy,gx+8,gy+8),outline=pattern,width=2)
