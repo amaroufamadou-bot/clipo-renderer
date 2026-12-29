@@ -31,7 +31,8 @@ def safe_asset(folder: Path, name: str) -> Path:
 
 
 def validate_regeneration_mode(replacement: Path | None, semantic: bool) -> None:
-    validate_regeneration_mode(replacement, semantic)
+    if semantic == (replacement is not None):
+        raise ValueError("Choose exactly one mode: --semantic or --visual")
 
 
 def run(command: list[str]) -> None:
