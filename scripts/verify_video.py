@@ -290,10 +290,10 @@ def score_visual_relevance(narration, source):
     expense_visuals = ("household", "expense", "expenses", "calculator", "receipt",
                        "receipts", "utility", "utilities", "invoice", "bill", "bills",
                        "rent", "grocery", "groceries", "shopping list", "price tag")
-    if any(re.search(r"\\b" + re.escape(term) + r"\\b", spoken)
+    if any(re.search(r"\b" + re.escape(term) + r"\b", spoken)
            for term in expense_triggers):
         expense_hits = [term for term in expense_visuals
-                        if re.search(r"\\b" + re.escape(normalize(term)) + r"\\b", visual)]
+                        if re.search(r"\b" + re.escape(normalize(term)) + r"\b", visual)]
         if expense_hits:
             return True, "matched household-expense subject: " + ", ".join(expense_hits[:3])
 
