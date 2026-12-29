@@ -33,6 +33,7 @@ class LongFormTests(unittest.TestCase):
         self.assertNotEqual(punch, explanation)
         self.assertNotEqual(question, explanation)
         self.assertLessEqual(int(question[0].replace("%", "")), 0)
+        self.assertLessEqual(int(punch[0].replace("%", "")), 0)
         self.assertLessEqual(int(explanation[0].replace("%", "")), 0)
 
     def test_long_sentences_split_into_editable_beats(self):
@@ -74,6 +75,13 @@ class LongFormTests(unittest.TestCase):
         self.assertTrue(all(len(beat.split()) <= 10 for beat in beats))
         self.assertEqual([w.lower() for beat in beats for w in beat.split()],
                          [w.lower() for w in text.split()])
+
+    def test_long_form_renderer_uses_animated_scene_engine(self):
+        import inspect
+        import scripts.render_long_form as renderer
+        source = inspect.getsource(renderer.render)
+        self.assertIn("motion_scene.render_motion_scene", source)
+        self.assertIn("motion_landscape_clip", source)
 
     def test_text_fitting_never_silently_truncates(self):
         from PIL import Image, ImageDraw
