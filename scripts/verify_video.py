@@ -295,9 +295,9 @@ def score_visual_relevance(narration, source):
     matched_groups = []
     matched_terms = []
     for triggers, candidates in concepts:
-        if any(re.search(r"\\b" + re.escape(term) + r"\\b", spoken) for term in triggers):
+        if any(re.search(r"\b" + re.escape(term) + r"\b", spoken) for term in triggers):
             hits = [term for term in candidates
-                    if re.search(r"\\b" + re.escape(normalize(term)) + r"\\b", visual)]
+                    if re.search(r"\b" + re.escape(normalize(term)) + r"\b", visual)]
             if hits:
                 matched_groups.append(triggers[0])
                 matched_terms.extend(hits[:2])
@@ -309,7 +309,7 @@ def score_visual_relevance(narration, source):
                 "budget", "savings", "saving", "loan", "credit", "currency",
                 "financial market", "accounting", "tax", "insurance")
     hits = [term for term in specific
-            if re.search(r"\\b" + re.escape(term) + r"\\b", visual)]
+            if re.search(r"\b" + re.escape(term) + r"\b", visual)]
     return (bool(hits), "specific finance match " + ", ".join(hits[:3])
             if hits else "no specific topic match; generic money imagery is insufficient")
 
