@@ -52,15 +52,15 @@ def split_script(script):
  parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
  for p in parts:
-  if len(p)<=38:
+  if len(p)<=55:
    out.append(p); continue
   clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",p) if clean(x)]
   for clause in clauses:
-   if len(clause)<=38: out.append(clause); continue
+   if len(clause)<=55: out.append(clause); continue
    words=clause.split(); chunk=""
    for word in words:
     candidate=(chunk+" "+word).strip()
-    if len(candidate)>36 and chunk:
+    if len(candidate)>52 and chunk:
      out.append(chunk); chunk=word
     else: chunk=candidate
    if chunk: out.append(chunk)
@@ -703,12 +703,11 @@ def main():
  if len(words)<30: raise SystemExit(f"Script is too short ({len(words)} words): minimum 30.")
  OUT.mkdir(exist_ok=True); work=OUT/"work"; work.mkdir(exist_ok=True)
  PHOTO_USED.clear()
- is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","financier","stock market","investment","investissement","investir","épargne","epargne","trading","économie","economie","argent","money","market","marché","marche","bourse","banque","bank","loan","crédit","credit","rendement","placement","etf"))
+ is_savings_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("filet de sécurité","filet de securite","épargne de précaution","epargne de precaution","imprévus financiers","imprevus financiers"))
+ is_finance_topic=(not is_savings_topic) and any(k in (title+" "+hook+" "+script).lower() for k in ("finance","financier","stock market","investment","investissement","investir","épargne","epargne","trading","économie","economie","argent","money","market","marché","marche","bourse","banque","bank","loan","crédit","credit","rendement","placement","etf"))
  curve_dir=work/"curve"
- # The animated chart is requested by documentary explanation scenes.
- # Generate it for every non-2D, non-historical episode; French finance briefs
- # must not depend on English-only topic keywords to receive the chart asset.
- if style!="explainer-2d" and not is_history: make_curve_sequence(curve_dir,seed=len(script))
+ # Emergency-reserve explainers use their own scene illustrations, not an unrelated growth chart.
+ if style!="explainer-2d" and not is_history and not is_savings_topic: make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
  durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
