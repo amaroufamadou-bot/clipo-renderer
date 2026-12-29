@@ -11,8 +11,8 @@ class PreflightTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "models").mkdir()
-            (root / "models/en_US-lessac-medium.onnx").write_bytes(b"model")
-            (root / "models/en_US-lessac-medium.onnx.json").write_text("{}")
+            (root / "models/fr_FR-siwis-medium.onnx").write_bytes(b"model")
+            (root / "models/fr_FR-siwis-medium.onnx.json").write_text("{}")
             fonts = root / "assets/fonts"
             fonts.mkdir(parents=True)
             (fonts / "DejaVuSans.ttf").write_bytes(b"font")
