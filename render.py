@@ -413,9 +413,6 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  d.text((850,86),f"{index:02d}/{total:02d}",font=font(23,True),fill=(*accent,255))
  d.rounded_rectangle((62,164,1018,174),radius=5,fill=(255,255,255,35))
  d.rounded_rectangle((62,164,62+int(956*index/max(total,1)),174),radius=5,fill=(*accent,255))
- # A persistent Wealth Factory orange footer is part of the brand system,
- # independent of the selected gold/navy documentary palette.
- d.rounded_rectangle((62,1868,1018,1882),radius=7,fill=(245,139,52,245))
  # Semantic shot selection from the actual narration.
  t=text.lower()
  if is_history: motif="history"
@@ -518,6 +515,8 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  vignette=vignette.filter(ImageFilter.GaussianBlur(125))
  dark=Image.new("RGB",(W,H),(2,5,12))
  im=Image.composite(im,dark,vignette)
+ # Draw the orange brand footer after the vignette so it remains visible in every scene.
+ ImageDraw.Draw(im).rounded_rectangle((62,1868,1018,1882),radius=7,fill=(245,139,52))
  im=im.filter(ImageFilter.GaussianBlur(.12));im.save(path,quality=95,optimize=True)
 
 def make_curve_sequence(folder, seed=1):
