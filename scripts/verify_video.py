@@ -512,25 +512,19 @@ def main():
               len(video_paths)==len(unique_video_paths),
               f"{len(video_paths)} documentary scenes use {len(unique_video_paths)} distinct source files; repeated source files are rejected",
               "editorial_provenance")
-        licence_pattern=re.compile(r"CC0|Public Domain|CC BY(?:-SA)?(?:\s|$)|Attribution",re.I)
+        licence_pattern=re.compile(r"CC0|Public Domain|CC BY(?:-SA)?(?:\\s|$)|Attribution",re.I)
         video_licences=[]
         for item in video_scenes:
             source=item.get("source") if isinstance(item.get("source"),dict) else {}
             video_licences.append(str(source.get("license","")))
-        licences_ok=bool(video_scenes) and all(licence_pattern.search(value) for value in video_licences)
-        check("Documentary licence evidence retained",licences_ok,
-              f"{sum(bool(licence_pattern.search(value)) for value in video_licences)}/{len(video_scenes)} documentary scenes retain an accepted licence label",
-              "editorial_provenance")
-        resolution_ok=bool(video_scenes) and all(
+        licences_ok=all(licence_pattern.search(value) for value in video_licences)
+        resolution_ok=all(
             max(int((item.get("source") or {}).get("width",0) or 0),
                 int((item.get("source") or {}).get("height",0) or 0))>=1280
             for item in video_scenes)
         resolution_details=", ".join(
             f"{item.get('scene_id','?')}:{(item.get('source') or {}).get('width',0)}x{(item.get('source') or {}).get('height',0)}"
             for item in video_scenes)
-        check("Documentary footage resolution",resolution_ok,
-              f"All documentary sources must be at least 720p ({resolution_details})",
-              "editorial_provenance")
         relevant_video_count=0
         relevance_details=[]
         for item in video_scenes:
@@ -538,14 +532,30 @@ def main():
             relevant, relevance_detail=score_visual_relevance(item.get("narration",""),source)
             relevant_video_count+=int(relevant)
             relevance_details.append(f"{item.get('scene_id','?')}:{'matched' if relevant else 'unmatched'} ({relevance_detail})")
-        relevance_ok=bool(video_scenes) and relevant_video_count==len(video_scenes)
-        check("Footage relevance to narrated scene",relevance_ok,
-              f"{relevant_video_count}/{len(video_scenes)} documentary scenes have a specific bilingual topic match ({'; '.join(relevance_details)})",
-              "editorial_provenance")
         if savings_topic:
-            check("Real footage coverage for emergency-savings topic",
-                  licensed_video_count>=2 and len(unique_video_paths)>=2 and licences_ok and resolution_ok and relevant_video_count>=2,
-                  f"{licensed_video_count} licence-checked scenes, {len(unique_video_paths)} distinct files, {relevant_video_count} narration-matched scenes; minimum 2 distinct relevant sources required",
+            # This approved storyboard requires original, phrase-led animation, not stock cutaways.
+            original_count=int(counts.get("original_animation",0) or 0)
+            photo_count=int(counts.get("licensed_photo",0) or 0)
+            visual_plan_ok=(not video_scenes and photo_count==0 and original_count==len(manifest))
+            check("Emergency-savings storyboard uses only original animation",visual_plan_ok,
+                  f"{original_count}/{len(manifest)} original animated scenes; {licensed_video_count} stock videos and {photo_count} stock photos (must both be zero)",
+                  "editorial_provenance")
+            check("Documentary footage relevance",not video_scenes,
+                  "No documentary cutaways are permitted by this episode's approved storyboard.",
+                  "editorial_provenance")
+            check("Documentary licence and resolution checks",not video_scenes,
+                  "No external documentary assets are used in this animated explainer.",
+                  "editorial_provenance")
+        else:
+            check("Documentary licence evidence retained",bool(video_scenes) and licences_ok,
+                  f"{sum(bool(licence_pattern.search(value)) for value in video_licences)}/{len(video_scenes)} documentary scenes retain an accepted licence label",
+                  "editorial_provenance")
+            check("Documentary footage resolution",bool(video_scenes) and resolution_ok,
+                  f"All documentary sources must be at least 720p ({resolution_details})",
+                  "editorial_provenance")
+            relevance_ok=bool(video_scenes) and relevant_video_count==len(video_scenes)
+            check("Footage relevance to narrated scene",relevance_ok,
+                  f"{relevant_video_count}/{len(video_scenes)} documentary scenes have a specific bilingual topic match ({'; '.join(relevance_details)})",
                   "editorial_provenance")
         total_sources=sum(int(counts.get(k,0) or 0) for k in
                           ("licensed_video","licensed_photo","original_animation"))
