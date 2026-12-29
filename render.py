@@ -632,7 +632,10 @@ def main():
  is_finance_topic=any(k in (title+" "+hook+" "+script).lower() for k in ("finance","stock market","investment","savings","trading","economics","money","market","bank","loan"))
  curve_dir=work/"curve"
  # The animated chart is only used for finance explainers; don't build 120 PNGs for other subjects.
- # Every non-2D documentary explainer may request the animated curve later in the scene loop.\n # Generate it based on the renderer path, not English-only finance keywords (French briefs may not match them).\n if style!="explainer-2d" and not is_history: make_curve_sequence(curve_dir,seed=len(script))
+ # The animated chart is requested by documentary explanation scenes.
+ # Generate it for every non-2D, non-historical episode; French finance briefs
+ # must not depend on English-only topic keywords to receive the chart asset.
+ if style!="explainer-2d" and not is_history: make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
  durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
