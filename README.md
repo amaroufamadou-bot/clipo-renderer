@@ -76,6 +76,25 @@ A successful render is never permission to publish. The existing policy still re
 
 See [PUBLICATION_POLICY.md](PUBLICATION_POLICY.md) and [WEALTH_FACTORY_EDITORIAL_STANDARD.md](WEALTH_FACTORY_EDITORIAL_STANDARD.md).
 
+## Multi-platform export packages
+
+After a video passes technical QA and human review, create separate handoff folders for YouTube Shorts, TikTok and Instagram Reels:
+
+```bash
+python scripts/platform_export.py \\
+  --video work/<episode>/clipo-video.mp4 \\
+  --subtitles work/<episode>/subtitles.srt \\
+  --output work/<episode>/platform-exports \\
+  --title "Titre de la vidéo" \\
+  --caption "Texte de présentation relu" \\
+  --hashtag finance --hashtag budget \\
+  --disclosure "Contenu éducatif."
+```
+
+Each folder contains the MP4, SRT captions, platform-specific caption/description text and JSON handoff metadata with a source-video SHA-256. The exporter checks that the video is portrait, at least 720×1280, H.264, and contains both audio and video. It refuses to overwrite a non-empty export folder. These are compatibility-oriented handoff packages, not guarantees of acceptance by a platform; confirm current platform rules and disclosure requirements before upload.
+
+The exporter does not connect to platform accounts, upload, schedule, or publish. All packages are marked `NOT_UPLOADED` and require human review.
+
 ## Costs and limitations
 
 - The renderer uses Piper locally on the GitHub runner; it does not consume vidIQ or paid AI-video generation credits.
