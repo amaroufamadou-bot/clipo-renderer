@@ -107,7 +107,7 @@ def coin(d,x,y,r,t):
     d.ellipse((x-r,y-r,x+r,y+r),fill=ORANGE,outline=INK,width=3)
     text(d,"€",(x-r*.37,y-r*.73),max(13,int(r*1.1)),INK)
 def chart(d,x,y,w,h,t,down=False):
-    rounded(d,(x,y,x+w,y+h),(255,255,255),INK,14,3)
+    rounded(d,(x,y,x+w,y+h),(28,48,62),INK,14,3)
     for k in range(1,5):
         yy=y+int(h*k/5); d.line((x+14,yy,x+w-12,yy),fill=(225,229,224),width=1)
     vals=[.82,.65,.73,.43,.28,.18] if down else [.2,.31,.26,.48,.61,.88]
@@ -123,7 +123,7 @@ def chart(d,x,y,w,h,t,down=False):
 def tag(d,s,x,y,t,color=GREEN):
     f=font(19,True); w=d.textbbox((0,0),s,font=f)[2]+26
     xx=x+int(5*math.sin(t*4))
-    rounded(d,(xx,y,xx+w,y+42),(255,255,255),color,12,3); text(d,s,(xx+13,y+8),19,color)
+    rounded(d,(xx,y,xx+w,y+42),(28,48,62),color,12,3); text(d,s,(xx+13,y+8),19,color)
 def semantic(phrase, context=""):
     """Classify a spoken beat while using the full video topic to resolve ambiguous words."""
     s=phrase.lower()
@@ -360,7 +360,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             for rr in (190,150,110):
                 d.ellipse((270-rr,430-rr,270+rr,430+rr),outline=(GREEN if rr!=150 else ORANGE),width=5)
             person(d,270,510,t,1.35,index,GREEN)
-            rounded(d,(55,710,485,835),(255,255,255),GREEN,24,4)
+            rounded(d,(55,710,485,835),(28,48,62),GREEN,24,4)
             text(d,"WEALTH FACTORY",(91,742),31,GREEN)
             text(d,"COMPRENDRE • DÉCODER • AGIR",(75,790),16,INK)
         elif category=="safety_fund":
@@ -368,14 +368,14 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             # Ten distinct editorial beats reduce visual looping in longer explainers.
             variant=(index-1)%10
             if variant==0:
-                rounded(d,(55,255,485,610),(255,255,255),INK,22,4)
+                rounded(d,(55,255,485,610),(28,48,62),INK,22,4)
                 text(d,"IMPRÉVU",(145,285),30,RED)
                 rounded(d,(100,365,440,510),(248,232,229),RED,14,3)
                 text(d,"FACTURE",(145,390),24,INK)
                 text(d,"À PAYER",(150,445),36,RED)
                 tag(d,"SANS RÉSERVE : FRAGILE",85,680,t,RED)
             elif variant==1:
-                rounded(d,(42,255,498,615),(255,255,255),INK,20,3)
+                rounded(d,(42,255,498,615),(28,48,62),INK,20,3)
                 text(d,"TON BUDGET",(150,280),28,INK)
                 for k,(lab,wid) in enumerate((("LOGEMENT",300),("ALIMENTATION",220),("TRANSPORT",145))):
                     yy=365+k*75
@@ -383,18 +383,18 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     rounded(d,(245,yy,245+wid//2,yy+28),(226,233,238),BLUE,8,2)
                 tag(d,"IDENTIFIER L'ESSENTIEL",90,680,t,ORANGE)
             elif variant==2:
-                rounded(d,(65,255,475,615),(255,255,255),INK,20,3)
+                rounded(d,(65,255,475,615),(28,48,62),INK,20,3)
                 text(d,"OBJECTIF RÉALISTE",(100,285),24,INK)
                 d.rounded_rectangle((105,410,435,470),radius=24,fill=(225,232,237),outline=BLUE,width=3)
                 d.rounded_rectangle((105,410,105+int(330*(.2+.65*p)),470),radius=24,fill=GREEN)
                 text(d,"UN PALIER À LA FOIS",(105,515),21,GREEN)
             elif variant==3:
-                rounded(d,(55,250,485,620),(255,255,255),INK,20,3)
+                rounded(d,(55,250,485,620),(28,48,62),INK,20,3)
                 text(d,"VIREMENT AUTOMATIQUE",(78,280),23,INK)
                 for k in range(4):
                     yy=365+k*55
                     d.ellipse((92,yy,128,yy+36),fill=GREEN if k<int(4*p) else (220,228,232))
-                    text(d,"✓" if k<int(4*p) else "•",(101,yy+3),20,(255,255,255) if k<int(4*p) else BLUE)
+                    text(d,"✓" if k<int(4*p) else "•",(101,yy+3),20,(28,48,62) if k<int(4*p) else BLUE)
                     text(d,("APRÈS LE SALAIRE","CHAQUE MOIS","SOMME SOUTENABLE","SUIVI DU BUDGET")[k],(150,yy+5),17,INK)
             elif variant==4:
                 rounded(d,(90,265,450,600),(235,244,238),GREEN,28,4)
@@ -410,14 +410,14 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,"PROGRESSER SANS SE METTRE EN DANGER",(48,260),19,INK)
                 tag(d,"LA RÉGULARITÉ COMPTE",115,680,t,ORANGE)
             elif variant==6:
-                rounded(d,(70,275,470,610),(255,255,255),INK,22,3)
+                rounded(d,(70,275,470,610),(28,48,62),INK,22,3)
                 text(d,"ENVELOPPE DE SÉCURITÉ",(95,305),22,INK)
                 d.rounded_rectangle((145,390,395,555),radius=14,fill=(245,235,211),outline=ORANGE,width=4)
                 d.polygon([(145,390),(270,485),(395,390)],fill=(238,218,180),outline=ORANGE)
                 text(d,"RÉSERVE",(190,505),22,BLUE)
                 tag(d,"SÉPARER DU QUOTIDIEN",100,680,t,ORANGE)
             elif variant==7:
-                rounded(d,(65,260,475,615),(255,255,255),INK,20,3)
+                rounded(d,(65,260,475,615),(28,48,62),INK,20,3)
                 text(d,"PETIT À PETIT",(145,290),27,INK)
                 for k in range(6):
                     x=115+k*54
@@ -425,14 +425,14 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,"UNE SOMME SOUTENABLE",(100,520),20,GREEN)
                 tag(d,"TENIR DANS LA DURÉE",120,680,t,GREEN)
             elif variant==8:
-                rounded(d,(55,260,485,615),(255,255,255),INK,20,3)
+                rounded(d,(55,260,485,615),(28,48,62),INK,20,3)
                 text(d,"OBJECTIF DE RÉSERVE",(90,290),23,INK)
                 d.arc((135,365,405,635),180,360,fill=(220,228,232),width=24)
                 d.arc((135,365,405,635),180,180+int(180*p),fill=GREEN,width=24)
                 text(d,f"{int(100*p)} %",(205,455),54,GREEN)
                 tag(d,"SUIVRE SANS SE PRESSER",90,680,t,GREEN)
             else:
-                rounded(d,(55,260,485,615),(255,255,255),INK,20,3)
+                rounded(d,(55,260,485,615),(28,48,62),INK,20,3)
                 text(d,"AVANT DE TOUCHER À LA RÉSERVE",(80,290),21,INK)
                 for k,(lab,col) in enumerate((("URGENCE",RED),("DÉPENSE PRÉVUE",BLUE),("ENVIE",ORANGE))):
                     yy=375+k*66
@@ -441,7 +441,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tag(d,"GARDER LE BON RÉFLEXE",105,680,t,ORANGE)
         elif category=="budget":
             variant=(index-1)%4
-            rounded(d,(45,260,495,615),(255,255,255),INK,20,3)
+            rounded(d,(45,260,495,615),(28,48,62),INK,20,3)
             text(d,"REVENUS  /  DÉPENSES",(80,285),24,INK)
             rows=(("REVENUS",GREEN),("CHARGES FIXES",BLUE),("DÉPENSES VARIABLES",ORANGE),("RESTE À VIVRE",RED))
             for k,(lab,col) in enumerate(rows):
@@ -455,31 +455,31 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             # bank statement, trial terms and a keep/review decision.
             variant=(index-1)%6
             if variant==0:
-                rounded(d,(72,260,468,590),(255,255,255),INK,24,4)
+                rounded(d,(72,260,468,590),(28,48,62),INK,24,4)
                 rounded(d,(100,290,440,360),BG,ORANGE,16,3)
-                text(d,"ABONNEMENT",(130,310),22,(255,255,255))
+                text(d,"ABONNEMENT",(130,310),22,(28,48,62))
                 text(d,"9,99 €",(120,400),76,ORANGE)
                 text(d,"PAR MOIS",(150,500),24,INK)
                 tag(d,"PAIEMENT RÉCURRENT",115,690,t,ORANGE)
             elif variant==1:
-                rounded(d,(38,245,502,620),(255,255,255),INK,20,4)
+                rounded(d,(38,245,502,620),(28,48,62),INK,20,4)
                 text(d,"12 MOIS",(180,270),30,INK)
                 for k in range(12):
                     col=k%4; row=k//4; x=70+col*110; y=335+row*78
                     rounded(d,(x,y,x+88,y+58),ORANGE if k<int(12*p) else (225,231,235),INK,8,2)
-                    text(d,str(k+1),(x+31,y+12),22,(255,255,255) if k<int(12*p) else INK)
+                    text(d,str(k+1),(x+31,y+12),22,(28,48,62) if k<int(12*p) else INK)
                 text(d,"12 × 9,99 € = 119,88 €",(65,600),25,ORANGE)
             elif variant==2:
                 for k in range(3):
                     x=35+k*165
-                    rounded(d,(x,300,x+145,520),(255,255,255),INK,16,3)
+                    rounded(d,(x,300,x+145,520),(28,48,62),INK,16,3)
                     text(d,f"OFFRE {k+1}",(x+18,325),17,BLUE)
                     text(d,"9,99 €",(x+9,395),27,ORANGE)
                     text(d,"/ MOIS",(x+18,445),17,INK)
                 rounded(d,(80,565,460,660),BG,ORANGE,18,3)
-                text(d,"359,64 € / AN",(105,592),31,(255,255,255))
+                text(d,"359,64 € / AN",(105,592),31,(28,48,62))
             elif variant==3:
-                rounded(d,(55,245,485,650),(255,255,255),INK,14,3)
+                rounded(d,(55,245,485,650),(28,48,62),INK,14,3)
                 text(d,"RELEVÉ BANCAIRE",(95,270),24,INK)
                 for k,(label,amount) in enumerate((("STREAMING","− 9,99 €"),("MUSIQUE","− 9,99 €"),("APPLICATION","− 9,99 €"))):
                     yy=350+k*82
@@ -489,7 +489,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     d.rounded_rectangle((78,yy-7,460,yy+63),radius=10,outline=ORANGE,width=2)
                 tag(d,"REPÉRER LES DOUBLONS",105,700,t,ORANGE)
             elif variant==4:
-                rounded(d,(50,255,490,630),(255,255,255),INK,18,3)
+                rounded(d,(50,255,490,630),(28,48,62),INK,18,3)
                 rounded(d,(78,285,462,365),(220,239,229),GREEN,12,2)
                 text(d,"ESSAI GRATUIT",(135,310),28,GREEN)
                 text(d,"Puis abonnement payant",(100,405),23,INK)
@@ -498,7 +498,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tag(d,"LIRE LES CONDITIONS",110,665,t,RED)
             else:
                 for x,label,col in ((35,"UTILE",GREEN),(280,"À VÉRIFIER",ORANGE)):
-                    rounded(d,(x,280,x+225,590),(255,255,255),INK,18,3)
+                    rounded(d,(x,280,x+225,590),(28,48,62),INK,18,3)
                     text(d,label,(x+30,310),23,col)
                     for k in range(3):
                         yy=390+k*55
@@ -563,8 +563,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tag(d,"HAUSSE",200,580,t,RED)
             elif shot_type==5:
                 # A home scene: bills and groceries compete for a limited envelope.
-                rounded(d,(35,290,250,575),(255,255,255),INK,18,3)
-                rounded(d,(285,290,505,575),(255,255,255),INK,18,3)
+                rounded(d,(35,290,250,575),(28,48,62),INK,18,3)
+                rounded(d,(285,290,505,575),(28,48,62),INK,18,3)
                 text(d,"FACTURES",(62,325),23,RED)
                 text(d,"COURSES",(315,325),23,GREEN)
                 for k in range(3):
@@ -641,7 +641,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tag(d,"TRANSACTION",175,250,t)
             else:
                 chart(d,35,330,300,270,t,category=="bank")
-                rounded(d,(355,365,510,590),(255,255,255),INK,15,4)
+                rounded(d,(355,365,510,590),(28,48,62),INK,15,4)
                 text(d,"TAUX",(385,405),22); text(d,"%",(390,470),70,GREEN)
                 person(d,420,600,t,.82,index,BLUE)
         elif category=="business":
@@ -649,7 +649,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 # A local storefront: the hero spots an opportunity and approaches it.
                 d.rectangle((35,255,505,610),fill=(244,232,210),outline=INK,width=4)
                 d.rectangle((55,285,485,365),fill=(126,43,53),outline=INK,width=3)
-                text(d,"COMMERCE",(145,302),27,(255,255,255))
+                text(d,"COMMERCE",(145,302),27,(28,48,62))
                 d.rectangle((75,385,465,595),fill=(220,235,229),outline=INK,width=3)
                 d.rectangle((105,410,245,565),fill=(173,205,204),outline=INK,width=3)
                 d.rectangle((280,410,435,565),fill=(248,247,241),outline=INK,width=3)
@@ -675,7 +675,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 tag(d,"SITE VITRINE",180,675,t,BLUE)
             else:
                 # A client presentation: two people, a proposal and a clear agreement.
-                rounded(d,(95,285,445,505),(255,255,255),INK,18,3)
+                rounded(d,(95,285,445,505),(28,48,62),INK,18,3)
                 text(d,"PROPOSITION",(135,310),24,GREEN)
                 for k in range(3):
                     d.line((140,365+k*35,395-(k%2)*65,365+k*35),fill=(170,181,173),width=4)
@@ -693,13 +693,13 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     rounded(d,(xx,490,xx+58,570),[ORANGE,BLUE,MINT,RED][k%4],INK,8,3)
                 person(d,105,585,t,.95,index,GREEN); tag(d,"PRODUCTION",300,300,t)
             elif shot%3==1:
-                rounded(d,(230,300,505,565),(255,255,255),INK,15,4)
+                rounded(d,(230,300,505,565),(28,48,62),INK,15,4)
                 text(d,"FICHE DE PAIE",(255,335),23)
                 for k in range(5): d.line((260,395+k*30,470-(k%2)*55,395+k*30),fill=GREEN,width=4)
                 coin(d,430,245,32,t); person(d,110,590,t,.98,index,BLUE)
             else:
                 person(d,150,560,t,1.05,index,BLUE); person(d,385,575,t,.98,index+1,GREEN)
-                rounded(d,(235,300,500,455),(255,255,255),INK,14,3)
+                rounded(d,(235,300,500,455),(28,48,62),INK,14,3)
                 text(d,"GOAL",(275,335),24); tag(d,"TEAM",315,465,t)
         elif category=="public":
             d.polygon([(210,345),(370,220),(520,345)],fill=GREEN,outline=INK)
@@ -760,8 +760,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             # General concepts use six distinct visual metaphors, not a repeated before/after card.
             variant=shot%6
             if variant==0:
-                rounded(d,(25,300,255,585),(255,255,255),INK,16,3)
-                rounded(d,(285,300,515,585),(255,255,255),INK,16,3)
+                rounded(d,(25,300,255,585),(28,48,62),INK,16,3)
+                rounded(d,(285,300,515,585),(28,48,62),INK,16,3)
                 text(d,"BEFORE",(75,330),24,BLUE); text(d,"AFTER",(340,330),24,GREEN)
                 for k in range(3):
                     yy=410+k*48
@@ -783,7 +783,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k,(label,col) in enumerate([("1",BLUE),("2",ORANGE),("3",GREEN)]):
                     xx=95+k*170+int(9*math.sin(t*3+k))
                     d.ellipse((xx-48,420,xx+48,520),fill=col,outline=INK,width=4)
-                    text(d,label,(xx-14,438),48,(255,255,255))
+                    text(d,label,(xx-14,438),48,(28,48,62))
                 tag(d,"STEPS",195,600,t,BLUE)
             elif variant==3:
                 # Two forces pull a central balance point.
@@ -833,7 +833,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         text(d,labels[category],(27,100),23,INK)
         f=font(15,True); role_width=d.textbbox((0,0),kind,font=f)[2]+24
         rounded(d,(27,142,27+role_width,174),role_color,role_color,10,1)
-        text(d,kind,(39,149),15,(255,255,255))
+        text(d,kind,(39,149),15,(28,48,62))
         # The narration is shown only in synchronized subtitles; no duplicated sentence banner.
         # Tiny animated accents on the floor underline character movement.
         # Keep the native 1080x1920 render intact: downscaling to 270x480 and
