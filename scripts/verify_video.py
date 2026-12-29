@@ -24,15 +24,31 @@ def parse_srt(path,duration):
     if not path.is_file(): return {"ok":False,"cues":0,"detail":"SRT absent"}
     raw=path.read_text(encoding="utf-8-sig").strip()
     pattern=r"(?m)^\s*(\d{2}:\d{2}:\d{2},\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2},\d{3})\s*$"
-    cues=re.findall(pattern,raw)
     def sec(x):
         h,m,r=x.split(":"); s,ms=r.split(",")
         return int(h)*3600+int(m)*60+int(s)+int(ms)/1000
-    valid=bool(cues) and all(sec(a)<sec(b)<=duration+1 for a,b in cues)
-    ordered=all(sec(cues[i][0])<=sec(cues[i+1][0]) for i in range(len(cues)-1))
-    texts=[x.strip() for x in raw.splitlines() if x.strip() and "-->" not in x and not x.strip().isdigit()]
-    return {"ok":valid and ordered and bool(texts),"cues":len(cues),"text_lines":len(texts),
-            "detail":"timings ordered and inside video" if valid and ordered else "invalid, missing or unordered cues"}
+    records=[]
+    for block in re.split(r"\n\s*\n",raw):
+        lines=[line.strip() for line in block.splitlines() if line.strip()]
+        timing=next((line for line in lines if "-->" in line),None)
+        if not timing: continue
+        match=re.fullmatch(pattern,timing)
+        if not match: return {"ok":False,"cues":len(records),"detail":"malformed subtitle timing"}
+        start,end=match.groups()
+        text=" ".join(line for line in lines if line!=timing and not line.isdigit()).strip()
+        records.append((sec(start),sec(end),text))
+    valid=bool(records) and all(a<b<=duration+1 for a,b,_ in records)
+    ordered=all(records[i][0]<=records[i+1][0] for i in range(len(records)-1))
+    overlap_free=all(records[i][1]<=records[i+1][0]+0.02 for i in range(len(records)-1))
+    text_valid=all(bool(text) and 1<=len(text.split())<=6 for _,_,text in records)
+    ok=valid and ordered and overlap_free and text_valid
+    details=[]
+    if not valid: details.append("invalid or out-of-range cue duration")
+    if not ordered: details.append("cues are not ordered")
+    if not overlap_free: details.append("subtitle cues overlap")
+    if not text_valid: details.append("empty or oversized subtitle cue")
+    if ok: details.append("ordered, non-overlapping, readable cues within video")
+    return {"ok":ok,"cues":len(records),"text_lines":len(records),"detail":"; ".join(details)}
 
 def color_share(im, target, tolerance):
     px=list(im.convert("RGB").resize((120,214)).getdata())
