@@ -15,7 +15,7 @@ class PlatformExportTests(unittest.TestCase):
         self.video.write_bytes(b"test video bytes")
         self.subtitles = self.root / "captions.srt"
         self.subtitles.write_text(
-            "1\\n00:00:00,000 --> 00:00:01,000\\nBonjour le monde.\\n",
+            "1\n00:00:00,000 --> 00:00:01,000\nBonjour le monde.\n",
             encoding="utf-8",
         )
         self.output = self.root / "exports"
