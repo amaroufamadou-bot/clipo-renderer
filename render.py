@@ -195,10 +195,10 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
 
 def fetch_licensed_video(phrase,folder,index,context=""):
  import urllib.request, urllib.parse, html
- if index%2!=0: return None
  context_text=(context or "").lower()
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  is_savings_topic=any(k in context_text for k in ["filet de sécurité","filet de securite","épargne de précaution","epargne de precaution","imprévus financiers","imprevus financiers"])
+ if (is_savings_topic and index not in (2,6)) or (not is_savings_topic and index%2!=0): return None
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
  relevant=()
@@ -264,11 +264,11 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    # The API metadata and licence are still checked before any asset can be used.
    if len(valid)<2 and is_savings_topic:
     if any(k in t for k in ("panne","facture","imprévu","imprevu")):
-     candidates=["File:A Whirlpool Microwave from 2015.webm","File:The washing machine that is being operated.webm","File:Video of Laundry machines.webm","File:The opening and usage of a refrigerator.webm"]
+     candidates=["File:The washing machine that is being operated.webm","File:Video of Laundry machines.webm"]
     elif any(k in t for k in ("dépenses","depenses","budget","indispensables")):
-     candidates=["File:Video4 Managing Debt and Credit v3 navy.webm","File:What happens with damaged U.S. dollars- - VOA Connect.webm"]
+     candidates=["File:201905 Coin counter working.webm"]
     else:
-     candidates=["File:Video4 Managing Debt and Credit v3 navy.webm","File:What happens with damaged U.S. dollars- - VOA Connect.webm"]
+     candidates=["File:201905 Coin counter working.webm"]
     exact_url="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({
      "action":"query","titles":"|".join(candidates),"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
     req=urllib.request.Request(exact_url,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
@@ -287,6 +287,9 @@ def fetch_licensed_video(phrase,folder,index,context=""):
      if max(int(info.get("width",0) or 0),int(info.get("height",0) or 0))<1280: continue
      if not any(existing[0] == url for existing in valid):
       valid.append((url,match.group(1).lower(),info,meta,license_name,page))
+   if is_savings_topic:
+    priority={name.lower():i for i,name in enumerate(candidates)}
+    valid.sort(key=lambda item:priority.get(item[5].get("title","").lower(),999))
    VIDEO_CACHE[query]=valid
   if valid:
    # Never reuse the same source clip in multiple scenes: visual provenance must be genuinely diverse.
