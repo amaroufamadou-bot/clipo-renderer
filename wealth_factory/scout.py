@@ -192,6 +192,7 @@ def scout(config: dict[str, Any], db_path: Path, now: dt.datetime | None = None)
         conn.commit()
         seen = 0
         inserted = 0
+        successful_feeds = 0
         rejected: list[dict[str, str]] = []
         for feed in feeds:
             if not isinstance(feed, dict):
@@ -204,6 +205,7 @@ def scout(config: dict[str, Any], db_path: Path, now: dt.datetime | None = None)
                 continue
             try:
                 entries = parse_feed(_fetch_feed(url, allowed_domains), url, publisher)
+                successful_feeds += 1
             except (ValueError, OSError) as exc:
                 rejected.append({"feed": url, "error": str(exc)})
                 continue
@@ -232,7 +234,8 @@ def scout(config: dict[str, Any], db_path: Path, now: dt.datetime | None = None)
         candidates = [dict(row) for row in conn.execute(
             "SELECT id,title,summary,pillar,source_url,publisher,published_at,score,status FROM topic_candidates ORDER BY score DESC, discovered_at DESC LIMIT 50"
         )]
-    return {"feeds": len(feeds), "items_seen": seen, "new_candidates": inserted,
+    return {"feeds": len(feeds), "successful_feeds": successful_feeds,
+            "items_seen": seen, "new_candidates": inserted,
             "rejected_feeds": rejected, "candidates": candidates}
 
 
@@ -245,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
         config = json.loads(args.config.read_text(encoding="utf-8"))
         result = scout(config, args.db)
         print(json.dumps(result, indent=2, ensure_ascii=False))
-        return 0 if not result["rejected_feeds"] else 1
+        return 0 if result["successful_feeds"] > 0 or not result["feeds"] else 1
     except (OSError, ValueError, sqlite3.Error) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
