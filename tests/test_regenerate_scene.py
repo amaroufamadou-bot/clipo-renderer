@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.regenerate_scene import safe_asset, validate_regeneration_mode
+from scripts.regenerate_scene import safe_asset, validate_episode_assets, validate_regeneration_mode
 
 
 class RegenerateSceneTests(unittest.TestCase):
@@ -47,6 +47,37 @@ class RegenerateSceneTests(unittest.TestCase):
     def test_missing_mode_is_rejected(self):
         with self.assertRaises(ValueError):
             validate_regeneration_mode(None, False)
+
+    def test_episode_preflight_accepts_complete_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "subtitles.srt").write_text("1\\n00:00:00,000 --> 00:00:01,000\\nBonjour\\n", encoding="utf-8")
+            (folder / "subtitles.ass").write_text("[Script Info]\\n", encoding="utf-8")
+            work = folder / "work"
+            work.mkdir()
+            for name in ("voice.wav", "clip.mp4", "visual.jpg"):
+                (work / name).write_bytes(b"asset")
+            manifest = [{
+                "scene_id": "scene-001", "duration_seconds": 1.0,
+                "voice_file": "work/voice.wav",
+                "rendered_clip_file": "work/clip.mp4",
+                "source_visual_file": "work/visual.jpg",
+            }]
+            validate_episode_assets(folder, manifest)
+
+    def test_episode_preflight_rejects_missing_caption_assets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            with self.assertRaises(FileNotFoundError):
+                validate_episode_assets(folder, [{"duration_seconds": 1}])
+
+    def test_episode_preflight_rejects_invalid_duration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "subtitles.srt").write_text("x", encoding="utf-8")
+            (folder / "subtitles.ass").write_text("x", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                validate_episode_assets(folder, [{"duration_seconds": 0}])
 
     def test_missing_asset_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
