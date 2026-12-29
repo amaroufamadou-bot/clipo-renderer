@@ -5,7 +5,7 @@ The checks are measurable proxies, not a substitute for human judgement of story
 semantic accuracy, exact mascot anatomy or artistic quality.
 """
 from __future__ import annotations
-import hashlib, json, math, re, shutil, subprocess, sys, tempfile
+import hashlib, json, math, re, shutil, subprocess, sys, tempfile, wave
 from pathlib import Path
 from statistics import mean
 from PIL import Image, ImageStat, ImageFilter
@@ -209,7 +209,26 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
                 candidates.append(root / "work" / relative)
             if not any(candidate.is_file() for candidate in candidates):
                 return False, f"{scene_id}: retained asset {filename} is missing from the episode bundle"
-    return True, f"{len(manifest)} scene records with unique IDs, matching narration hashes and retained assets"
+        # New renderer manifests retain the exact Piper WAV duration. Verify the
+        # actual file header so a stale or truncated voice asset cannot pass QA.
+        if "voice_duration_seconds" in item:
+            voice_name = item.get("voice_file")
+            voice_relative = Path(voice_name) if isinstance(voice_name, str) else Path("/")
+            voice_candidates = [Path(base_dir) / voice_relative]
+            if voice_relative.parts and voice_relative.parts[0] != "work":
+                voice_candidates.append(Path(base_dir) / "work" / voice_relative)
+            voice_path = next((candidate for candidate in voice_candidates if candidate.is_file()), None)
+            try:
+                declared = float(item.get("voice_duration_seconds"))
+                if voice_path is None or declared <= 0:
+                    return False, f"{scene_id}: invalid declared voice duration or missing WAV"
+                with wave.open(str(voice_path), "rb") as wav:
+                    actual = wav.getnframes() / float(wav.getframerate())
+                if abs(actual - declared) > 0.06:
+                    return False, f"{scene_id}: WAV duration {actual:.3f}s differs from manifest {declared:.3f}s"
+            except (wave.Error, EOFError, OSError, TypeError, ValueError, ZeroDivisionError):
+                return False, f"{scene_id}: voice WAV is unreadable or has invalid duration metadata"
+    return True, f"{len(manifest)} scene records with unique IDs, matching narration hashes, retained assets and verified voice durations"
 
 
 def determine_status(score, checks, publish_threshold=78, hard_threshold=65):
