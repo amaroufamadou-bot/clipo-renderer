@@ -83,7 +83,7 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
         if not isinstance(item, dict):
             return False, "scene record is not an object"
         scene_id = item.get("scene_id")
-        if not isinstance(scene_id, str) or not re.fullmatch(r"scene-\\d{3}", scene_id) or scene_id in seen:
+        if not isinstance(scene_id, str) or not re.fullmatch(r"scene-\d{3}", scene_id) or scene_id in seen:
             return False, "scene IDs must be unique scene-NNN values"
         seen.add(scene_id)
         narration = item.get("narration")
