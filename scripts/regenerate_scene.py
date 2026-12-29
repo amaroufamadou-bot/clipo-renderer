@@ -39,6 +39,21 @@ def run(command: list[str]) -> None:
     subprocess.run(command, check=True)
 
 
+def validate_episode_assets(folder: Path, manifest: list[dict]) -> None:
+    if not (folder / "subtitles.srt").is_file():
+        raise FileNotFoundError("Episode subtitles.srt is required for safe reassembly")
+    if not (folder / "subtitles.ass").is_file():
+        raise FileNotFoundError("Episode subtitles.ass is required for burned-in captions")
+    for item in manifest:
+        if not isinstance(item, dict):
+            raise ValueError("Scene manifest contains a non-object record")
+        duration = float(item.get("duration_seconds", 0))
+        if not 0.1 <= duration <= 120:
+            raise ValueError(f"Invalid scene duration for {item.get('scene_id', 'unknown')}: {duration}")
+        for key in ("voice_file", "rendered_clip_file", "source_visual_file"):
+            safe_asset(folder, item[key])
+
+
 def reassemble(folder: Path, manifest: list[dict]) -> Path:
     clips = [safe_asset(folder, item["rendered_clip_file"]) for item in manifest]
     if not clips:
@@ -115,6 +130,7 @@ def regenerate(folder: Path, scene_id: str, replacement: Path | None = None,
     manifest = metadata.get("scene_manifest")
     if not isinstance(manifest, list) or not manifest:
         raise ValueError("metadata.json has no scene manifest")
+    validate_episode_assets(folder, manifest)
     matches = [item for item in manifest if item.get("scene_id") == scene_id]
     if len(matches) != 1:
         raise ValueError(f"Expected exactly one scene {scene_id}; found {len(matches)}")
