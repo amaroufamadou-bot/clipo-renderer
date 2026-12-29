@@ -198,7 +198,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  context_text=(context or "").lower()
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  is_savings_topic=any(k in context_text for k in ["filet de sécurité","filet de securite","épargne de précaution","epargne de precaution","imprévus financiers","imprevus financiers"])
- if is_savings_topic and not any(k in phrase.lower() for k in ("panne","facture","imprévu","imprevu","dépenses","depenses","budget","indispensables")): return None
+ if is_savings_topic and not any(k in phrase.lower() for k in ("panne","dépenses","depenses","budget","indispensables")): return None
  if not is_savings_topic and index%2!=0: return None
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
@@ -852,6 +852,7 @@ def main():
   )
   camera+=(","+",".join(overlays) if overlays else "")+",format=yuv420p"
   live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0004,1.04)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=gamma=1.2:brightness=0.02:contrast=1.04:saturation=1.12,"+",".join(overlays)+",format=yuv420p"
+  documentary_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0004,1.04)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=gamma=1.02:brightness=-0.025:contrast=1.08:saturation=0.72,colorbalance=rs=-0.06:gs=-0.015:bs=0.10,drawbox=x=0:y=0:w=iw:h=180:color=0x102235@0.88:t=fill,drawbox=x=0:y=1610:w=iw:h=310:color=0x102235@0.90:t=fill,drawbox=x=0:y=174:w=iw:h=7:color=0xF58B34@0.96:t=fill,"+",".join(overlays)+",format=yuv420p"
   if video_path and Path(video_path).exists():
    if is_finance_topic and kind=="EXPLICATION" and i%2==0:
     ensure_curve_sequence(curve_dir,seed=len(script))
@@ -859,7 +860,7 @@ def main():
     graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=330:y=930:shortest=1,format=yuv420p[v]"
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
    else:
-    run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
+    run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",documentary_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   elif not is_history and not is_savings_topic and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
    ensure_curve_sequence(curve_dir,seed=len(script))
    graph_input=str(curve_dir/"curve-%03d.png")
