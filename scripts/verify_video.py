@@ -128,7 +128,7 @@ def scene_narration_pace_gate(manifest, max_words_per_second=2.8, min_words_per_
             return False, "invalid scene record"
         narration = str(item.get("narration", "")).strip()
         try:
-            duration = float(item.get("duration_seconds", 0))
+            duration = float(item.get("voice_duration_seconds", item.get("duration_seconds", 0)))
         except (TypeError, ValueError):
             duration = 0
         words = len(re.findall(token_pattern, narration))
