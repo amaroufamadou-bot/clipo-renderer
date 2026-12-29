@@ -189,7 +189,7 @@ def compile_episode(brief: dict[str, Any], output_root: Path) -> tuple[Path, lis
         json.dumps(renderer_input, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     narration = "\n\n".join((renderer_input["hook"], renderer_input["script"], renderer_input["cta"]))
-    (destination / "narration-en.txt").write_text(narration + "\n", encoding="utf-8")
+    (destination / "narration-fr.txt").write_text(narration + "\n", encoding="utf-8")
     lines = [
         f"# Research dossier — {brief['title']}", "",
         f"- Episode: {episode_id}",
