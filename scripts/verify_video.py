@@ -203,6 +203,7 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
         expected = hashlib.sha256(narration.encode("utf-8")).hexdigest()
         if fingerprint != expected:
             return False, f"{scene_id}: narration fingerprint mismatch"
+        voice_asset = None
         for key in required_files:
             filename = item.get(key)
             relative = Path(filename) if isinstance(filename, str) else Path("/")
@@ -241,7 +242,7 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
         if "voice_duration_seconds" in item:
             try:
                 declared = float(item.get("voice_duration_seconds"))
-                voice_path = locals().get("voice_asset")
+                voice_path = voice_asset
                 if voice_path is None or declared <= 0:
                     return False, f"{scene_id}: invalid declared voice duration or missing WAV"
                 with wave.open(str(voice_path), "rb") as wav:
