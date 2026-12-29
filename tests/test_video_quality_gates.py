@@ -120,6 +120,21 @@ class PostRenderQualityGateTests(unittest.TestCase):
         self.assertFalse(relevant)
         self.assertIn("missing", detail)
 
+    def test_expense_narration_matches_receipts_and_household_bills(self):
+        relevant, detail = score_visual_relevance(
+            "Première étape : calcule tes dépenses indispensables.",
+            {"title": "Household expenses calculator, receipts and utility bills"}
+        )
+        self.assertTrue(relevant, detail)
+
+    def test_expense_narration_rejects_generic_coin_counter(self):
+        relevant, detail = score_visual_relevance(
+            "Première étape : calcule tes dépenses indispensables.",
+            {"title": "201905 Coin counter working"}
+        )
+        self.assertFalse(relevant)
+        self.assertIn("generic money imagery is insufficient", detail)
+
     def test_visual_relevance_matches_banking_transfer(self):
         relevant, detail = score_visual_relevance(
             "Programme un virement automatique vers ton compte.",
