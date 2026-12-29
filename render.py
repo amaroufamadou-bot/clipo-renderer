@@ -263,10 +263,12 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    # Curated Commons fallbacks cover common household emergencies and cash-saving visuals.
    # The API metadata and licence are still checked before any asset can be used.
    if len(valid)<2 and is_savings_topic:
-    candidates=(["File:A Whirlpool Microwave from 2015.webm","File:The washing machine that is being operated.webm","File:The opening and usage of a refrigerator.webm"]
-                if any(k in t for k in ("panne","facture","imprévu","imprevu"))
-                elif any(k in t for k in ("dépenses","depenses","budget","indispensables"))
-                else ["File:Video4 Managing Debt and Credit v3 navy.webm","File:What happens with damaged U.S. dollars- - VOA Connect.webm"])
+    if any(k in t for k in ("panne","facture","imprévu","imprevu")):
+     candidates=["File:A Whirlpool Microwave from 2015.webm","File:The washing machine that is being operated.webm","File:The opening and usage of a refrigerator.webm"]
+    elif any(k in t for k in ("dépenses","depenses","budget","indispensables")):
+     candidates=["File:Video4 Managing Debt and Credit v3 navy.webm","File:What happens with damaged U.S. dollars- - VOA Connect.webm"]
+    else:
+     candidates=["File:Video4 Managing Debt and Credit v3 navy.webm","File:What happens with damaged U.S. dollars- - VOA Connect.webm"]
     exact_url="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({
      "action":"query","titles":"|".join(candidates),"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
     req=urllib.request.Request(exact_url,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
