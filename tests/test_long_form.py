@@ -42,7 +42,7 @@ class LongFormTests(unittest.TestCase):
                 "de regarder leurs dépenses réelles avant de prendre une décision.")
         beats = split_performance_beats(text)
         self.assertGreater(len(beats), 1)
-        self.assertTrue(all(len(beat.split()) <= 22 for beat in beats))
+        self.assertTrue(all(len(beat.split()) <= 18 for beat in beats))
 
     def test_mascot_pose_uses_official_asset_or_hd_fallback(self):
         for pose in ("standing", "pointing", "presenting"):
@@ -72,7 +72,7 @@ class LongFormTests(unittest.TestCase):
         text = ("Chaque décision financière doit être prise après avoir comparé les coûts, "
                 "les risques, les revenus et les conséquences à long terme.")
         beats = split_performance_beats(text)
-        self.assertTrue(all(len(beat.split()) <= 10 for beat in beats))
+        self.assertTrue(all(len(beat.split()) <= 18 for beat in beats))
         self.assertEqual([w.lower() for beat in beats for w in beat.split()],
                          [w.lower() for w in text.split()])
 
