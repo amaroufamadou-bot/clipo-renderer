@@ -41,7 +41,7 @@ class EditorialQualityTests(unittest.TestCase):
 
     def test_narrative_must_open_with_hook_and_end_with_cta(self):
         brief = valid_plan()
-        brief["editorial_plan"]["narrative_arc"] = ["CONTEXT", "EXPLANATION", "CTA"]
+        brief["editorial_plan"]["narrative_arc"] = ["CONTEXT", "EXPLANATION", "EXAMPLE", "CTA"]
         errors = validate_editorial_quality(brief)
         self.assertTrue(any("begin with HOOK" in error for error in errors))
 
