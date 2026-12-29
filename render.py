@@ -774,17 +774,21 @@ def main():
  if style!="explainer-2d" and not is_history and not is_savings_topic: make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
- durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
+ durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
   wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   visual_context=title+" "+hook+" "+script
   video=fetch_licensed_video(phrase,video_dir,i,visual_context) if (style!="explainer-2d" or is_savings_topic) else None
-  if video: footage_credits.append(dict(video))
+  if video:
+   footage_credits.append({k:v for k,v in video.items() if k!="path"})
+  footage_records.append({k:v for k,v in video.items() if k!="path"} if video else None)
   footage.append(video.get("path") if video else None)
   photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
-  if photo: photo_credits.append(dict(photo))
+  if photo:
+   photo_credits.append({k:v for k,v in photo.items() if k!="path"})
+  photos_records.append({k:v for k,v in photo.items() if k!="path"} if photo else None)
   photos.append(photo.get("path") if photo else None)
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
@@ -880,10 +884,9 @@ def main():
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  scene_manifest=[]
- for scene_index,((scene_kind,scene_text),scene_duration,photo_path,video_path) in enumerate(zip(segments,durations,photos,footage),1):
+ for scene_index,((scene_kind,scene_text),scene_duration,photo_path,video_path,photo_record,video_record) in enumerate(zip(segments,durations,photos,footage,photos_records,footage_records),1):
   source_type="licensed_video" if video_path else ("licensed_photo" if photo_path else "original_animation")
-  source_record=(next((x for x in footage_credits if x.get("path")==video_path),None) if video_path else
-                 next((x for x in photo_credits if x.get("path")==photo_path),None) if photo_path else None)
+  source_record=video_record if video_path else (photo_record if photo_path else None)
   scene_manifest.append({
    "scene":scene_index,
    "scene_id":f"scene-{scene_index:03d}",
