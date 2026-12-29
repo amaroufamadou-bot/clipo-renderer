@@ -281,7 +281,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
      license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
      url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
      if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)|Attribution",license_name,re.I): continue
-     if info.get("size",0)>30_000_000: continue
+     if info.get("size",0)>35_000_000: continue
      if max(int(info.get("width",0) or 0),int(info.get("height",0) or 0))<1280: continue
      if not any(existing[0] == url for existing in valid):
       valid.append((url,match.group(1).lower(),info,meta,license_name,page))
