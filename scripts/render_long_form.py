@@ -162,6 +162,28 @@ def paste_mascot(canvas, pose="standing", height=360, x=None, y=None):
     return True
 
 
+def draw_finance_motif(draw, x, y, kind, accent):
+    """Use symbolic, explicitly non-quantitative illustrations instead of fabricated metrics."""
+    if kind in ("budget","dépense","argent","épargne","revenu","prix","coût"):
+        for i in range(3):
+            yy=y+i*28
+            draw.rounded_rectangle((x+12,yy,x+142,yy+22),radius=10,fill=(32,55,82),outline=accent,width=2)
+            draw.ellipse((x+22,yy+3,x+38,yy+19),outline=GOLD,width=2)
+            draw.line((x+50,yy+11,x+124,yy+11),fill=WHITE,width=3)
+    elif kind in ("investissement","action","bourse","placement","capital"):
+        draw.line((x+4,y+150,x+4,y+8),fill=MUTED,width=3)
+        draw.line((x+4,y+150,x+170,y+150),fill=MUTED,width=3)
+        bars=[46,78,104,142]
+        for i,h in enumerate(bars):
+            bx=x+20+i*38
+            draw.rounded_rectangle((bx,y+150-h,bx+22,y+150),radius=5,fill=accent)
+        draw.line((x+25,y+92,x+75,y+70,x+112,y+82,x+160,y+24),fill=GOLD,width=6)
+    else:
+        draw.ellipse((x+24,y+18,x+150,y+144),outline=accent,width=8)
+        draw.arc((x+24,y+18,x+150,y+144),start=205,end=330,fill=GOLD,width=12)
+        draw.line((x+87,y+82,x+152,y+18),fill=WHITE,width=5)
+        draw.polygon([(x+152,y+18),(x+130,y+23),(x+148,y+41)],fill=WHITE)
+
 def draw_scene(path, text, index, total, series, chapter):
     im = Image.new("RGB", (W, H), NAVY); d = ImageDraw.Draw(im)
     accent = [ORANGE, BLUE, GOLD, RED][index % 4]
@@ -183,11 +205,16 @@ def draw_scene(path, text, index, total, series, chapter):
         for line in lines:
             d.text((82, y), line, font=f, fill=WHITE, stroke_width=0); y += step
         d.rounded_rectangle((1450, 780, 1830, 900), radius=22, fill=PANEL, outline=accent, width=4)
-        d.text((1480, 815), keyword[:13], font=font(31, True), fill=accent)
+        d.text((1480, 798), keyword[:13], font=font(25, True), fill=accent)
+        for bar_index, bar_height in enumerate((20, 34, 48, 62)):
+            bx=1480+bar_index*72
+            d.rounded_rectangle((bx, 886-bar_height, bx+38, 886), radius=5, fill=(accent if bar_index==3 else BLUE))
     else:
         d.rectangle((0, 190, 580, 1080), fill=(12, 27, 47))
         d.text((78, 245), "DÉCRYPTAGE", font=font(24, True), fill=accent)
         d.text((78, 325), keyword, font=font(49, True), fill=GOLD)
+        motif_kind = next((w.lower() for w in tokens if w.lower() in ("budget","dépense","argent","épargne","revenu","prix","coût","investissement","action","bourse","placement","capital")), "décision")
+        draw_finance_motif(d, 90, 420, motif_kind, accent)
         d.rounded_rectangle((660, 220, 1830, 900), radius=28, fill=PANEL, outline=(58, 87, 118), width=3)
         f, lines, step = fitted_lines(d, text, 760, 560, 56, 30, 1.2)
         y = 300
