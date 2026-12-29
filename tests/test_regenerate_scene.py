@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.regenerate_scene import safe_asset
+from scripts.regenerate_scene import safe_asset, validate_regeneration_mode
 
 
 class RegenerateSceneTests(unittest.TestCase):
@@ -24,6 +24,29 @@ class RegenerateSceneTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
                 safe_asset(Path(tmp), "/etc/passwd")
+
+    def test_symlink_cannot_escape_episode_folder(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
+            folder = Path(tmp)
+            external = Path(outside) / "secret.wav"
+            external.write_bytes(b"not an episode asset")
+            (folder / "linked.wav").symlink_to(external)
+            with self.assertRaises(ValueError):
+                safe_asset(folder, "linked.wav")
+
+    def test_semantic_mode_is_valid_without_external_image(self):
+        validate_regeneration_mode(None, True)
+
+    def test_visual_mode_is_valid_with_image(self):
+        validate_regeneration_mode(Path("replacement.png"), False)
+
+    def test_both_modes_are_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_regeneration_mode(Path("replacement.png"), True)
+
+    def test_missing_mode_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_regeneration_mode(None, False)
 
     def test_missing_asset_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
