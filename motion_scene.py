@@ -108,8 +108,10 @@ def semantic(phrase, context=""):
     c=context.lower()
 
     def classify(value):
-        # Subscription language wins over generic shopping terms to avoid repetitive basket shots.
-        if any(k in value for k in ("abonnement","abonnements","prélèvement","prelevement","paiement récurrent","paiements récurrents","mensuel","mensualité","mensualite","résiliation","resiliation","offre gratuite","essai gratuit")): return "subscription"
+        # Specific personal-finance concepts must be resolved before generic money terms.
+        if any(k in value for k in ("épargne de précaution","epargne de precaution","filet de sécurité","filet de securite","réserve de sécurité","reserve de securite","dépense imprévue","depense imprevue","dépenses imprévues","depenses imprevues","virement automatique","capacité d'épargne","capacite d'epargne")): return "safety_fund"
+        if any(k in value for k in ("abonnement","abonnements","prélèvement","prelevement","paiement récurrent","paiements récurrents","mensuel","mensualité","mensualite","par mois","€/mois","résiliation","resiliation","offre gratuite","essai gratuit")): return "subscription"
+        if any(k in value for k in ("budget","dépenses essentielles","depenses essentielles","charges fixes","reste à vivre","reste a vivre","revenus et dépenses","revenus et depenses")): return "budget"
         if any(k in value for k in ("intérêts composés","interets composes","compound interest")): return "growth"
         if any(k in value for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket")): return "shopping"
         if any(k in value for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client")): return "business"
@@ -246,7 +248,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_EMOTION="warm"
     category=semantic(phrase,context)
     low=phrase.lower()
-    labels={"subscription":"SUIVRE SES ABONNEMENTS","shopping":"LES PRIX EN ACTION","business":"DU CONTACT AU CLIENT","bank":"COMPRENDRE LA BANQUE","growth":"LA CROISSANCE EN ACTION","work":"LE MONDE DU TRAVAIL","risk":"SIGNAL DE RISQUE","public":"POLITIQUES PUBLIQUES","general":"EN CLAIR"}
+    labels={"safety_fund":"BÂTIR SON FILET DE SÉCURITÉ","budget":"PILOTER SON BUDGET","subscription":"SUIVRE SES ABONNEMENTS","shopping":"LES PRIX EN ACTION","business":"DU CONTACT AU CLIENT","bank":"COMPRENDRE LA BANQUE","growth":"LA CROISSANCE EN ACTION","work":"LE MONDE DU TRAVAIL","risk":"SIGNAL DE RISQUE","public":"POLITIQUES PUBLIQUES","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
@@ -339,6 +341,62 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             rounded(d,(55,710,485,835),(255,255,255),GREEN,24,4)
             text(d,"WEALTH FACTORY",(91,742),31,GREEN)
             text(d,"COMPRENDRE • DÉCODER • AGIR",(75,790),16,INK)
+        elif category=="safety_fund":
+            # A visual sequence dedicated to emergency savings, not generic investing charts.
+            variant=(index-1)%6
+            if variant==0:
+                rounded(d,(55,255,485,610),(255,255,255),INK,22,4)
+                text(d,"IMPRÉVU",(145,285),30,RED)
+                rounded(d,(100,365,440,510),(248,232,229),RED,14,3)
+                text(d,"FACTURE",(145,390),24,INK)
+                text(d,"À PAYER",(150,445),36,RED)
+                tag(d,"SANS RÉSERVE : FRAGILE",85,680,t,RED)
+            elif variant==1:
+                rounded(d,(42,255,498,615),(255,255,255),INK,20,3)
+                text(d,"TON BUDGET",(150,280),28,INK)
+                for k,(lab,wid) in enumerate((("LOGEMENT",300),("ALIMENTATION",220),("TRANSPORT",145))):
+                    yy=365+k*75
+                    text(d,lab,(72,yy),16,INK)
+                    rounded(d,(245,yy,245+wid//2,yy+28),(226,233,238),BLUE,8,2)
+                tag(d,"IDENTIFIER L'ESSENTIEL",90,680,t,ORANGE)
+            elif variant==2:
+                rounded(d,(65,255,475,615),(255,255,255),INK,20,3)
+                text(d,"OBJECTIF RÉALISTE",(100,285),24,INK)
+                d.rounded_rectangle((105,410,435,470),radius=24,fill=(225,232,237),outline=BLUE,width=3)
+                d.rounded_rectangle((105,410,105+int(330*(.2+.65*p)),470),radius=24,fill=GREEN)
+                text(d,"UN PALIER À LA FOIS",(105,515),21,GREEN)
+            elif variant==3:
+                rounded(d,(55,250,485,620),(255,255,255),INK,20,3)
+                text(d,"VIREMENT AUTOMATIQUE",(78,280),23,INK)
+                for k in range(4):
+                    yy=365+k*55
+                    d.ellipse((92,yy,128,yy+36),fill=GREEN if k<int(4*p) else (220,228,232))
+                    text(d,"✓" if k<int(4*p) else "•",(101,yy+3),20,(255,255,255) if k<int(4*p) else BLUE)
+                    text(d,("APRÈS LE SALAIRE","CHAQUE MOIS","SOMME SOUTENABLE","SUIVI DU BUDGET")[k],(150,yy+5),17,INK)
+            elif variant==4:
+                rounded(d,(90,265,450,600),(235,244,238),GREEN,28,4)
+                d.rounded_rectangle((185,360,355,505),radius=22,fill=(255,255,255),outline=GREEN,width=5)
+                d.arc((220,310,320,425),180,360,fill=GREEN,width=12)
+                text(d,"DISPONIBLE",(145,535),23,GREEN)
+                tag(d,"SÛRE ET ACCESSIBLE",120,680,t,GREEN)
+            else:
+                for k in range(5):
+                    x=55+k*91
+                    h=70+int(190*(k+1)/5*p)
+                    d.rounded_rectangle((x,600-h,x+58,600),radius=8,fill=GREEN if k<4 else ORANGE,outline=INK,width=2)
+                text(d,"PROGRESSER SANS SE METTRE EN DANGER",(48,260),19,INK)
+                tag(d,"LA RÉGULARITÉ COMPTE",115,680,t,ORANGE)
+        elif category=="budget":
+            variant=(index-1)%4
+            rounded(d,(45,260,495,615),(255,255,255),INK,20,3)
+            text(d,"REVENUS  /  DÉPENSES",(80,285),24,INK)
+            rows=(("REVENUS",GREEN),("CHARGES FIXES",BLUE),("DÉPENSES VARIABLES",ORANGE),("RESTE À VIVRE",RED))
+            for k,(lab,col) in enumerate(rows):
+                yy=365+k*58
+                text(d,lab,(75,yy),16,INK)
+                d.rounded_rectangle((270,yy,435,yy+25),radius=8,fill=(230,235,239),outline=col,width=2)
+                d.rounded_rectangle((270,yy,270+int((70+((k+variant)%4)*22)*p),yy+25),radius=8,fill=col)
+            tag(d,"VOIR CLAIR AVANT D'AGIR",90,680,t,ORANGE)
         elif category=="subscription":
             # Six topic-specific shots: subscription, annualisation, accumulation,
             # bank statement, trial terms and a keep/review decision.
