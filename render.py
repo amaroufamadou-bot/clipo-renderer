@@ -698,16 +698,15 @@ def ensure_curve_sequence(folder, seed=1):
 
 
 def synthesize(text,target):
- # Keep Piper's native synthesis (no lossy post-generation time-stretch), but
- # adapt its native length scale for unusually dense scene sentences. The QA
- # target is deliberately 160 wpm, leaving headroom below the hard 168 wpm gate.
+ # Keep Piper's native synthesis (no lossy post-generation time-stretch).
+ # Aim below the QA ceiling so short phrases retain comfortable articulation.
  base_scale=1.18
  token_pattern=r"\b[\wÀ-ÿ'-]+\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0:
   raise ValueError("Cannot synthesize an empty narration scene.")
  scale=base_scale
- for attempt in range(3):
+ for attempt in range(5):
   run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
        "--length_scale",f"{scale:.3f}","--noise_scale","0.55","--noise_w","0.65",
        "--sentence_silence","0.55","--output_file",str(target)],input_text=text)
@@ -716,11 +715,15 @@ def synthesize(text,target):
   if duration<=0:
    raise RuntimeError("Piper generated an empty narration waveform.")
   words_per_minute=word_count*60.0/duration
-  if words_per_minute<=160.0 or attempt==2:
+  if words_per_minute<=150.0:
    return duration
-  # Length scale increases duration approximately linearly. Apply a small
-  # safety margin so a dense phrase is regenerated more slowly, not sped up.
-  scale=min(1.55,scale*(words_per_minute/155.0))
+  if attempt==4:
+   raise RuntimeError(
+    f"Piper could not synthesize this scene at a comfortable pace: "
+    f"{words_per_minute:.1f} words/min after {attempt+1} attempts."
+   )
+  # Regenerate at a slower native rate; never time-stretch the finished WAV.
+  scale=min(1.85,scale*(words_per_minute/145.0))
  raise RuntimeError("Unable to synthesize narration at a safe speaking pace.")
 def write_music_bed(target,duration):
  # Original low-distraction instrumental bed: evolving four-chord harmony,
@@ -876,7 +879,7 @@ def main():
   )
   camera+=(","+",".join(overlays) if overlays else "")+",format=yuv420p"
   live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0004,1.04)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=gamma=1.2:brightness=0.02:contrast=1.04:saturation=1.12,"+",".join(overlays)+",format=yuv420p"
-  documentary_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0004,1.04)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=gamma=1.02:brightness=-0.025:contrast=1.08:saturation=0.72,colorbalance=rs=-0.06:gs=-0.015:bs=0.10,drawbox=x=0:y=0:w=iw:h=180:color=0x102235@0.88:t=fill,drawbox=x=0:y=1610:w=iw:h=310:color=0x102235@0.90:t=fill,drawbox=x=0:y=174:w=iw:h=7:color=0xF58B34@0.96:t=fill,"+",".join(overlays)+",format=yuv420p"
+  documentary_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0004,1.04)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=gamma=1.02:brightness=-0.025:contrast=1.08:saturation=0.58,colorbalance=rs=-0.06:gs=-0.015:bs=0.10,drawbox=x=0:y=0:w=iw:h=ih:color=0x102235@0.30:t=fill,drawbox=x=0:y=0:w=iw:h=180:color=0x102235@0.88:t=fill,drawbox=x=0:y=1610:w=iw:h=310:color=0x102235@0.90:t=fill,drawbox=x=0:y=174:w=iw:h=7:color=0xF58B34@0.96:t=fill,"+",".join(overlays)+",format=yuv420p"
   if video_path and Path(video_path).exists():
    if is_finance_topic and kind=="EXPLICATION" and i%2==0:
     ensure_curve_sequence(curve_dir,seed=len(script))
