@@ -192,12 +192,32 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  if index%2!=0: return None
  context_text=(context or "").lower()
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
+ is_savings_topic=any(k in context_text for k in ["filet de sécurité","filet de securite","épargne de précaution","epargne de precaution","imprévus financiers","imprevus financiers"])
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
- if any(k in t for k in ["abonnement","abonnements","prélèvement","prelevement","mensuel","mensualité","mensualite","subscription","recurring payment","streaming"]): query="subscription service smartphone recurring payment credit card streaming"
- if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
- elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]): query="stock market trading"
- elif any(k in t for k in ["bank","banks","loan","credit","debt","interest rate","interest"]): query="bank finance"
+ relevant=()
+ if is_savings_topic:
+  if any(k in t for k in ["panne","facture","imprévu","imprevu"]):
+   query="home appliance repair household maintenance unexpected bill"
+   relevant=("repair","appliance","household","maintenance","plumbing","electric","home")
+  elif any(k in t for k in ["dépenses","depenses","budget","indispensables"]):
+   query="household budgeting bills calculator personal finance"
+   relevant=("budget","bill","household","expense","calculator","personal finance")
+  elif any(k in t for k in ["virement","revenus","automatique"]):
+   query="online banking money transfer mobile banking"
+   relevant=("bank","transfer","mobile banking","online banking","payment")
+  else:
+   query="saving money cash coins savings jar"
+   relevant=("saving","savings","money","coin","cash","piggy bank")
+ elif any(k in t for k in ["abonnement","abonnements","prélèvement","prelevement","mensuel","mensualité","mensualite","subscription","recurring payment","streaming"]):
+  query="subscription service smartphone recurring payment credit card streaming"
+ elif any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]):
+  query="supermarket shopping"
+ elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]):
+  query="stock market trading"
+  relevant=("stock","exchange","trading","investment","investing","etf","finance")
+ elif any(k in t for k in ["bank","banks","loan","credit","debt","interest rate","interest"]):
+  query="bank finance"
  elif any(k in t for k in ["shoah","génocide","déport","juif","persécution","extermination","camp de concentration"]): query="Holocaust Jewish deportation World War II"
  elif any(k in t for k in ["résistance","résistant","maquis","sabotage"]): query="French Resistance World War II"
  elif any(k in t for k in ["libération","libéré","paris 1944","débarquement"]): query="Liberation of France Paris 1944"
@@ -224,6 +244,9 @@ def fetch_licensed_video(phrase,folder,index,context=""):
     if is_wwii:
      matches=sum(1 for term in ("world war","wwii","1939","1940","1941","1942","1943","1944","1945","war","germany","allemagne","france","europe","military","soldier","occupation","liberation","resistance","poland","holocaust","jewish","ghetto") if term in haystack)
      if matches < 1 or any(bad in haystack for bad in ("south america","south american","1700 and on","financial district","stock market")): continue
+    elif is_savings_topic:
+     matches=sum(1 for term in relevant if term in haystack)
+     if matches < 1 or any(bad in haystack for bad in ("etf","stock market","trading floor","investment fund","financial district")): continue
     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
     url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
     if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
@@ -786,7 +809,7 @@ def main():
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
    else:
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
-  elif not is_history and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
+  elif not is_history and not is_savings_topic and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
    ensure_curve_sequence(curve_dir,seed=len(script))
    graph_input=str(curve_dir/"curve-%03d.png")
    graph_filter=f"[0:v]{camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
@@ -815,7 +838,7 @@ def main():
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
- meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium, speaker_id 0","voice_attribution":"Piper French (France) fr_FR-siwis-medium neural voice.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":"Original Wealth Factory mascot in consistent warm retro-anime pixel-art staging; patterned cream backgrounds, topic-specific animated props, expressive body gestures, waveform-synchronized mouth movement, slow cinematic camera motion and synchronized phrase-level subtitles","audio_mastering":"Piper fr_FR-siwis-medium at native length_scale 1.18 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 550 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.35s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium, speaker_id 0","voice_attribution":"Piper French (France) fr_FR-siwis-medium neural voice.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Piper fr_FR-siwis-medium at native length_scale 1.18 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 550 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"0.35s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
