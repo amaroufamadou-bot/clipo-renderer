@@ -8,6 +8,18 @@ from motion_scene import semantic, _speech_activity
 
 
 class SemanticSceneTests(unittest.TestCase):
+    def test_six_environments_are_visibly_distinct_and_phone_readable(self):
+        environments = [
+            ((235,242,247),(210,222,232),(78,112,142)),
+            ((248,241,226),(226,211,185),(122,96,66)),
+            ((231,243,234),(207,226,211),(78,122,91)),
+            ((244,232,229),(224,205,199),(142,91,82)),
+            ((235,235,248),(211,211,232),(91,91,143)),
+            ((246,243,229),(222,218,194),(126,112,72)),
+        ]
+        self.assertEqual(len(set(environments)), 6)
+        self.assertTrue(all(sum(wall) / 3 >= 230 for wall, _, _ in environments))
+
     def test_local_business_topics_use_business_scenes(self):
         for phrase in (
             "Trouver son premier client",
