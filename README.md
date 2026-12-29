@@ -12,7 +12,7 @@ Workflow: `.github/workflows/wealth-factory-cloud.yml`
 4. The runner validates source-linked claims, fact-check and asset-rights declarations, checks originality against archived scripts, and enforces the editorial plan.
 5. The runner installs the pinned dependencies and downloads the French Piper `fr_FR-siwis-medium` voice model.
 6. It renders the MP4, subtitles and metadata, then runs the existing technical and visual-proxy QA.
-7. Download the artifact from the completed workflow run. It includes the video, subtitles, contact sheet, QA report, research dossier and `editorial-plan.md`.
+7. After a successful technical QA, the runner also generates three branded 1280×720 thumbnail concepts from different video frames. Download the artifact from the completed workflow run; it includes the video, subtitles, contact sheet, QA report, research dossier, `editorial-plan.md` and the `thumbnails/` folder.
 
 The runner is temporary; the artifact is retained for 14 days. No local Python, FFmpeg or voice-model installation is required.
 
@@ -89,7 +89,7 @@ python scripts/thumbnail_variants.py \\
   --title "Prépare-toi aux imprévus"
 ```
 
-The generator uses the approved transparent Wealth Factory mascot, extracts three different video frames, applies the navy/orange identity, and exports 1280×720 JPEG variants plus a JSON manifest with source/video hashes. It refuses to overwrite a non-empty output directory and marks every variant for human review. It does not upload or publish thumbnails. Inspect mascot identity, crop, mobile readability and title accuracy before use.
+The cloud workflow runs this generator automatically after a successful render. To customize the three title options, add `thumbnail_titles` (an array of one to three strings, each no longer than 100 characters) to the episode brief; without it, the episode title is reused. The generator uses the approved transparent Wealth Factory mascot, extracts three different video frames, applies the navy/orange identity, and exports 1280×720 JPEG variants plus a JSON manifest with source/video hashes. It refuses to overwrite a non-empty output directory and marks every variant for human review. It does not upload or publish thumbnails. Inspect mascot identity, crop, mobile readability and title accuracy before use.
 
 ## Multi-platform export packages
 
