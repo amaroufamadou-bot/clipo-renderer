@@ -14,6 +14,7 @@ VOICE_SPEAKER=int(os.environ.get("CLIPO_VOICE_SPEAKER","0"))  # Piper fr_FR-siwi
 W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
+VIDEO_USED=set()
 PHOTO_USED=set()
 PALETTES={
  "explainer-2d":((16,34,53),(17,24,32),(247,143,54),(255,255,255)),
@@ -281,7 +282,13 @@ def fetch_licensed_video(phrase,folder,index,context=""):
      valid.append((url,match.group(1).lower(),info,meta,license_name,page))
    VIDEO_CACHE[query]=valid
   if valid:
-   url,ext,info,meta,license_name,page=valid[(index//2-1)%len(valid)]
+   # Never reuse the same source clip in multiple scenes: visual provenance must be genuinely diverse.
+   available=[item for item in valid if item[0] not in VIDEO_USED]
+   if not available:
+    print(f"No unused licensed video source remains for scene {index}; use the designed motion scene instead.",flush=True)
+    return None
+   url,ext,info,meta,license_name,page=available[(index//2-1)%len(available)]
+   VIDEO_USED.add(url)
    path=target.with_suffix("."+ext)
    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=30) as response: raw=response.read(30_000_001)
    if len(raw)>30_000_000 or len(raw)<100_000: return None
