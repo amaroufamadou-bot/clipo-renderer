@@ -29,8 +29,11 @@ Le workflow **Wealth Factory FR — Vidéos longues 16:9** produit des masters n
 
 - Le rendu assemble une piste audio PCM stéréo 48 kHz continue, puis encode l'AAC une seule fois à la fin afin d'éviter les discontinuités entre phrases.
 - Les sous-titres avancent aussi pendant les cartons de chapitre, sans afficher de texte sur ces cartons.
-- Les longues phrases sont découpées en unités de performance pour améliorer le rythme et la lisibilité.
+- Les longues phrases sont découpées en unités de performance de 14 mots maximum, en préservant la ponctuation et les pauses naturelles.
+- Les textes ne sont jamais tronqués silencieusement : le rendu échoue si un bloc ne peut pas être affiché intégralement.
+- Les scènes alternent les compositions et intègrent des illustrations financières symboliques originales, sans chiffres inventés ; la synthèse vocale est pré-générée avec une concurrence limitée.
 - La musique et les ambiances continues sont désactivées dans le master de diagnostic ; seul un whoosh discret marque les changements de chapitre.
+- Les contrôles finaux vérifient les flux H.264/AAC, la résolution, l'échantillonnage, la synchronisation A/V et l'ordre des sous-titres.
 - Les livraisons restent en **Release brouillon**. Aucune publication YouTube automatique n'est effectuée.
 
 ## Déclenchement automatique
