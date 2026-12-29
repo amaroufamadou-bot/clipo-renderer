@@ -333,20 +333,20 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.rounded_rectangle((x,100,x+78,570),radius=12,fill=(27,42,58),outline=(58,78,96),width=3)
                 d.line((x+39,110,x+39,560),fill=(58,78,96),width=2)
         elif shot%6==2:
-            d.rectangle((0,520,SW,610),fill=(220,207,189))
-            d.rectangle((28,155,512,520),fill=(250,247,239),outline=(215,202,183),width=3)
-            d.ellipse((390,185,475,270),fill=(255,224,160))
+            d.rectangle((0,520,SW,610),fill=(20,34,51))
+            d.rectangle((28,155,512,520),fill=(28,43,59),outline=(58,78,96),width=3)
+            d.ellipse((390,185,475,270),fill=(217,174,85))
         elif shot%6==3:
             for rr in (95,165,235):
                 d.arc((270-rr,260-rr,270+rr,260+rr),190,350,fill=accent_bg,width=5)
         elif shot%6==4:
             for x in (55+shift,190+shift,325+shift,460+shift):
-                d.rectangle((x,155,x+55,590),fill=(224,218,214),outline=(201,188,181),width=2)
-                d.rectangle((x+12,185,x+43,275),fill=(248,244,239))
+                d.rectangle((x,155,x+55,590),fill=(28,43,59),outline=(58,78,96),width=2)
+                d.rectangle((x+12,185,x+43,275),fill=(48,78,108))
         else:
-            d.rectangle((0,150,SW,590),fill=(245,250,246))
+            d.rectangle((0,150,SW,590),fill=(22,38,53))
             for x in (65,205,345):
-                d.rounded_rectangle((x,205,x+95,560),radius=18,fill=(224,238,228),outline=(194,216,199),width=3)
+                d.rounded_rectangle((x,205,x+95,560),radius=18,fill=(28,48,62),outline=(58,78,96),width=3)
         d.rectangle((0,690,SW,SH),fill=floor)
         d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
