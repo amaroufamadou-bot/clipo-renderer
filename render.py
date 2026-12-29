@@ -257,13 +257,15 @@ def fetch_licensed_video(phrase,folder,index,context=""):
     url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
     if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
     if info.get("size",0)>30_000_000: continue
+    # Reject soft, low-resolution documentary footage before it reaches the edit.
+    if max(int(info.get("width",0) or 0),int(info.get("height",0) or 0))<1280: continue
     valid.append((url,match.group(1).lower(),info,meta,license_name,page))
    # Curated Commons fallbacks cover common household emergencies and cash-saving visuals.
    # The API metadata and licence are still checked before any asset can be used.
    if not valid and is_savings_topic:
     candidates=(["File:A Whirlpool Microwave from 2015.webm","File:The opening and usage of a refrigerator.webm","File:A white washing machine manufactured by Husqvarna in the 1990s.webm"]
                 if any(k in t for k in ("panne","facture","imprévu","imprevu"))
-                else ["File:Flick Cash with fingers.webm"])
+                else ["File:What happens with damaged U.S. dollars- - VOA Connect.webm","File:Flick Cash with fingers.webm"])
     exact_url="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({
      "action":"query","titles":"|".join(candidates),"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
     req=urllib.request.Request(exact_url,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
@@ -279,6 +281,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
      url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
      if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)|Attribution",license_name,re.I): continue
      if info.get("size",0)>30_000_000: continue
+     if max(int(info.get("width",0) or 0),int(info.get("height",0) or 0))<1280: continue
      valid.append((url,match.group(1).lower(),info,meta,license_name,page))
    VIDEO_CACHE[query]=valid
   if valid:
@@ -296,7 +299,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    try: seconds=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(path)],text=True,timeout=12).strip())
    except Exception: path.unlink(missing_ok=True); return None
    if seconds<4: path.unlink(missing_ok=True); return None
-   return {"path":str(path),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"source":info.get("descriptionurl","")}
+   return {"path":str(path),"title":page.get("title",""),"license":license_name,"artist":html.unescape(re.sub("<[^>]+>","",meta.get("Artist",{}).get("value",""))),"license_url":meta.get("LicenseUrl",{}).get("value",""),"width":int(info.get("width",0) or 0),"height":int(info.get("height",0) or 0),"size_bytes":int(info.get("size",0) or 0),"source":info.get("descriptionurl","")}
  except Exception as exc: print(f"Wikimedia video unavailable for scene {index}: {exc}",flush=True)
  return None
 
