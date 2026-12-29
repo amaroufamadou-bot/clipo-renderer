@@ -25,15 +25,15 @@ def words(text):
 def split_sentences(text):
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
 
-def performance_for(text, base_rate="+10%", base_pitch="+2Hz"):
-    """Expressive but intelligible French delivery by rhetorical intent."""
+def performance_for(text, base_rate="-3%", base_pitch="+0Hz"):
+    """Calmer French delivery: intelligibility first, restrained emphasis only."""
     count = len(words(text))
     lower = text.lower()
-    if "?" in text: return "+7%", "+5Hz"
-    if "!" in text or any(term in lower for term in ("attention", "pourtant", "résultat", "erreur", "jamais", "immédiatement", "voici")): return "+17%", "+4Hz"
-    if count > 25: return "+5%", "+1Hz"
-    if count < 8: return "+13%", "+3Hz"
-    if any(term in lower for term in ("premièrement", "deuxièmement", "en revanche", "par exemple")): return "+8%", "+2Hz"
+    if "?" in text: return "-4%", "+1Hz"
+    if "!" in text or any(term in lower for term in ("attention", "pourtant", "résultat", "erreur", "jamais", "immédiatement", "voici")): return "+1%", "+1Hz"
+    if count > 18: return "-5%", "+0Hz"
+    if count < 8: return "-2%", "+0Hz"
+    if any(term in lower for term in ("premièrement", "deuxièmement", "en revanche", "par exemple")): return "-3%", "+0Hz"
     return base_rate, base_pitch
 
 
@@ -42,10 +42,10 @@ def split_performance_beats(text):
     beats=[]
     for sentence in split_sentences(text):
         remaining=sentence.split()
-        while len(remaining)>14:
+        while len(remaining)>10:
             cut=14
             # Prefer a natural pause in the last third of the beat without dropping punctuation.
-            for i in range(13,8,-1):
+            for i in range(9,5,-1):
                 if remaining[i].endswith((",", ";", ":", "—", "–")):
                     cut=i+1
                     break
@@ -291,9 +291,10 @@ def speech_to_pcm(source,target,duration=None):
          "-af",af,"-ar","48000","-ac","2","-c:a","pcm_s16le",str(target)])
 
 def card_to_pcm(whoosh,target,duration=3.2):
+    """Audible but restrained transition sting; no silent chapter-card gaps."""
     run(["ffmpeg","-y","-hide_banner","-loglevel","error",
          "-f","lavfi","-i",f"anullsrc=r=48000:cl=stereo:d={duration}","-i",str(whoosh),
-         "-filter_complex",f"[1:a]atrim=duration=0.62,afade=t=out:st=0.18:d=0.44,volume=0.22,adelay=120|120[fx];[0:a][fx]amix=inputs=2:duration=first:dropout_transition=0,atrim=duration={duration}[a]",
+         "-filter_complex",f"[1:a]atrim=duration=0.95,afade=t=out:st=0.48:d=0.42,volume=0.72,adelay=70|70[fx];[0:a][fx]amix=inputs=2:duration=first:dropout_transition=0,atrim=duration={duration}[a]",
          "-map","[a]","-ar","48000","-ac","2","-c:a","pcm_s16le",str(target)])
 
 def concatenate_pcm_wavs(sources,target):
@@ -318,13 +319,17 @@ async def tts(text, path, voice, rate, pitch):
     await edge_tts.Communicate(text, voice, rate=rate, pitch=pitch).save(str(path))
 
 def video_clip(image_path, duration, output, index):
+    """Animate each editorial frame with camera drift, moving light and progress rail."""
     direction=1 if index%2==0 else -1
-    x_expr="iw/2-(iw/zoom/2)" if direction==1 else "iw/2-(iw/zoom/2)+((iw-iw/zoom)/4)"
-    z="min(zoom+0.0012,1.12)"
+    x_expr=("iw/2-(iw/zoom/2)+((iw-iw/zoom)*0.18)" if direction==1
+            else "iw/2-(iw/zoom/2)+((iw-iw/zoom)*0.82)")
+    z="min(zoom+0.00075,1.055)"
     vf=(f"zoompan=z='{z}':x='{x_expr}':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=30,"
-        f"eq=contrast=1.08:saturation=1.12,format=yuv420p")
+        f"drawbox=x='mod(t*620,2200)-220':y=0:w=110:h=1080:color=white@0.035:t=fill,"
+        f"drawbox=x=76:y=1036:w='min(1768,1768*t/{max(duration,0.1):.4f})':h=5:color=0xFF8B26@0.92:t=fill,"
+        f"eq=contrast=1.10:saturation=1.16,format=yuv420p")
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-loop","1","-framerate","30","-i",str(image_path),
-         "-t",f"{duration:.3f}","-vf",vf,"-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",str(output)])
+         "-t",f"{duration:.3f}","-vf",vf,"-an","-c:v","libx264","-preset","veryfast","-crf","18","-pix_fmt","yuv420p",str(output)])
 
 
 def should_add_transition_sfx(kind):
@@ -338,7 +343,7 @@ def render(item,index):
     if folder.exists(): shutil.rmtree(folder)
     folder.mkdir(parents=True)
     voice=os.environ.get("CLIPO_VOICE_ID","fr-FR-RemyMultilingualNeural")
-    rate=os.environ.get("CLIPO_VOICE_RATE","+12%"); pitch=os.environ.get("CLIPO_VOICE_PITCH","+2Hz")
+    rate=os.environ.get("CLIPO_VOICE_RATE","-3%"); pitch=os.environ.get("CLIPO_VOICE_PITCH","+0Hz")
     chapters=split_chapters(item["script"],item.get("chapter_titles"))
     specs=[(item["hook"].strip(),"intro")]
     chapter_specs=[]
@@ -359,7 +364,7 @@ def render(item,index):
     def add_speech(text,label,chapter,number):
         audio=folder/f"{label}.mp3"; duration=probe_duration(audio)
         still=folder/f"{label}.png"
-        draw_scene(still,text,number,1000,item.get("series","WEALTH FACTORY"),chapter)
+        draw_scene(still,text,number,max(1,scene_no),item.get("series","WEALTH FACTORY"),chapter)
         clip=folder/f"{label}.mp4"; video_clip(still,duration,clip,number)
         clip_duration=probe_duration(clip)
         pcm=folder/f"{label}.wav"; speech_to_pcm(audio,pcm,clip_duration)
@@ -399,9 +404,9 @@ def render(item,index):
     metadata={"title":item["title"],"description":item.get("description",""),
       "format":"Native 16:9 chapter-based editorial video","resolution":"1920x1080","aspect_ratio":"16:9",
       "fps":30,"duration_seconds":round(duration,2),"voice":voice,"voice_rate":rate,"voice_pitch":pitch,
-      "audio_mix":"continuous 48 kHz stereo PCM timeline; one final AAC encode; narration normalized once; quiet chapter whoosh only; no continuous music or ambience",
+      "audio_mix":"continuous 48 kHz stereo PCM timeline; one final AAC encode; slower narration; audible chapter transition sting; no continuous ticking or ambience",
       "chapters":[c["title"] for c in chapters],"chapter_count":3,"subtitle_cues":subtitle_count,
-      "visual_method":"kinetic editorial typography, symbolic finance graphics, 14-word performance beats, camera motion, chapter cards and official mascot overlays",
+      "visual_method":"animated editorial motion graphics, camera drift, moving light sweeps, progress rails, symbolic finance graphics, 10-word beats, chapter cards and official mascot overlays",
       "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback",
       "publication":"draft release only; never uploaded to YouTube by this workflow."}
     (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
