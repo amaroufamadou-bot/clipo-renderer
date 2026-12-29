@@ -295,12 +295,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Six genuinely distinct, phone-readable environments. The orange rails
         # retain the Wealth Factory signature while lighter walls lift the exposure.
         scenes=[
-            ((235,242,247),(210,222,232),(78,112,142)),  # studio / cool blue
-            ((248,241,226),(226,211,185),(122,96,66)),   # home / warm paper
-            ((231,243,234),(207,226,211),(78,122,91)),   # shop / soft green
-            ((244,232,229),(224,205,199),(142,91,82)),   # office / warm rose
-            ((235,235,248),(211,211,232),(91,91,143)),   # analysis / lavender
-            ((246,243,229),(222,218,194),(126,112,72))   # civic / ivory
+            ((16,34,53),(17,24,32),(247,143,54)),        # studio / deep navy
+            ((22,35,49),(28,34,43),(217,174,85)),        # home / charcoal blue
+            ((14,39,48),(22,48,55),(247,143,54)),        # shop / petrol navy
+            ((25,31,43),(34,39,49),(217,174,85)),        # office / anthracite
+            ((19,30,48),(27,38,57),(247,143,54)),        # analysis / midnight
+            ((22,32,45),(31,39,48),(217,174,85))         # civic / slate
         ]
         wall,floor,accent_bg=scenes[shot%6]
         d.rectangle((0,0,SW,SH),fill=wall)
@@ -323,15 +323,15 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Background motifs vary by shot: store windows, office panels, home interior,
         # abstract studio, factory windows or civic columns.
         if shot%6==0:
-            d.rectangle((0,185,SW,610),fill=(248,250,245),outline=(205,216,205),width=3)
+            d.rectangle((0,185,SW,610),fill=(22,35,49),outline=(58,78,96),width=3)
             for x in (35+shift,205+shift,375+shift):
-                d.rectangle((x,215,x+125,590),fill=(230,238,228),outline=(192,207,193),width=3)
+                d.rectangle((x,215,x+125,590),fill=(28,48,62),outline=(58,78,96),width=3)
                 for yy in (255,355,455):
                     d.line((x+12,yy,x+112,yy),fill=(205,217,204),width=2)
         elif shot%6==1:
             for x in range(25+shift,SW,105):
-                d.rounded_rectangle((x,100,x+78,570),radius=12,fill=(229,238,244),outline=(197,213,224),width=3)
-                d.line((x+39,110,x+39,560),fill=(197,213,224),width=2)
+                d.rounded_rectangle((x,100,x+78,570),radius=12,fill=(27,42,58),outline=(58,78,96),width=3)
+                d.line((x+39,110,x+39,560),fill=(58,78,96),width=2)
         elif shot%6==2:
             d.rectangle((0,520,SW,610),fill=(220,207,189))
             d.rectangle((28,155,512,520),fill=(250,247,239),outline=(215,202,183),width=3)
@@ -351,7 +351,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
         if kind=="ACCROCHE":
-            d.ellipse((145,225,395,475),fill=(255,255,255),outline=ORANGE,width=8)
+            d.ellipse((145,225,395,475),fill=(24,34,48),outline=ORANGE,width=8)
             text(d,"?",(215,230),190,ORANGE)
             person(d,270,565,t,1.35,index,BLUE)
             tag(d,"LA QUESTION CLÉ",145,720,t,ORANGE)
@@ -398,7 +398,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     text(d,("APRÈS LE SALAIRE","CHAQUE MOIS","SOMME SOUTENABLE","SUIVI DU BUDGET")[k],(150,yy+5),17,INK)
             elif variant==4:
                 rounded(d,(90,265,450,600),(235,244,238),GREEN,28,4)
-                d.rounded_rectangle((185,360,355,505),radius=22,fill=(255,255,255),outline=GREEN,width=5)
+                d.rounded_rectangle((185,360,355,505),radius=22,fill=(24,34,48),outline=GREEN,width=5)
                 d.arc((220,310,320,425),180,360,fill=GREEN,width=12)
                 text(d,"DISPONIBLE",(145,535),23,GREEN)
                 tag(d,"SÛRE ET ACCESSIBLE",120,680,t,GREEN)
@@ -511,7 +511,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 # Wide supermarket shelves with a trolley crossing the frame.
                 for row in range(3):
                     yy=205+row*125
-                    d.rectangle((18,yy,522,yy+86),fill=(255,255,255),outline=INK,width=3)
+                    d.rectangle((18,yy,522,yy+86),fill=(24,34,48),outline=INK,width=3)
                     for k in range(6):
                         xx=35+k*80+int(math.sin(t*4.0+row)*17)
                         rounded(d,(xx,yy+10,xx+47,yy+73),[MINT,(249,218,172),(231,175,166),BLUE][(k+row)%4],INK,7,2)
@@ -527,7 +527,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 for k in range(5):
                     xx=55+((k*85+int(t*125))%390)
                     rounded(d,(xx,390,xx+48,465),[ORANGE,BLUE,MINT,RED][k%4],INK,7,2)
-                d.rectangle((345,205,505,475),fill="white",outline=INK,width=4)
+                d.rectangle((345,205,505,475),fill=(24,34,48),outline=INK,width=4)
                 for k in range(7): d.line((365,245+k*29,480-(k%2)*36,245+k*29),fill=INK,width=2)
                 tag(d,"TICKET DE CAISSE",300,485,t,RED)
             elif shot_type==2:
@@ -554,7 +554,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 person(d,90,620,t,.76,index,BLUE)
             elif shot_type==4:
                 # A giant price tag swings while the displayed amount rises.
-                d.polygon([(90,250),(420,250),(485,380),(420,510),(90,510)],fill=(255,255,255),outline=INK)
+                d.polygon([(90,250),(420,250),(485,380),(420,510),(90,510)],fill=(24,34,48),outline=INK)
                 d.ellipse((390,285,425,320),fill=wall,outline=INK,width=3)
                 text(d,"PRICE",(145,300),35,RED)
                 text(d,"+4 %",(145,365),72,RED)
@@ -591,7 +591,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             elif shot_type==8:
                 # A receipt unfurls vertically as each line item is added.
                 receipt_y=245+int(35*abs(math.sin(t*1.7)))
-                d.rectangle((125,receipt_y,415,640),fill=(255,255,255),outline=INK,width=4)
+                d.rectangle((125,receipt_y,415,640),fill=(24,34,48),outline=INK,width=4)
                 for k in range(8):
                     yy=receipt_y+38+k*39
                     if yy<625:
@@ -614,7 +614,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 cx,cy=270,450
                 for k,(start,end,col) in enumerate([(0,105,RED),(105,230,GREEN),(230,360,ORANGE)]):
                     d.pieslice((cx-150,cy-150,cx+150,cy+150),start+int(t*16),end+int(t*16),fill=col,outline=INK,width=3)
-                d.ellipse((cx-72,cy-72,cx+72,cy+72),fill="white",outline=INK,width=3)
+                d.ellipse((cx-72,cy-72,cx+72,cy+72),fill=(24,34,48),outline=INK,width=3)
                 text(d,"100 €",(210,430),30,INK); tag(d,"BREAKDOWN",165,650,t,GREEN)
             else:
                 # An animated supermarket queue with people, baskets and a moving belt.
@@ -634,7 +634,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             elif shot%3==1:
                 # Bank façade and animated transaction between customer and advisor.
                 d.polygon([(230,330),(370,220),(510,330)],fill=ORANGE,outline=INK)
-                d.rectangle((245,330,495,600),fill=(255,255,255),outline=INK,width=4)
+                d.rectangle((245,330,495,600),fill=(24,34,48),outline=INK,width=4)
                 for x in (270,340,410): rounded(d,(x,375,x+42,560),(210,224,219),INK,8,2)
                 person(d,95,585,t,.92,index,BLUE); person(d,440,585,t,.82,index+1,GREEN)
                 coin(d,270+int(110*math.sin(t*3.4)),410,29,t)
@@ -703,7 +703,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,"GOAL",(275,335),24); tag(d,"TEAM",315,465,t)
         elif category=="public":
             d.polygon([(210,345),(370,220),(520,345)],fill=GREEN,outline=INK)
-            d.rectangle((230,345,500,600),fill="white",outline=INK,width=4)
+            d.rectangle((230,345,500,600),fill=(24,34,48),outline=INK,width=4)
             for x in (260,340,420): rounded(d,(x,395,x+42,565),(225,233,226),INK,5,2)
             if shot%2:
                 rounded(d,(25,380,190,570),"white",INK,12,3)
