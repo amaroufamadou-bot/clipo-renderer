@@ -35,10 +35,16 @@ class ApprovedMascotRenderTests(unittest.TestCase):
 
     def test_documentary_card_has_persistent_orange_brand_accent(self):
         with tempfile.TemporaryDirectory() as temp:
-            output = Path(temp) / "documentary.jpg"
-            render.make_card(output, "Les frais réduisent le rendement net", 2, 8,
-                             "Le rendement affiché n'est pas ce que tu gardes",
-                             "navy-gold", "EXPLICATION")
+            root = Path(temp)
+            assets = root / "assets"
+            assets.mkdir()
+            self.make_sprite(assets / "student-hustler-pointing-hd.webp")
+            self.make_sprite(assets / "student-hustler-standing-hd.webp")
+            output = root / "documentary.jpg"
+            with patch.object(render, "ROOT", root):
+                render.make_card(output, "Les frais réduisent le rendement net", 2, 8,
+                                 "Le rendement affiché n'est pas ce que tu gardes",
+                                 "navy-gold", "EXPLICATION")
             with Image.open(output) as image:
                 red, green, blue = image.convert("RGB").getpixel((120, 1875))
             self.assertGreater(red, 220)
