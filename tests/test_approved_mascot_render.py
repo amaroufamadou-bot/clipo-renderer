@@ -33,6 +33,19 @@ class ApprovedMascotRenderTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "No legacy fallback"):
                     render.draw_person(ImageDraw.Draw(canvas), 540, 900, 0.8, (247, 143, 54), 0)
 
+    def test_documentary_card_has_persistent_orange_brand_accent(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "documentary.jpg"
+            render.make_card(output, "Les frais réduisent le rendement net", 2, 8,
+                             "Le rendement affiché n'est pas ce que tu gardes",
+                             "navy-gold", "EXPLICATION")
+            with Image.open(output) as image:
+                red, green, blue = image.convert("RGB").getpixel((120, 1875))
+            self.assertGreater(red, 220)
+            self.assertGreater(green, 80)
+            self.assertLess(green, 180)
+            self.assertLess(blue, 110)
+
 
 if __name__ == "__main__":
     unittest.main()
