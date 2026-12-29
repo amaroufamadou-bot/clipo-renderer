@@ -62,6 +62,17 @@ class PostRenderQualityGateTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("words/min", detail)
 
+    def test_narration_pace_uses_voice_duration_not_visual_scene_duration(self):
+        scenes = [{
+            "scene_id": "scene-001",
+            "narration": "Voici une explication simple de ton budget.",
+            "duration_seconds": 10.0,
+            "voice_duration_seconds": 1.0,
+        }]
+        ok, detail = scene_narration_pace_gate(scenes)
+        self.assertFalse(ok)
+        self.assertIn("words/min", detail)
+
     def test_narration_pace_rejects_missing_duration(self):
         scenes = [{"scene_id": "scene-001", "narration": "Une phrase sans durée."}]
         self.assertFalse(scene_narration_pace_gate(scenes)[0])
