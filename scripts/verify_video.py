@@ -104,6 +104,12 @@ def main():
     if not v or not a:
         fail("Audio/video streams","one or both streams missing"); return finish(checks,warnings,0,profile)
     duration=float(info.get("format",{}).get("duration") or 0)
+    audio_duration=float(a.get("duration") or 0)
+    audio_start=abs(float(a.get("start_time") or 0))
+    check("Narration/audio coverage",audio_duration>0 and abs(audio_duration-duration)<=0.75,
+          f"audio {audio_duration:.2f}s vs video {duration:.2f}s; maximum drift 0.75s","audio")
+    check("Audio starts with the video",audio_start<=0.15,
+          f"audio stream start offset {audio_start:.3f}s; maximum 0.15s","audio")
     w,h=int(v.get("width",0)),int(v.get("height",0))
     fps=0
     try:
