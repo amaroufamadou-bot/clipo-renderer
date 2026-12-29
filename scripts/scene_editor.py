@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Loopback-only browser UI for reviewing and regenerating Wealth Factory scenes."""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import mimetypes
+import sys
+from email.parser import BytesParser
+from email.policy import default
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, urlparse
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.regenerate_scene import regenerate, safe_asset, validate_episode_assets
+
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+ALLOWED_UPLOADS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def parse_multipart(content_type: str, body: bytes) -> tuple[dict[str, str], tuple[str, bytes] | None]:
+    if len(body) > MAX_UPLOAD_BYTES:
+        raise ValueError("Upload exceeds the 20 MB limit.")
+    if not content_type.lower().startswith("multipart/form-data;"):
+        raise ValueError("Expected a multipart form submission.")
+    envelope = (
+        b"Content-Type: " + content_type.encode("ascii", "strict")
+        + b"\r\nMIME-Version: 1.0\r\n\r\n" + body
+    )
+    message = BytesParser(policy=default).parsebytes(envelope)
+    if not message.is_multipart():
+        raise ValueError("Malformed multipart form.")
+    fields: dict[str, str] = {}
+    upload = None
+    for part in message.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        if not name:
+            continue
+        payload = part.get_payload(decode=True) or b""
+        filename = part.get_filename()
+        if filename:
+            if name != "visual":
+                raise ValueError("Unexpected uploaded file field.")
+            upload = (Path(filename).name, payload)
+        else:
+            fields[name] = payload.decode(part.get_content_charset() or "utf-8", "strict")
+    return fields, upload
+
+
+def load_episode(folder: Path) -> tuple[dict, list[dict]]:
+    metadata = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
+    manifest = metadata.get("scene_manifest")
+    if not isinstance(manifest, list) or not manifest:
+        raise ValueError("This episode has no editable scene manifest.")
+    validate_episode_assets(folder, manifest)
+    return metadata, manifest
+
+
+def render_page(folder: Path, message: str = "", error: bool = False) -> str:
+    metadata, manifest = load_episode(folder)
+    title = html.escape(str(metadata.get("title", "Wealth Factory episode")))
+    notice = ""
+    if message:
+        cls = "error" if error else "success"
+        notice = f'<p class="{cls}">{html.escape(message)}</p>'
+    cards = []
+    for scene in manifest:
+        scene_id = html.escape(str(scene["scene_id"]))
+        narration = html.escape(str(scene.get("narration", "")))
+        role = html.escape(str(scene.get("role", "SCÈNE")))
+        duration = float(scene.get("duration_seconds", 0))
+        visual_path = str(scene.get("source_visual_file", ""))
+        visual_url = "/asset?path=" + quote(visual_path, safe="/")
+        suffix = Path(visual_path).suffix.lower()
+        if suffix in {".mp4", ".webm", ".ogv"}:
+            preview = f'<video class="preview" controls muted preload="metadata" src="{visual_url}"></video>'
+        else:
+            preview = f'<img class="preview" loading="lazy" src="{visual_url}" alt="Visuel de {scene_id}">'
+        cards.append(f"""
+        <article class="scene">
+          <div class="scene-top"><strong>{scene_id}</strong><span>{role} · {duration:.2f} s</span></div>
+          {preview}
+          <p class="narration">{narration}</p>
+          <form action="/regenerate" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="scene_id" value="{scene_id}">
+            <label>Mode de régénération
+              <select name="mode">
+                <option value="semantic">Récréer l'animation selon la narration</option>
+                <option value="visual">Remplacer par une image</option>
+              </select>
+            </label>
+            <label>Image de remplacement (facultative en mode animation)
+              <input type="file" name="visual" accept=".png,.jpg,.jpeg,.webp">
+            </label>
+            <button type="submit">Régénérer cette scène</button>
+          </form>
+        </article>""")
+    video = ""
+    if (folder / "clipo-video.mp4").is_file():
+        video = '<section class="final"><h2>Montage actuel</h2><video controls preload="metadata" src="/video"></video></section>'
+    return f"""<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Éditeur Wealth Factory — {title}</title>
+<style>
+:root{{color-scheme:dark;--bg:#0b1724;--panel:#14283a;--line:#29465d;--orange:#f58b34;--text:#f4f1e9;--muted:#a9bac8}}
+*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}}
+header{{padding:24px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);background:#102235}}
+h1{{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}}h2{{margin:0 0 14px}}p{{margin:8px 0}}
+.sub{{color:var(--muted)}}main{{padding:24px clamp(12px,3vw,36px) 48px;max-width:1500px;margin:auto}}
+.notice{{margin-bottom:20px}}.success,.error{{padding:12px 14px;border-radius:10px}}.success{{background:#163d34}}.error{{background:#512a2a}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}}
+.scene,.final{{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}}
+.scene-top{{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px}}
+.scene-top strong{{color:var(--orange)}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
+.narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
+select,input[type=file]{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}}
+button{{width:100%;border:0;border-radius:8px;padding:12px;background:var(--orange);color:#182332;font-weight:800;cursor:pointer}}
+.final{{margin-top:24px}}.final video{{width:100%;max-height:70vh;background:#000}}
+footer{{padding:18px;color:var(--muted);font-size:12px}}
+@media(max-width:500px){{.scene{{padding:10px}}.preview{{height:190px}}}}
+</style></head>
+<body><header><h1>Wealth Factory — Éditeur de scènes</h1><div class="sub">{title} · {len(manifest)} scènes · Interface locale uniquement</div></header>
+<main><div class="notice">{notice}</div><div class="grid">{''.join(cards)}</div>{video}</main>
+<footer>Les scènes régénérées sont réassemblées et soumises à la QA technique. Une revue humaine du contenu, des droits et du rendu final reste obligatoire. Aucune publication n'est effectuée.</footer>
+</body></html>"""
+
+
+class SceneEditorHandler(BaseHTTPRequestHandler):
+    episode_dir: Path
+
+    def log_message(self, format: str, *args) -> None:
+        return
+
+    def send_body(self, status: int, body: bytes, content_type: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_page(self, status: int = 200, message: str = "", error: bool = False) -> None:
+        try:
+            page = render_page(self.episode_dir, message, error)
+            self.send_body(status, page.encode("utf-8"), "text/html; charset=utf-8")
+        except Exception as exc:
+            body = f"Épisode non disponible : {html.escape(str(exc))}".encode("utf-8")
+            self.send_body(500, body, "text/plain; charset=utf-8")
+
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path == "/":
+            self.send_page()
+            return
+        try:
+            if parsed.path == "/asset":
+                relative = parse_qs(parsed.query).get("path", [""])[0]
+                asset = safe_asset(self.episode_dir, relative)
+            elif parsed.path == "/video":
+                asset = safe_asset(self.episode_dir, "clipo-video.mp4")
+            else:
+                self.send_body(404, b"Not found", "text/plain; charset=utf-8")
+                return
+            mime = mimetypes.guess_type(asset.name)[0] or "application/octet-stream"
+            self.send_body(200, asset.read_bytes(), mime)
+        except Exception:
+            self.send_body(404, b"Asset not found", "text/plain; charset=utf-8")
+
+    def do_POST(self) -> None:
+        if urlparse(self.path).path != "/regenerate":
+            self.send_body(404, b"Not found", "text/plain; charset=utf-8")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > MAX_UPLOAD_BYTES:
+                raise ValueError("Invalid request size.")
+            fields, upload = parse_multipart(self.headers.get("Content-Type", ""), self.rfile.read(length))
+            scene_id = fields.get("scene_id", "")
+            mode = fields.get("mode", "")
+            if mode == "semantic":
+                output = regenerate(self.episode_dir, scene_id, semantic=True)
+            elif mode == "visual":
+                if not upload or not upload[1]:
+                    raise ValueError("Choose a PNG, JPG or WebP replacement image.")
+                filename, data = upload
+                suffix = Path(filename).suffix.lower()
+                if suffix not in ALLOWED_UPLOADS:
+                    raise ValueError("Only PNG, JPG and WebP images are accepted.")
+                upload_dir = self.episode_dir / ".editor_uploads"
+                upload_dir.mkdir(exist_ok=True)
+                temporary = upload_dir / f"{scene_id}{suffix}"
+                temporary.write_bytes(data)
+                try:
+                    output = regenerate(self.episode_dir, scene_id, temporary, semantic=False)
+                finally:
+                    temporary.unlink(missing_ok=True)
+            else:
+                raise ValueError("Choose a valid regeneration mode.")
+            self.send_page(200, f"{scene_id} régénérée. Vidéo réassemblée : {output.name}. QA PASS ; revue humaine toujours requise.")
+        except Exception as exc:
+            self.send_page(422, str(exc), error=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work-dir", required=True, type=Path, help="Episode folder containing metadata.json")
+    parser.add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    folder = args.work_dir.resolve()
+    load_episode(folder)
+    SceneEditorHandler.episode_dir = folder
+    server = HTTPServer(("127.0.0.1", args.port), SceneEditorHandler)
+    print(f"Éditeur local prêt : http://127.0.0.1:{args.port}")
+    print("Accessible uniquement depuis cet ordinateur. Ctrl+C pour arrêter.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
