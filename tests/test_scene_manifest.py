@@ -65,6 +65,27 @@ class SceneManifestTests(unittest.TestCase):
             ok, detail = validate_scene_manifest([scene], 1, folder)
             self.assertTrue(ok, detail)
 
+    def test_renderer_layout_paths_resolve_from_episode_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            work = folder / "work"
+            work.mkdir()
+            for name in ("photos/visual.jpg", "voice-001.wav", "clip-001.mp4"):
+                asset = work / name
+                asset.parent.mkdir(parents=True, exist_ok=True)
+                asset.write_bytes(b"asset")
+            narration = "Une explication claire."
+            scene = {
+                "scene_id": "scene-001",
+                "narration": narration,
+                "narration_sha256": hashlib.sha256(narration.encode("utf-8")).hexdigest(),
+                "source_visual_file": "work/photos/visual.jpg",
+                "voice_file": "work/voice-001.wav",
+                "rendered_clip_file": "work/clip-001.mp4",
+            }
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertTrue(ok, detail)
+
     def test_path_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
