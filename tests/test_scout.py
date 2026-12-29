@@ -44,6 +44,26 @@ class TopicScoutTests(unittest.TestCase):
             self.assertEqual(second["new_candidates"], 0)
             self.assertEqual(first["candidates"][0]["status"], "candidate")
 
+    def test_partial_feed_outage_preserves_successful_feed_results(self):
+        config = {
+            "allowed_domains": ["agency.example", "blocked.example"],
+            "feeds": [
+                {"url": "https://agency.example/feed.xml", "publisher": "Agency"},
+                {"url": "https://blocked.example/feed.xml", "publisher": "Blocked"},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            db = Path(temp) / "scout.sqlite3"
+            def fetch(url, allowed):
+                if "blocked.example" in url:
+                    raise ValueError("HTTP Error 403: Forbidden")
+                return RSS
+            with patch("wealth_factory.scout._fetch_feed", side_effect=fetch):
+                result = scout(config, db, dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc))
+        self.assertEqual(result["successful_feeds"], 1)
+        self.assertEqual(result["items_seen"], 1)
+        self.assertEqual(len(result["rejected_feeds"]), 1)
+
     def test_old_items_receive_no_freshness_bonus(self):
         item = {"title": "Small business support and training", "summary": "Employment jobs",
                 "url": "https://agency.example/item", "published": "Mon, 01 Jan 2024 10:00:00 GMT"}
