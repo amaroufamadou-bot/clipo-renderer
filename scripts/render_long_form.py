@@ -33,7 +33,7 @@ def performance_for(text, base_rate="-3%", base_pitch="+0Hz"):
     count = len(words(text))
     lower = text.lower()
     if "?" in text: return "-4%", "+1Hz"
-    if "!" in text or any(term in lower for term in ("attention", "pourtant", "résultat", "erreur", "jamais", "immédiatement", "voici")): return "+1%", "+1Hz"
+    if "!" in text or any(term in lower for term in ("attention", "pourtant", "résultat", "erreur", "jamais", "immédiatement", "voici")): return "-1%", "+1Hz"
     if count > 18: return "-5%", "+0Hz"
     if count < 8: return "-2%", "+0Hz"
     if any(term in lower for term in ("premièrement", "deuxièmement", "en revanche", "par exemple")): return "-3%", "+0Hz"
