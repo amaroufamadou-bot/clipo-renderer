@@ -205,7 +205,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  if is_savings_topic:
   if any(k in t for k in ["panne","facture","imprévu","imprevu"]):
    query="home appliance repair household maintenance unexpected bill"
-   relevant=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine")
+   relevant=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine","laundry","laundromat")
   elif any(k in t for k in ["dépenses","depenses","budget","indispensables"]):
    query="household budgeting bills calculator personal finance"
    relevant=("budget","bill","household","expense","calculator","personal finance","emergency","funds","spending plan","debt","credit","dollar","currency","banknote","cash","money")
