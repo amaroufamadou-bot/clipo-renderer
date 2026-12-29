@@ -50,6 +50,28 @@ def parse_srt(path,duration):
     if ok: details.append("ordered, non-overlapping, readable cues within video")
     return {"ok":ok,"cues":len(records),"text_lines":len(records),"detail":"; ".join(details)}
 
+
+def subtitle_word_coverage(path, manifest):
+    """Require every spoken scene word to appear, in order, in the SRT captions."""
+    if not path.is_file() or not isinstance(manifest, list) or not manifest:
+        return False, "SRT or scene narration manifest missing"
+    raw = path.read_text(encoding="utf-8-sig")
+    caption_lines = []
+    for block in re.split(r"\\n\\s*\\n", raw.strip()):
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        timing = next((line for line in lines if "-->" in line), None)
+        if timing:
+            caption_lines.extend(line for line in lines if line != timing and not line.isdigit())
+    token_pattern = r"\\b[\\wÀ-ÿ'-]+\\b"
+    expected = re.findall(token_pattern, " ".join(str(item.get("narration", "")) for item in manifest).lower())
+    actual = re.findall(token_pattern, " ".join(caption_lines).lower())
+    if expected == actual:
+        return True, f"all {len(expected)} narration tokens are captioned in order"
+    mismatch = next((i for i, (a, b) in enumerate(zip(expected, actual)) if a != b), min(len(expected), len(actual)))
+    missing = expected[mismatch:mismatch+6]
+    extra = actual[mismatch:mismatch+6]
+    return False, f"caption text differs from narration at token {mismatch+1}; expected={missing}, actual={extra}; narration={len(expected)} tokens, captions={len(actual)} tokens"
+
 def color_share(im, target, tolerance):
     px=list(im.convert("RGB").resize((120,214)).getdata())
     close=0
@@ -273,6 +295,8 @@ def main():
     if meta_ok:
         manifest=meta.get("scene_manifest",[])
         counts=meta.get("visual_source_counts",{})
+        subtitle_complete, subtitle_detail = subtitle_word_coverage(SRT, manifest)
+        check("Subtitle text matches full narration", subtitle_complete, subtitle_detail, "subtitles")
         manifest_ok=(isinstance(manifest,list) and all(
             isinstance(item,dict) and item.get("visual_type") in
             ("licensed_video","licensed_photo","original_animation")
