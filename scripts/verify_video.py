@@ -295,6 +295,8 @@ def score_visual_relevance(narration, source):
         (("virement", "revenu", "automatique", "transfert", "salaire", "compte"),
          ("bank", "transfer", "mobile banking", "online banking", "payment", "salary",
           "income", "payroll")),
+        (("emprunter", "emprunt", "credit", "pret", "dette", "endetter"),
+         ("debt", "credit", "loan", "borrowing", "financial planning", "finance")),
         (("interet", "capital", "invest", "rendement", "placement", "bourse", "action", "etf"),
          ("stock", "exchange", "trading", "investment", "investing", "portfolio",
           "dividend", "bond", "interest rate", "financial market")),
