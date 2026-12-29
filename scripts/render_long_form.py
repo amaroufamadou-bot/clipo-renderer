@@ -40,9 +40,9 @@ def performance_for(text, base_rate="+10%", base_pitch="+2Hz"):
 def split_performance_beats(text):
     """Split long sentences into short, readable editorial beats."""
     beats = []
-    max_words = 18
+    max_words = 14
     for sentence in split_sentences(text):
-        if len(words(sentence)) <= 22:
+        if len(words(sentence)) <= 14:
             beats.append(sentence)
             continue
         # Split at natural pauses first, then hard-wrap any unusually long clause.
@@ -120,13 +120,16 @@ def wrap_text(draw, text, fnt, max_width):
     if line: result.append(line)
     return result
 
-def fitted_lines(draw, text, max_width, max_height, start=64, minimum=30, spacing=1.2):
+def fitted_lines(draw, text, max_width, max_height, start=64, minimum=24, spacing=1.16):
+    """Fit every spoken word; fail loudly rather than silently truncating captions."""
     for size in range(start, minimum - 1, -2):
-        f = font(size, True); lines = wrap_text(draw, text, f, max_width)
-        if len(lines) * int(size * spacing) <= max_height:
-            return f, lines, int(size * spacing)
-    f = font(minimum, True)
-    return f, wrap_text(draw, text, f, max_width)[:max(1, max_height // int(minimum*spacing))], int(minimum*spacing)
+        f=font(size,True); lines=wrap_text(draw,text,f,max_width)
+        if lines and len(lines)*int(size*spacing)<=max_height:
+            return f,lines,int(size*spacing)
+    f=font(minimum,True); lines=wrap_text(draw,text,f,max_width)
+    if not lines or len(lines)*int(minimum*spacing)>max_height:
+        raise ValueError(f"Texte impossible à afficher sans coupure : {text[:100]}")
+    return f,lines,int(minimum*spacing)
 
 def mascot_asset(pose):
     """Prefer the approved HD Student Hustler sprites; retain legacy sprites as fallback."""
@@ -298,17 +301,6 @@ def video_clip(image_path, duration, output, index):
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-loop","1","-framerate","30","-i",str(image_path),
          "-t",f"{duration:.3f}","-vf",vf,"-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",str(output)])
 
-def add_audio_and_fx(video_path, narration_path, output, chapter_start=False):
-    # Synthesized original impact + short noise whoosh; no copyrighted sound library.
-    fx_filter="anoisesrc=color=white:duration=0.55:amplitude=0.18,highpass=f=500,lowpass=f=7000,afade=t=out:st=0.18:d=0.37,volume=0.75[whoosh];sine=frequency=72:duration=0.32:sample_rate=48000,afade=t=out:st=0.05:d=0.27,volume=0.9[hit];[whoosh][hit]amix=inputs=2:duration=longest[sfx]"
-    if chapter_start:
-        run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(narration_path),"-f","lavfi","-i",fx_filter,
-             "-filter_complex","[0:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-14:TP=-1.5:LRA=7[voice];[voice][sfx]amix=inputs=2:duration=first:dropout_transition=0[out]",
-             "-map","0:v","-map","[out]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(output)])
-    else:
-        run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(narration_path),"-i",str(video_path),
-             "-filter_complex","[0:a]highpass=f=75,acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=4,loudnorm=I=-12.5:TP=-1.2:LRA=7[a]",
-             "-map","1:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","224k","-ar","48000","-shortest",str(output)])
 
 def should_add_transition_sfx(kind):
     """Only chapter title cards receive a transition cue; speech scenes stay clean."""
@@ -323,30 +315,41 @@ def render(item,index):
     voice=os.environ.get("CLIPO_VOICE_ID","fr-FR-RemyMultilingualNeural")
     rate=os.environ.get("CLIPO_VOICE_RATE","+12%"); pitch=os.environ.get("CLIPO_VOICE_PITCH","+2Hz")
     chapters=split_chapters(item["script"],item.get("chapter_titles"))
-    video_parts=[]; audio_parts=[]; subtitle_entries=[]
-    def add_speech(text,label,chapter,scene_no):
-        audio=folder/f"{label}.mp3"
-        rr,pp=performance_for(text,rate,pitch)
-        asyncio.run(tts(text,audio,voice,rr,pp))
-        duration=probe_duration(audio)
-        still=folder/f"{label}.png"; draw_scene(still,text,scene_no,1000,item.get("series","WEALTH FACTORY"),chapter)
-        clip=folder/f"{label}.mp4"; video_clip(still,duration,clip,scene_no)
-        clip_duration=probe_duration(clip)
-        pcm=folder/f"{label}.wav"; speech_to_pcm(audio,pcm,clip_duration)
-        video_parts.append(clip); audio_parts.append(pcm); subtitle_entries.append((text,clip_duration))
-    add_speech(item["hook"].strip(),"intro","INTRODUCTION",0)
+    specs=[(item["hook"].strip(),"intro")]
+    chapter_specs=[]
     scene_no=1
     for ci,chapter in enumerate(chapters,1):
-        card=folder/f"chapter-{ci:02d}.png"; draw_chapter_card(card,chapter["title"],ci,len(chapters))
-        clip=folder/f"chapter-{ci:02d}.mp4"; video_clip(card,3.2,clip,scene_no)
+        entries=[]
+        for paragraph in chapter["paragraphs"]:
+            for sentence in split_performance_beats(paragraph):
+                label=f"speech-{scene_no:03d}"
+                entries.append((sentence,label,scene_no))
+                specs.append((sentence,label)); scene_no+=1
+        chapter_specs.append((ci,chapter,entries))
+    specs.append((item["cta"].strip(),"outro"))
+    # Edge TTS is network-bound: bounded concurrency cuts waiting time without flooding it.
+    asyncio.run(generate_tts_batch(specs,voice,rate,pitch,folder,concurrency=3))
+
+    video_parts=[]; audio_parts=[]; subtitle_entries=[]
+    def add_speech(text,label,chapter,number):
+        audio=folder/f"{label}.mp3"; duration=probe_duration(audio)
+        still=folder/f"{label}.png"
+        draw_scene(still,text,number,1000,item.get("series","WEALTH FACTORY"),chapter)
+        clip=folder/f"{label}.mp4"; video_clip(still,duration,clip,number)
+        clip_duration=probe_duration(clip)
+        pcm=folder/f"{label}.wav"; speech_to_pcm(audio,pcm,clip_duration)
+        video_parts.append(clip); audio_parts.append(pcm)
+        subtitle_entries.append((text,clip_duration))
+    add_speech(item["hook"].strip(),"intro","INTRODUCTION",0)
+    for ci,chapter,entries in chapter_specs:
+        card=folder/f"chapter-{ci:02d}.png"
+        draw_chapter_card(card,chapter["title"],ci,len(chapters))
+        clip=folder/f"chapter-{ci:02d}.mp4"; video_clip(card,3.2,clip,ci)
         pcm=folder/f"chapter-{ci:02d}.wav"
         card_to_pcm(AUDIO_LIBRARY/"transition-whoosh.wav",pcm,3.2)
         video_parts.append(clip); audio_parts.append(pcm); subtitle_entries.append(("",3.2))
-        scene_no+=1
-        for paragraph in chapter["paragraphs"]:
-            for sentence in split_performance_beats(paragraph):
-                add_speech(sentence,f"speech-{scene_no:03d}",chapter["title"],scene_no)
-                scene_no+=1
+        for text,label,number in entries:
+            add_speech(text,label,chapter["title"],number)
     add_speech(item["cta"].strip(),"outro","CONCLUSION",scene_no)
 
     # Silent video segments are concatenated independently; all speech is decoded to
@@ -372,7 +375,7 @@ def render(item,index):
       "fps":30,"duration_seconds":round(duration,2),"voice":voice,"voice_rate":rate,"voice_pitch":pitch,
       "audio_mix":"continuous 48 kHz stereo PCM timeline; one final AAC encode; narration normalized once; quiet chapter whoosh only; no continuous music or ambience",
       "chapters":[c["title"] for c in chapters],"chapter_count":3,
-      "visual_method":"responsive typography, performance-beat cuts, animated camera moves, chapter cards and official mascot overlays",
+      "visual_method":"kinetic editorial typography, symbolic finance graphics, 14-word performance beats, camera motion, chapter cards and official mascot overlays",
       "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback",
       "publication":"draft release only; never uploaded to YouTube by this workflow."}
     (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
@@ -401,3 +404,13 @@ def main():
     print(json.dumps(results,ensure_ascii=False,indent=2))
 
 if __name__=="__main__": main()
+async def generate_tts_batch(specs, voice, base_rate, base_pitch, folder, concurrency=3):
+    """Generate narration concurrently with a small cap to reduce cloud-render time safely."""
+    semaphore=asyncio.Semaphore(concurrency)
+    async def one(spec):
+        text,label=spec
+        rate,pitch=performance_for(text,base_rate,base_pitch)
+        async with semaphore:
+            await tts(text,folder/f"{label}.mp3",voice,rate,pitch)
+    await asyncio.gather(*(one(spec) for spec in specs))
+
