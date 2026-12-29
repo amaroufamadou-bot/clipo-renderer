@@ -110,8 +110,8 @@ def semantic(phrase, context=""):
     def classify(value):
         # Specific personal-finance concepts must be resolved before generic money terms.
         if any(k in value for k in ("épargne de précaution","epargne de precaution","filet de sécurité","filet de securite","réserve de sécurité","reserve de securite","dépense imprévue","depense imprevue","dépenses imprévues","depenses imprevues","virement automatique","capacité d'épargne","capacite d'epargne")): return "safety_fund"
-        if any(k in value for k in ("abonnement","abonnements","prélèvement","prelevement","paiement récurrent","paiements récurrents","mensuel","mensualité","mensualite","par mois","€/mois","résiliation","resiliation","offre gratuite","essai gratuit")): return "subscription"
         if any(k in value for k in ("budget","dépenses essentielles","depenses essentielles","charges fixes","reste à vivre","reste a vivre","revenus et dépenses","revenus et depenses")): return "budget"
+        if any(k in value for k in ("abonnement","abonnements","prélèvement","prelevement","paiement récurrent","paiements récurrents","mensuel","mensualité","mensualite","par mois","€/mois","résiliation","resiliation","offre gratuite","essai gratuit")): return "subscription"
         if any(k in value for k in ("intérêts composés","interets composes","compound interest")): return "growth"
         if any(k in value for k in ("prix","panier","courses","inflation","achat","consomm","magasin","ticket")): return "shopping"
         if any(k in value for k in ("client","commerce","boutique","site web","site internet","maquette","prospect","devis","artisan","vente","vitrine","service client")): return "business"
