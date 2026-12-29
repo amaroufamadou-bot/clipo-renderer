@@ -351,12 +351,11 @@ def render(item, index):
     video=folder/"clipo-video.mp4"
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i",str(concat),
          "-c","copy","-movflags","+faststart",str(dry_video)])
-    # A very low, warm piano bed; no ambience/noise layer. Duck gently under speech.
-    bed=AUDIO_LIBRARY/"music-finance-dynamic.wav"
+    # Diagnostic clean master: no music bed, ambience, looping audio, or background SFX.
+    # This isolates narration and chapter-card cues so any continuous tick cannot be masked.
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(dry_video),
-         "-stream_loop","-1","-i",str(bed),
-         "-filter_complex","[1:a]volume=0.16[bed];[bed][0:a]sidechaincompress=threshold=0.035:ratio=5:attack=35:release=700:makeup=1[ducked];[0:a][ducked]amix=inputs=2:duration=first:dropout_transition=2:weights='1 0.22':normalize=0[a]",
-         "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000","-shortest","-movflags","+faststart",str(video)])
+         "-map","0:v","-map","0:a","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000",
+         "-shortest","-movflags","+faststart",str(video)])
     duration=probe_duration(video)
     if not 300 <= duration <= 600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
     thumb=folder/"thumbnail.jpg"; draw_chapter_card(thumb,item["title"],1,1)
@@ -365,7 +364,7 @@ def render(item, index):
     make_timed_srt(subtitle_entries, folder/"subtitles.srt")
     metadata={"title":item["title"],"description":item.get("description",""),"format":"Native 16:9 chapter-based editorial video",
       "resolution":"1920x1080","aspect_ratio":"16:9","fps":30,"duration_seconds":round(duration,2),
-      "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"clear narration foreground; quiet original vintage-piano-inspired music bed with sidechain ducking; one soft whoosh at each of three chapter cards; no continuous ambience or speech-scene SFX",
+      "voice":voice,"voice_rate":rate,"voice_pitch":pitch,"audio_mix":"diagnostic clean master: narration only; no continuous music, ambience, loop, or background SFX; chapter-card transition cue only",
       "chapters":[c["title"] for c in chapters],"chapter_count":3,"visual_method":"responsive typography, frequent sentence cuts, animated camera moves, chapter title cards, approved Student Hustler mascot overlays using official poses",
       "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback; identity preserved",
       "publication":"draft release only; never uploaded to YouTube by this workflow."}
