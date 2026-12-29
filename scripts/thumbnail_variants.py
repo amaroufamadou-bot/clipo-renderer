@@ -53,7 +53,8 @@ def fit_title(draw: ImageDraw.ImageDraw, title: str, max_width: int, max_height:
         if current:
             lines.append(current)
         line_height = int(size * 1.18)
-        if len(lines) <= 4 and len(lines) * line_height <= max_height:
+        widest = max((draw.textbbox((0, 0), line, font=font)[2] for line in lines), default=0)
+        if widest <= max_width and len(lines) <= 4 and len(lines) * line_height <= max_height:
             return font, lines, line_height
     raise ValueError("Thumbnail title is too long to fit legibly; shorten it to four lines.")
 
