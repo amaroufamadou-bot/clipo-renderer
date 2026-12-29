@@ -121,6 +121,8 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
  t=phrase.lower()
  context_text=(context or "").lower()
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
+ if any(k in t for k in ["abonnement","abonnements","prélèvement","prelevement","mensuel","mensualité","mensualite","subscription","recurring payment","streaming"]):
+  query="subscription service smartphone recurring payment credit card streaming"; relevant=("subscription","streaming","payment","credit card","smartphone","mobile","billing","invoice","online service","monthly")
  if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
   query="supermarket shopping groceries"; relevant=("supermarket","grocery","groceries","shopping","market","food","retail","store","shop")
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]):
@@ -191,6 +193,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
+ if any(k in t for k in ["abonnement","abonnements","prélèvement","prelevement","mensuel","mensualité","mensualite","subscription","recurring payment","streaming"]): query="subscription service smartphone recurring payment credit card streaming"
  if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]): query="supermarket shopping"
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","bourse"]): query="stock market trading"
  elif any(k in t for k in ["bank","banks","loan","credit","debt","interest rate","interest"]): query="bank finance"
