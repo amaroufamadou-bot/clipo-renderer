@@ -1,0 +1,38 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from PIL import Image, ImageDraw
+
+import render
+
+
+class ApprovedMascotRenderTests(unittest.TestCase):
+    def make_sprite(self, path):
+        image = Image.new("RGBA", (1000, 1200), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        draw.rounded_rectangle((250, 80, 750, 1150), radius=80, fill=(20, 40, 60, 255))
+        image.save(path, format="WEBP", lossless=True)
+
+    def test_draw_person_composites_approved_pose(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            assets = root / "assets"
+            assets.mkdir()
+            self.make_sprite(assets / "student-hustler-standing-hd.webp")
+            canvas = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+            with patch.object(render, "ROOT", root):
+                render.draw_person(ImageDraw.Draw(canvas), 540, 900, 0.8, (247, 143, 54), 0)
+            self.assertIsNotNone(canvas.getchannel("A").getbbox())
+
+    def test_missing_approved_pose_fails_without_legacy_fallback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with patch.object(render, "ROOT", Path(temp)):
+                canvas = Image.new("RGBA", (1080, 1920))
+                with self.assertRaisesRegex(RuntimeError, "No legacy fallback"):
+                    render.draw_person(ImageDraw.Draw(canvas), 540, 900, 0.8, (247, 143, 54), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
