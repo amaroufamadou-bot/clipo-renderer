@@ -1,0 +1,121 @@
+{
+  "episode_id": "06-filet-securite-2027",
+  "title": "2027 : commence par construire ton filet de sécurité",
+  "pillar": "personal-finance",
+  "audience": "Jeunes adultes et débutants qui veulent mieux organiser leur argent et anticiper les dépenses imprévues.",
+  "angle": "Transformer une résolution financière de nouvelle année en une démarche réaliste : mesurer ses dépenses essentielles, choisir un premier palier d'épargne de précaution et automatiser une somme soutenable.",
+  "hook": "En 2027, commence par te protéger des imprévus financiers.",
+  "cta": "Abonne-toi à Wealth Factory pour progresser.",
+  "style": "editorial",
+  "sources": [
+    {
+      "id": "banque-france-epargne-conseils",
+      "title": "Quels conseils pratiques avant d’épargner ?",
+      "publisher": "Banque de France",
+      "url": "https://www.banque-france.fr/fr/aide-faq?page=39",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-29"
+    },
+    {
+      "id": "mesquestionsdargent-epargne-precaution-2025",
+      "title": "Une épargne de précaution : pourquoi et comment faire ?",
+      "publisher": "Mes questions d’argent — Banque de France / EDUCFI",
+      "url": "https://www.mesquestionsdargent.fr/epargne-et-placements/epargne-de-precaution",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-29"
+    }
+  ],
+  "claims": [
+    {
+      "id": "capacity-to-save",
+      "type": "general",
+      "text": "La Banque de France recommande de faire le point sur ses revenus et dépenses régulières, puis de choisir un niveau d'épargne qui ne déséquilibre pas le budget. Elle encourage aussi l'épargne régulière, même de petites sommes.",
+      "source_ids": [
+        "banque-france-epargne-conseils"
+      ]
+    },
+    {
+      "id": "precaution-purpose",
+      "type": "general",
+      "text": "L'épargne de précaution sert à faire face à des dépenses imprévues ou à une baisse temporaire de revenus. Elle doit rester disponible et sûre, sans risque de perte en capital.",
+      "source_ids": [
+        "mesquestionsdargent-epargne-precaution-2025"
+      ]
+    },
+    {
+      "id": "regular-automatic-saving",
+      "type": "general",
+      "text": "Pour constituer une épargne de précaution, il est conseillé d'établir son budget et de mettre de côté régulièrement une somme adaptée à ses ressources ; un virement automatique peut faciliter cette habitude.",
+      "source_ids": [
+        "mesquestionsdargent-epargne-precaution-2025",
+        "banque-france-epargne-conseils"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "narration": "Une panne ou une facture imprévue peut déséquilibrer ton mois. Sans réserve, tu risques d'emprunter ou de sacrifier un projet.",
+      "claim_ids": [
+        "precaution-purpose"
+      ]
+    },
+    {
+      "narration": "Première étape : calcule tes dépenses indispensables. Deuxième étape : choisis un objectif réaliste, même modeste. La Banque de France conseille d'évaluer sa capacité d'épargne et d'épargner régulièrement, sans mettre son budget dans le rouge.",
+      "claim_ids": [
+        "capacity-to-save"
+      ]
+    },
+    {
+      "narration": "Troisième étape : programme un virement automatique après tes revenus. Même une petite somme compte. Garde cette réserve disponible et sans risque : elle sert aux imprévus, pas à chercher du rendement. Commence progressivement, puis augmente quand ton budget le permet.",
+      "claim_ids": [
+        "regular-automatic-saving",
+        "precaution-purpose"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "Conseils fondés sur les pages officielles Banque de France et Mes questions d'argent consultées le 29 décembre 2026. Vérification humaine mot à mot requise avant diffusion ; aucun montant universel n'est présenté."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "Angle centré sur l'épargne de précaution et la préparation des imprévus pour 2027. Différent du Short 27 sur le coût annuel des abonnements : pas de calcul de prix récurrent, pas d'audit de prélèvements, mais un parcours en trois étapes. Confirmation humaine sur l'ensemble de la chaîne requise."
+  },
+  "asset_rights": [],
+  "rights_review": {
+    "status": "pending",
+    "note": "Rendu interne uniquement. Vérifier les licences commerciales de tous les éléments audio et visuels et conserver les preuves avant diffusion."
+  },
+  "editorial_plan": {
+    "format": "EXPLAINER",
+    "viewer_promise": "Le spectateur repart avec trois premières actions concrètes pour commencer une épargne de précaution en 2027, sans se fixer un objectif irréaliste.",
+    "distinctive_value": "Le récit transforme une résolution abstraite de nouvelle année en un processus praticable : chiffrer les dépenses essentielles, choisir un palier soutenable, puis automatiser une petite somme. Il explique que cette réserve sert à absorber les imprévus, pas à rechercher la performance.",
+    "previous_video_comparison": "Le Short 27 traite du coût annualisé des abonnements et de l'analyse des prélèvements. Ce Short traite de l'épargne de précaution et de la gestion des imprévus. Il ne reprend ni le même exemple, ni le même déroulé narratif, ni la même révélation chiffrée.",
+    "visual_storytelling": "Storyboard vertical distinct et synchronisé : (1) hook « 2027 » en ouverture, puis facture imprévue qui entre dans le cadre ; (2) illustration animée d'une panne et d'une facture, sans personne photoréaliste ni fausse scène documentaire ; (3) tableau budgétaire original séparant dépenses essentielles et flexibles ; (4) jauge d'objectif qui commence à un premier palier modeste, sans imposer de montant universel ; (5) calendrier mensuel et virement automatique symbolique ; (6) réserve de sécurité distincte d'un portefeuille d'investissement, avec les mots « disponible » et « sûre » ; (7) conclusion 2027 avec mascotte officielle en pose présentant. Chaque scène doit suivre précisément la phrase prononcée et évoluer, pas de diaporama statique, pas de plans génériques hors sujet, pas de réutilisation en boucle du même graphique. Utiliser exclusivement les poses HD officielles de la mascotte. Identité navy/anthracite, chiffres et mots-clés très lisibles, surfaces secondaires plus claires, accents orange, contraste mobile élevé. Transitions courtes et motivées. La narration doit couvrir toute la durée, sans accélération forcée ni silence involontaire ; musique discrète et effets sonores sobres.",
+    "source_citation_plan": "Afficher « Source : Banque de France » au moment du conseil sur la capacité d'épargne, puis « Source : Mes questions d'argent » au moment de définir l'épargne de précaution. Ajouter les deux liens officiels dans la description et les conserver dans le dossier de recherche.",
+    "financial_limits_and_risks": "Contenu éducatif général, pas un conseil financier personnalisé. Le montant de la réserve dépend de la situation de chacun ; ne pas présenter un montant fixe comme obligatoire. La réserve de précaution doit être disponible et sûre ; ne pas la confondre avec un placement destiné à rechercher du rendement.",
+    "narrative_arc": [
+      "HOOK",
+      "CONTEXT",
+      "EXPLANATION",
+      "EXAMPLE",
+      "CTA"
+    ],
+    "retention_devices": [
+      "OPEN_LOOP",
+      "CONCRETE_EXAMPLE",
+      "VISUAL_REVEAL"
+    ],
+    "voice_and_audio": {
+      "language": "fr-FR",
+      "narrator_direction": "Voix française professionnelle, naturelle, posée mais énergique. Articulation nette, pauses après « 2027 », « dépenses indispensables » et « même une petite somme ». Garder une vitesse confortable ; ne jamais accélérer pour respecter une durée cible. Musique de fond douce, libre de droits et nettement sous la voix.",
+      "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action final.",
+      "continuous_narration_checked": false,
+      "silence_reviewed": false,
+      "music_sfx_rights_reviewed": false,
+      "human_review_required": true
+    }
+  }
+}
