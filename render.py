@@ -295,7 +295,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
 
 def make_explainer_card(path,text,index,total,title,kind):
  # Wealth Factory brand system: navy / cream / orange, with mint as a supporting accent.
- navy=(16,34,53); navy_light=(22,39,57); cream=(232,239,246)
+ navy=(16,34,53); navy_light=(22,39,57); cream=(220,232,244)
  orange=(245,139,52); mint=(155,211,183); ink=(17,29,43)
  im=Image.new("RGB",(W,H),navy); d=ImageDraw.Draw(im,"RGBA")
  # Subtle architectural grid and layered panels give the vertical frame depth.
