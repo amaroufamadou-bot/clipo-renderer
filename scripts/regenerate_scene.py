@@ -100,7 +100,8 @@ def reassemble(folder: Path, manifest: list[dict]) -> Path:
     return output
 
 
-def regenerate(folder: Path, scene_id: str, replacement: Path) -> Path:
+def regenerate(folder: Path, scene_id: str, replacement: Path | None = None,
+               semantic: bool = False) -> Path:
     metadata_path = folder / "metadata.json"
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     manifest = metadata.get("scene_manifest")
@@ -112,46 +113,63 @@ def regenerate(folder: Path, scene_id: str, replacement: Path) -> Path:
     scene = matches[0]
     voice = safe_asset(folder, scene["voice_file"])
     original_clip = safe_asset(folder, scene["rendered_clip_file"])
-    if not replacement.is_file():
-        raise FileNotFoundError(replacement)
-
-    suffix = replacement.suffix.lower()
-    if suffix not in (".png", ".jpg", ".jpeg", ".webp"):
-        raise ValueError("Replacement visual must be PNG, JPG or WebP")
-    with Image.open(replacement) as source:
-        source.verify()
-    visual_name = f"{scene_id}-edited{suffix}"
-    visual = folder / visual_name
-    shutil.copy2(replacement, visual)
+    if semantic == (replacement is not None):
+        raise ValueError("Choose exactly one mode: --semantic or --visual")
 
     duration = float(scene["duration_seconds"])
     preview_clip = folder / f"{scene_id}-replacement.mp4"
-    run([
-        "ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS),
-        "-i", str(visual), "-i", str(voice), "-t", f"{duration:.3f}",
-        "-vf", (
-            f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
-            f"crop={WIDTH}:{HEIGHT},"
-            f"zoompan=z='min(zoom+0.0012,1.08)':"
-            f"x='iw/2-(iw/zoom/2)+12*sin(on/27)':"
-            f"y='ih/2-(ih/zoom/2)-8*cos(on/34)':"
-            f"d=1:s={WIDTH}x{HEIGHT}:fps={FPS},format=yuv420p"
-        ),
-        "-frames:v", str(max(1, round(duration * FPS))),
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
-        "-c:a", "aac", "-b:a", "160k", "-shortest", str(preview_clip),
-    ])
+    if semantic:
+        from motion_scene import render_motion_scene
+        render_motion_scene(
+            preview_clip, voice, scene["narration"],
+            int(scene.get("scene", 1)), len(manifest), duration,
+            scene.get("role", "EXPLICATION"), metadata.get("title", "")
+        )
+        visual_name = f"{scene_id}-semantic-preview.jpg"
+        visual = folder / visual_name
+        run(["ffmpeg", "-y", "-ss", f"{duration / 2:.3f}", "-i", str(preview_clip),
+             "-frames:v", "1", "-q:v", "2", str(visual)])
+        scene["source"] = {
+            "description": "Procedural Wealth Factory scene regenerated from its narration",
+            "license": "original generated animation",
+        }
+    else:
+        if not replacement.is_file():
+            raise FileNotFoundError(replacement)
+        suffix = replacement.suffix.lower()
+        if suffix not in (".png", ".jpg", ".jpeg", ".webp"):
+            raise ValueError("Replacement visual must be PNG, JPG or WebP")
+        with Image.open(replacement) as source:
+            source.verify()
+        visual_name = f"{scene_id}-edited{suffix}"
+        visual = folder / visual_name
+        shutil.copy2(replacement, visual)
+        run([
+            "ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS),
+            "-i", str(visual), "-i", str(voice), "-t", f"{duration:.3f}",
+            "-vf", (
+                f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
+                f"crop={WIDTH}:{HEIGHT},"
+                f"zoompan=z='min(zoom+0.0012,1.08)':"
+                f"x='iw/2-(iw/zoom/2)+12*sin(on/27)':"
+                f"y='ih/2-(ih/zoom/2)-8*cos(on/34)':"
+                f"d=1:s={WIDTH}x{HEIGHT}:fps={FPS},format=yuv420p"
+            ),
+            "-frames:v", str(max(1, round(duration * FPS))),
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+            "-c:a", "aac", "-b:a", "160k", "-shortest", str(preview_clip),
+        ])
+        scene["source"] = {
+            "file": visual_name,
+            "license": "user-provided asset; rights confirmation required",
+            "sha256": hashlib.sha256(visual.read_bytes()).hexdigest(),
+        }
 
     backup = folder / f"{scene_id}-original-clip.mp4"
     if not backup.exists():
         shutil.copy2(original_clip, backup)
     preview_clip.replace(original_clip)
     scene["source_visual_file"] = visual_name
-    scene["source"] = {
-        "file": visual_name,
-        "license": "user-provided asset; rights confirmation required",
-        "sha256": hashlib.sha256(visual.read_bytes()).hexdigest(),
-    }
     scene["visual_type"] = "original_animation"
     scene["editorial_relevance_review"] = "required after scene regeneration"
     metadata["scene_edit_history"] = metadata.get("scene_edit_history", []) + [{
@@ -195,9 +213,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work-dir", required=True, type=Path, help="Rendered episode folder containing metadata.json")
     parser.add_argument("--scene", required=True, help="Stable scene ID, e.g. scene-003")
-    parser.add_argument("--visual", required=True, type=Path, help="Replacement PNG/JPG/WebP visual")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--visual", type=Path, help="Replacement PNG/JPG/WebP visual")
+    mode.add_argument("--semantic", action="store_true", help="Regenerate a native Wealth Factory animated scene from the narration")
     args = parser.parse_args()
-    output = regenerate(args.work_dir.resolve(), args.scene, args.visual.resolve())
+    output = regenerate(args.work_dir.resolve(), args.scene,
+                        args.visual.resolve() if args.visual else None,
+                        semantic=args.semantic)
     print(f"Scene {args.scene} regenerated and full video reassembled: {output}")
     print("Technical QA and human editorial review are still required; nothing is published.")
     return 0
