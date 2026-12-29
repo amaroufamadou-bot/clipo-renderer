@@ -1,36 +1,18 @@
 {
   "episode_id": "05-rendement-net",
-  "title": "Le rendement affiché n'est pas ce que tu gardes",
-  "pillar": "financial-literacy",
-  "audience": "Débutants qui découvrent l'épargne et l'investissement.",
-  "angle": "Un Short pédagogique qui démonte l'idée qu'un taux affiché suffit à comparer deux placements. Il suit le parcours du rendement brut vers le rendement réellement conservé, puis rappelle le rôle du risque et de l'horizon de placement. Il ne recommande aucun produit.",
-  "hook": "Un placement affiche un beau rendement. Mais est-ce vraiment ce que tu vas garder ? Pas forcément.",
-  "cta": "Abonne-toi à Wealth Factory pour comprendre les mécanismes de l'argent, sans promesses faciles.",
+  "title": "9,99 € par mois : le vrai coût sur un an",
+  "pillar": "personal-finance",
+  "audience": "Jeunes adultes et débutants qui veulent mieux contrôler leurs dépenses récurrentes.",
+  "angle": "Un mini-cas chiffré transforme un prix mensuel apparemment faible en coût annuel, puis montre comment auditer ses prélèvements sans culpabiliser ni supprimer automatiquement les services utiles.",
+  "hook": "9,99 € par mois, ça semble minuscule. Mais regarde ce que ça représente vraiment sur un an.",
+  "cta": "Abonne-toi à Wealth Factory pour mieux comprendre ton argent, un mécanisme à la fois.",
   "style": "editorial",
   "sources": [
     {
-      "id": "amf-fees",
-      "title": "Comprendre les frais des placements financiers",
-      "publisher": "Autorité des marchés financiers",
-      "url": "https://www.amf-france.org/fr/espace-epargnants/les-frais-des-placements-financiers/comprendre-les-frais-des-placements-financiers",
-      "source_type": "official",
-      "primary": true,
-      "accessed_at": "2026-12-29"
-    },
-    {
-      "id": "amf-risk-return",
-      "title": "Rendement et risque des placements en actions",
-      "publisher": "Autorité des marchés financiers",
-      "url": "https://www.amf-france.org/fr/espace-epargnants/savoir-bien-investir/cadrer-son-projet/rendement-et-risque-des-placements-en-actions-0",
-      "source_type": "official",
-      "primary": true,
-      "accessed_at": "2026-12-29"
-    },
-    {
-      "id": "amf-horizon",
-      "title": "Avant de souscrire : bien connaître son horizon de placement",
-      "publisher": "Autorité des marchés financiers",
-      "url": "https://www.amf-france.org/fr/espace-epargnants/savoir-bien-investir/cadrer-son-projet/fixer-son-horizon-de-placement",
+      "id": "dgccrf-hidden-subscriptions",
+      "title": "Abonnements cachés ou assurances liées : comment les éviter et s’en défaire",
+      "publisher": "DGCCRF — Ministère de l’Économie",
+      "url": "https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/abonnements-caches-ou-assurances-liees-comment-les-eviter-et-sen-defaire",
       "source_type": "official",
       "primary": true,
       "accessed_at": "2026-12-29"
@@ -38,79 +20,72 @@
   ],
   "claims": [
     {
-      "id": "fees-net-return",
-      "type": "financial",
-      "text": "Les placements financiers peuvent comporter des frais ponctuels et récurrents, notamment des frais de courtage, d'exécution ou de gestion, qui réduisent le rendement final obtenu par l'investisseur.",
+      "id": "annual-cost",
+      "type": "general",
+      "text": "À 9,99 € par mois, un abonnement représente 119,88 € sur douze mois ; trois abonnements au même prix représentent 359,64 € sur douze mois. Il s’agit d’un calcul illustratif, pas d’une statistique observée.",
       "source_ids": [
-        "amf-fees"
+        "dgccrf-hidden-subscriptions"
       ]
     },
     {
-      "id": "risk-not-guaranteed",
-      "type": "financial",
-      "text": "Un rendement élevé n'est pas garanti et le potentiel de rendement d'un placement est lié au risque accepté ; un investisseur peut perdre une partie de son capital.",
+      "id": "check-total-duration-terms",
+      "type": "general",
+      "text": "La DGCCRF conseille de vérifier les informations relatives à une offre, notamment sa durée d’engagement et son coût total, et met en garde contre des offres présentées comme gratuites qui peuvent dissimuler un abonnement.",
       "source_ids": [
-        "amf-risk-return"
+        "dgccrf-hidden-subscriptions"
       ]
     },
     {
-      "id": "horizon-matters",
-      "type": "financial",
-      "text": "L'horizon de placement correspond à la durée pendant laquelle l'épargnant prévoit de détenir le produit ; la disponibilité de l'argent et la durée envisagée doivent être prises en compte avant de souscrire.",
+      "id": "audit-recurring-spend",
+      "type": "general",
+      "text": "Examiner les prélèvements récurrents et vérifier si les services correspondants sont encore utilisés est une démarche pratique de suivi du budget personnel.",
       "source_ids": [
-        "amf-horizon"
+        "dgccrf-hidden-subscriptions"
       ]
     }
   ],
   "beats": [
     {
-      "narration": "Le taux affiché ne raconte pas toute l'histoire. Certains frais sont prélevés à l'achat, à la vente ou chaque année. Ils diminuent ce que tu conserves réellement.",
+      "narration": "Un abonnement à 9,99 euros par mois, ça semble presque rien. Mais sur douze mois, tu dépenses 119,88 euros. Et avec trois abonnements au même prix, le total atteint 359,64 euros par an. Ce sont des calculs simples, mais le résultat change la perspective.",
       "claim_ids": [
-        "fees-net-return"
+        "annual-cost"
       ]
     },
     {
-      "narration": "Et attention : un rendement potentiel n'est jamais une promesse. Chercher une performance plus élevée signifie généralement accepter davantage de risques, y compris celui de perdre une partie de son capital.",
+      "narration": "Le vrai piège, ce n'est pas toujours le prix. C'est parfois de ne plus savoir ce que tu paies, ni pourquoi. La DGCCRF alerte notamment sur certaines offres présentées comme gratuites qui peuvent cacher un abonnement. Vérifie le coût total, la durée et les conditions avant de t'engager.",
       "claim_ids": [
-        "risk-not-guaranteed"
+        "check-total-duration-terms"
       ]
     },
     {
-      "narration": "Enfin, demande-toi quand tu auras besoin de cet argent. Un placement qui peut fluctuer ou immobiliser ton épargne ne correspond pas forcément à un projet proche.",
+      "narration": "Fais le test : ouvre tes relevés, repère les paiements qui reviennent chaque mois, puis demande-toi lesquels tu utilises vraiment. Garde ceux qui t'apportent de la valeur. Pour les autres, vérifie les conditions de résiliation et décide en connaissance de cause.",
       "claim_ids": [
-        "horizon-matters"
-      ]
-    },
-    {
-      "narration": "Avant de comparer deux placements, regarde donc les frais, le risque et la durée. Ne choisis jamais sur un pourcentage isolé.",
-      "claim_ids": [
-        "fees-net-return",
-        "risk-not-guaranteed",
-        "horizon-matters"
+        "audit-recurring-spend",
+        "check-total-duration-terms"
       ]
     }
   ],
   "fact_check": {
     "status": "pending",
-    "note": "Test interne uniquement. Les affirmations sont reliées aux pages officielles de l'AMF, mais une vérification humaine mot à mot reste à faire avant toute diffusion. Le correctif d'intégration des poses officielles HD et de génération de la séquence de courbe pour les rendus éditoriaux français a été intégré au moteur ; sa validation dépend encore d'un rendu complet. La suite GitHub doit désormais se relancer aussi lorsqu'un fichier du moteur ou de ses tests change."
+    "note": "Rendu interne uniquement. La source officielle DGCCRF est liée au conseil sur les abonnements cachés et aux informations à vérifier. Les multiplications sont recalculables. Vérification humaine mot à mot requise avant diffusion."
   },
   "originality_review": {
     "status": "pending",
-    "note": "Le sujet est distinct des épisodes archivés sur inflation, intérêts composés et chiffre d'affaires. La comparaison finale avec toutes les vidéos déjà publiées sur Wealth Factory reste à confirmer."
+    "note": "Angle centré sur le coût annuel cumulé des abonnements et l'audit des prélèvements récurrents ; distinct des épisodes archivés sur inflation, intérêts composés, chiffre d'affaires/bénéfice et rendement des placements. Confirmation humaine sur l'ensemble de la chaîne requise."
   },
   "asset_rights": [],
   "rights_review": {
     "status": "pending",
-    "note": "Rendu interne uniquement, sans publication. Les licences et droits des éléments audio et visuels doivent être vérifiés avant toute diffusion publique."
+    "note": "Rendu interne uniquement. Vérifier les droits commerciaux de la musique et de tout élément audio/visuel avant diffusion."
   },
   "editorial_plan": {
     "format": "EXPLAINER",
-    "viewer_promise": "Le spectateur comprendra pourquoi un taux de rendement affiché ne suffit pas pour comparer des placements et retiendra trois critères concrets à examiner.",
-    "distinctive_value": "Le récit suit un pourcentage affiché qui se transforme en trois filtres visuels successifs : frais, risque et horizon. L'explication ne recommande aucun produit et insiste sur ce que le pourcentage seul ne dit pas.",
-    "previous_video_comparison": "Les épisodes archivés du dépôt abordent l'inflation, les intérêts composés et la différence entre chiffre d'affaires et bénéfice. Ce sujet traite de la lecture critique d'une offre de placement et de ses trois dimensions de comparaison.",
-    "visual_storytelling": "Un taux apparaît seul sur un écran clair, puis des frais viennent réduire le résultat illustré ; un graphique fluctuant représente le risque ; un calendrier matérialise l'horizon avant une synthèse des trois critères.",
-    "source_citation_plan": "Utiliser les pages officielles de l'AMF sur les frais, le couple rendement-risque et l'horizon de placement. Mentionner l'AMF dans la description et associer chaque idée à sa source dans le dossier de recherche.",
-    "financial_limits_and_risks": "Aucun taux de rendement ni résultat chiffré n'est présenté comme une promesse. La vidéo rappelle qu'un investisseur peut perdre une partie du capital et que les frais et l'horizon varient selon le produit et la situation. Il s'agit d'une explication générale, pas d'un conseil personnalisé.",
+    "viewer_promise": "Le spectateur saura convertir un petit prix mensuel en coût annuel et identifier une action simple pour reprendre le contrôle de ses abonnements récurrents.",
+    "distinctive_value": "Le récit part d'un seul prix mensuel de 9,99 euros, le transforme en total annuel puis en cumul de trois services, avant de passer à un audit concret des prélèvements. Il combine calcul mental, visualisation cumulative et action réalisable immédiatement.",
+    "previous_video_comparison": "Les épisodes précédents traitent notamment de l'inflation, des intérêts composés, du chiffre d'affaires et du bénéfice, ainsi que du rendement des placements. Celui-ci est un mini-cas de budget quotidien consacré au coût annualisé des abonnements, sans reprendre la structure d'une liste de conseils.",
+    "visual_storytelling": "Afficher 9,99 €/mois sur une carte unique ; faire tourner un calendrier de douze mois et afficher 119,88 € ; dupliquer ensuite trois cartes pour révéler 359,64 €/an ; terminer sur un relevé bancaire animé où les prélèvements récurrents sont regroupés puis triés entre utiles et oubliés. Utiliser les poses officielles HD de la mascotte et des transitions motivées par la narration.",
+    "source_citation_plan": "Afficher une mention courte « Source : DGCCRF » au moment de l'avertissement sur les offres présentées comme gratuites. Ajouter le lien officiel DGCCRF dans la description et dans le dossier de recherche. Les montants 119,88 € et 359,64 € sont des calculs illustratifs explicitement présentés comme tels.",
+    "financial_limits_and_risks": "Les exemples supposent un prix constant de 9,99 euros pendant douze mois, sans frais additionnels ni changement tarifaire. Ils ne décrivent pas un abonnement réel précis. Tous les abonnements ne sont pas inutiles ; la vidéo ne recommande pas de résilier sans lire les conditions contractuelles et ne donne aucun conseil financier personnalisé.",
     "narrative_arc": [
       "HOOK",
       "CONTEXT",
@@ -121,13 +96,14 @@
     ],
     "retention_devices": [
       "OPEN_LOOP",
+      "CONCRETE_EXAMPLE",
       "VISUAL_REVEAL",
       "GUIDING_QUESTION"
     ],
     "voice_and_audio": {
       "language": "fr-FR",
-      "narrator_direction": "Voix française claire, professionnelle et énergique, débit maîtrisé, articulation nette, accent français naturel, emphase sur les trois critères sans ton publicitaire ni dramatisation excessive.",
-      "brand_pronunciation": "Prononcer « Wealth Factory » distinctement et de façon constante dans l'appel à l'action final.",
+      "narrator_direction": "Voix française professionnelle, naturelle et énergique, débit vivant mais parfaitement intelligible, articulation nette des montants en euros, intonation conversationnelle et emphase sur les révélations chiffrées sans ton alarmiste.",
+      "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action final.",
       "continuous_narration_checked": false,
       "silence_reviewed": false,
       "music_sfx_rights_reviewed": false,
