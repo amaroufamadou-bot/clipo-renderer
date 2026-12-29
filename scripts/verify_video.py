@@ -37,7 +37,7 @@ def parse_srt(path,duration):
         start,end=match.groups()
         text=" ".join(line for line in lines if line!=timing and not line.isdigit()).strip()
         records.append((sec(start),sec(end),text))
-    valid=bool(records) and all(a<b<=duration+1 for a,b,_ in records)
+    valid=bool(records) and all(a<b<=duration+0.25 for a,b,_ in records)
     ordered=all(records[i][0]<=records[i+1][0] for i in range(len(records)-1))
     overlap_free=all(records[i][1]<=records[i+1][0]+0.02 for i in range(len(records)-1))
     text_valid=all(bool(text) and 1<=len(text.split())<=6 for _,_,text in records)
