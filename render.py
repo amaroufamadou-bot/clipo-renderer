@@ -214,7 +214,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    relevant=("bank","transfer","mobile banking","online banking","payment")
   else:
    query="saving money cash coins savings jar"
-   relevant=("saving","savings","money","coin","cash","piggy bank")
+   relevant=("saving","savings","money","coin","cash","piggy bank","dollar","currency","banknote","bill")
  elif any(k in t for k in ["abonnement","abonnements","prélèvement","prelevement","mensuel","mensualité","mensualite","subscription","recurring payment","streaming"]):
   query="subscription service smartphone recurring payment credit card streaming"
  elif any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]):
