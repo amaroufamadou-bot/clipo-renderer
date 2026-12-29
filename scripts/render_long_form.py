@@ -441,3 +441,5 @@ async def generate_tts_batch(specs, voice, base_rate, base_pitch, folder, concur
             await tts(text,folder/f"{label}.mp3",voice,rate,pitch)
     await asyncio.gather(*(one(spec) for spec in specs))
 
+if __name__=="__main__":
+    main()
