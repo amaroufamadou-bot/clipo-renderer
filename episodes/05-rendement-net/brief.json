@@ -92,7 +92,7 @@
   ],
   "fact_check": {
     "status": "pending",
-    "note": "Test interne uniquement. Les affirmations sont reliées aux pages officielles de l'AMF, mais une vérification humaine mot à mot reste à faire avant toute diffusion."
+    "note": "Test interne uniquement. Les affirmations sont reliées aux pages officielles de l'AMF, mais une vérification humaine mot à mot reste à faire avant toute diffusion. Le correctif d'intégration des poses officielles HD doit encore être validé par un rendu complet."
   },
   "originality_review": {
     "status": "pending",
