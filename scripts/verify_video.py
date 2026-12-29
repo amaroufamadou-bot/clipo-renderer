@@ -56,8 +56,14 @@ def frame_metrics(path,profile):
     # Subtitles/important labels should not be pushed to the extreme bottom edge.
     lower=gray.crop((0,390,270,480))
     lower_edges=ImageStat.Stat(lower.filter(ImageFilter.FIND_EDGES)).mean[0]
+    mean_luminance=ImageStat.Stat(gray).mean[0]
     return {"palette_share":shares,"dark_pixel_ratio":dark,"clipped_bright_ratio":bright,
-            "edge_detail":edge_mean,"lower_third_edge_detail":lower_edges}
+            "mean_luminance":mean_luminance,"edge_detail":edge_mean,"lower_third_edge_detail":lower_edges}
+
+def brightness_gate(mean_luminance, minimum=38.0):
+    """Reject underexposed frames that remain technically decodable but unreadable on phones."""
+    return float(mean_luminance) >= minimum
+
 
 def determine_status(score, checks, publish_threshold=78, hard_threshold=65):
     """A single failed measurable quality gate must prevent PASS."""
@@ -149,6 +155,9 @@ def main():
         dark=max(x["dark_pixel_ratio"] for x in frame_data)
         dark_count=sum(x["dark_pixel_ratio"]>.82 for x in frame_data)
         check("No sustained near-black scenes",dark_count==0,f"{dark_count} sampled frames >82% near-black","visual_quality")
+        luminance=mean(x["mean_luminance"] for x in frame_data)
+        check("Average frame brightness",brightness_gate(luminance),
+              f"mean luminance {luminance:.1f}/255; minimum 38.0","visual_quality")
         edge=mean(x["edge_detail"] for x in frame_data)
         check("Visual detail / sharpness proxy",edge>=8,f"mean edge detail {edge:.1f}/255","visual_quality")
         clipped=mean(x["clipped_bright_ratio"] for x in frame_data)
