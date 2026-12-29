@@ -161,6 +161,8 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
         try:
             if parsed.path == "/asset":
                 relative = parse_qs(parsed.query).get("path", [""])[0]
+                if Path(relative).suffix.lower() not in ALLOWED_UPLOADS | {".mp4", ".webm", ".ogv"}:
+                    raise ValueError("Unsupported preview asset type.")
                 asset = safe_asset(self.episode_dir, relative)
             elif parsed.path == "/video":
                 asset = safe_asset(self.episode_dir, "clipo-video.mp4")
@@ -183,6 +185,9 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
             fields, upload = parse_multipart(self.headers.get("Content-Type", ""), self.rfile.read(length))
             scene_id = fields.get("scene_id", "")
             mode = fields.get("mode", "")
+            _, manifest = load_episode(self.episode_dir)
+            if scene_id not in {item.get("scene_id") for item in manifest}:
+                raise ValueError("Unknown scene ID.")
             if mode == "semantic":
                 output = regenerate(self.episode_dir, scene_id, semantic=True)
             elif mode == "visual":
