@@ -10,7 +10,9 @@ ACTIVE_EMOTION = "warm"
 ACTIVE_SPEAKING = True
 
 class HiResDraw:
-    def __init__(self, image): self.draw = ImageDraw.Draw(image)
+    def __init__(self, image):
+        self.image = image
+        self.draw = ImageDraw.Draw(image)
     def _xy(self, xy):
         if isinstance(xy, (tuple, list)) and xy and isinstance(xy[0], (tuple, list)):
             return [tuple(round(v*DRAW_SCALE) for v in p) for p in xy]
@@ -37,6 +39,7 @@ class HiResDraw:
         if 'width' in kw: kw['width']=max(1,round(kw['width']*DRAW_SCALE))
         self.draw.arc(self._xy(xy), start, end, **kw)
     def text(self, xy, value, **kw): self.draw.text(self._xy(xy), value, **kw)
+    def paste(self, image, xy): self.image.paste(image, self._xy(xy), image if image.mode == "RGBA" else None)
     def textbbox(self, xy, value, **kw):
         return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
 INK=(245,247,250); BG=(16,34,53); GREEN=(247,143,54); MINT=(17,24,32)
@@ -69,16 +72,26 @@ def text(d,s,xy,n=24,color=INK,b=True):
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
-    """Render only the approved Student Hustler HD assets; never draw a legacy substitute."""
-    from pathlib import Path
+    """Composite one of the approved transparent HD Student Hustler poses."""
     root=Path(__file__).resolve().parent
-    required=("assets/mascot/student-hustler-standing-hd.png",
-              "assets/mascot/student-hustler-pointing-hd.png",
-              "assets/mascot/student-hustler-presenting-hd.png")
-    missing=[name for name in required if not (root/name).is_file()]
+    poses=(
+        root/"assets"/"student-hustler-standing-hd.webp",
+        root/"assets"/"student-hustler-pointing-hd.webp",
+        root/"assets"/"student-hustler-presenting-hd.webp",
+    )
+    missing=[str(path.relative_to(root)) for path in poses if not path.is_file()]
     if missing:
         raise RuntimeError("Official Wealth Factory mascot HD assets missing: "+", ".join(missing))
-    raise RuntimeError("Official mascot sprite compositor has not been configured; refusing legacy mascot rendering.")
+    source=poses[int(pose)%len(poses)]
+    with Image.open(source) as opened:
+        sprite=opened.convert("RGBA")
+    if sprite.getchannel("A").getbbox() is None:
+        raise RuntimeError("Official Wealth Factory mascot pose is fully transparent: "+source.name)
+    target_h=max(280,int(340*max(0.9,scale)))
+    target_w=max(1,int(sprite.width*target_h/sprite.height))
+    sprite=sprite.resize((target_w*DRAW_SCALE,target_h*DRAW_SCALE),Image.Resampling.LANCZOS)
+    bob=int(4*math.sin(t*3.2+pose))
+    d.paste(sprite,(x-target_w//2,y-target_h+bob))
 
 def coin(d,x,y,r,t):
     y+=math.sin(t*5+x)*9
