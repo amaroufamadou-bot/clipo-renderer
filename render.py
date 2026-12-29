@@ -263,7 +263,6 @@ def fetch_licensed_video(phrase,folder,index,context=""):
     candidates=(["File:A Whirlpool Microwave from 2015.webm","File:The opening and usage of a refrigerator.webm","File:A white washing machine manufactured by Husqvarna in the 1990s.webm"]
                 if any(k in t for k in ("panne","facture","imprévu","imprevu"))
                 else ["File:Flick Cash with fingers.webm"])
-    titles="|".join(urllib.parse.quote(x,safe=":") for x in candidates)
     exact_url="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({
      "action":"query","titles":"|".join(candidates),"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
     req=urllib.request.Request(exact_url,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
@@ -767,7 +766,7 @@ def main():
   durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   visual_context=title+" "+hook+" "+script
-  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if style!="explainer-2d" else None
+  video=fetch_licensed_video(phrase,video_dir,i,visual_context) if (style!="explainer-2d" or is_savings_topic) else None
   if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
   footage.append(video.get("path") if video else None)
   photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
