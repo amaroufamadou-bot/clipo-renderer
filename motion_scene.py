@@ -370,7 +370,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             if variant==0:
                 rounded(d,(55,255,485,610),(28,48,62),INK,22,4)
                 text(d,"IMPRÉVU",(145,285),30,RED)
-                rounded(d,(100,365,440,510),(248,232,229),RED,14,3)
+                rounded(d,(100,365,440,510),(48,78,108),RED,14,3)
                 text(d,"FACTURE",(145,390),24,INK)
                 text(d,"À PAYER",(150,445),36,RED)
                 tag(d,"SANS RÉSERVE : FRAGILE",85,680,t,RED)
@@ -385,7 +385,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             elif variant==2:
                 rounded(d,(65,255,475,615),(28,48,62),INK,20,3)
                 text(d,"OBJECTIF RÉALISTE",(100,285),24,INK)
-                d.rounded_rectangle((105,410,435,470),radius=24,fill=(225,232,237),outline=BLUE,width=3)
+                d.rounded_rectangle((105,410,435,470),radius=24,fill=(55,72,88),outline=BLUE,width=3)
                 d.rounded_rectangle((105,410,105+int(330*(.2+.65*p)),470),radius=24,fill=GREEN)
                 text(d,"UN PALIER À LA FOIS",(105,515),21,GREEN)
             elif variant==3:
@@ -393,11 +393,11 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,"VIREMENT AUTOMATIQUE",(78,280),23,INK)
                 for k in range(4):
                     yy=365+k*55
-                    d.ellipse((92,yy,128,yy+36),fill=GREEN if k<int(4*p) else (220,228,232))
+                    d.ellipse((92,yy,128,yy+36),fill=GREEN if k<int(4*p) else (55,72,88))
                     text(d,"✓" if k<int(4*p) else "•",(101,yy+3),20,(28,48,62) if k<int(4*p) else BLUE)
                     text(d,("APRÈS LE SALAIRE","CHAQUE MOIS","SOMME SOUTENABLE","SUIVI DU BUDGET")[k],(150,yy+5),17,INK)
             elif variant==4:
-                rounded(d,(90,265,450,600),(235,244,238),GREEN,28,4)
+                rounded(d,(90,265,450,600),(28,48,62),GREEN,28,4)
                 d.rounded_rectangle((185,360,355,505),radius=22,fill=(24,34,48),outline=GREEN,width=5)
                 d.arc((220,310,320,425),180,360,fill=GREEN,width=12)
                 text(d,"DISPONIBLE",(145,535),23,GREEN)
@@ -412,8 +412,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             elif variant==6:
                 rounded(d,(70,275,470,610),(28,48,62),INK,22,3)
                 text(d,"ENVELOPPE DE SÉCURITÉ",(95,305),22,INK)
-                d.rounded_rectangle((145,390,395,555),radius=14,fill=(245,235,211),outline=ORANGE,width=4)
-                d.polygon([(145,390),(270,485),(395,390)],fill=(238,218,180),outline=ORANGE)
+                d.rounded_rectangle((145,390,395,555),radius=14,fill=(37,54,69),outline=ORANGE,width=4)
+                d.polygon([(145,390),(270,485),(395,390)],fill=(48,78,108),outline=ORANGE)
                 text(d,"RÉSERVE",(190,505),22,BLUE)
                 tag(d,"SÉPARER DU QUOTIDIEN",100,680,t,ORANGE)
             elif variant==7:
@@ -421,13 +421,13 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,"PETIT À PETIT",(145,290),27,INK)
                 for k in range(6):
                     x=115+k*54
-                    d.ellipse((x,410-(k%2)*12,x+42,452-(k%2)*12),fill=ORANGE if k<1+int(5*p) else (220,228,232),outline=INK,width=2)
+                    d.ellipse((x,410-(k%2)*12,x+42,452-(k%2)*12),fill=ORANGE if k<1+int(5*p) else (55,72,88),outline=INK,width=2)
                 text(d,"UNE SOMME SOUTENABLE",(100,520),20,GREEN)
                 tag(d,"TENIR DANS LA DURÉE",120,680,t,GREEN)
             elif variant==8:
                 rounded(d,(55,260,485,615),(28,48,62),INK,20,3)
                 text(d,"OBJECTIF DE RÉSERVE",(90,290),23,INK)
-                d.arc((135,365,405,635),180,360,fill=(220,228,232),width=24)
+                d.arc((135,365,405,635),180,360,fill=(55,72,88),width=24)
                 d.arc((135,365,405,635),180,180+int(180*p),fill=GREEN,width=24)
                 text(d,f"{int(100*p)} %",(205,455),54,GREEN)
                 tag(d,"SUIVRE SANS SE PRESSER",90,680,t,GREEN)
@@ -447,7 +447,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             for k,(lab,col) in enumerate(rows):
                 yy=365+k*58
                 text(d,lab,(75,yy),16,INK)
-                d.rounded_rectangle((270,yy,435,yy+25),radius=8,fill=(230,235,239),outline=col,width=2)
+                d.rounded_rectangle((270,yy,435,yy+25),radius=8,fill=(55,72,88),outline=col,width=2)
                 d.rounded_rectangle((270,yy,270+int((70+((k+variant)%4)*22)*p),yy+25),radius=8,fill=col)
             tag(d,"VOIR CLAIR AVANT D'AGIR",90,680,t,ORANGE)
         elif category=="subscription":
@@ -533,7 +533,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             elif shot_type==2:
                 # Split-screen purchasing power: same budget, fewer goods after the rise.
                 for bx,label,count,col in [(22,"BEFORE",5,GREEN),(282,"AFTER",3,RED)]:
-                    rounded(d,(bx,250,bx+235,625),"white",INK,16,3)
+                    rounded(d,(bx,250,bx+235,625),(28,43,59),INK,16,3)
                     text(d,label,(bx+55,275),25,col)
                     for k in range(count):
                         xx=bx+22+(k%3)*64; yy=355+(k//3)*88
@@ -544,7 +544,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             elif shot_type==3:
                 # Household budget with an animated spending meter.
                 rounded(d,(32,285,508,620),(220,194,158),INK,20,4)
-                rounded(d,(70,360,470,570),"white",INK,12,3)
+                rounded(d,(70,360,470,570),(28,43,59),INK,12,3)
                 text(d,"BUDGET DU MOIS",(105,310),24)
                 for k in range(5):
                     xx=100+k*76; yy=430+int(9*math.sin(t*6+k))
@@ -583,7 +583,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             elif shot_type==7:
                 # Price comparison: two competing labels slide in from opposite sides.
                 for bx,price,col in [(35,"2,40 €",GREEN),(285,"3,10 €",RED)]:
-                    rounded(d,(bx,315,bx+220,535),"white",INK,18,4)
+                    rounded(d,(bx,315,bx+220,535),(28,43,59),INK,18,4)
                     text(d,"SAME PRODUCT",(bx+20,350),18,INK)
                     text(d,price,(bx+18,420),42,col)
                 d.line((270,390,270,520),fill=ORANGE,width=7)
@@ -647,12 +647,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         elif category=="business":
             if shot%3==0:
                 # A local storefront: the hero spots an opportunity and approaches it.
-                d.rectangle((35,255,505,610),fill=(244,232,210),outline=INK,width=4)
+                d.rectangle((35,255,505,610),fill=(28,43,59),outline=INK,width=4)
                 d.rectangle((55,285,485,365),fill=(126,43,53),outline=INK,width=3)
                 text(d,"COMMERCE",(145,302),27,(28,48,62))
-                d.rectangle((75,385,465,595),fill=(220,235,229),outline=INK,width=3)
+                d.rectangle((75,385,465,595),fill=(37,54,69),outline=INK,width=3)
                 d.rectangle((105,410,245,565),fill=(173,205,204),outline=INK,width=3)
-                d.rectangle((280,410,435,565),fill=(248,247,241),outline=INK,width=3)
+                d.rectangle((280,410,435,565),fill=(37,54,69),outline=INK,width=3)
                 for k in range(3):
                     d.rectangle((300,430+k*39,410,438+k*39),fill=(180,193,181))
                 person(d,115,625,t,.88,index,BLUE)
@@ -660,15 +660,15 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             elif shot%3==1:
                 # A responsive website mock-up, with elements animating into place.
                 rounded(d,(80,265,470,555),(34,43,53),INK,22,4)
-                rounded(d,(98,285,452,525),(250,249,242),INK,10,2)
+                rounded(d,(98,285,452,525),(28,43,59),INK,10,2)
                 d.rectangle((98,285,452,330),fill=(33,48,68))
                 for k in range(3): d.ellipse((112+k*18,300,120+k*18,308),fill=[RED,ORANGE,GREEN][k])
-                d.rounded_rectangle((125,355,425,405),radius=10,fill=(229,237,226))
+                d.rounded_rectangle((125,355,425,405),radius=10,fill=(48,78,108))
                 d.rectangle((130,370,310,380),fill=GREEN)
                 d.rectangle((130,390,260,397),fill=(180,190,181))
                 for k in range(3):
                     xx=130+k*96
-                    d.rounded_rectangle((xx,425,xx+78,485),radius=8,fill=[(224,236,227),(245,228,207),(225,232,240)][k],outline=(190,198,188),width=1)
+                    d.rounded_rectangle((xx,425,xx+78,485),radius=8,fill=[(37,54,69),(48,78,108),(55,72,88)][k],outline=(190,198,188),width=1)
                 progress=int(190*(.25+.75*abs(math.sin(t*1.1))))
                 d.rounded_rectangle((130,500,130+progress,510),radius=5,fill=ORANGE)
                 person(d,270,625,t,.82,index,BLUE)
@@ -706,7 +706,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.rectangle((230,345,500,600),fill=(24,34,48),outline=INK,width=4)
             for x in (260,340,420): rounded(d,(x,395,x+42,565),(225,233,226),INK,5,2)
             if shot%2:
-                rounded(d,(25,380,190,570),"white",INK,12,3)
+                rounded(d,(25,380,190,570),(28,43,59),INK,12,3)
                 for k in range(5): d.line((48,420+k*27,165,420+k*27),fill=GREEN,width=3)
                 iconx=190+int(35*math.sin(t*3)); coin(d,iconx,330,25,t)
             else:
