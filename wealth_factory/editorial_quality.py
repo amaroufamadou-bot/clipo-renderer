@@ -11,10 +11,7 @@ FORMATS = {
 
 
 def validate_editorial_quality(brief: Any) -> list[str]:
-    """Validate the presence and structure of editorial decisions.
-
-    This checks declarations and structure, not whether a human's statements are true.
-    """
+    """Validate editorial decisions and explicitly preserve pending human checks."""
     if not isinstance(brief, dict):
         return ["Editorial quality gate: brief must be an object."]
     errors: list[str] = []
@@ -39,7 +36,6 @@ def validate_editorial_quality(brief: Any) -> list[str]:
             errors.append(f"Editorial plan: '{field}' must contain at least {minimum} characters.")
 
     arc = plan.get("narrative_arc")
-    required_stages = {"HOOK", "CONTEXT", "EXPLANATION", "EXAMPLE", "IMPLICATION", "CTA"}
     if not isinstance(arc, list) or len(arc) < 4 or any(not isinstance(x, str) for x in arc):
         errors.append("Editorial plan: narrative_arc must contain at least four named stages.")
     else:
@@ -74,14 +70,17 @@ def validate_editorial_quality(brief: Any) -> list[str]:
         if "Wealth Factory" not in str(voice.get("brand_pronunciation", "")):
             errors.append("Voice plan: brand_pronunciation must explicitly cover 'Wealth Factory'.")
         for field in ("continuous_narration_checked", "silence_reviewed", "music_sfx_rights_reviewed"):
-            if voice.get(field) is not True:
-                errors.append(f"Voice plan: '{field}' must be explicitly true.")
+            if not isinstance(voice.get(field), bool):
+                errors.append(f"Voice plan: '{field}' must be an explicit boolean.")
+        if voice.get("human_review_required") is not True:
+            errors.append("Voice plan: human_review_required must be true until the rendered video is reviewed.")
 
     return errors
 
 
 def write_editorial_plan(brief: dict[str, Any], destination: Path) -> None:
     plan = brief["editorial_plan"]
+    voice = plan["voice_and_audio"]
     lines = [
         "# Wealth Factory — editorial production plan",
         "",
@@ -99,23 +98,22 @@ def write_editorial_plan(brief: dict[str, Any], destination: Path) -> None:
     lines.extend(f"{index}. {stage}" for index, stage in enumerate(plan["narrative_arc"], 1))
     lines.extend(["", "## Retention devices", ""])
     lines.extend(f"- {item}" for item in plan["retention_devices"])
-    voice = plan["voice_and_audio"]
     lines.extend([
         "", "## Voice and audio", "",
         f"- Language: {voice['language']}",
         f"- Narrator direction: {voice['narrator_direction']}",
         f"- Brand pronunciation: {voice['brand_pronunciation']}",
-        "- Continuous narration reviewed: YES",
-        "- Unintended silence reviewed: YES",
-        "- Music/SFX rights reviewed: YES",
+        f"- Continuous narration reviewed: {'YES' if voice['continuous_narration_checked'] else 'PENDING'}",
+        f"- Unintended silence reviewed: {'YES' if voice['silence_reviewed'] else 'PENDING'}",
+        f"- Music/SFX rights reviewed: {'YES' if voice['music_sfx_rights_reviewed'] else 'PENDING'}",
+        f"- Human review required: {'YES' if voice['human_review_required'] else 'NO'}",
         "", "## Final human review", "",
-        "- [ ] The opening creates a clear reason to keep watching.",
-        "- [ ] Every section advances the story; no filler or repeated point.",
-        "- [ ] Examples, calculations and financial assumptions are understandable.",
-        "- [ ] Fees, risks, limits and uncertainty are stated where relevant.",
-        "- [ ] The narration remains continuous and correctly pronounced.",
-        "- [ ] Visuals illustrate the spoken point and evolve with the story.",
-        "- [ ] The complete video has been watched before release.",
+        "- [ ] Verify factual claims against cited sources.",
+        "- [ ] Listen to the complete narration and check pronunciation.",
+        "- [ ] Check the full audio track for gaps, cut-offs and unintended silence.",
+        "- [ ] Confirm music, sound effects, fonts and visual asset rights.",
+        "- [ ] Watch the complete exported video, including opening, transitions and ending.",
+        "- [ ] Check subtitles, pacing, visual relevance and final metadata.",
         "",
         "> This plan records editorial intent. It is not proof of factual accuracy, originality, rights ownership, or monetization eligibility.",
         "",
