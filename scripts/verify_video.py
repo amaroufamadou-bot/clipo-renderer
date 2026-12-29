@@ -51,13 +51,21 @@ def frame_metrics(path,profile):
     colors=profile["reference_style"]["palette"]
     tol=profile["reference_style"]["palette_tolerance_rgb"]
     shares={name:color_share(small,tuple(rgb),tol) for name,rgb in colors.items()}
+    # Explicitly measure the old pale palette that caused the previous rejected render.
+    forbidden_colors={
+        "cream":(249,246,235),
+        "beige":(226,219,201),
+        "tan":(210,190,160),
+        "mint":(207,226,211),
+    }
+    forbidden={name:color_share(small,rgb,28) for name,rgb in forbidden_colors.items()}
     dark=sum(1 for v in gray.resize((90,160)).getdata() if v<18)/(90*160)
     bright=sum(1 for v in gray.resize((90,160)).getdata() if v>245)/(90*160)
     # Subtitles/important labels should not be pushed to the extreme bottom edge.
     lower=gray.crop((0,390,270,480))
     lower_edges=ImageStat.Stat(lower.filter(ImageFilter.FIND_EDGES)).mean[0]
     mean_luminance=ImageStat.Stat(gray).mean[0]
-    return {"palette_share":shares,"dark_pixel_ratio":dark,"clipped_bright_ratio":bright,
+    return {"palette_share":shares,"forbidden_palette_share":forbidden,"dark_pixel_ratio":dark,"clipped_bright_ratio":bright,
             "mean_luminance":mean_luminance,"edge_detail":edge_mean,"lower_third_edge_detail":lower_edges}
 
 def brightness_gate(mean_luminance, minimum=38.0):
@@ -170,10 +178,15 @@ def main():
         check("Highlight clipping proxy",clipped<.38,f"{clipped*100:.1f}% near-white pixels","visual_quality")
         palette={k:mean(x["palette_share"][k] for x in frame_data) for k in ref["palette"]}
         brand_share=palette["navy"]+palette["anthracite"]+palette["orange"]
-        check("Wealth Factory palette resemblance",brand_share>=.045,
-              "navy/anthracite/orange mean coverage "+", ".join(f"{k}={v*100:.1f}%" for k,v in palette.items()),"brand_palette")
+        check("Wealth Factory palette resemblance",brand_share>=.20,
+              "navy/anthracite/orange mean coverage "+", ".join(f"{k}={v*100:.1f}%" for k,v in palette.items())+"; minimum 20%","brand_palette")
         check("Orange identity accent visible",palette["orange"]>=.003,
               f"orange palette coverage {palette['orange']*100:.2f}%","brand_palette")
+        forbidden={k:mean(x["forbidden_palette_share"][k] for x in frame_data)
+                   for k in ("cream","beige","tan","mint")}
+        forbidden_total=sum(forbidden.values())
+        check("No return to rejected pale palette",forbidden_total<=.10,
+              "cream/beige/tan/mint combined coverage "+", ".join(f"{k}={v*100:.1f}%" for k,v in forbidden.items())+f"; total {forbidden_total*100:.1f}% (max 10%)","brand_palette")
         # Consecutive frame histogram proxy: detect static/duplicated sequences.
         diffs=[]
         prev=None
