@@ -204,7 +204,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  if is_savings_topic:
   if any(k in t for k in ["panne","facture","imprévu","imprevu"]):
    query="home appliance repair household maintenance unexpected bill"
-   relevant=("repair","appliance","household","maintenance","plumbing","electric","home")
+   relevant=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine")
   elif any(k in t for k in ["dépenses","depenses","budget","indispensables"]):
    query="household budgeting bills calculator personal finance"
    relevant=("budget","bill","household","expense","calculator","personal finance")
@@ -260,7 +260,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    # Curated Commons fallbacks cover common household emergencies and cash-saving visuals.
    # The API metadata and licence are still checked before any asset can be used.
    if not valid and is_savings_topic:
-    candidates=(["File:A Whirlpool Microwave from 2015.webm","File:The opening and usage of a refrigerator.webm"]
+    candidates=(["File:A Whirlpool Microwave from 2015.webm","File:The opening and usage of a refrigerator.webm","File:A white washing machine manufactured by Husqvarna in the 1990s.webm"]
                 if any(k in t for k in ("panne","facture","imprévu","imprevu"))
                 else ["File:Flick Cash with fingers.webm"])
     titles="|".join(urllib.parse.quote(x,safe=":") for x in candidates)
