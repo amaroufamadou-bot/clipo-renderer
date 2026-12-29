@@ -53,8 +53,8 @@ class RegenerateSceneTests(unittest.TestCase):
     def test_episode_preflight_accepts_complete_bundle(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            (folder / "subtitles.srt").write_text("1\\n00:00:00,000 --> 00:00:01,000\\nBonjour\\n", encoding="utf-8")
-            (folder / "subtitles.ass").write_text("[Script Info]\\n", encoding="utf-8")
+            (folder / "subtitles.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nBonjour\n", encoding="utf-8")
+            (folder / "subtitles.ass").write_text("[Script Info]\n", encoding="utf-8")
             work = folder / "work"
             work.mkdir()
             for name in ("voice.wav", "clip.mp4", "visual.jpg"):
@@ -88,7 +88,7 @@ class RegenerateSceneTests(unittest.TestCase):
             work = folder / "work"
             work.mkdir()
             manifest = []
-            for index, color in enumerate(("navy", "orange"), 1):
+            for index, color in enumerate(("0x102235", "0xF58B34"), 1):
                 clip = work / f"clip-{index:03d}.mp4"
                 subprocess.run([
                     "ffmpeg", "-y", "-f", "lavfi", "-i",
@@ -103,10 +103,10 @@ class RegenerateSceneTests(unittest.TestCase):
                     "rendered_clip_file": f"work/clip-{index:03d}.mp4",
                 })
             (folder / "subtitles.ass").write_text(
-                "[Script Info]\\nScriptType: v4.00+\\nPlayResX: 1080\\nPlayResY: 1920\\n"
-                "[V4+ Styles]\\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\\n"
-                "Style: Default,Arial,40,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,0,2,40,40,100,1\\n"
-                "[Events]\\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\\n",
+                "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n"
+                "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+                "Style: Default,Arial,40,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,0,2,40,40,100,1\n"
+                "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
                 encoding="utf-8",
             )
             output = reassemble(folder, manifest)
