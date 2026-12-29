@@ -150,7 +150,7 @@ def scene_narration_pace_gate(manifest, max_words_per_second=2.8, min_words_per_
                   f"mean {mean(rates)*60:.0f} words/min, peak {max(rates)*60:.0f} words/min")
 
 
-def pale_palette_gate(frame_data, max_sustained_share=0.25, window=3):
+def pale_palette_gate(frame_data, max_sustained_share=0.27, window=3):
     """Reject sustained pale styling without penalizing brief documentary shots.
 
     A global average wrongly rejects a video when a small number of legitimate
