@@ -1,0 +1,137 @@
+{
+  "episode_id": "04-chiffre-affaires-benefice",
+  "title": "10 000 € de chiffre d'affaires : tu n'as pas gagné 10 000 €",
+  "pillar": "financial-literacy",
+  "audience": "Débutants, créateurs de business et personnes qui veulent comprendre les chiffres d'une entreprise.",
+  "angle": "Un exemple chiffré très concret distingue le volume des ventes, les charges et le résultat comptable. Le Short corrige une confusion fréquente sans promettre de revenus ni donner de conseil fiscal personnalisé.",
+  "hook": "Une entreprise annonce 10 000 euros de chiffre d'affaires ? Attention : ça ne veut pas dire que son dirigeant a gagné 10 000 euros.",
+  "cta": "Abonne-toi à Wealth Factory : on décortique les chiffres derrière les business, sans confondre chiffre d'affaires et argent gagné.",
+  "style": "explainer-2d",
+  "video_number": 4,
+  "creative_mode": "STANDARD",
+  "sources": [
+    {
+      "id": "insee-ca",
+      "title": "Chiffre d'affaires — définition",
+      "publisher": "INSEE",
+      "url": "https://www.insee.fr/fr/metadonnees/definition/c1703",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-29"
+    },
+    {
+      "id": "sp-resultat",
+      "title": "Calcul du résultat fiscal d'une entreprise",
+      "publisher": "Entreprendre.Service-Public.fr / DILA",
+      "url": "https://entreprendre.service-public.gouv.fr/vosdroits/F31909",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-29"
+    }
+  ],
+  "claims": [
+    {
+      "id": "ca-definition",
+      "type": "financial",
+      "text": "Le chiffre d'affaires correspond au montant hors taxes des ventes de marchandises, produits et prestations réalisées dans le cadre de l'activité courante de l'entreprise.",
+      "source_ids": [
+        "insee-ca"
+      ]
+    },
+    {
+      "id": "resultat-comptable",
+      "type": "financial",
+      "text": "Le résultat comptable correspond aux produits diminués des charges ; dans le cas simplifié où les seuls produits sont les 10 000 euros de chiffre d'affaires et où les charges sont de 6 500 euros, le résultat est de 3 500 euros avant les corrections fiscales.",
+      "source_ids": [
+        "sp-resultat"
+      ]
+    },
+    {
+      "id": "resultat-fiscal",
+      "type": "legal",
+      "text": "Le résultat fiscal est déterminé à partir du résultat comptable, auquel sont appliquées des réintégrations et déductions fiscales ; le résultat comptable n'est donc pas automatiquement un revenu net personnel.",
+      "source_ids": [
+        "sp-resultat"
+      ]
+    },
+    {
+      "id": "charges-resultat",
+      "type": "general",
+      "text": "À chiffre d'affaires égal, des niveaux de charges différents peuvent conduire à des résultats différents.",
+      "source_ids": [
+        "sp-resultat"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "narration": "Le chiffre d'affaires, c'est le montant hors taxes des ventes et des prestations réalisées. Il mesure l'activité générée, pas encore le bénéfice de l'entreprise.",
+      "claim_ids": [
+        "ca-definition"
+      ]
+    },
+    {
+      "narration": "Imagine une entreprise qui facture dix mille euros hors taxes. Pour fonctionner, elle dépense six mille cinq cents euros en achats, logiciels, loyer et autres charges. Dans cet exemple simplifié, en supposant qu'il n'y ait pas d'autres produits ou charges, il reste trois mille cinq cents euros de résultat comptable avant impôts.",
+      "claim_ids": [
+        "resultat-comptable"
+      ]
+    },
+    {
+      "narration": "Et ces trois mille cinq cents euros ne sont pas automatiquement la somme que le dirigeant peut dépenser personnellement. Le résultat fiscal part du résultat comptable et applique ensuite des corrections prévues par les règles fiscales.",
+      "claim_ids": [
+        "resultat-fiscal"
+      ]
+    },
+    {
+      "narration": "Voilà pourquoi deux entreprises qui réalisent le même chiffre d'affaires peuvent afficher des résultats très différents. Le chiffre d'affaires mesure le volume d'activité ; le résultat aide à comprendre ce qui reste après les charges.",
+      "claim_ids": [
+        "charges-resultat",
+        "resultat-comptable"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "Brief de test préparé à partir des sources officielles citées. Une vérification humaine mot à mot, avec identité du relecteur et horodatage, reste obligatoire avant toute validation de publication."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "L'angle et la structure ont été comparés aux deux dossiers d'épisodes archivés du dépôt. La comparaison finale avec l'ensemble des vidéos publiées sur la chaîne reste à confirmer par un humain."
+  },
+  "asset_rights": [],
+  "rights_review": {
+    "status": "pending",
+    "note": "Rendu interne uniquement. Inventaire et validation des licences de la voix, des polices et des éléments audio requis avant toute diffusion publique."
+  },
+  "editorial_plan": {
+    "format": "EXPLAINER",
+    "viewer_promise": "À la fin du Short, le spectateur saura distinguer chiffre d'affaires, charges et résultat comptable grâce à un exemple de 10 000 euros.",
+    "distinctive_value": "Le récit suit une facture de 10 000 euros qui se transforme visuellement en charges puis en résultat de 3 500 euros, avec une précision sur les limites du calcul simplifié.",
+    "previous_video_comparison": "Les dossiers archivés 02-inflation et 03-compound-interest traitent de pouvoir d'achat et de croissance composée ; ce nouvel épisode explique la lecture des chiffres d'une entreprise et son résultat.",
+    "visual_storytelling": "Une facture de 10 000 euros entre à l'écran, les dépenses de 6 500 euros se détachent, puis le solde de 3 500 euros apparaît avec l'étiquette résultat comptable simplifié avant impôts.",
+    "source_citation_plan": "Afficher la mention INSEE près de la définition du chiffre d'affaires et Entreprendre.Service-Public.fr près du résultat comptable ; inclure les deux liens complets dans la description.",
+    "financial_limits_and_risks": "Les 10 000 et 6 500 euros sont un exemple pédagogique, pas des données d'entreprise réelle. Le résultat de 3 500 euros est simplifié, avant corrections fiscales, et ne représente pas un revenu net garanti.",
+    "narrative_arc": [
+      "HOOK",
+      "CONTEXT",
+      "EXPLANATION",
+      "EXAMPLE",
+      "IMPLICATION",
+      "CTA"
+    ],
+    "retention_devices": [
+      "OPEN_LOOP",
+      "CONCRETE_EXAMPLE",
+      "VISUAL_REVEAL"
+    ],
+    "voice_and_audio": {
+      "language": "fr-FR",
+      "narrator_direction": "Voix française professionnelle, posée et énergique, articulation nette, rythme naturel, emphase sur les montants et ton pédagogique sans surjouer.",
+      "brand_pronunciation": "Prononcer « Wealth Factory » de manière constante et distincte dans l'appel à l'action final.",
+      "continuous_narration_checked": false,
+      "silence_reviewed": false,
+      "music_sfx_rights_reviewed": false,
+      "human_review_required": true
+    }
+  }
+}
