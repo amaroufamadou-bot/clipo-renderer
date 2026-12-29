@@ -690,14 +690,30 @@ def ensure_curve_sequence(folder, seed=1):
 
 
 def synthesize(text,target):
- # Preserve the synthesized voice waveform: aggressive post-generation time-stretch
- # introduced metallic consonants and unstable syllables. Use a natural speaking
- # rate at the source, with short sentence pauses; clarity takes priority over speed.
- run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
-      # A slower native speaking rate preserves French consonants and sentence rhythm.
-      "--length_scale","1.18","--noise_scale","0.55","--noise_w","0.65",
-      "--sentence_silence","0.55","--output_file",str(target)],input_text=text)
- with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
+ # Keep Piper's native synthesis (no lossy post-generation time-stretch), but
+ # adapt its native length scale for unusually dense scene sentences. The QA
+ # target is deliberately 160 wpm, leaving headroom below the hard 168 wpm gate.
+ base_scale=1.18
+ token_pattern=r"\b[\wÀ-ÿ'-]+\b"
+ word_count=len(re.findall(token_pattern,str(text)))
+ if word_count==0:
+  raise ValueError("Cannot synthesize an empty narration scene.")
+ scale=base_scale
+ for attempt in range(3):
+  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
+       "--length_scale",f"{scale:.3f}","--noise_scale","0.55","--noise_w","0.65",
+       "--sentence_silence","0.55","--output_file",str(target)],input_text=text)
+  with wave.open(str(target),"rb") as w:
+   duration=w.getnframes()/w.getframerate()
+  if duration<=0:
+   raise RuntimeError("Piper generated an empty narration waveform.")
+  words_per_minute=word_count*60.0/duration
+  if words_per_minute<=160.0 or attempt==2:
+   return duration
+  # Length scale increases duration approximately linearly. Apply a small
+  # safety margin so a dense phrase is regenerated more slowly, not sped up.
+  scale=min(1.55,scale*(words_per_minute/155.0))
+ raise RuntimeError("Unable to synthesize narration at a safe speaking pace.")
 def write_music_bed(target,duration):
  # Original low-distraction instrumental bed: evolving four-chord harmony,
  # soft bass pulse, muted kick, brushed snare and restrained high-frequency ticks.
