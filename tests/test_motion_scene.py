@@ -35,6 +35,30 @@ class SemanticSceneTests(unittest.TestCase):
         self.assertEqual(semantic("Les taux de crédit"), "bank")
         self.assertEqual(semantic("Le risque de perte"), "risk")
 
+    def test_emergency_savings_topics_use_dedicated_safety_fund_scenes(self):
+        for phrase in (
+            "Construire une épargne de précaution.",
+            "Un filet de sécurité face aux dépenses imprévues.",
+            "Programmer un virement automatique pour sa réserve.",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(semantic(phrase), "safety_fund")
+
+    def test_safety_fund_context_overrides_generic_money_beats(self):
+        context = "Épargne de précaution, dépenses imprévues, réserve disponible et sûre."
+        for phrase in (
+            "Une facture peut déséquilibrer ton mois.",
+            "Choisis un objectif réaliste.",
+            "Même une petite somme compte.",
+            "Garde cette réserve disponible.",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(semantic(phrase, context), "safety_fund")
+
+    def test_budget_topics_have_a_distinct_visual_family(self):
+        self.assertEqual(semantic("Faire le point sur son budget mensuel."), "budget")
+        self.assertEqual(semantic("Séparer les dépenses essentielles des dépenses variables."), "budget")
+
     def test_subscription_episode_context_overrides_every_ambiguous_beat(self):
         context = (
             "9,99 euros par mois : le vrai coût sur un an. "
