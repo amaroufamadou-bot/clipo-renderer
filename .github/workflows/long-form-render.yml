@@ -86,6 +86,23 @@ jobs:
         run: |
           python -m compileall -q scripts tests
           python -m unittest discover -s tests -p 'test_long_form.py' -v
+      - name: Contrôle éditorial de l'accroche et de la fidélisation
+        run: |
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          items = json.loads(Path("briefs/default_long_form_fr.json").read_text(encoding="utf-8"))
+          for item in items:
+              hook = re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", item["hook"])
+              cta = item["cta"].lower()
+              if not 18 <= len(hook) <= 65:
+                  raise SystemExit(f"Accroche hors cible : {len(hook)} mots.")
+              if not any(term in cta for term in ("autre vidéo", "prochaine vidéo", "regarde ensuite", "abonne-toi")):
+                  raise SystemExit("CTA sans invitation claire à poursuivre le visionnage.")
+              if len(item["title"]) > 75:
+                  raise SystemExit("Titre trop long pour rester lisible sur mobile.")
+          print("Contrôle éditorial validé : accroche, titre mobile et CTA de fidélisation.")
+          PY
       - name: Générer les vidéos longues natives
         env:
           LONG_FORM_JSON: ${{ inputs.long_form_json }}
