@@ -38,34 +38,22 @@ def performance_for(text, base_rate="+10%", base_pitch="+2Hz"):
 
 
 def split_performance_beats(text):
-    """Split long sentences into short, readable editorial beats."""
-    beats = []
-    max_words = 14
+    """Split at natural punctuation where possible, preserving every spoken word and pause."""
+    beats=[]
     for sentence in split_sentences(text):
-        if len(words(sentence)) <= 14:
-            beats.append(sentence)
-            continue
-        # Split at natural pauses first, then hard-wrap any unusually long clause.
-        clauses = re.split(r"(?<=[,;:])\s+|\s+[—–]\s+", sentence)
-        current = []
-        for clause in clauses:
-            clause_words = clause.split()
-            while clause_words:
-                room = max_words - len(current)
-                if room <= 0:
-                    beats.append(" ".join(current))
-                    current = []
-                    room = max_words
-                take = min(room, len(clause_words))
-                current.extend(clause_words[:take])
-                clause_words = clause_words[take:]
-                if clause_words:
-                    beats.append(" ".join(current))
-                    current = []
-        if current:
-            beats.append(" ".join(current))
+        remaining=sentence.split()
+        while len(remaining)>14:
+            cut=14
+            # Prefer a natural pause in the last third of the beat without dropping punctuation.
+            for i in range(13,8,-1):
+                if remaining[i].endswith((",", ";", ":", "—", "–")):
+                    cut=i+1
+                    break
+            beats.append(" ".join(remaining[:cut]))
+            remaining=remaining[cut:]
+        if remaining:
+            beats.append(" ".join(remaining))
     return beats
-
 
 def split_chapters(script, titles=None):
     paragraphs = [p.strip() for p in script.split("\n") if p.strip()]
