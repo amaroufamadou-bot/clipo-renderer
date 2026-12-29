@@ -1,6 +1,8 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from render import should_use_motion_scene
+from render import fetch_licensed_video, should_use_motion_scene
 
 
 class MotionSceneRoutingTests(unittest.TestCase):
@@ -18,6 +20,16 @@ class MotionSceneRoutingTests(unittest.TestCase):
 
     def test_external_video_footage_keeps_its_own_render_path(self):
         self.assertFalse(should_use_motion_scene("editorial", True, "licensed.mp4"))
+
+    def test_savings_topic_rejects_irrelevant_stock_footage(self):
+        with TemporaryDirectory() as folder:
+            result = fetch_licensed_video(
+                "Une panne ou une facture imprévue peut déséquilibrer ton mois.",
+                Path(folder),
+                2,
+                context="2027 : commence par construire ton filet de sécurité",
+            )
+        self.assertIsNone(result)
 
 
 if __name__ == "__main__":
