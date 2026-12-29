@@ -63,11 +63,11 @@ jobs:
         run: |
           mkdir -p models
           curl --fail --location --retry 3 --retry-all-errors \
-            "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx" \
-            --output models/en_US-lessac-medium.onnx
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx" \
+            --output models/fr_FR-siwis-medium.onnx
           curl --fail --location --retry 3 --retry-all-errors \
-            "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" \
-            --output models/en_US-lessac-medium.onnx.json
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json" \
+            --output models/fr_FR-siwis-medium.onnx.json
 
       - name: Run cloud preflight
         run: python scripts/preflight.py --root .
