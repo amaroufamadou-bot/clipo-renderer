@@ -92,7 +92,7 @@
   ],
   "fact_check": {
     "status": "pending",
-    "note": "Test interne uniquement. Les affirmations sont reliées aux pages officielles de l'AMF, mais une vérification humaine mot à mot reste à faire avant toute diffusion. Le correctif d'intégration des poses officielles HD doit encore être validé par un rendu complet."
+    "note": "Test interne uniquement. Les affirmations sont reliées aux pages officielles de l'AMF, mais une vérification humaine mot à mot reste à faire avant toute diffusion. Le correctif d'intégration des poses officielles HD et de génération de la séquence de courbe pour les rendus éditoriaux français a été intégré au moteur ; sa validation dépend encore d'un rendu complet."
   },
   "originality_review": {
     "status": "pending",
