@@ -53,6 +53,13 @@ def candidate_issue_payload(candidate: dict[str, Any]) -> tuple[str, str]:
     return issue_title, body
 
 
+def scout_exit_code(result: dict[str, Any]) -> int:
+    """Treat a usable partial feed run as success while preserving outage details."""
+    successful = int(result.get("successful_feeds", 0) or 0)
+    configured = int(result.get("feeds", 0) or 0)
+    return 0 if successful > 0 or configured == 0 else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Poll configured RSS/Atom feeds and create GitHub candidate issues.")
     parser.add_argument("--config", type=Path, default=ROOT / "config" / "editorial-feeds.json")
@@ -91,13 +98,15 @@ def main() -> int:
             created += 1
         print(json.dumps({
             "feeds": result["feeds"],
+            "successful_feeds": result.get("successful_feeds", 0),
+            "partial_source_outage": bool(result["rejected_feeds"]),
             "items_seen": result["items_seen"],
             "new_candidates": result["new_candidates"],
             "issues_created": created,
             "duplicates_or_manual_review_skipped": skipped,
             "rejected_feeds": result["rejected_feeds"],
         }, indent=2))
-        return 0 if not result["rejected_feeds"] else 1
+        return scout_exit_code(result)
     except (OSError, ValueError, subprocess.CalledProcessError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
