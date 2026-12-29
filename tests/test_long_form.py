@@ -92,7 +92,7 @@ class LongFormTests(unittest.TestCase):
                     audio.setnchannels(2)
                     audio.setsampwidth(2)
                     audio.setframerate(48000)
-                    audio.writeframes(b"\\x00\\x00\\x00\\x00" * frame_count)
+                    audio.writeframes(b"\x00\x00\x00\x00" * frame_count)
                 paths.append(path)
             output = root / "timeline.wav"
             concatenate_pcm_wavs(paths, output)
