@@ -208,13 +208,13 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    relevant=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine")
   elif any(k in t for k in ["dépenses","depenses","budget","indispensables"]):
    query="household budgeting bills calculator personal finance"
-   relevant=("budget","bill","household","expense","calculator","personal finance")
+   relevant=("budget","bill","household","expense","calculator","personal finance","emergency","funds","spending plan","debt","credit")
   elif any(k in t for k in ["virement","revenus","automatique"]):
    query="online banking money transfer mobile banking"
    relevant=("bank","transfer","mobile banking","online banking","payment")
   else:
    query="saving money cash coins savings jar"
-   relevant=("saving","savings","money","coin","cash","piggy bank","dollar","currency","banknote","bill")
+   relevant=("saving","savings","money","coin","cash","piggy bank","dollar","currency","banknote","bill","emergency","funds")
  elif any(k in t for k in ["abonnement","abonnements","prélèvement","prelevement","mensuel","mensualité","mensualite","subscription","recurring payment","streaming"]):
   query="subscription service smartphone recurring payment credit card streaming"
  elif any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat"]):
@@ -256,16 +256,17 @@ def fetch_licensed_video(phrase,folder,index,context=""):
     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
     url=info.get("url",""); match=re.search(r"\.(webm|ogv|mp4)(?:\?|$)",url,re.I)
     if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
-    if info.get("size",0)>30_000_000: continue
+    if info.get("size",0)>35_000_000: continue
     # Reject soft, low-resolution documentary footage before it reaches the edit.
     if max(int(info.get("width",0) or 0),int(info.get("height",0) or 0))<1280: continue
     valid.append((url,match.group(1).lower(),info,meta,license_name,page))
    # Curated Commons fallbacks cover common household emergencies and cash-saving visuals.
    # The API metadata and licence are still checked before any asset can be used.
-   if not valid and is_savings_topic:
-    candidates=(["File:A Whirlpool Microwave from 2015.webm","File:The opening and usage of a refrigerator.webm","File:A white washing machine manufactured by Husqvarna in the 1990s.webm"]
+   if len(valid)<2 and is_savings_topic:
+    candidates=(["File:A Whirlpool Microwave from 2015.webm","File:The washing machine that is being operated.webm","File:The opening and usage of a refrigerator.webm"]
                 if any(k in t for k in ("panne","facture","imprévu","imprevu"))
-                else ["File:What happens with damaged U.S. dollars- - VOA Connect.webm","File:Flick Cash with fingers.webm"])
+                elif any(k in t for k in ("dépenses","depenses","budget","indispensables"))
+                else ["File:Video4 Managing Debt and Credit v3 navy.webm","File:What happens with damaged U.S. dollars- - VOA Connect.webm"])
     exact_url="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({
      "action":"query","titles":"|".join(candidates),"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
     req=urllib.request.Request(exact_url,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
@@ -282,7 +283,8 @@ def fetch_licensed_video(phrase,folder,index,context=""):
      if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)|Attribution",license_name,re.I): continue
      if info.get("size",0)>30_000_000: continue
      if max(int(info.get("width",0) or 0),int(info.get("height",0) or 0))<1280: continue
-     valid.append((url,match.group(1).lower(),info,meta,license_name,page))
+     if not any(existing[0] == url for existing in valid):
+      valid.append((url,match.group(1).lower(),info,meta,license_name,page))
    VIDEO_CACHE[query]=valid
   if valid:
    # Never reuse the same source clip in multiple scenes: visual provenance must be genuinely diverse.
@@ -293,8 +295,8 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    url,ext,info,meta,license_name,page=available[(index//2-1)%len(available)]
    VIDEO_USED.add(url)
    path=target.with_suffix("."+ext)
-   with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=30) as response: raw=response.read(30_000_001)
-   if len(raw)>30_000_000 or len(raw)<100_000: return None
+   with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ClipoVideoRenderer/1.0"}),timeout=30) as response: raw=response.read(35_000_001)
+   if len(raw)>35_000_000 or len(raw)<100_000: return None
    path.write_bytes(raw)
    try: seconds=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(path)],text=True,timeout=12).strip())
    except Exception: path.unlink(missing_ok=True); return None
