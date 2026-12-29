@@ -260,8 +260,10 @@ def fetch_licensed_video(phrase,folder,index,context=""):
     # Reject soft, low-resolution documentary footage before it reaches the edit.
     if max(int(info.get("width",0) or 0),int(info.get("height",0) or 0))<1280: continue
     valid.append((url,match.group(1).lower(),info,meta,license_name,page))
-   # Curated Commons fallbacks cover common household emergencies and cash-saving visuals.
-   # The API metadata and licence are still checked before any asset can be used.
+   # Emergency-savings footage uses a tightly curated pair of real-world cutaways.
+   # Search results are not allowed to displace these editorially selected sources.
+   if is_savings_topic:
+    valid=[]
    if len(valid)<2 and is_savings_topic:
     if any(k in t for k in ("panne","facture","imprévu","imprevu")):
      candidates=["File:The washing machine that is being operated.webm","File:Video of Laundry machines.webm"]
