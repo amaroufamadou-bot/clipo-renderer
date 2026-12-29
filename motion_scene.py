@@ -239,7 +239,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_EMOTION="warm"
     category=semantic(phrase,context)
     low=phrase.lower()
-    labels={"shopping":"PRICING IN ACTION","business":"LEAD TO CUSTOMER","bank":"INSIDE BANKING","growth":"GROWTH IN ACTION","work":"THE WORLD OF WORK","risk":"WARNING SIGNAL","public":"PUBLIC POLICY","general":"IN PLAIN ENGLISH"}
+    labels={"shopping":"LES PRIX EN ACTION","business":"DU CONTACT AU CLIENT","bank":"COMPRENDRE LA BANQUE","growth":"LA CROISSANCE EN ACTION","work":"LE MONDE DU TRAVAIL","risk":"SIGNAL DE RISQUE","public":"POLITIQUES PUBLIQUES","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
     shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
     frames=max(1,int(math.ceil(duration*RATE)))
@@ -261,13 +261,15 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         shift=int(38*math.sin(t*3.1))
         # Wealth Factory brand system: deep navy / anthracite foundations with a visible orange signature.
         # Rotate restrained dark environments; keep the orange rails present in every sampled frame.
+        # Six genuinely distinct, phone-readable environments. The orange rails
+        # retain the Wealth Factory signature while lighter walls lift the exposure.
         scenes=[
-            ((16,34,53),(17,24,32),(48,78,108)),
-            ((17,24,32),(16,34,53),(48,78,108)),
-            ((16,34,53),(17,24,32),(34,58,82)),
-            ((17,24,32),(16,34,53),(34,58,82)),
-            ((16,34,53),(17,24,32),(48,78,108)),
-            ((17,24,32),(16,34,53),(48,78,108))
+            ((235,242,247),(210,222,232),(78,112,142)),  # studio / cool blue
+            ((248,241,226),(226,211,185),(122,96,66)),   # home / warm paper
+            ((231,243,234),(207,226,211),(78,122,91)),   # shop / soft green
+            ((244,232,229),(224,205,199),(142,91,82)),   # office / warm rose
+            ((235,235,248),(211,211,232),(91,91,143)),   # analysis / lavender
+            ((246,243,229),(222,218,194),(126,112,72))   # civic / ivory
         ]
         wall,floor,accent_bg=scenes[shot%6]
         d.rectangle((0,0,SW,SH),fill=wall)
@@ -321,7 +323,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             d.ellipse((145,225,395,475),fill=(255,255,255),outline=ORANGE,width=8)
             text(d,"?",(215,230),190,ORANGE)
             person(d,270,565,t,1.35,index,BLUE)
-            tag(d,"THE KEY QUESTION",145,720,t,ORANGE)
+            tag(d,"LA QUESTION CLÉ",145,720,t,ORANGE)
         elif kind=="APPEL À L'ACTION":
             # A clean end card with a strong focal point and a clear brand signature.
             for rr in (190,150,110):
@@ -329,7 +331,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             person(d,270,510,t,1.35,index,GREEN)
             rounded(d,(55,710,485,835),(255,255,255),GREEN,24,4)
             text(d,"WEALTH FACTORY",(91,742),31,GREEN)
-            text(d,"UNDERSTAND • DECODE • ACT",(75,790),16,INK)
+            text(d,"COMPRENDRE • DÉCODER • AGIR",(75,790),16,INK)
         elif category=="shopping":
             shot_type=shot%12
             if shot_type==0:
