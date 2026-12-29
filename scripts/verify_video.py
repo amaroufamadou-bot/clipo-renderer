@@ -122,7 +122,7 @@ def scene_narration_pace_gate(manifest, max_words_per_second=2.8, min_words_per_
         return False, "scene narration manifest missing"
     rates = []
     issues = []
-    token_pattern = r"\\b[\\wÀ-ÿ'-]+\\b"
+    token_pattern = r"\b[\wÀ-ÿ'-]+\b"
     for item in manifest:
         if not isinstance(item, dict):
             return False, "invalid scene record"
