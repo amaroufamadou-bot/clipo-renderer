@@ -77,7 +77,11 @@ def composite_mascot(d,sprite,x,y,t,scale=1,pose=0):
         sprite=sprite.convert("RGBA")
     if sprite.getchannel("A").getbbox() is None:
         raise ValueError("Mascot sprite must contain visible non-transparent pixels.")
-    composite_mascot(d,sprite,x,y,t,scale,pose)
+    target_h=max(280,int(340*max(0.9,scale)))
+    target_w=max(1,int(sprite.width*target_h/sprite.height))
+    sprite=sprite.resize((target_w*DRAW_SCALE,target_h*DRAW_SCALE),Image.Resampling.LANCZOS)
+    bob=int(4*math.sin(t*3.2+pose))
+    d.paste(sprite,(x-target_w//2,y-target_h+bob))
 
 
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
@@ -96,11 +100,7 @@ def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
         sprite=opened.convert("RGBA")
     if sprite.getchannel("A").getbbox() is None:
         raise RuntimeError("Official Wealth Factory mascot pose is fully transparent: "+source.name)
-    target_h=max(280,int(340*max(0.9,scale)))
-    target_w=max(1,int(sprite.width*target_h/sprite.height))
-    sprite=sprite.resize((target_w*DRAW_SCALE,target_h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    bob=int(4*math.sin(t*3.2+pose))
-    d.paste(sprite,(x-target_w//2,y-target_h+bob))
+    composite_mascot(d,sprite,x,y,t,scale,pose)
 
 def coin(d,x,y,r,t):
     y+=math.sin(t*5+x)*9
