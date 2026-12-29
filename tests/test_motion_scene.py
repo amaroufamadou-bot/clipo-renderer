@@ -35,6 +35,31 @@ class SemanticSceneTests(unittest.TestCase):
         self.assertEqual(semantic("Les taux de crédit"), "bank")
         self.assertEqual(semantic("Le risque de perte"), "risk")
 
+    def test_subscription_episode_context_overrides_every_ambiguous_beat(self):
+        context = (
+            "9,99 euros par mois : le vrai coût sur un an. "
+            "Abonnements, prélèvements récurrents, offres gratuites et résiliation."
+        )
+        for phrase in (
+            "9,99 € par mois : ça paraît peu.",
+            "Mais sur un an, le total surprend.",
+            "Le total grimpe à 359,64 euros.",
+            "Regarde tes relevés.",
+            "Repère les paiements récurrents.",
+            "Garde les services utiles.",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(semantic(phrase, context), "subscription")
+
+    def test_subscription_terms_are_classified_without_context(self):
+        for phrase in (
+            "Un abonnement à 9,99 euros par mois.",
+            "Un prélèvement récurrent sur le compte.",
+            "Vérifier les conditions de résiliation.",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(semantic(phrase), "subscription")
+
     def test_compound_interest_context_overrides_ambiguous_words(self):
         self.assertEqual(
             semantic(
