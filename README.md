@@ -76,6 +76,21 @@ A successful render is never permission to publish. The existing policy still re
 
 See [PUBLICATION_POLICY.md](PUBLICATION_POLICY.md) and [WEALTH_FACTORY_EDITORIAL_STANDARD.md](WEALTH_FACTORY_EDITORIAL_STANDARD.md).
 
+## Thumbnail variant generator
+
+Create three review-only 16:9 thumbnail concepts from different frames of a rendered episode. Supply one title (reused across three layouts) or repeat `--title` three times to compare title alternatives:
+
+```bash
+python scripts/thumbnail_variants.py \\
+  --video work/<episode>/clipo-video.mp4 \\
+  --output-dir work/<episode>/thumbnails \\
+  --title "Construis ton filet de sécurité" \\
+  --title "Le budget qui te protège" \\
+  --title "Prépare-toi aux imprévus"
+```
+
+The generator uses the approved transparent Wealth Factory mascot, extracts three different video frames, applies the navy/orange identity, and exports 1280×720 JPEG variants plus a JSON manifest with source/video hashes. It refuses to overwrite a non-empty output directory and marks every variant for human review. It does not upload or publish thumbnails. Inspect mascot identity, crop, mobile readability and title accuracy before use.
+
 ## Multi-platform export packages
 
 After a video passes technical QA and human review, create separate handoff folders for YouTube Shorts, TikTok and Instagram Reels:
