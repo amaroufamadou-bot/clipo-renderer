@@ -204,6 +204,28 @@ def main():
             meta_ok=bool(str(meta.get("title","")).strip()) and abs(float(meta.get("duration_seconds") or 0)-duration)<=2
         except Exception: pass
     check("Metadata valid and duration aligned",meta_ok,"metadata title/duration validated" if meta_ok else "invalid metadata or duration mismatch","technical")
+    if meta_ok:
+        manifest=meta.get("scene_manifest",[])
+        counts=meta.get("visual_source_counts",{})
+        manifest_ok=(isinstance(manifest,list) and len(manifest)==int(meta.get("scenes",0))
+                     and all(isinstance(item,dict) and item.get("visual_type") in
+                             ("licensed_video","licensed_photo","original_animation")
+                             and str(item.get("narration","")).strip() for item in manifest))
+        check("Per-scene visual provenance",manifest_ok,
+              f"{len(manifest)} scene records for {meta.get('scenes',0)} scenes; every scene must identify narration and visual type",
+              "editorial_provenance")
+        savings_topic=any(term in str(meta.get("title","")).lower() for term in
+                          ("filet de sécurité","filet de securite","épargne de précaution","epargne de precaution"))
+        licensed_video_count=int(counts.get("licensed_video",0) or 0)
+        if savings_topic:
+            check("Real footage coverage for emergency-savings topic",licensed_video_count>=2,
+                  f"{licensed_video_count} relevant, licence-checked video scenes; minimum 2 required",
+                  "editorial_provenance")
+        total_sources=sum(int(counts.get(k,0) or 0) for k in
+                          ("licensed_video","licensed_photo","original_animation"))
+        check("Visual source counts reconcile",total_sources==len(manifest),
+              f"{total_sources} declared visual sources for {len(manifest)} scene records",
+              "editorial_provenance")
 
     audio=cmd(["ffmpeg","-hide_banner","-i",str(VIDEO),"-af","loudnorm=I=-16:TP=-1.5:LRA=7:print_format=json","-f","null","-"])
     matches=re.findall(r'\{\s*"input_i".*?\}',audio.stdout,re.S)
