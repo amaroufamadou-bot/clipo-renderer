@@ -12,6 +12,9 @@ on:
         required: true
         default: true
         type: boolean
+  push:
+    paths:
+      - "episodes/05-rendement-net/brief.json"
 
 permissions:
   contents: read
@@ -32,8 +35,8 @@ jobs:
       - name: Validate brief and compile the only permitted render input
         id: approved
         env:
-          WF_BRIEF_PATH: ${{ inputs.brief_path }}
-          WF_INTERNAL_TEST: ${{ inputs.internal_test }}
+          WF_BRIEF_PATH: ${{ github.event_name == 'push' && 'episodes/05-rendement-net/brief.json' || inputs.brief_path }}
+          WF_INTERNAL_TEST: ${{ github.event_name == 'push' || inputs.internal_test }}
         run: |
           if [ "$WF_INTERNAL_TEST" = "true" ]; then
             python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved --internal-test
@@ -99,7 +102,7 @@ jobs:
       - name: Report publication status
         if: always()
         env:
-          WF_INTERNAL_TEST: ${{ inputs.internal_test }}
+          WF_INTERNAL_TEST: ${{ github.event_name == 'push' || inputs.internal_test }}
         run: |
           {
             echo "## Wealth Factory cloud production"
