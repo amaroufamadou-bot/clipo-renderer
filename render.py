@@ -257,6 +257,29 @@ def fetch_licensed_video(phrase,folder,index,context=""):
     if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\s|$)",license_name,re.I): continue
     if info.get("size",0)>30_000_000: continue
     valid.append((url,match.group(1).lower(),info,meta,license_name,page))
+   # Curated Commons fallbacks cover common household emergencies and cash-saving visuals.
+   # The API metadata and licence are still checked before any asset can be used.
+   if not valid and is_savings_topic:
+    candidates=(["File:A Whirlpool Microwave from 2015.webm","File:The opening and usage of a refrigerator.webm"]
+                if any(k in t for k in ("panne","facture","imprévu","imprevu"))
+                else ["File:Flick Cash with fingers.webm"])
+    titles="|".join(urllib.parse.quote(x,safe=":") for x in candidates)
+    exact_url="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({
+     "action":"query","titles":"|".join(candidates),"prop":"imageinfo","iiprop":"url|extmetadata|size","format":"json"})
+    req=urllib.request.Request(exact_url,headers={"User-Agent":"ClipoVideoRenderer/1.0 (educational video; see project repository)"})
+    with urllib.request.urlopen(req,timeout=18) as response: exact_data=json.loads(response.read().decode("utf-8"))
+    for page in (exact_data.get("query",{}).get("pages",{}) or {}).values():
+     info=(page.get("imageinfo") or [{}])[0]; meta=info.get("extmetadata",{})
+     title=page.get("title","").lower()
+     description=html.unescape(re.sub("<[^>]+>"," ",meta.get("ImageDescription",{}).get("value",""))).lower()
+     object_name=html.unescape(re.sub("<[^>]+>"," ",meta.get("ObjectName",{}).get("value",""))).lower()
+     haystack=title+" "+description+" "+object_name
+     if not any(term in haystack for term in relevant): continue
+     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
+     url=info.get("url",""); match=re.search(r"\\.(webm|ogv|mp4)(?:\\?|$)",url,re.I)
+     if not match or not re.search(r"CC0|Public domain|CC BY(?:-SA)?(?:\\s|$)|Attribution",license_name,re.I): continue
+     if info.get("size",0)>30_000_000: continue
+     valid.append((url,match.group(1).lower(),info,meta,license_name,page))
    VIDEO_CACHE[query]=valid
   if valid:
    url,ext,info,meta,license_name,page=valid[(index//2-1)%len(valid)]
