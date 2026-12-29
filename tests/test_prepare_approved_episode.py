@@ -67,7 +67,8 @@ def approved_brief():
                 "brand_pronunciation": "Pronounce Wealth Factory consistently and naturally in the closing call to action.",
                 "continuous_narration_checked": True,
                 "silence_reviewed": True,
-                "music_sfx_rights_reviewed": True
+                "music_sfx_rights_reviewed": True,
+                "human_review_required": True
             }
         }
     }
