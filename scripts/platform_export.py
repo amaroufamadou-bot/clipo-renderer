@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Create review-ready, platform-specific export packages without uploading anything."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+PLATFORMS = {
+    "youtube_shorts": {
+        "display_name": "YouTube Shorts",
+        "caption_file": "description.txt",
+        "metadata_file": "youtube-shorts.json",
+        "guidance": "Vertical short-form package. Confirm current title, description, disclosure and music rules in YouTube Studio before upload.",
+    },
+    "tiktok": {
+        "display_name": "TikTok",
+        "caption_file": "caption.txt",
+        "metadata_file": "tiktok.json",
+        "guidance": "Vertical short-form package. Review current caption, commercial-content disclosure, music and account requirements in TikTok before upload.",
+    },
+    "instagram_reels": {
+        "display_name": "Instagram Reels",
+        "caption_file": "caption.txt",
+        "metadata_file": "instagram-reels.json",
+        "guidance": "Vertical Reels package. Review current caption, branded-content disclosure, audio and account requirements in Instagram before upload.",
+    },
+}
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def probe_video(path: Path) -> dict:
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries",
+         "format=duration:stream=codec_type,codec_name,width,height,r_frame_rate",
+         "-of", "json", str(path)],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+    )
+    if result.returncode:
+        raise ValueError("ffprobe could not inspect the video: " + result.stderr[-500:])
+    data = json.loads(result.stdout)
+    video = next((stream for stream in data.get("streams", []) if stream.get("codec_type") == "video"), None)
+    audio = next((stream for stream in data.get("streams", []) if stream.get("codec_type") == "audio"), None)
+    if not video or not audio:
+        raise ValueError("The MP4 must contain both video and audio streams.")
+    duration = float(data.get("format", {}).get("duration", 0))
+    if duration <= 0:
+        raise ValueError("Video duration is missing or invalid.")
+    return {
+        "duration_seconds": round(duration, 3),
+        "width": int(video.get("width", 0)),
+        "height": int(video.get("height", 0)),
+        "video_codec": video.get("codec_name"),
+        "audio_codec": audio.get("codec_name"),
+        "frame_rate": video.get("r_frame_rate"),
+    }
+
+
+def validate_inputs(video: Path, subtitles: Path, title: str, caption: str, hashtags: list[str], output: Path) -> dict:
+    if not video.is_file() or video.suffix.lower() != ".mp4":
+        raise ValueError("A valid source MP4 is required.")
+    if not subtitles.is_file() or subtitles.suffix.lower() != ".srt":
+        raise ValueError("A valid SRT subtitle file is required.")
+    if not title.strip() or not caption.strip():
+        raise ValueError("Title and caption must not be empty.")
+    if len(title.strip()) > 100:
+        raise ValueError("Title must be 100 characters or fewer.")
+    clean_tags = []
+    for tag in hashtags:
+        value = tag.strip().lstrip("#")
+        if not value or not re.fullmatch(r"[\wÀ-ÿ]+", value):
+            raise ValueError("Hashtags must contain only letters, digits or underscores.")
+        if value.lower() not in {x.lower() for x in clean_tags}:
+            clean_tags.append(value)
+    if len(clean_tags) > 10:
+        raise ValueError("Use no more than 10 hashtags in this shared package.")
+    output = output.resolve()
+    if output == video.resolve() or video.resolve() in output.parents:
+        raise ValueError("Output directory cannot overwrite or contain the source video.")
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("Output directory must be empty; existing export packages are never overwritten.")
+    info = probe_video(video)
+    if info["width"] < 720 or info["height"] < 1280 or info["height"] <= info["width"]:
+        raise ValueError("Video must be portrait and at least 720×1280.")
+    if info["video_codec"] != "h264":
+        raise ValueError("Video must use H.264 for this compatibility-first export preset.")
+    return {**info, "hashtags": clean_tags}
+
+
+def build_package(video: Path, subtitles: Path, output: Path, title: str, caption: str,
+                  hashtags: list[str], disclosure: str = "") -> dict:
+    info = validate_inputs(video, subtitles, title, caption, hashtags, output)
+    output.mkdir(parents=True, exist_ok=True)
+    video_hash = sha256(video)
+    caption_text = caption.strip()
+    tags_text = " ".join("#" + tag for tag in info["hashtags"])
+    packages = {}
+    for key, spec in PLATFORMS.items():
+        folder = output / key
+        folder.mkdir()
+        shutil.copy2(video, folder / "video.mp4")
+        shutil.copy2(subtitles, folder / "captions.srt")
+        platform_caption = caption_text
+        if tags_text:
+            platform_caption += "\n\n" + tags_text
+        if disclosure.strip():
+            platform_caption += "\n\n" + disclosure.strip()
+        (folder / spec["caption_file"]).write_text(platform_caption + "\n", encoding="utf-8")
+        metadata = {
+            "platform": key,
+            "display_name": spec["display_name"],
+            "title": title.strip(),
+            "caption": platform_caption,
+            "hashtags": info["hashtags"],
+            "disclosure": disclosure.strip() or None,
+            "video_file": "video.mp4",
+            "subtitles_file": "captions.srt",
+            "video_sha256": video_hash,
+            "technical_profile": info,
+            "guidance": spec["guidance"],
+            "upload_status": "NOT_UPLOADED",
+            "human_review_required": True,
+        }
+        (folder / spec["metadata_file"]).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        packages[key] = {"directory": key, "metadata": spec["metadata_file"], "caption": spec["caption_file"]}
+    manifest = {
+        "created_for_review": True,
+        "upload_status": "NOT_UPLOADED",
+        "source_video_sha256": video_hash,
+        "technical_profile": info,
+        "platforms": packages,
+        "human_review_required": True,
+        "note": "This tool only creates local export packages. It does not authenticate, upload, schedule or publish.",
+    }
+    (output / "export-manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--video", required=True, type=Path)
+    parser.add_argument("--subtitles", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--title", required=True)
+    parser.add_argument("--caption", required=True)
+    parser.add_argument("--hashtag", action="append", default=[])
+    parser.add_argument("--disclosure", default="", help="Optional disclosure text reviewed by a human.")
+    args = parser.parse_args()
+    try:
+        manifest = build_package(args.video, args.subtitles, args.output, args.title, args.caption, args.hashtag, args.disclosure)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        raise SystemExit("EXPORT BLOCKED: " + str(exc))
+    print(json.dumps(manifest, ensure_ascii=False, indent=2))
+    print("Packages created for review only. Nothing was uploaded or published.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
