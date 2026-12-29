@@ -180,6 +180,14 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
     if not isinstance(manifest, list) or len(manifest) != scene_count or not manifest:
         return False, "scene count does not match the manifest"
     seen = set()
+    bundle_root = Path(base_dir).resolve()
+    def contained_file(candidate):
+        try:
+            resolved = candidate.resolve(strict=True)
+            resolved.relative_to(bundle_root)
+            return resolved if resolved.is_file() else None
+        except (OSError, ValueError):
+            return None
     required_files = ("source_visual_file", "voice_file", "rendered_clip_file")
     for item in manifest:
         if not isinstance(item, dict):
@@ -203,21 +211,21 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
                 return False, f"{scene_id}: unsafe or missing {key}"
             # Accept both manifest conventions used by existing renderer builds:
             # paths relative to output/ (work/...) and paths relative to output/work/.
-            root = Path(base_dir)
-            candidates = [root / relative]
+            candidates = [bundle_root / relative]
             if relative.parts[0] != "work":
-                candidates.append(root / "work" / relative)
-            if not any(candidate.is_file() for candidate in candidates):
-                return False, f"{scene_id}: retained asset {filename} is missing from the episode bundle"
+                candidates.append(bundle_root / "work" / relative)
+            if not any(contained_file(candidate) is not None for candidate in candidates):
+                return False, f"{scene_id}: retained asset {filename} is missing or escapes the episode bundle"
         # New renderer manifests retain the exact Piper WAV duration. Verify the
         # actual file header so a stale or truncated voice asset cannot pass QA.
         if "voice_duration_seconds" in item:
             voice_name = item.get("voice_file")
             voice_relative = Path(voice_name) if isinstance(voice_name, str) else Path("/")
-            voice_candidates = [Path(base_dir) / voice_relative]
+            voice_candidates = [bundle_root / voice_relative]
             if voice_relative.parts and voice_relative.parts[0] != "work":
-                voice_candidates.append(Path(base_dir) / "work" / voice_relative)
-            voice_path = next((candidate for candidate in voice_candidates if candidate.is_file()), None)
+                voice_candidates.append(bundle_root / "work" / voice_relative)
+            voice_path = next((resolved for candidate in voice_candidates
+                               if (resolved := contained_file(candidate)) is not None), None)
             try:
                 declared = float(item.get("voice_duration_seconds"))
                 if voice_path is None or declared <= 0:
