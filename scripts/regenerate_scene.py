@@ -35,7 +35,7 @@ def reassemble(folder: Path, manifest: list[dict]) -> Path:
     clips = [safe_asset(folder, item["rendered_clip_file"]) for item in manifest]
     if not clips:
         raise ValueError("No scene clips found in manifest")
-    music = folder / "original-music-bed.wav"
+    music = folder / "work" / "original-music-bed.wav"
     ass = folder / "subtitles.ass"
     output = folder / "clipo-video.mp4"
     temporary = folder / "clipo-video.reassembled.mp4"
