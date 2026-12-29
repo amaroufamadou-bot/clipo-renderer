@@ -21,10 +21,17 @@ def safe_asset(folder: Path, name: str) -> Path:
     relative = Path(name)
     if relative.is_absolute() or ".." in relative.parts or not relative.parts:
         raise ValueError(f"Unsafe asset path: {name}")
-    path = folder / relative
+    root = folder.resolve()
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError(f"Asset symlink escapes episode folder: {name}")
     if not path.is_file():
         raise FileNotFoundError(f"Scene asset missing: {path}")
     return path
+
+
+def validate_regeneration_mode(replacement: Path | None, semantic: bool) -> None:
+    validate_regeneration_mode(replacement, semantic)
 
 
 def run(command: list[str]) -> None:
