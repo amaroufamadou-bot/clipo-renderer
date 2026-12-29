@@ -288,7 +288,7 @@ def score_visual_relevance(narration, source):
         (("panne", "reparation", "facture", "imprevu", "electromenager", "fuite"),
          ("repair", "appliance", "household", "maintenance", "plumbing", "electric",
           "home", "microwave", "refrigerator", "washing machine", "laundry", "bill")),
-        (("depense", "budget", "indispensable", "loyer", "courses", "achat", "prix"),
+        (("depense", "depenses", "budget", "indispensable", "indispensables", "loyer", "loyers", "course", "courses", "achat", "achats", "prix"),
          ("household", "expense", "expenses", "calculator", "receipt", "receipts",
           "utility bill", "utilities", "rent", "grocery", "groceries", "invoice",
           "bill", "cost of living", "shopping list", "price tag", "budget")),
