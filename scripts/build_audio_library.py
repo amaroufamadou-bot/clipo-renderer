@@ -122,40 +122,31 @@ def build_riser() -> None:
 
 
 def build_music(name: str, bpm: int, progression: list[tuple[int, ...]], duration: float = 48.0) -> None:
-    """Create a quiet, original vintage-piano-inspired finance bed (no samples)."""
+    """Create a smooth, original vintage chamber bed: no beat, clicks, ticks or percussive pulse."""
     count = int(RATE * duration)
-    beat = 60.0 / bpm
-    bar = beat * 4
     samples = [0.0] * count
-    # Sparse, warm chord voicings: low-mid register, rounded harmonics, no bright lead.
     roots = [48, 53, 57, 50, 48, 53, 55, 57]
-    for bar_index in range(int(math.ceil(duration / bar))):
-        chord = progression[bar_index % len(progression)]
-        base = roots[bar_index % len(roots)]
-        bar_start = bar_index * bar
-        # A soft chord on beat one and a very light answering note on beat three.
-        events = [(0.0, [base + n for n in chord[:3]], 0.34),
-                  (2.0 * beat, [base + chord[2] + 12], 0.15)]
-        for offset, notes, gain in events:
-            start = int((bar_start + offset) * RATE)
-            for semitone in notes:
-                freq = 440.0 * (2.0 ** ((semitone - 69) / 12.0))
-                length = min(int(2.2 * RATE), count - start)
-                phase = 0.0
-                for j in range(max(0, length)):
-                    t = j / RATE
-                    # Rounded piano-like partials with a quick soft attack and long decay.
-                    env = (1.0 - math.exp(-t / 0.028)) * math.exp(-t / 0.92)
-                    tone = (math.sin(phase) + 0.22 * math.sin(2 * phase) + 0.07 * math.sin(3 * phase))
-                    samples[start + j] += gain * 0.13 * env * tone / max(1, len(notes))
-                    phase += 2 * math.pi * freq / RATE
-    # A quiet, steady low-register pulse provides a subtle period-finance character.
-    for i in range(count):
-        t = i / RATE
-        pulse = 0.5 + 0.5 * math.sin(2 * math.pi * (bpm / 60.0) * t)
-        bass = math.sin(2 * math.pi * 55.0 * t) * (0.0015 + 0.0007 * pulse)
-        edge = min(1.0, t / 0.08, (duration - t) / 0.08)
-        samples[i] = (samples[i] + bass) * max(0.0, edge)
+    chord_duration = 8.0
+    for chord_index, start_time in enumerate([i * chord_duration for i in range(int(math.ceil(duration / chord_duration)))]):
+        chord = progression[chord_index % len(progression)]
+        base = roots[chord_index % len(roots)]
+        start = int(start_time * RATE)
+        end = min(count, int((start_time + chord_duration) * RATE))
+        length = max(0, end - start)
+        notes = [base + n for n in chord[:3]]
+        for semitone in notes:
+            freq = 440.0 * (2.0 ** ((semitone - 69) / 12.0))
+            phase = 0.0
+            for j in range(length):
+                t = j / RATE
+                attack = min(1.0, t / 1.8)
+                release = min(1.0, max(0.0, (length / RATE - t) / 1.8))
+                env = attack * release
+                tone = math.sin(phase) + 0.12 * math.sin(2 * phase) + 0.035 * math.sin(3 * phase)
+                gentle = 0.94 + 0.06 * math.sin(2 * math.pi * 0.07 * (start_time + t))
+                samples[start + j] += 0.012 * env * gentle * tone / len(notes)
+                phase += 2 * math.pi * freq / RATE
+    # No bass pulse, metronome, clicks, percussion, noise or repeated rhythmic accents.
     write_wav(name, samples)
 
 def build_music_library() -> None:
