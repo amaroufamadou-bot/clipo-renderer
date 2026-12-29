@@ -111,6 +111,45 @@ def brightness_gate(mean_luminance, minimum=38.0):
     return float(mean_luminance) >= minimum
 
 
+def scene_narration_pace_gate(manifest, max_words_per_second=2.8, min_words_per_second=0.65):
+    """Check narration speed scene by scene using retained audio duration metadata.
+
+    This is a conservative pace proxy, not phoneme-level speech alignment. It
+    catches scenes whose narration is likely rushed while allowing deliberate
+    pauses and short scene beats.
+    """
+    if not isinstance(manifest, list) or not manifest:
+        return False, "scene narration manifest missing"
+    rates = []
+    issues = []
+    token_pattern = r"\\b[\\wÀ-ÿ'-]+\\b"
+    for item in manifest:
+        if not isinstance(item, dict):
+            return False, "invalid scene record"
+        narration = str(item.get("narration", "")).strip()
+        try:
+            duration = float(item.get("duration_seconds", 0))
+        except (TypeError, ValueError):
+            duration = 0
+        words = len(re.findall(token_pattern, narration))
+        if not narration or duration <= 0 or words <= 0:
+            issues.append(f"{item.get('scene_id', '?')}: missing narration or duration")
+            continue
+        rate = words / duration
+        rates.append(rate)
+        if rate > max_words_per_second:
+            issues.append(f"{item.get('scene_id', '?')}: {rate*60:.0f} words/min (max {max_words_per_second*60:.0f})")
+        elif rate < min_words_per_second:
+            issues.append(f"{item.get('scene_id', '?')}: {rate*60:.0f} words/min (min {min_words_per_second*60:.0f})")
+    if issues:
+        return False, "; ".join(issues[:8])
+    if not rates:
+        return False, "no measurable narration scenes"
+    return True, (f"{len(rates)} scenes within {min_words_per_second*60:.0f}–"
+                  f"{max_words_per_second*60:.0f} words/min; "
+                  f"mean {mean(rates)*60:.0f} words/min, peak {max(rates)*60:.0f} words/min")
+
+
 def pale_palette_gate(frame_data, max_sustained_share=0.25, window=3):
     """Reject sustained pale styling without penalizing brief documentary shots.
 
@@ -323,6 +362,8 @@ def main():
         counts=meta.get("visual_source_counts",{})
         subtitle_complete, subtitle_detail = subtitle_word_coverage(SRT, manifest)
         check("Subtitle text matches full narration", subtitle_complete, subtitle_detail, "subtitles")
+        pace_ok, pace_detail = scene_narration_pace_gate(manifest)
+        check("Scene narration pace", pace_ok, pace_detail, "audio")
         manifest_ok=(isinstance(manifest,list) and all(
             isinstance(item,dict) and item.get("visual_type") in
             ("licensed_video","licensed_photo","original_animation")
