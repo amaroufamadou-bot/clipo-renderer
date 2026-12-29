@@ -25,7 +25,13 @@ Chaque objet doit contenir au minimum title, hook, script et cta. Le seul format
 
 ## Vidéos longues
 
-Le rendu long format est **désactivé**. Le moteur de scènes actuel est portrait 1080 × 1920. L'ancien convertisseur ajoutait des bandes floutées autour d'une image portrait et ne constituait pas une véritable composition 16:9. Les vidéos longues ne seront réactivées qu'après la création et les tests d'un moteur paysage natif 1920 × 1080.
+Le workflow **Wealth Factory FR — Vidéos longues 16:9** produit des masters natifs 1920 × 1080, 30 i/s, en français, sur la branche \`wealth-factory-long-form\`.
+
+- Le rendu assemble une piste audio PCM stéréo 48 kHz continue, puis encode l'AAC une seule fois à la fin afin d'éviter les discontinuités entre phrases.
+- Les sous-titres avancent aussi pendant les cartons de chapitre, sans afficher de texte sur ces cartons.
+- Les longues phrases sont découpées en unités de performance pour améliorer le rythme et la lisibilité.
+- La musique et les ambiances continues sont désactivées dans le master de diagnostic ; seul un whoosh discret marque les changements de chapitre.
+- Les livraisons restent en **Release brouillon**. Aucune publication YouTube automatique n'est effectuée.
 
 ## Déclenchement automatique
 
