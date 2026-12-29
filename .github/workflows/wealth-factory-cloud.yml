@@ -7,7 +7,11 @@ on:
         description: "Path to a reviewed, source-linked JSON brief in the repository"
         required: true
         type: string
-
+      internal_test:
+        description: "Internal unpublished test only; human fact-check and rights review remain pending"
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -25,12 +29,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate approved brief and compile the only permitted render input
+      - name: Validate brief and compile the only permitted render input
         id: approved
         env:
           WF_BRIEF_PATH: ${{ inputs.brief_path }}
+          WF_INTERNAL_TEST: ${{ inputs.internal_test }}
         run: |
-          python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved
+          if [ "$WF_INTERNAL_TEST" = "true" ]; then
+            python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved --internal-test
+          else
+            python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved
+          fi
           python - <<'PY'
           import json, os
           from pathlib import Path
@@ -59,7 +68,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Download Piper voice model to ephemeral runner
+      - name: Download French Piper voice model to ephemeral runner
         run: |
           mkdir -p models
           curl --fail --location --retry 3 --retry-all-errors \
@@ -89,11 +98,14 @@ jobs:
 
       - name: Report publication status
         if: always()
+        env:
+          WF_INTERNAL_TEST: ${{ inputs.internal_test }}
         run: |
           {
             echo "## Wealth Factory cloud production"
             echo ""
             echo "- Execution: GitHub-hosted runner"
+            echo "- Mode: ${WF_INTERNAL_TEST}"
             echo "- Render job outcome: ${{ steps.production.outcome }}"
             echo "- Publication: NOT PUBLISHED"
             echo "- Human review: REQUIRED"
