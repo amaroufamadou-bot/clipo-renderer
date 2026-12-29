@@ -22,6 +22,7 @@ def valid_plan():
                 "continuous_narration_checked": True,
                 "silence_reviewed": True,
                 "music_sfx_rights_reviewed": True,
+                "human_review_required": True,
             },
         }
     }
@@ -30,6 +31,17 @@ def valid_plan():
 class EditorialQualityTests(unittest.TestCase):
     def test_complete_plan_passes(self):
         self.assertEqual(validate_editorial_quality(valid_plan()), [])
+
+    def test_pending_audio_checks_are_allowed_only_with_human_review_required(self):
+        brief = valid_plan()
+        voice = brief["editorial_plan"]["voice_and_audio"]
+        voice["continuous_narration_checked"] = False
+        voice["silence_reviewed"] = False
+        voice["music_sfx_rights_reviewed"] = False
+        self.assertEqual(validate_editorial_quality(brief), [])
+        voice["human_review_required"] = False
+        errors = validate_editorial_quality(brief)
+        self.assertTrue(any("human_review_required" in error for error in errors))
 
     def test_missing_retention_and_financial_risks_block(self):
         brief = valid_plan()
