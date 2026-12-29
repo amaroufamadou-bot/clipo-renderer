@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clipo cloud renderer: English narration + animated editorial motion design."""
 from __future__ import annotations
-import json, os, re, subprocess, sys, wave, math
+import json, os, re, subprocess, sys, wave, math, hashlib
 from functools import lru_cache
 from pathlib import Path
 from textwrap import wrap
@@ -878,7 +878,21 @@ def main():
   source_record=next((x for x in footage_credits if x.get("path")==video_path),None) if video_path else None
   if video_path:
    source_record=next((x for x in footage_credits if x.get("source") and x.get("source") in str(video_path)),None)
-  scene_manifest.append({"scene":scene_index,"role":scene_kind,"narration":scene_text,"duration_seconds":round(scene_duration,2),"visual_type":source_type,"source":source_record or ({"file":str(photo_path)} if photo_path else {"description":"Original Wealth Factory animated scene"}),"editorial_relevance_review":"required"})
+  scene_manifest.append({
+   "scene":scene_index,
+   "scene_id":f"scene-{scene_index:03d}",
+   "role":scene_kind,
+   "narration":scene_text,
+   "narration_sha256":hashlib.sha256(scene_text.encode("utf-8")).hexdigest(),
+   "duration_seconds":round(scene_duration,2),
+   "visual_type":source_type,
+   "source":source_record or ({"file":str(photo_path)} if photo_path else {"description":"Original Wealth Factory animated scene"}),
+   "source_visual_file":Path(photo_path).name if photo_path else Path(images[scene_index-1]).name,
+   "voice_file":Path(wavs[scene_index-1]).name,
+   "rendered_clip_file":Path(clips[scene_index-1]).name,
+   "editable_assets":True,
+   "editorial_relevance_review":"required"
+  })
  meta={"title":title,"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium, speaker_id 0","voice_attribution":"Piper French (France) fr_FR-siwis-medium neural voice.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Piper fr_FR-siwis-medium at native length_scale 1.18 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 550 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
