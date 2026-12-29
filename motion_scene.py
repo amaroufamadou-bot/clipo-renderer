@@ -71,6 +71,15 @@ def text(d,s,xy,n=24,color=INK,b=True):
     d.text(xy,s,font=font(n,b),fill=color)
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
     d.rounded_rectangle(xy,radius=r,fill=fill,outline=outline,width=w)
+def composite_mascot(d,sprite,x,y,t,scale=1,pose=0):
+    """Place a transparent HD mascot sprite into the logical 540x960 scene."""
+    if sprite.mode != "RGBA":
+        sprite=sprite.convert("RGBA")
+    if sprite.getchannel("A").getbbox() is None:
+        raise ValueError("Mascot sprite must contain visible non-transparent pixels.")
+    composite_mascot(d,sprite,x,y,t,scale,pose)
+
+
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     """Composite one of the approved transparent HD Student Hustler poses."""
     root=Path(__file__).resolve().parent
