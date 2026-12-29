@@ -464,6 +464,7 @@ def main():
         if not default.is_file(): raise SystemExit("Brief par défaut introuvable.")
         batch=json.loads(default.read_text(encoding="utf-8"))
     if not isinstance(batch,list) or not 1<=len(batch)<=2: raise SystemExit("Le lot doit contenir 1 ou 2 vidéos longues.")
+    print("Optimisation active : rendu basse résolution interne, sortie 16:9.", flush=True)
     results=[render(item,i) for i,item in enumerate(batch,1)]
     (OUT/"index.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(results,ensure_ascii=False,indent=2))
