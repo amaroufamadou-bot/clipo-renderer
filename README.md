@@ -1,67 +1,51 @@
 # Wealth Factory — GitHub-hosted video production
 
-Wealth Factory is being migrated to a GitHub-first operating model. Production jobs run on **GitHub-hosted Actions runners**; your computer is not part of the production pipeline.
+Wealth Factory production runs on temporary **GitHub-hosted Actions runners**. The repository prepares, validates, renders and stores review candidates; it does not automatically publish them.
 
 ## Cloud production
 
-The workflow `.github/workflows/wealth-factory-cloud.yml` accepts a video title, hook, narration script, call to action and visual style. It then:
+Workflow: `.github/workflows/wealth-factory-cloud.yml`
 
-1. Checks out this repository on a temporary GitHub-hosted Ubuntu runner.
-2. Installs FFmpeg, fonts and the pinned Python dependencies.
-3. Downloads the Piper English voice model to the temporary runner.
-4. Runs the preflight and automated test suite.
-5. Renders a vertical 1080 × 1920 MP4 with narration, motion graphics and subtitles.
-6. Runs the mandatory technical and visual-proxy QA checks.
-7. Uploads the MP4, subtitles, contact sheet, metadata and QA report as a GitHub Actions artifact.
+1. Add a reviewed JSON episode brief inside the repository (see the mandatory [editorial standard](WEALTH_FACTORY_EDITORIAL_STANDARD.md)).
+2. Open **Actions → Wealth Factory cloud production → Run workflow**.
+3. Enter the repository-relative path to the brief in `brief_path` (for example, `episodes/my-episode/brief.json`).
+4. The runner validates source-linked claims, fact-check and asset-rights declarations, checks originality against archived scripts, and enforces the editorial plan.
+5. The runner installs the pinned dependencies and downloads the French Piper `fr_FR-siwis-medium` voice model.
+6. It renders the MP4, subtitles and metadata, then runs the existing technical and visual-proxy QA.
+7. Download the artifact from the completed workflow run. It includes the video, subtitles, contact sheet, QA report, research dossier and `editorial-plan.md`.
 
-No Python, FFmpeg, voice model or renderer installation is required on your computer. The runner is ephemeral; the artifact is the retained output. Artifacts are currently retained for 14 days.
+The runner is temporary; the artifact is retained for 14 days. No local Python, FFmpeg or voice-model installation is required.
 
-### Run a cloud production
+## Mandatory editorial gate
 
-After the cloud workflow is available on the repository's default branch:
+Every new brief must specify:
+- a distinct editorial format and a precise viewer promise;
+- how the episode differs from previous published videos;
+- a narrative arc from hook through context, explanation and example to CTA;
+- at least two meaningful retention devices;
+- visual storytelling, source display/citation plan, and financial assumptions, fees, risks and limits;
+- French narration direction, consistent “Wealth Factory” pronunciation, continuous narration and silence checks, and music/SFX rights review.
 
-1. Open the repository's **Actions** tab.
-2. Select **Wealth Factory cloud production**.
-3. Select **Run workflow**.
-4. Enter the title, hook, narration script and CTA; choose a visual style.
-5. Open the completed run and download its artifact.
+The preparation step writes an `editorial-plan.md` alongside the render input and research dossier. Missing or malformed editorial plans block rendering.
 
-The workflow is intentionally manual at this stage. It does not invent a script, approve its own factual research, or publish a video automatically.
+The checks validate the presence of editorial decisions; they do not prove that the declarations are true. Human fact-check, originality review, rights review and full-video inspection remain mandatory.
 
-## Quality gate
+## Technical quality gate
 
-The current verifier checks:
+The verifier checks MP4 integrity and full decode, codecs, resolution, frame rate and duration, sampled-frame detail, dark/clipped frames, palette resemblance, scene diversity, subtitle timing, metadata alignment and audio loudness/true-peak proxies. The weighted threshold is 78/100, with hard gates.
 
-- MP4 integrity, full-file decode, codecs, resolution, frame rate and duration
-- sampled-frame detail, dark/clipped frames, palette resemblance and scene diversity
-- subtitle timing and metadata alignment
-- audio loudness and true-peak proxies when measurable
-- a weighted score with a minimum publication threshold of 78/100
-
-A technical PASS is not proof of factual accuracy, originality, correct mascot anatomy, editorial value or artistic quality. Human review remains mandatory. REVIEW and FAIL outputs are blocked from release.
+A technical PASS is not proof of factual accuracy, originality, artistic quality or monetization eligibility. REVIEW and FAIL outputs are blocked from release.
 
 ## Publication safeguards
 
-Wealth Factory may research, draft, render, run QA and store review candidates without per-video permission. A successful render is never permission to publish. Candidate GitHub Releases remain drafts, and review-ready videos are marked **NOT PUBLISHED — HUMAN REVIEW REQUIRED**.
+A successful render is never permission to publish. The existing policy still requires human review and exact-video approval. The optional YouTube path is private staging only; there is no automatic public or unlisted publication.
 
-The optional YouTube workflow is private staging only. It requires the `youtube-private-approved` label from the account configured in `WEALTH_FACTORY_APPROVER`, and the uploader hard-codes and verifies private visibility. This does not authorize public or unlisted publication. No public-publication workflow exists; public release requires separate explicit approval for the exact MP4 and final metadata.
+See [PUBLICATION_POLICY.md](PUBLICATION_POLICY.md) and [WEALTH_FACTORY_EDITORIAL_STANDARD.md](WEALTH_FACTORY_EDITORIAL_STANDARD.md).
 
-See [PUBLICATION_POLICY.md](PUBLICATION_POLICY.md) for the mandatory repository-wide rule and regression tests.
+## Costs and limitations
 
-## Costs and limits
-
-- No vidIQ or paid AI-video generation credits are used by this renderer.
-- GitHub-hosted runners are not unlimited: execution time, concurrency, storage and artifact retention are subject to the repository's GitHub plan and Actions usage limits.
-- Piper model downloads and Wikimedia Commons image lookups require outbound internet access during a run.
-- The current renderer is procedural 2D motion design, not cinematic text-to-video generation.
-- The first cloud workflow is a single-video manual job. Automated editorial discovery, persistent topic state, scheduled batch production and platform publishing are not yet migrated.
-
-## Repository structure
-
-- `render.py`, `motion_scene.py`: video rendering and scene generation
-- `scripts/verify_video.py`: technical and visual-proxy QA
-- `wealth_factory/`: editorial validation, topic scouting and operating logic
-- `quality/wealth-factory-reference.json`: brand/quality reference profile
-- `.github/workflows/`: GitHub-hosted automation
-
-See [GitHub cloud production guide](docs/GITHUB_CLOUD.md) for the current cloud workflow and migration boundaries. The older [local fallback guide](docs/SELF_HOSTED.md) is not part of the production path.
+- The renderer uses Piper locally on the GitHub runner; it does not consume vidIQ or paid AI-video generation credits.
+- GitHub Actions quotas, concurrency, storage and artifact retention still apply.
+- The French Piper model and Wikimedia Commons lookups require outbound internet during the run.
+- The renderer is procedural 2D motion design, not cinematic text-to-video generation.
+- Automated topic discovery, persistent topic state, scheduled batch production and public platform publishing are not part of this manual workflow.
