@@ -32,6 +32,40 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Retrieve and validate the approved mascot pack
+        run: |
+          git fetch origin wealth-factory-english --depth=1
+          git show 'FETCH_HEAD:assets/wealth_factory_mascot_hd (1).zip' > /tmp/wf-mascot-hd.zip
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from PIL import Image
+          import io
+          assets = Path("assets")
+          assets.mkdir(exist_ok=True)
+          mapping = {
+              "student-hustler-standing-hd.webp": "student-hustler-standing-hd.png",
+              "student-hustler-pointing-hd.webp": "student-hustler-pointing-hd.png",
+              "student-hustler-presenting-hd.webp": "student-hustler-presenting-hd.png",
+          }
+          with ZipFile("/tmp/wf-mascot-hd.zip") as archive:
+              names = set(archive.namelist())
+              for target, source in mapping.items():
+                  hits = [name for name in names if name == source or name.endswith("/" + source)]
+                  if len(hits) != 1:
+                      raise SystemExit(f"Official mascot pose missing or duplicated: {source}")
+                  with Image.open(io.BytesIO(archive.read(hits[0]))) as image:
+                      image.load()
+                      if image.format != "PNG" or max(image.size) < 900 or min(image.size) < 250:
+                          raise SystemExit(f"Invalid official pose dimensions/format: {source} {image.size}")
+                      if "A" not in image.getbands() or image.getchannel("A").getbbox() is None:
+                          raise SystemExit(f"Official pose has no transparent background: {source}")
+                      output = io.BytesIO()
+                      image.convert("RGBA").save(output, format="WEBP", lossless=True, method=6)
+                  (assets / target).write_bytes(output.getvalue())
+          print("All three approved HD mascot poses installed and validated.")
+          PY
+
       - name: Validate brief and compile the only permitted render input
         id: approved
         env:
