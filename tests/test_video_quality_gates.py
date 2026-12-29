@@ -1,9 +1,17 @@
 import unittest
 
-from scripts.verify_video import brightness_gate, determine_status, pale_palette_gate, scene_narration_pace_gate, score_visual_relevance
+from scripts.verify_video import accepted_license_label, brightness_gate, determine_status, pale_palette_gate, scene_narration_pace_gate, score_visual_relevance
 
 
 class PostRenderQualityGateTests(unittest.TestCase):
+    def test_common_creative_commons_licence_labels_are_recognized(self):
+        for label in ("CC BY 4.0", "CC BY-SA 4.0", "CC0 1.0", "Public Domain", "Attribution 4.0"):
+            with self.subTest(label=label):
+                self.assertTrue(accepted_license_label(label))
+
+    def test_proprietary_label_is_not_mistaken_for_open_licence(self):
+        self.assertFalse(accepted_license_label("All rights reserved"))
+
     def test_all_measurable_checks_must_pass(self):
         checks = [{"status": "PASS"}, {"status": "PASS"}]
         self.assertEqual(determine_status(100, checks), "PASS")
