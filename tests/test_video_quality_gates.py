@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.verify_video import brightness_gate, determine_status
+from scripts.verify_video import brightness_gate, determine_status, pale_palette_gate
 
 
 class PostRenderQualityGateTests(unittest.TestCase):
@@ -24,6 +24,28 @@ class PostRenderQualityGateTests(unittest.TestCase):
 
     def test_phone_readable_video_passes_brightness_gate(self):
         self.assertTrue(brightness_gate(42.0))
+
+    def test_brief_pale_documentary_shot_does_not_fail_brand_gate(self):
+        frames = [
+            {"forbidden_palette_share": {"cream": 0.02, "beige": 0.02}},
+            {"forbidden_palette_share": {"cream": 0.34}},
+            {"forbidden_palette_share": {"mint": 0.02}},
+            {"forbidden_palette_share": {"tan": 0.03}},
+        ]
+        ok, _ = pale_palette_gate(frames)
+        self.assertTrue(ok)
+
+    def test_sustained_pale_palette_fails_brand_gate(self):
+        frames = [
+            {"forbidden_palette_share": {"cream": 0.18, "beige": 0.12}},
+            {"forbidden_palette_share": {"cream": 0.20, "mint": 0.10}},
+            {"forbidden_palette_share": {"beige": 0.18, "tan": 0.12}},
+        ]
+        ok, _ = pale_palette_gate(frames)
+        self.assertFalse(ok)
+
+    def test_missing_frame_samples_fail_brand_gate(self):
+        self.assertFalse(pale_palette_gate([])[0])
 
 
 if __name__ == "__main__":
