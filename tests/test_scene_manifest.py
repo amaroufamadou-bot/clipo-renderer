@@ -123,6 +123,21 @@ class SceneManifestTests(unittest.TestCase):
             ok, detail = validate_scene_manifest([scene], 1, folder)
             self.assertTrue(ok, detail)
 
+    def test_symlink_escape_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
+            folder = Path(tmp)
+            scene = self.make_scene(folder)
+            external = Path(outside) / "external.wav"
+            external.write_bytes(b"outside")
+            (folder / "voice.wav").unlink()
+            try:
+                (folder / "voice.wav").symlink_to(external)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlink creation is not supported on this runner")
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertFalse(ok)
+            self.assertIn("escapes", detail)
+
     def test_path_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
