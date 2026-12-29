@@ -89,8 +89,28 @@ def fit_lines(draw,text,fnt,max_width):
  if line: lines.append(line)
  return lines
 def draw_person(d,cx,cy,scale,accent,pose=0):
- # Never substitute the legacy procedural character for the approved Student Hustler HD mascot.
- raise RuntimeError("Legacy mascot rendering is disabled. Use the approved Student Hustler HD sprite assets.")
+ # Use only the approved Student Hustler HD pose; never draw a procedural substitute.
+ pose_name={0:"standing",1:"pointing",2:"presenting"}.get(int(pose)%3,"standing")
+ asset=ROOT/"assets"/f"student-hustler-{pose_name}-hd.webp"
+ try:
+  with Image.open(asset) as source:
+   source.load()
+   if source.format!="WEBP" or max(source.size)<900 or min(source.size)<250:
+    raise ValueError(f"Expected high-resolution WebP, got {source.format} {source.size}")
+   if "A" not in source.getbands() or source.getchannel("A").getbbox() is None:
+    raise ValueError("Approved mascot must retain transparent background")
+   sprite=source.convert("RGBA")
+ except Exception as exc:
+  raise RuntimeError(f"Official Student Hustler HD sprite unavailable: {asset}. No legacy fallback is permitted.") from exc
+ canvas=getattr(d,"_image",None)
+ if canvas is None:
+  raise RuntimeError("Cannot composite the official mascot onto this scene.")
+ target_h=max(1,int(580*scale))
+ target_w=max(1,int(target_h*sprite.width/sprite.height))
+ sprite=sprite.resize((target_w,target_h),Image.Resampling.LANCZOS)
+ left=int(cx-target_w/2)
+ top=int(cy-63*scale)
+ canvas.paste(sprite,(left,top),sprite)
 
 def draw_coin(d,x,y,r,accent):
  d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
