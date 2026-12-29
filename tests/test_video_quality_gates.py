@@ -35,6 +35,15 @@ class PostRenderQualityGateTests(unittest.TestCase):
         ok, _ = pale_palette_gate(frames)
         self.assertTrue(ok)
 
+    def test_mild_documentary_palette_variation_stays_within_tolerance(self):
+        frames = [
+            {"forbidden_palette_share": {"cream": 0.26}},
+            {"forbidden_palette_share": {"beige": 0.26}},
+            {"forbidden_palette_share": {"mint": 0.26}},
+        ]
+        ok, detail = pale_palette_gate(frames)
+        self.assertTrue(ok, detail)
+
     def test_sustained_pale_palette_fails_brand_gate(self):
         frames = [
             {"forbidden_palette_share": {"cream": 0.18, "beige": 0.12}},
