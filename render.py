@@ -198,7 +198,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  context_text=(context or "").lower()
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  is_savings_topic=any(k in context_text for k in ["filet de sécurité","filet de securite","épargne de précaution","epargne de precaution","imprévus financiers","imprevus financiers"])
- if (is_savings_topic and index not in (2,6)) or (not is_savings_topic and index%2!=0): return None
+ if (is_savings_topic and index not in (2,3)) or (not is_savings_topic and index%2!=0): return None
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
  relevant=()
