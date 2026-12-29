@@ -5,14 +5,14 @@
   "reference_style": {
     "palette": {
       "navy": [
-        16,
-        34,
-        53
+        48,
+        63,
+        75
       ],
       "anthracite": [
-        17,
-        24,
-        32
+        37,
+        53,
+        62
       ],
       "white": [
         255,
@@ -20,14 +20,14 @@
         255
       ],
       "orange": [
-        247,
-        143,
-        54
+        245,
+        171,
+        82
       ],
       "gold": [
-        217,
-        174,
-        85
+        220,
+        190,
+        115
       ]
     },
     "palette_tolerance_rgb": 42,
@@ -67,7 +67,8 @@
       "cream",
       "tan",
       "mint"
-    ]
+    ],
+    "palette_measurement_stage": "Rendered MP4 after the configured FFmpeg gamma/color grade; these are output-space samples, not source design tokens."
   },
   "scoring": {
     "minimum_publish_score": 78,
