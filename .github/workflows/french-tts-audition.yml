@@ -1,0 +1,94 @@
+name: French TTS audition
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/french-tts-audition.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compare-french-voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU-only audition engines
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "piper-tts==1.9.3" "paradis-tts==0.1.4" soundfile
+      - name: Generate identical French narration with both engines
+        run: |
+          mkdir -p audition
+          curl --fail --location --retry 3 \
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx" \
+            --output audition/fr_FR-siwis-medium.onnx
+          curl --fail --location --retry 3 \
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json" \
+            --output audition/fr_FR-siwis-medium.onnx.json
+          python - <<'PY'
+          import json, subprocess, time, wave
+          from pathlib import Path
+          import numpy as np
+          import soundfile as sf
+          from paradis_tts import ParadisTTS
+
+          text = """En 2027, commence par te protéger des imprévus financiers.
+          Une panne ou une facture imprévue peut déséquilibrer ton mois. Sans réserve, tu risques d'emprunter ou de sacrifier un projet.
+          Première étape : calcule tes dépenses indispensables. Deuxième étape : choisis un objectif réaliste, même modeste.
+          La Banque de France conseille d'évaluer sa capacité d'épargne et d'épargner régulièrement, sans mettre son budget dans le rouge.
+          Troisième étape : programme un virement automatique après tes revenus. Même une petite somme compte.
+          Garde cette réserve disponible et sans risque : elle sert aux imprévus, pas à chercher du rendement.
+          Commence progressivement, puis augmente quand ton budget le permet.
+          Abonne-toi à Wealth Factory pour progresser."""
+          out = Path("audition")
+          results = []
+
+          piper_path = out / "piper-reference.wav"
+          started = time.perf_counter()
+          subprocess.run([
+              "piper", "--model", str(out / "fr_FR-siwis-medium.onnx"),
+              "--length_scale", "1.18", "--noise_scale", "0.55",
+              "--noise_w", "0.65", "--sentence_silence", "0.55",
+              "--output_file", str(piper_path)
+          ], input=text, text=True, check=True)
+          elapsed = time.perf_counter() - started
+          with wave.open(str(piper_path), "rb") as wav:
+              duration = wav.getnframes() / wav.getframerate()
+              sample_rate = wav.getframerate()
+          results.append({"engine":"Piper fr_FR-siwis-medium","file":piper_path.name,
+                          "duration_seconds":round(duration,2),"sample_rate":sample_rate,
+                          "generation_seconds":round(elapsed,2),
+                          "real_time_factor":round(elapsed/duration,3)})
+
+          started = time.perf_counter()
+          engine = ParadisTTS(verbose=False)
+          audio = np.asarray(engine(text), dtype=np.float32)
+          elapsed = time.perf_counter() - started
+          paradis_path = out / "paradis-french.wav"
+          sf.write(str(paradis_path), audio, 24000, subtype="PCM_16")
+          duration = len(audio) / 24000
+          results.append({"engine":"Paradis-TTS 0.1.4","file":paradis_path.name,
+                          "duration_seconds":round(duration,2),"sample_rate":24000,
+                          "generation_seconds":round(elapsed,2),
+                          "real_time_factor":round(elapsed/duration,3),
+                          "model_license":"Apache-2.0; inspect bundled G2P dependency notices before redistribution"})
+          (out / "comparison.json").write_text(json.dumps({
+              "status":"SAMPLES_GENERATED_NOT_HUMAN_APPROVED",
+              "same_text":True,"word_count":len(text.split()),"results":results
+          }, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(results, ensure_ascii=False, indent=2))
+          PY
+      - name: Preserve audition WAV files and comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: french-tts-audition-${{ github.run_number }}
+          path: audition/
+          if-no-files-found: error
+          retention-days: 7
