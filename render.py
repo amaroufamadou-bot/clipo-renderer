@@ -547,6 +547,19 @@ def make_curve_sequence(folder, seed=1):
   d.text((58,ch-58),"PERIOD 1",font=font(14,True),fill=(240,240,240,175))
   d.text((cw-145,ch-58),"PERIOD 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
+def ensure_curve_sequence(folder, seed=1):
+ # A chart overlay must never be passed to FFmpeg unless its full image
+ # sequence exists. Rebuild it lazily if an earlier stage cleaned the folder.
+ folder=Path(folder)
+ expected=[folder/f"curve-{frame:03d}.png" for frame in range(120)]
+ if not all(path.is_file() and path.stat().st_size>0 for path in expected):
+  make_curve_sequence(folder,seed=seed)
+ missing=[path.name for path in expected if not path.is_file() or path.stat().st_size==0]
+ if missing:
+  raise RuntimeError(f"Animated chart asset sequence is incomplete: {missing[:5]}")
+ return expected[0]
+
+
 def synthesize(text,target):
  # Preserve the synthesized voice waveform: aggressive post-generation time-stretch
  # introduced metallic consonants and unstable syllables. Use a natural speaking
@@ -709,13 +722,15 @@ def main():
   live_camera=f"fps={FPS},scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,zoompan=z='min(zoom+0.0004,1.04)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},eq=brightness=-0.16:saturation=1.18,"+",".join(overlays)+",format=yuv420p"
   if video_path and Path(video_path).exists():
    if is_finance_topic and kind=="EXPLICATION" and i%2==0:
+    ensure_curve_sequence(curve_dir,seed=len(script))
     graph_input=str(curve_dir/"curve-%03d.png")
     graph_filter=f"[0:v]{live_camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=330:y=930:shortest=1,format=yuv420p[v]"
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
    else:
     run(["ffmpeg","-y","-stream_loop","-1","-i",str(video_path),"-i",str(wp),"-t",f"{dur:.3f}","-vf",live_camera,"-map","0:v","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   elif not is_history and kind=="EXPLICATION" and i%2==0 and style!="explainer-2d":
-   graph_input=str(curve_dir/"curve-%03d.png")
+   ensure_curve_sequence(curve_dir,seed=len(script))
+    graph_input=str(curve_dir/"curve-%03d.png")
    graph_filter=f"[0:v]{camera}[base];[2:v]format=rgba[chart];[base][chart]overlay=x=490:y=900:shortest=1,format=yuv420p[v]"
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-stream_loop","-1","-framerate",str(FPS),"-i",graph_input,"-t",f"{dur:.3f}","-filter_complex",graph_filter,"-map","[v]","-map","1:a","-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   else:
