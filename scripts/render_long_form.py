@@ -286,6 +286,28 @@ def probe_duration(path):
     data=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","json",str(path)],text=True))
     return float(data["format"]["duration"])
 
+def validate_srt_file(path, media_duration):
+    """Reject malformed, overlapping or out-of-range subtitle cues."""
+    content=Path(path).read_text(encoding="utf-8").strip()
+    if not content:
+        raise ValueError("Fichier SRT vide.")
+    pattern=re.compile(r"(?m)^\d+\n(\d{2}:\d{2}:\d{2},\d{3}) --> (\d{2}:\d{2}:\d{2},\d{3})\n(.+?)(?=\n\n|\Z)",re.S)
+    matches=list(pattern.finditer(content))
+    if not matches:
+        raise ValueError("Aucun sous-titre SRT valide.")
+    def seconds(stamp):
+        hh,mm,rest=stamp.split(":"); ss,ms=rest.split(",")
+        return int(hh)*3600+int(mm)*60+int(ss)+int(ms)/1000
+    previous_end=0.0
+    for match in matches:
+        start,end=seconds(match.group(1)),seconds(match.group(2))
+        if start < previous_end-0.01 or end <= start or end > media_duration+0.15:
+            raise ValueError(f"Chronologie SRT invalide : {match.group(0)[:80]}")
+        if not match.group(3).strip():
+            raise ValueError("Cue SRT vide.")
+        previous_end=end
+    return len(matches)
+
 def speech_to_pcm(source,target,duration=None):
     af="highpass=f=75,acompressor=threshold=-20dB:ratio=2:attack=12:release=140:makeup=2"
     if duration is not None: af+=f",apad,atrim=duration={duration:.6f}"
@@ -397,22 +419,25 @@ def render(item,index):
     thumb=folder/"thumbnail.jpg"; draw_chapter_card(thumb,item["title"],1,1)
     with Image.open(thumb) as im: im.resize((1280,720),Image.Resampling.LANCZOS).save(thumb,quality=94)
     make_timed_srt(subtitle_entries,folder/"subtitles.srt")
+    subtitle_count=validate_srt_file(folder/"subtitles.srt",duration)
     metadata={"title":item["title"],"description":item.get("description",""),
       "format":"Native 16:9 chapter-based editorial video","resolution":"1920x1080","aspect_ratio":"16:9",
       "fps":30,"duration_seconds":round(duration,2),"voice":voice,"voice_rate":rate,"voice_pitch":pitch,
       "audio_mix":"continuous 48 kHz stereo PCM timeline; one final AAC encode; narration normalized once; quiet chapter whoosh only; no continuous music or ambience",
-      "chapters":[c["title"] for c in chapters],"chapter_count":3,
+      "chapters":[c["title"] for c in chapters],"chapter_count":3,"subtitle_cues":subtitle_count,
       "visual_method":"kinetic editorial typography, symbolic finance graphics, 14-word performance beats, camera motion, chapter cards and official mascot overlays",
       "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback",
       "publication":"draft release only; never uploaded to YouTube by this workflow."}
     (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
     (folder/"credits.txt").write_text("Visuels : compositions graphiques originales générées par Clipo.\nVoix : Edge TTS.\nMusique : aucune musique de fond dans ce master de diagnostic.\nEffets : un whoosh discret aux changements de chapitre uniquement.\n",encoding="utf-8")
-    probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_name,width,height,sample_rate","-of","json",str(video)],text=True))
+    probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_type,codec_name,width,height,sample_rate,duration","-of","json",str(video)],text=True))
     streams=probe.get("streams",[])
     v=next((x for x in streams if x.get("codec_name")=="h264"),None)
     aud=next((x for x in streams if x.get("codec_name")=="aac"),None)
     if not v or (v.get("width"),v.get("height"))!=(1920,1080) or not aud or aud.get("sample_rate")!="48000":
         raise ValueError("Contrôle final du master refusé.")
+    if v.get("duration") and aud.get("duration") and abs(float(v["duration"])-float(aud["duration"]))>0.15:
+        raise ValueError("Décalage entre la durée des flux audio et vidéo.")
     if abs(sum(sec for _,sec in subtitle_entries)-duration)>1.0:
         raise ValueError("Durée des sous-titres incohérente avec le master.")
     return {"title":item["title"],"folder":folder.name,"duration_seconds":round(duration,2),
