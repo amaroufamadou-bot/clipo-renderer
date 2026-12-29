@@ -320,9 +320,9 @@ def main():
             haystack=(str(source.get("title",""))+" "+str(source.get("description",""))).lower()
             narration=str(item.get("narration","")).lower()
             if any(term in narration for term in ("panne","facture","imprévu","imprevu")):
-                terms=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine","cash","money")
+                terms=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine","laundry","laundromat","cash","money")
             elif any(term in narration for term in ("dépense","depense","budget","indispensable")):
-                terms=("budget","bill","household","expense","calculator","personal finance","money","cash")
+                terms=("budget","bill","household","expense","calculator","personal finance","money","cash","debt","credit","dollar","currency","banknote","emergency","funds","spending plan")
             elif any(term in narration for term in ("virement","revenu","automatique")):
                 terms=("bank","transfer","mobile banking","online banking","payment","money")
             else:
