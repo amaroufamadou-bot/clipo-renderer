@@ -129,6 +129,32 @@ jobs:
         id: production
         run: python scripts/run_local.py --input "${{ steps.approved.outputs.render_input }}"
 
+      - name: Generate three branded thumbnail concepts for human review
+        if: steps.production.outcome == 'success'
+        env:
+          WF_BRIEF_PATH: ${{ github.event_name == 'push' && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
+          WF_EPISODE_ID: ${{ steps.approved.outputs.episode_id }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          brief = json.loads(Path(os.environ["WF_BRIEF_PATH"]).read_text(encoding="utf-8"))
+          titles = brief.get("thumbnail_titles") or [brief["title"]]
+          if not isinstance(titles, list) or not 1 <= len(titles) <= 3:
+              raise SystemExit("thumbnail_titles must contain one to three title options.")
+          if any(not isinstance(title, str) or not title.strip() or len(title) > 100 for title in titles):
+              raise SystemExit("Every thumbnail title must be non-empty text of at most 100 characters.")
+          command = [
+              sys.executable, "scripts/thumbnail_variants.py",
+              "--video", f"work/{os.environ['WF_EPISODE_ID']}/clipo-video.mp4",
+              "--output-dir", f"work/{os.environ['WF_EPISODE_ID']}/thumbnails",
+              "--mascot", "assets/student-hustler-standing-hd.webp",
+          ]
+          for title in titles:
+              command.extend(["--title", title])
+          subprocess.run(command, check=True)
+          PY
+
       - name: Preserve video, subtitles, contact sheet and QA report
         if: always()
         uses: actions/upload-artifact@v4
