@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from PIL import Image
@@ -142,6 +143,9 @@ def regenerate(folder: Path, scene_id: str, replacement: Path | None = None,
     duration = float(scene["duration_seconds"])
     preview_clip = folder / f"{scene_id}-replacement.mp4"
     if semantic:
+        project_root = Path(__file__).resolve().parents[1]
+        if str(project_root) not in sys.path:
+            sys.path.insert(0, str(project_root))
         from motion_scene import render_motion_scene
         render_motion_scene(
             preview_clip, voice, scene["narration"],
