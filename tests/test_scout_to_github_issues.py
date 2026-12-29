@@ -1,9 +1,19 @@
 import unittest
 
-from scripts.scout_to_github_issues import candidate_issue_payload
+from scripts.scout_to_github_issues import candidate_issue_payload, scout_exit_code
 
 
 class ScoutIssueTests(unittest.TestCase):
+    def test_partial_feed_outage_keeps_scout_workflow_successful(self):
+        self.assertEqual(scout_exit_code({
+            "feeds": 3, "successful_feeds": 2, "rejected_feeds": [{"error": "HTTP 403"}]
+        }), 0)
+
+    def test_all_feed_outages_fail_scout_workflow(self):
+        self.assertEqual(scout_exit_code({
+            "feeds": 3, "successful_feeds": 0, "rejected_feeds": [{"error": "HTTP 403"}]
+        }), 1)
+
     def test_candidate_is_marked_unverified(self):
         title, body = candidate_issue_payload({
             "title": "Small business cash flow report",
