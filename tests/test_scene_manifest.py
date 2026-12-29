@@ -30,6 +30,41 @@ class SceneManifestTests(unittest.TestCase):
         ):
             scene[hash_key] = hashlib.sha256((folder / scene[file_key]).read_bytes()).hexdigest()
 
+    def add_source_metadata_fingerprint(self, scene):
+        import json
+        source = scene.get("source", {})
+        payload = json.dumps(source, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        scene["source_metadata_sha256"] = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+    def test_source_metadata_fingerprint_matches_attribution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scene = self.make_scene(folder)
+            scene["source"] = {
+                "title": "Household budget planning",
+                "license": "CC BY 4.0",
+                "source": "https://example.org/source",
+                "artist": "Example Author",
+            }
+            self.add_source_metadata_fingerprint(scene)
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertTrue(ok, detail)
+
+    def test_tampered_source_licence_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scene = self.make_scene(folder)
+            scene["source"] = {
+                "title": "Household budget planning",
+                "license": "CC BY 4.0",
+                "source": "https://example.org/source",
+            }
+            self.add_source_metadata_fingerprint(scene)
+            scene["source"]["license"] = "Public Domain"
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertFalse(ok)
+            self.assertIn("metadata fingerprint mismatch", detail)
+
     def test_scene_asset_fingerprints_match_retained_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
