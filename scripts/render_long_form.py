@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Punchy chapter-based 16:9 French renderer for Wealth Factory."""
 from __future__ import annotations
-import argparse, asyncio, json, os, re, shutil, subprocess, wave
+import argparse, asyncio, json, os, re, shutil, subprocess, wave, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+import motion_scene
 OUT = ROOT / "long-form-output"
 AUDIO_LIBRARY = ROOT / "assets" / "audio" / "generated"
 W, H = 1920, 1080
@@ -43,8 +46,8 @@ def split_performance_beats(text):
     for sentence in split_sentences(text):
         remaining=sentence.split()
         while len(remaining)>10:
-            cut=14
-            # Prefer a natural pause in the last third of the beat without dropping punctuation.
+            cut=10
+            # Prefer a natural pause in the last third of the beat without exceeding ten words.
             for i in range(9,5,-1):
                 if remaining[i].endswith((",", ";", ":", "—", "–")):
                     cut=i+1
@@ -337,8 +340,29 @@ def should_add_transition_sfx(kind):
     return kind == "card"
 
 
+def motion_landscape_clip(source, output):
+    """Place an animated illustrated scene into a clean 16:9 composition."""
+    graph=(
+        "[0:v]split=2[bg][fg];"
+        "[bg]scale=1920:1080:force_original_aspect_ratio=increase,"
+        "crop=1920:1080,boxblur=32:18,eq=brightness=0.07:contrast=1.03:saturation=1.08[background];"
+        "[fg]scale=608:1080:force_original_aspect_ratio=decrease,"
+        "eq=brightness=0.03:contrast=1.04:saturation=1.06[foreground];"
+        "[background][foreground]overlay=(W-w)/2:(H-h)/2,"
+        "drawbox=x=654:y=0:w=612:h=1080:color=0xE2B864@0.48:t=3,format=yuv420p[out]"
+    )
+    run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(source),
+         "-filter_complex",graph,"-map","[out]","-an","-c:v","libx264",
+         "-preset","veryfast","-crf","18","-r","30","-pix_fmt","yuv420p",
+         "-movflags","+faststart",str(output)])
+
+
 def render(item,index):
     validate_item(item); OUT.mkdir(parents=True,exist_ok=True)
+    motion_scene.ACTIVE_TIME_OFFSET=0.0
+    motion_scene.LAST_SCENE_FRAME=None
+    motion_scene.LAST_ACTIVE_SHOT=None
+    motion_scene.ACTIVE_SCENE_INDEX=0
     folder=OUT/f"video-{index:02d}"
     if folder.exists(): shutil.rmtree(folder)
     folder.mkdir(parents=True)
@@ -361,16 +385,24 @@ def render(item,index):
     asyncio.run(generate_tts_batch(specs,voice,rate,pitch,folder,concurrency=3))
 
     video_parts=[]; audio_parts=[]; subtitle_entries=[]
-    def add_speech(text,label,chapter,number):
+    total_visual_scenes=scene_no+1
+    visual_context=item["title"]+" "+item["script"][:1800]
+    def add_speech(text,label,chapter,number,scene_kind):
         audio=folder/f"{label}.mp3"; duration=probe_duration(audio)
-        still=folder/f"{label}.png"
-        draw_scene(still,text,number,max(1,scene_no),item.get("series","WEALTH FACTORY"),chapter)
-        clip=folder/f"{label}.mp4"; video_clip(still,duration,clip,number)
+        pcm=folder/f"{label}.wav"; speech_to_pcm(audio,pcm,duration)
+        portrait_motion=folder/f"{label}-motion-portrait.mp4"
+        motion_scene.render_motion_scene(portrait_motion,pcm,text,number,total_visual_scenes,
+                                         duration,scene_kind,context=visual_context)
+        clip=folder/f"{label}.mp4"
+        motion_landscape_clip(portrait_motion,clip)
         clip_duration=probe_duration(clip)
-        pcm=folder/f"{label}.wav"; speech_to_pcm(audio,pcm,clip_duration)
+        if abs(clip_duration-duration)>0.02:
+            aligned_pcm=folder/f"{label}-aligned.wav"
+            speech_to_pcm(audio,aligned_pcm,clip_duration)
+            pcm=aligned_pcm
         video_parts.append(clip); audio_parts.append(pcm)
         subtitle_entries.append((text,clip_duration))
-    add_speech(item["hook"].strip(),"intro","INTRODUCTION",0)
+    add_speech(item["hook"].strip(),"intro","INTRODUCTION",0,"HOOK")
     for ci,chapter,entries in chapter_specs:
         card=folder/f"chapter-{ci:02d}.png"
         draw_chapter_card(card,chapter["title"],ci,len(chapters))
@@ -379,8 +411,8 @@ def render(item,index):
         card_to_pcm(AUDIO_LIBRARY/"transition-whoosh.wav",pcm,3.2)
         video_parts.append(clip); audio_parts.append(pcm); subtitle_entries.append(("",3.2))
         for text,label,number in entries:
-            add_speech(text,label,chapter["title"],number)
-    add_speech(item["cta"].strip(),"outro","CONCLUSION",scene_no)
+            add_speech(text,label,chapter["title"],number,"EXPLICATION")
+    add_speech(item["cta"].strip(),"outro","CONCLUSION",scene_no,"CALL TO ACTION")
 
     # Silent video segments are concatenated independently; all speech is decoded to
     # 48 kHz stereo PCM, concatenated without AAC padding, then encoded to AAC once.
@@ -406,11 +438,11 @@ def render(item,index):
       "fps":30,"duration_seconds":round(duration,2),"voice":voice,"voice_rate":rate,"voice_pitch":pitch,
       "audio_mix":"continuous 48 kHz stereo PCM timeline; one final AAC encode; slower narration; audible chapter transition sting; no continuous ticking or ambience",
       "chapters":[c["title"] for c in chapters],"chapter_count":3,"subtitle_cues":subtitle_count,
-      "visual_method":"animated editorial motion graphics, camera drift, moving light sweeps, progress rails, symbolic finance graphics, 10-word beats, chapter cards and official mascot overlays",
+      "visual_method":"full-frame animated illustrated scenes with topic-specific cutaways, moving props, speech-reactive approved mascot, eased scene changes, 16:9 cinematic side-fill and chapter cards",
       "mascot":"Student Hustler; official HD sprites preferred with legacy pose fallback",
       "publication":"draft release only; never uploaded to YouTube by this workflow."}
     (folder/"metadata.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
-    (folder/"credits.txt").write_text("Visuels : compositions graphiques originales générées par Clipo.\nVoix : Edge TTS.\nMusique : aucune musique de fond dans ce master de diagnostic.\nEffets : un whoosh discret aux changements de chapitre uniquement.\n",encoding="utf-8")
+    (folder/"credits.txt").write_text("Visuels : compositions graphiques originales générées par Clipo.\nVoix : Edge TTS.\nMusique : aucune musique de fond dans ce master de diagnostic.\nEffets : un whoosh court et audible aux changements de chapitre uniquement.\n",encoding="utf-8")
     probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_type,codec_name,width,height,sample_rate,duration","-of","json",str(video)],text=True))
     streams=probe.get("streams",[])
     v=next((x for x in streams if x.get("codec_name")=="h264"),None)
