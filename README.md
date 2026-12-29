@@ -40,6 +40,16 @@ python scripts/regenerate_scene.py \
 
 Semantic mode reuses the scene's existing voice and narration, invokes the native topic-aware motion-scene compositor, then extracts a poster frame for the editable manifest. Visual mode animates a replacement image. Both modes reassemble the full MP4 with original transitions, subtitles and music, preserve the original clip as `scene-003-original-clip.mp4`, and run mandatory QA. Human review of relevance, rights and final presentation remains required; the command never publishes.
 
+### Browser-based scene editor
+
+After downloading and extracting an episode artifact, open a local scene editor:
+
+```bash
+python scripts/scene_editor.py --work-dir /path/to/extracted/episode --port 8765
+```
+
+Open `http://127.0.0.1:8765` on the same computer. The page lists every scene, its narration, duration and current visual. Each scene can be regenerated with the native semantic animation or with a replacement PNG/JPG/WebP image (20 MB maximum). The editor previews the current episode and refreshed scenes, validates the selected scene ID, restricts asset paths and file types, and runs the mandatory QA after reassembly. It binds only to loopback; it is not exposed as a public service. Human review remains mandatory and nothing is published.
+
 ## Mandatory editorial gate
 
 Every new brief must specify:
