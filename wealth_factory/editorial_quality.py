@@ -23,7 +23,7 @@ def validate_editorial_quality(brief: Any) -> list[str]:
         return ["Editorial quality gate: required editorial_plan object is missing."]
 
     fmt = plan.get("format")
-    if fmt not in FORMATS:
+    if not isinstance(fmt, str) or fmt not in FORMATS:
         errors.append("Editorial plan: format must be one of " + ", ".join(sorted(FORMATS)) + ".")
 
     for field, minimum in (
