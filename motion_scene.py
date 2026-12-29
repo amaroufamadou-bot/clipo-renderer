@@ -159,13 +159,13 @@ def semantic(phrase, context=""):
 
 def draw_reference_layout(d, phrase, index, total, kind, category, t, title, context):
     """Anime-inspired editorial staging based on the user's vertical reference."""
-    ink=(35,34,32); cream=(249,246,235); burgundy=(126,43,53)
-    green=(52,133,91); mustard=(222,168,75); muted=(226,219,201)
+    ink=(245,247,250); cream=(16,34,53); burgundy=(247,143,54)
+    green=(247,143,54); mustard=(217,174,85); muted=(58,78,96)
     d.rectangle((0,0,SW,SH),fill=cream)
     for yy in range(18,SH,34):
         for xx in range(14,SW,34):
-            d.ellipse((xx,yy,xx+2,yy+2),fill=(226,220,207))
-    rounded(d,(25,24,208,64),(226,239,222),green,15,2)
+            d.ellipse((xx,yy,xx+2,yy+2),fill=(38,54,70))
+    rounded(d,(25,24,208,64),(28,48,62),green,15,2)
     text(d,("THE BIG PICTURE" if "guerre" in context.lower() or "histoire" in context.lower() else "KEY TAKEAWAY"),(39,35),15,green)
     words=phrase.split()
     headline=" ".join(words[:6]).upper()
@@ -173,15 +173,15 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
     text(d,headline[:34],(26,91),25,ink)
     d.rectangle((27,132,165,139),fill=burgundy)
     text(d,f"{index:02d} / {total:02d}",(450,35),13,(105,98,87))
-    rounded(d,(24,174,516,598),(255,253,247),muted,25,3)
-    d.ellipse((355,205,474,324),fill=(247,224,177))
-    d.rectangle((42,500,498,570),fill=(239,231,214))
+    rounded(d,(24,174,516,598),(22,35,49),muted,25,3)
+    d.ellipse((355,205,474,324),fill=(217,174,85))
+    d.rectangle((42,500,498,570),fill=(28,42,56))
     for k in range(5):
-        d.line((55+k*95,195,55+k*95,560),fill=(235,229,216),width=1)
+        d.line((55+k*95,195,55+k*95,560),fill=(38,54,70),width=1)
     if any(w in context.lower() for w in ("histoire","guerre","1939","shoah")):
-        rounded(d,(58,238,330,475),(239,232,212),(151,127,99),12,2)
-        d.polygon([(105,284),(146,263),(177,287),(214,273),(257,311),(239,355),(202,368),(185,414),(143,393),(118,350)],fill=(204,194,169),outline=(125,111,91))
-        for k in range(4): d.line((95,420+k*8,292,420+k*8),fill=(169,153,126),width=2)
+        rounded(d,(58,238,330,475),(28,42,56),(151,127,99),12,2)
+        d.polygon([(105,284),(146,263),(177,287),(214,273),(257,311),(239,355),(202,368),(185,414),(143,393),(118,350)],fill=(58,78,96),outline=(125,111,91))
+        for k in range(4): d.line((95,420+k*8,292,420+k*8),fill=(58,78,96),width=2)
         text(d,"1939–1945",(90,245),18,burgundy)
         d.line((82,535,455,535),fill=burgundy,width=4)
         for x,lab in [(95,"1939"),(210,"1942"),(325,"1944"),(440,"1945")]:
@@ -199,16 +199,16 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         text(d,"GROWTH",(112,465),15,green)
         coin(d,275,260,27,t)
     elif category=="work":
-        rounded(d,(75,270,312,435),(227,237,232),green,14,2)
+        rounded(d,(75,270,312,435),(28,48,62),green,14,2)
         d.rectangle((105,310,280,327),fill=green)
-        d.rectangle((105,350,245,363),fill=(173,191,177))
-        d.rectangle((105,385,265,398),fill=(173,191,177))
+        d.rectangle((105,350,245,363),fill=(58,78,96))
+        d.rectangle((105,385,265,398),fill=(58,78,96))
         text(d,"ACTIVITY",(116,455),15,green)
     else:
-        rounded(d,(82,260,310,440),(239,235,222),mustard,18,3)
-        d.ellipse((145,292,245,392),fill=(255,225,143),outline=mustard,width=5)
+        rounded(d,(82,260,310,440),(28,42,56),mustard,18,3)
+        d.ellipse((145,292,245,392),fill=(217,174,85),outline=mustard,width=5)
         text(d,"IDEA",(166,325),24,burgundy)
-    rounded(d,(25,755,350,905),(255,253,247),muted,20,2)
+    rounded(d,(25,755,350,905),(22,35,49),muted,20,2)
     text(d,{"ACCROCHE":"HOOK","CONTEXTE":"CONTEXT","CONCEPT":"CONCEPT","EXEMPLE":"EXAMPLE","MÉCANISME":"MECHANISM","EXPLICATION":"EXPLANATION","CONSÉQUENCE":"CONSEQUENCE","À RETENIR":"KEY TAKEAWAY","APPEL À L'ACTION":"CALL TO ACTION"}.get(kind,kind.upper())[:22],(45,778),13,green)
     caption=" ".join(words[6:13]) if len(words)>6 else phrase
     if len(caption)>29: caption=caption[:26].rsplit(" ",1)[0]+"…"
