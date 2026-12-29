@@ -273,7 +273,7 @@ def main():
               len(video_paths)==len(unique_video_paths),
               f"{len(video_paths)} documentary scenes use {len(unique_video_paths)} distinct source files; repeated source files are rejected",
               "editorial_provenance")
-        licence_pattern=re.compile(r"CC0|Public Domain|CC BY(?:-SA)?(?:\\s|$)|Attribution",re.I)
+        licence_pattern=re.compile(r"CC0|Public Domain|CC BY(?:-SA)?(?:\s|$)|Attribution",re.I)
         video_licences=[]
         for item in video_scenes:
             source=item.get("source") if isinstance(item.get("source"),dict) else {}
@@ -282,10 +282,31 @@ def main():
         check("Documentary licence evidence retained",licences_ok,
               f"{sum(bool(licence_pattern.search(value)) for value in video_licences)}/{len(video_scenes)} documentary scenes retain an accepted licence label",
               "editorial_provenance")
+        relevant_video_count=0
+        relevance_details=[]
+        for item in video_scenes:
+            source=item.get("source") if isinstance(item.get("source"),dict) else {}
+            haystack=(str(source.get("title",""))+" "+str(source.get("description",""))).lower()
+            narration=str(item.get("narration","")).lower()
+            if any(term in narration for term in ("panne","facture","imprévu","imprevu")):
+                terms=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine","cash","money")
+            elif any(term in narration for term in ("dépense","depense","budget","indispensable")):
+                terms=("budget","bill","household","expense","calculator","personal finance","money","cash")
+            elif any(term in narration for term in ("virement","revenu","automatique")):
+                terms=("bank","transfer","mobile banking","online banking","payment","money")
+            else:
+                terms=("saving","savings","money","coin","cash","piggy bank","bank")
+            relevant=any(term in haystack for term in terms)
+            relevant_video_count+=int(relevant)
+            relevance_details.append(f"{item.get('scene_id','?')}:{'relevant' if relevant else 'unmatched'}")
+        relevance_ok=bool(video_scenes) and relevant_video_count==len(video_scenes)
+        check("Footage relevance to narrated scene",relevance_ok,
+              f"{relevant_video_count}/{len(video_scenes)} documentary scenes match their narration ({', '.join(relevance_details)})",
+              "editorial_provenance")
         if savings_topic:
             check("Real footage coverage for emergency-savings topic",
-                  licensed_video_count>=2 and len(unique_video_paths)>=2 and licences_ok,
-                  f"{licensed_video_count} relevant, licence-checked scenes across {len(unique_video_paths)} distinct files; minimum 2 distinct sources required",
+                  licensed_video_count>=2 and len(unique_video_paths)>=2 and licences_ok and relevant_video_count>=2,
+                  f"{licensed_video_count} licence-checked scenes, {len(unique_video_paths)} distinct files, {relevant_video_count} narration-matched scenes; minimum 2 distinct relevant sources required",
                   "editorial_provenance")
         total_sources=sum(int(counts.get(k,0) or 0) for k in
                           ("licensed_video","licensed_photo","original_animation"))
