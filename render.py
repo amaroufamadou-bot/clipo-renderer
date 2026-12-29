@@ -781,10 +781,10 @@ def main():
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   visual_context=title+" "+hook+" "+script
   video=fetch_licensed_video(phrase,video_dir,i,visual_context) if (style!="explainer-2d" or is_savings_topic) else None
-  if video: footage_credits.append({k:v for k,v in video.items() if k!="path"})
+  if video: footage_credits.append(dict(video))
   footage.append(video.get("path") if video else None)
   photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
-  if photo: photo_credits.append({k:v for k,v in photo.items() if k!="path"})
+  if photo: photo_credits.append(dict(photo))
   photos.append(photo.get("path") if photo else None)
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  raw=sum(durations)
@@ -882,9 +882,8 @@ def main():
  scene_manifest=[]
  for scene_index,((scene_kind,scene_text),scene_duration,photo_path,video_path) in enumerate(zip(segments,durations,photos,footage),1):
   source_type="licensed_video" if video_path else ("licensed_photo" if photo_path else "original_animation")
-  source_record=next((x for x in footage_credits if x.get("path")==video_path),None) if video_path else None
-  if video_path:
-   source_record=next((x for x in footage_credits if x.get("source") and x.get("source") in str(video_path)),None)
+  source_record=(next((x for x in footage_credits if x.get("path")==video_path),None) if video_path else
+                 next((x for x in photo_credits if x.get("path")==photo_path),None) if photo_path else None)
   scene_manifest.append({
    "scene":scene_index,
    "scene_id":f"scene-{scene_index:03d}",
