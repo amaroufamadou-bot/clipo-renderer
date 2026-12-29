@@ -22,6 +22,32 @@ class SceneManifestTests(unittest.TestCase):
             "rendered_clip_file": names[2],
         }
 
+    def add_asset_fingerprints(self, folder, scene):
+        for file_key, hash_key in (
+            ("source_visual_file", "source_visual_sha256"),
+            ("voice_file", "voice_sha256"),
+            ("rendered_clip_file", "rendered_clip_sha256"),
+        ):
+            scene[hash_key] = hashlib.sha256((folder / scene[file_key]).read_bytes()).hexdigest()
+
+    def test_scene_asset_fingerprints_match_retained_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scene = self.make_scene(folder)
+            self.add_asset_fingerprints(folder, scene)
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertTrue(ok, detail)
+
+    def test_tampered_scene_asset_is_rejected_by_fingerprint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scene = self.make_scene(folder)
+            self.add_asset_fingerprints(folder, scene)
+            (folder / "clip.mp4").write_bytes(b"modified clip")
+            ok, detail = validate_scene_manifest([scene], 1, folder)
+            self.assertFalse(ok)
+            self.assertIn("fingerprint mismatch", detail)
+
     def test_valid_manifest_and_retained_assets(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
