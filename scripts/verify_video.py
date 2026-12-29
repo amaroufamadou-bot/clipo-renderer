@@ -73,6 +73,35 @@ def brightness_gate(mean_luminance, minimum=38.0):
     return float(mean_luminance) >= minimum
 
 
+def validate_scene_manifest(manifest, scene_count, base_dir):
+    """Validate stable scene IDs, narration fingerprints and retained editable assets."""
+    if not isinstance(manifest, list) or len(manifest) != scene_count or not manifest:
+        return False, "scene count does not match the manifest"
+    seen = set()
+    required_files = ("source_visual_file", "voice_file", "rendered_clip_file")
+    for item in manifest:
+        if not isinstance(item, dict):
+            return False, "scene record is not an object"
+        scene_id = item.get("scene_id")
+        if not isinstance(scene_id, str) or not re.fullmatch(r"scene-\\d{3}", scene_id) or scene_id in seen:
+            return False, "scene IDs must be unique scene-NNN values"
+        seen.add(scene_id)
+        narration = item.get("narration")
+        fingerprint = item.get("narration_sha256")
+        if not isinstance(narration, str) or not narration.strip() or not isinstance(fingerprint, str):
+            return False, f"{scene_id}: narration or fingerprint missing"
+        expected = hashlib.sha256(narration.encode("utf-8")).hexdigest()
+        if fingerprint != expected:
+            return False, f"{scene_id}: narration fingerprint mismatch"
+        for key in required_files:
+            filename = item.get(key)
+            if not isinstance(filename, str) or not filename or Path(filename).name != filename:
+                return False, f"{scene_id}: unsafe or missing {key}"
+            if not (Path(base_dir) / filename).is_file():
+                return False, f"{scene_id}: retained asset {filename} is missing"
+    return True, f"{len(manifest)} scene records with unique IDs, matching narration hashes and retained assets"
+
+
 def determine_status(score, checks, publish_threshold=78, hard_threshold=65):
     """A single failed measurable quality gate must prevent PASS."""
     if not isinstance(checks, list) or not checks:
@@ -220,13 +249,17 @@ def main():
     if meta_ok:
         manifest=meta.get("scene_manifest",[])
         counts=meta.get("visual_source_counts",{})
-        manifest_ok=(isinstance(manifest,list) and len(manifest)==int(meta.get("scenes",0))
-                     and all(isinstance(item,dict) and item.get("visual_type") in
-                             ("licensed_video","licensed_photo","original_animation")
-                             and str(item.get("narration","")).strip() for item in manifest))
+        manifest_ok=(isinstance(manifest,list) and all(
+            isinstance(item,dict) and item.get("visual_type") in
+            ("licensed_video","licensed_photo","original_animation")
+            and str(item.get("narration","")).strip() for item in manifest))
+        manifest_assets_ok, manifest_detail = validate_scene_manifest(
+            manifest, int(meta.get("scenes",0)), META.parent
+        )
         check("Per-scene visual provenance",manifest_ok,
               f"{len(manifest)} scene records for {meta.get('scenes',0)} scenes; every scene must identify narration and visual type",
               "editorial_provenance")
+        check("Scene-level editable asset manifest",manifest_assets_ok,manifest_detail,"editorial_provenance")
         savings_topic=any(term in str(meta.get("title","")).lower() for term in
                           ("filet de sécurité","filet de securite","épargne de précaution","epargne de precaution"))
         licensed_video_count=int(counts.get("licensed_video",0) or 0)
