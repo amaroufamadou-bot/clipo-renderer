@@ -203,6 +203,16 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
         expected = hashlib.sha256(narration.encode("utf-8")).hexdigest()
         if fingerprint != expected:
             return False, f"{scene_id}: narration fingerprint mismatch"
+        if "source_metadata_sha256" in item:
+            source_record = item.get("source")
+            if not isinstance(source_record, dict):
+                return False, f"{scene_id}: source metadata is missing or invalid"
+            source_payload = json.dumps(
+                source_record, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+            )
+            expected_source_hash = hashlib.sha256(source_payload.encode("utf-8")).hexdigest()
+            if item.get("source_metadata_sha256") != expected_source_hash:
+                return False, f"{scene_id}: source attribution/licence metadata fingerprint mismatch"
         voice_asset = None
         for key in required_files:
             filename = item.get(key)
