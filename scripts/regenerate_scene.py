@@ -146,8 +146,35 @@ def regenerate(folder: Path, scene_id: str, replacement: Path) -> Path:
         "visual_file": visual_name,
         "status": "regenerated; human review required",
     }]
-    video = reassemble(folder, manifest)
+    counts = {"licensed_video": 0, "licensed_photo": 0, "original_animation": 0}
+    for item in manifest:
+        kind = item.get("visual_type")
+        if kind in counts:
+            counts[kind] += 1
+    metadata["visual_source_counts"] = counts
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    video = reassemble(folder, manifest)
+    root = Path(__file__).resolve().parents[1]
+    report = folder / "verification-report.json"
+    env = os.environ.copy()
+    env.update({
+        "CLIPO_QA_VIDEO": str(video),
+        "CLIPO_QA_SRT": str(folder / "subtitles.srt"),
+        "CLIPO_QA_META": str(metadata_path),
+        "CLIPO_QA_REPORT": str(report),
+        "CLIPO_QA_PROFILE": str(root / "quality" / "wealth-factory-reference.json"),
+    })
+    qa = subprocess.run([os.sys.executable, str(root / "scripts" / "verify_video.py")],
+                        cwd=root, env=env, check=False)
+    if not report.is_file():
+        raise RuntimeError("Scene was regenerated, but the mandatory QA report is missing.")
+    result = json.loads(report.read_text(encoding="utf-8"))
+    if qa.returncode != 0 or result.get("status") != "PASS":
+        raise RuntimeError(
+            f"Scene was regenerated and reassembled, but QA blocks approval: "
+            f"{result.get('status', 'INVALID')} — {result.get('score', 'n/a')}/100"
+        )
     return video
 
 
