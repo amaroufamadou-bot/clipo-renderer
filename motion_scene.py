@@ -343,7 +343,8 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
             text(d,"COMPRENDRE • DÉCODER • AGIR",(75,790),16,INK)
         elif category=="safety_fund":
             # A visual sequence dedicated to emergency savings, not generic investing charts.
-            variant=(index-1)%6
+            # Ten distinct editorial beats reduce visual looping in longer explainers.
+            variant=(index-1)%10
             if variant==0:
                 rounded(d,(55,255,485,610),(255,255,255),INK,22,4)
                 text(d,"IMPRÉVU",(145,285),30,RED)
@@ -379,13 +380,43 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 d.arc((220,310,320,425),180,360,fill=GREEN,width=12)
                 text(d,"DISPONIBLE",(145,535),23,GREEN)
                 tag(d,"SÛRE ET ACCESSIBLE",120,680,t,GREEN)
-            else:
+            elif variant==5:
                 for k in range(5):
                     x=55+k*91
                     h=70+int(190*(k+1)/5*p)
                     d.rounded_rectangle((x,600-h,x+58,600),radius=8,fill=GREEN if k<4 else ORANGE,outline=INK,width=2)
                 text(d,"PROGRESSER SANS SE METTRE EN DANGER",(48,260),19,INK)
                 tag(d,"LA RÉGULARITÉ COMPTE",115,680,t,ORANGE)
+            elif variant==6:
+                rounded(d,(70,275,470,610),(255,255,255),INK,22,3)
+                text(d,"ENVELOPPE DE SÉCURITÉ",(95,305),22,INK)
+                d.rounded_rectangle((145,390,395,555),radius=14,fill=(245,235,211),outline=ORANGE,width=4)
+                d.polygon([(145,390),(270,485),(395,390)],fill=(238,218,180),outline=ORANGE)
+                text(d,"RÉSERVE",(190,505),22,BLUE)
+                tag(d,"SÉPARER DU QUOTIDIEN",100,680,t,ORANGE)
+            elif variant==7:
+                rounded(d,(65,260,475,615),(255,255,255),INK,20,3)
+                text(d,"PETIT À PETIT",(145,290),27,INK)
+                for k in range(6):
+                    x=115+k*54
+                    d.ellipse((x,410-(k%2)*12,x+42,452-(k%2)*12),fill=ORANGE if k<1+int(5*p) else (220,228,232),outline=INK,width=2)
+                text(d,"UNE SOMME SOUTENABLE",(100,520),20,GREEN)
+                tag(d,"TENIR DANS LA DURÉE",120,680,t,GREEN)
+            elif variant==8:
+                rounded(d,(55,260,485,615),(255,255,255),INK,20,3)
+                text(d,"OBJECTIF DE RÉSERVE",(90,290),23,INK)
+                d.arc((135,365,405,635),180,360,fill=(220,228,232),width=24)
+                d.arc((135,365,405,635),180,180+int(180*p),fill=GREEN,width=24)
+                text(d,f"{int(100*p)} %",(205,455),54,GREEN)
+                tag(d,"SUIVRE SANS SE PRESSER",90,680,t,GREEN)
+            else:
+                rounded(d,(55,260,485,615),(255,255,255),INK,20,3)
+                text(d,"AVANT DE TOUCHER À LA RÉSERVE",(80,290),21,INK)
+                for k,(lab,col) in enumerate((("URGENCE",RED),("DÉPENSE PRÉVUE",BLUE),("ENVIE",ORANGE))):
+                    yy=375+k*66
+                    d.ellipse((90,yy,125,yy+35),fill=col,outline=INK,width=2)
+                    text(d,lab,(150,yy+5),18,INK)
+                tag(d,"GARDER LE BON RÉFLEXE",105,680,t,ORANGE)
         elif category=="budget":
             variant=(index-1)%4
             rounded(d,(45,260,495,615),(255,255,255),INK,20,3)
