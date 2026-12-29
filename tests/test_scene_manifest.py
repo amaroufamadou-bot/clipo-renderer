@@ -34,7 +34,7 @@ class SceneManifestTests(unittest.TestCase):
             wav.setnchannels(1)
             wav.setsampwidth(2)
             wav.setframerate(22050)
-            wav.writeframes(b"\\x00\\x00" * int(22050 * seconds))
+            wav.writeframes(bytes([0, 0]) * int(22050 * seconds))
 
     def test_declared_voice_duration_matches_retained_wav(self):
         with tempfile.TemporaryDirectory() as tmp:
