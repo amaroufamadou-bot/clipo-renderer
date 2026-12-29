@@ -120,6 +120,7 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
  folder.mkdir(parents=True,exist_ok=True)
  t=phrase.lower()
  context_text=(context or "").lower()
+ if any(k in context_text for k in ("filet de sécurité","filet de securite","épargne de précaution","epargne de precaution","imprévus financiers","imprevus financiers")): return None
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  if any(k in t for k in ["abonnement","abonnements","prélèvement","prelevement","mensuel","mensualité","mensualite","subscription","recurring payment","streaming"]):
   query="subscription service smartphone recurring payment credit card streaming"; relevant=("subscription","streaming","payment","credit card","smartphone","mobile","billing","invoice","online service","monthly")
@@ -419,6 +420,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  # Semantic shot selection from the actual narration.
  t=text.lower()
  if is_history: motif="history"
+ elif any(k in (title+" "+t).lower() for k in ["filet de sécurité","filet de securite","épargne de précaution","epargne de precaution","imprévus financiers","imprevus financiers"]): motif="safety"
  elif any(k in t for k in ["inflation","price","prices","basket","shopping","purchasing power","cost","expensive"]): motif="basket"
  elif any(k in t for k in ["interest","capital","invest","return","savings","investment","compound"]): motif="growth"
  elif any(k in t for k in ["bank","banks","loan","credit","debt","interest rate","interest"]): motif="bank"
@@ -475,6 +477,60 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
    d.ellipse((x-12,1268,x+12,1292),fill=(*accent,255))
    d.text((x-38,1320),label,font=font(34,True),fill=(*fg,255))
    d.text((x-48,1368),sub,font=font(15,True),fill=(*accent,235))
+ elif motif=="safety":
+  variant=(index-1)%6
+  if variant==0:
+   d.rounded_rectangle((190,420,670,930),radius=48,fill=(225,236,242,255),outline=(*accent,255),width=12)
+   d.rounded_rectangle((250,500,610,820),radius=28,fill=(35,57,76,255),outline=(*fg,220),width=6)
+   d.ellipse((360,610,500,750),outline=(*accent,255),width=18)
+   d.line((430,625,430,700,485,700),fill=(*fg,255),width=12)
+   d.polygon([(720,420),(850,550),(720,680),(590,550)],fill=(255,255,255,245),outline=(*accent,255))
+   d.text((660,520),"!",font=font(105,True),fill=(190,70,70,255))
+   d.rounded_rectangle((610,900,930,1050),radius=22,fill=(255,255,255,245),outline=(*accent,255),width=5)
+   d.text((650,935),"FACTURE",font=font(32,True),fill=(*fg,255))
+   d.text((650,980),"IMPRÉVUE",font=font(30,True),fill=(190,70,70,255))
+  elif variant==1:
+   d.rounded_rectangle((125,360,920,1030),radius=34,fill=(248,248,242,255),outline=(*accent,255),width=6)
+   d.text((190,410),"DÉPENSES ESSENTIELLES",font=font(36,True),fill=(*fg,255))
+   for j,(label,ratio) in enumerate([("LOGEMENT",.82),("ALIMENTATION",.58),("ÉNERGIE",.34)]):
+    yy=545+j*145
+    d.text((190,yy),label,font=font(27,True),fill=(*fg,255))
+    d.rounded_rectangle((190,yy+52,850,yy+90),radius=18,fill=(215,223,227,255))
+    d.rounded_rectangle((190,yy+52,190+int(660*ratio),yy+90),radius=18,fill=(*accent,255))
+  elif variant==2:
+   d.ellipse((180,350,900,1070),outline=(*accent,255),width=18)
+   d.arc((230,400,850,1020),190,345,fill=(*fg,255),width=12)
+   d.rounded_rectangle((330,590,750,850),radius=36,fill=(248,248,242,255),outline=(*accent,255),width=7)
+   d.text((385,635),"PREMIER",font=font(38,True),fill=(*fg,255))
+   d.text((385,700),"PALIER",font=font(58,True),fill=(*accent,255))
+   for j in range(5): draw_coin(d,380+j*70,930-(j%2)*18,25,accent)
+  elif variant==3:
+   d.rounded_rectangle((100,430,405,790),radius=35,fill=(248,248,242,255),outline=(*accent,255),width=7)
+   d.text((155,485),"REVENUS",font=font(34,True),fill=(*fg,255))
+   d.ellipse((195,585,310,700),outline=(*accent,255),width=10)
+   d.text((225,610),"€",font=font(58,True),fill=(*accent,255))
+   d.line((425,610,635,610),fill=(*fg,255),width=18)
+   d.polygon([(635,560),(710,610),(635,660)],fill=(*fg,255))
+   d.rounded_rectangle((735,420,970,820),radius=38,fill=(248,248,242,255),outline=(*accent,255),width=7)
+   d.text((765,475),"RÉSERVE",font=font(27,True),fill=(*fg,255))
+   d.ellipse((800,570,900,670),fill=(*accent,255),outline=(*fg,255),width=5)
+   d.text((830,590),"€",font=font(46,True),fill=(*fg,255))
+   d.rounded_rectangle((245,900,800,1020),radius=24,fill=(255,255,255,230),outline=(*accent,255),width=5)
+   d.text((330,940),"VIREMENT AUTOMATIQUE",font=font(28,True),fill=(*fg,255))
+  elif variant==4:
+   d.polygon([(540,330),(865,450),(825,820),(540,1050),(255,820),(215,450)],fill=(248,248,242,255),outline=(*accent,255))
+   d.polygon([(540,440),(755,515),(725,780),(540,930),(355,780),(325,515)],fill=(35,74,96,255),outline=(*fg,255))
+   d.line((430,690,510,770,670,585),fill=(*accent,255),width=30)
+   d.text((365,1120),"DISPONIBLE  •  SÛRE",font=font(34,True),fill=(*fg,255))
+  else:
+   d.rounded_rectangle((110,390,970,1035),radius=35,fill=(248,248,242,255),outline=(*accent,255),width=6)
+   d.text((180,435),"UN PETIT GESTE, CHAQUE MOIS",font=font(34,True),fill=(*fg,255))
+   for j in range(6):
+    x=180+j*125
+    d.rounded_rectangle((x,650,x+82,900),radius=18,fill=(218,228,232,255),outline=(*accent,255),width=4)
+    d.rounded_rectangle((x+12,790-(j*18),x+70,900),radius=12,fill=(*accent,255))
+    d.text((x+22,925),str(j+1),font=font(25,True),fill=(*fg,255))
+  draw_person(d,870,1160,.42,accent,index%3)
  elif motif=="basket":
   d.line((230,760,310,960,760,960,835,760),fill=(*fg,245),width=24);d.line((275,820,790,820),fill=(*accent,210),width=12)
   for x,h in [(350,150),(475,215),(610,175),(720,240)]:
