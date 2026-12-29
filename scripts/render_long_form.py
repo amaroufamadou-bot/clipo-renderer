@@ -355,7 +355,7 @@ def render(item, index):
     bed=AUDIO_LIBRARY/"music-finance-dynamic.wav"
     run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(dry_video),
          "-stream_loop","-1","-i",str(bed),
-         "-filter_complex","[1:a]volume=0.85[bed];[bed][0:a]sidechaincompress=threshold=0.045:ratio=3:attack=22:release=520:makeup=1[ducked];[0:a][ducked]amix=inputs=2:duration=first:dropout_transition=2:weights='1 0.85':normalize=0[a]",
+         "-filter_complex","[1:a]volume=0.16[bed];[bed][0:a]sidechaincompress=threshold=0.035:ratio=5:attack=35:release=700:makeup=1[ducked];[0:a][ducked]amix=inputs=2:duration=first:dropout_transition=2:weights='1 0.22':normalize=0[a]",
          "-map","0:v","-map","[a]","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000","-shortest","-movflags","+faststart",str(video)])
     duration=probe_duration(video)
     if not 300 <= duration <= 600: raise ValueError(f"Durée finale hors cible : {duration:.1f}s.")
