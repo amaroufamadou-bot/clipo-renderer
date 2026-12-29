@@ -93,7 +93,7 @@ jobs:
           from pathlib import Path
           items = json.loads(Path("briefs/default_long_form_fr.json").read_text(encoding="utf-8"))
           for item in items:
-              hook = re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", item["hook"])
+          hook = re.findall(r"\b[\wÀ-ÿ'-]+\b", item["hook"])
               cta = item["cta"].lower()
               if not 18 <= len(hook) <= 65:
                   raise SystemExit(f"Accroche hors cible : {len(hook)} mots.")
