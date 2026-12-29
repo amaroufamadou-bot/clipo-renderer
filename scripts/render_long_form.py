@@ -45,10 +45,10 @@ def split_performance_beats(text):
     beats=[]
     for sentence in split_sentences(text):
         remaining=sentence.split()
-        while len(remaining)>10:
-            cut=10
-            # Prefer a natural pause in the last third of the beat without exceeding ten words.
-            for i in range(9,5,-1):
+        while len(remaining)>18:
+            cut=18
+            # Prefer a natural pause in the final third without exceeding eighteen words.
+            for i in range(17,11,-1):
                 if remaining[i].endswith((",", ";", ":", "—", "–")):
                     cut=i+1
                     break
