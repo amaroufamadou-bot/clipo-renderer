@@ -827,7 +827,7 @@ def main():
    cue_end=cursor+min(dur,elapsed+share)
    # End the outgoing caption before the visual/audio crossfade; never leave a tiny orphan cue.
    if i<total: cue_end=min(cue_end,cursor+dur-transition)
-   if cue_end-cue_start>=0.45:
+   if cue_end-cue_start>=0.35:
     subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
   if should_use_motion_scene(style,is_savings_topic,video_path):
