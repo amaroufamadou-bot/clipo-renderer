@@ -57,12 +57,12 @@ def subtitle_word_coverage(path, manifest):
         return False, "SRT or scene narration manifest missing"
     raw = path.read_text(encoding="utf-8-sig")
     caption_lines = []
-    for block in re.split(r"\\n\\s*\\n", raw.strip()):
+    for block in re.split(r"\n\s*\n", raw.strip()):
         lines = [line.strip() for line in block.splitlines() if line.strip()]
         timing = next((line for line in lines if "-->" in line), None)
         if timing:
             caption_lines.extend(line for line in lines if line != timing and not line.isdigit())
-    token_pattern = r"\\b[\\wÀ-ÿ'-]+\\b"
+    token_pattern = r"\b[\wÀ-ÿ'-]+\b"
     expected = re.findall(token_pattern, " ".join(str(item.get("narration", "")) for item in manifest).lower())
     actual = re.findall(token_pattern, " ".join(caption_lines).lower())
     if expected == actual:
