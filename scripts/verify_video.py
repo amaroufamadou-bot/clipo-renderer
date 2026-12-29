@@ -214,20 +214,34 @@ def validate_scene_manifest(manifest, scene_count, base_dir):
             candidates = [bundle_root / relative]
             if relative.parts[0] != "work":
                 candidates.append(bundle_root / "work" / relative)
-            if not any(contained_file(candidate) is not None for candidate in candidates):
+            resolved_asset = next((resolved for candidate in candidates
+                                   if (resolved := contained_file(candidate)) is not None), None)
+            if resolved_asset is None:
                 return False, f"{scene_id}: retained asset {filename} is missing or escapes the episode bundle"
+            hash_fields = {
+                "source_visual_file": "source_visual_sha256",
+                "voice_file": "voice_sha256",
+                "rendered_clip_file": "rendered_clip_sha256",
+            }
+            hash_field = hash_fields[key]
+            if hash_field in item:
+                expected_digest = str(item.get(hash_field, "")).lower()
+                if not re.fullmatch(r"[0-9a-f]{64}", expected_digest):
+                    return False, f"{scene_id}: invalid {hash_field} fingerprint"
+                digest = hashlib.sha256()
+                with resolved_asset.open("rb") as asset:
+                    for chunk in iter(lambda: asset.read(1024 * 1024), b""):
+                        digest.update(chunk)
+                if digest.hexdigest() != expected_digest:
+                    return False, f"{scene_id}: {key} fingerprint mismatch"
+            if key == "voice_file":
+                voice_asset = resolved_asset
         # New renderer manifests retain the exact Piper WAV duration. Verify the
         # actual file header so a stale or truncated voice asset cannot pass QA.
         if "voice_duration_seconds" in item:
-            voice_name = item.get("voice_file")
-            voice_relative = Path(voice_name) if isinstance(voice_name, str) else Path("/")
-            voice_candidates = [bundle_root / voice_relative]
-            if voice_relative.parts and voice_relative.parts[0] != "work":
-                voice_candidates.append(bundle_root / "work" / voice_relative)
-            voice_path = next((resolved for candidate in voice_candidates
-                               if (resolved := contained_file(candidate)) is not None), None)
             try:
                 declared = float(item.get("voice_duration_seconds"))
+                voice_path = locals().get("voice_asset")
                 if voice_path is None or declared <= 0:
                     return False, f"{scene_id}: invalid declared voice duration or missing WAV"
                 with wave.open(str(voice_path), "rb") as wav:
