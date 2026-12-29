@@ -40,6 +40,18 @@ class SubtitleQATests(unittest.TestCase):
         report = self.parse("1\n00:00:00,000 --> 00:00:01,000\n")
         self.assertFalse(report["ok"])
 
+    def test_detects_missing_words_from_scene_narration(self):
+        from scripts.verify_video import subtitle_word_coverage
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "subtitles.srt"
+            path.write_text(
+                "1\\n00:00:00,000 --> 00:00:01,000\\nPas à chercher\\n",
+                encoding="utf-8",
+            )
+            ok, detail = subtitle_word_coverage(path, [{"narration": "Pas à chercher du rendement."}])
+        self.assertFalse(ok)
+        self.assertIn("rendement", detail)
+
     def test_rejects_cue_after_video_duration(self):
         report = self.parse("1\n00:00:04,500 --> 00:00:05,500\nFin de la vidéo\n", 5.0)
         self.assertFalse(report["ok"])
