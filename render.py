@@ -208,7 +208,7 @@ def fetch_licensed_video(phrase,folder,index,context=""):
    relevant=("repair","appliance","household","maintenance","plumbing","electric","home","microwave","refrigerator","washing machine")
   elif any(k in t for k in ["dépenses","depenses","budget","indispensables"]):
    query="household budgeting bills calculator personal finance"
-   relevant=("budget","bill","household","expense","calculator","personal finance","emergency","funds","spending plan","debt","credit")
+   relevant=("budget","bill","household","expense","calculator","personal finance","emergency","funds","spending plan","debt","credit","dollar","currency","banknote","cash","money")
   elif any(k in t for k in ["virement","revenus","automatique"]):
    query="online banking money transfer mobile banking"
    relevant=("bank","transfer","mobile banking","online banking","payment")
