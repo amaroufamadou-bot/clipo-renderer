@@ -92,6 +92,7 @@ jobs:
           CLIPO_VOICE_ID: fr-FR-RemyMultilingualNeural
           CLIPO_VOICE_RATE: "-3%"
           CLIPO_VOICE_PITCH: "+0Hz"
+          CLIPO_RENDER_SCALE: "1"
         run: python scripts/render_long_form.py
       - name: Préparer les fichiers de livraison
         run: |
