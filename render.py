@@ -937,6 +937,11 @@ def main():
    "editable_assets":True,
    "editorial_relevance_review":"required"
   })
+ # Fingerprint source metadata as well as retained media. This protects titles,
+ # attribution, licence labels and source URLs from silent post-render edits.
+ for item in scene_manifest:
+  source_payload=json.dumps(item.get("source",{}),sort_keys=True,ensure_ascii=False,separators=(",",":"))
+  item["source_metadata_sha256"]=hashlib.sha256(source_payload.encode("utf-8")).hexdigest()
  # Fingerprint the retained source, voice and rendered clip for every scene.
  # The QA stage re-hashes these files to detect accidental edits or corruption.
  for item in scene_manifest:
