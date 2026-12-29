@@ -50,6 +50,25 @@ def approved_brief():
         "rights_review": {
             "status": "completed", "reviewer": "test-reviewer",
             "reviewed_at": "2026-12-18T10:00:00+00:00", "all_assets_cleared": True
+        },
+        "editorial_plan": {
+            "format": "CASE_STUDY",
+            "viewer_promise": "Understand one realistic financial decision and the trade-offs involved.",
+            "distinctive_value": "A worked example with explicit assumptions, alternative outcomes and a clear decision framework.",
+            "previous_video_comparison": "This episode uses a case-study structure and a new example rather than another generic numbered list.",
+            "visual_storytelling": "Animate the figures as the decision unfolds and show the consequences beside the narration.",
+            "source_citation_plan": "Display the source beside each important figure and include full links in the description.",
+            "financial_limits_and_risks": "State fees, assumptions, uncertainty, downside risks and explain that examples are not guaranteed outcomes.",
+            "narrative_arc": ["HOOK", "CONTEXT", "EXPLANATION", "EXAMPLE", "IMPLICATION", "CTA"],
+            "retention_devices": ["OPEN_LOOP", "CONCRETE_EXAMPLE", "VISUAL_REVEAL"],
+            "voice_and_audio": {
+                "language": "fr-FR",
+                "narrator_direction": "Use a clear, warm, confident French narrator with deliberate pacing and expressive emphasis.",
+                "brand_pronunciation": "Pronounce Wealth Factory consistently and naturally in the closing call to action.",
+                "continuous_narration_checked": True,
+                "silence_reviewed": True,
+                "music_sfx_rights_reviewed": True
+            }
         }
     }
 
@@ -69,10 +88,24 @@ class ApprovedEpisodePreparationTests(unittest.TestCase):
             render_input = output / "test-evidence-episode" / "render-input.json"
             payload = json.loads(render_input.read_text(encoding="utf-8"))
             self.assertEqual(payload["title"], approved_brief()["title"])
+            self.assertTrue((output / "test-evidence-episode" / "editorial-plan.md").is_file())
 
     def test_incomplete_rights_declaration_blocks_preparation(self):
         brief = approved_brief()
         brief["asset_rights"][0]["commercial_use_allowed"] = False
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            temp_root = Path(temp)
+            brief_path = temp_root / "brief.json"
+            brief_path.write_text(json.dumps(brief), encoding="utf-8")
+            with patch.object(sys, "argv", [
+                "prepare_approved_episode.py", "--brief", str(brief_path),
+                "--output", str(temp_root / "output")
+            ]):
+                self.assertEqual(main(), 2)
+
+    def test_missing_editorial_plan_blocks_render_preparation(self):
+        brief = approved_brief()
+        del brief["editorial_plan"]
         with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             temp_root = Path(temp)
             brief_path = temp_root / "brief.json"
