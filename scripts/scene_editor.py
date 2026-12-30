@@ -110,6 +110,36 @@ def reorder_srt(raw: str, original_manifest: list[dict], ordered_manifest: list[
     return "\n\n".join(output) + "\n"
 
 
+
+def subtitles_by_scene(raw: str, manifest: list[dict]) -> dict[str, list[tuple[str, str]]]:
+    """Return subtitle timecodes and text grouped by their owning timeline scene."""
+    pattern = re.compile(r"^(\\d{2}:\\d{2}:\\d{2},\\d{3}) --> (\\d{2}:\\d{2}:\\d{2},\\d{3})$")
+    def seconds(stamp: str) -> float:
+        h, m, rest = stamp.split(":")
+        sec, ms = rest.split(",")
+        return int(h) * 3600 + int(m) * 60 + int(sec) + int(ms) / 1000
+    grouped = {str(scene["scene_id"]): [] for scene in manifest}
+    cursor = 0.0
+    bounds = []
+    for scene in manifest:
+        duration = float(scene["duration_seconds"])
+        bounds.append((cursor, cursor + duration, str(scene["scene_id"])))
+        cursor += duration
+    for block in re.split(r"\\n\\s*\\n", raw.strip()):
+        lines = block.splitlines()
+        if len(lines) < 3:
+            raise ValueError("Invalid SRT block; subtitle preview unavailable.")
+        match = pattern.match(lines[1].strip())
+        if not match:
+            raise ValueError("Invalid SRT timestamp; subtitle preview unavailable.")
+        start, end = map(seconds, match.groups())
+        owners = [item for item in bounds if item[0] - 0.02 <= start < item[1] + 0.02]
+        if len(owners) != 1 or end > owners[0][1] + 0.08:
+            raise ValueError("Subtitle crosses a scene boundary; subtitle preview unavailable.")
+        grouped[owners[0][2]].append((f"{srt_timestamp(start)} → {srt_timestamp(end)}", "\\n".join(lines[2:])))
+    return grouped
+
+
 def reorder_manifest(manifest: list[dict], scene_id: str, direction: str) -> list[dict]:
     """Move one scene by one position without changing its assets or narration."""
     if direction not in {"up", "down"}:
@@ -134,6 +164,7 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
         cls = "error" if error else "success"
         notice = f'<p class="{cls}">{html.escape(message)}</p>'
     cards = []
+    subtitle_tracks = subtitles_by_scene(safe_asset(folder, "subtitles.srt").read_text(encoding="utf-8"), manifest)
     total_duration = sum(float(scene.get("duration_seconds", 0)) for scene in manifest)
     timeline_cursor = 0.0
     for scene in manifest:
@@ -147,6 +178,12 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
         visual_url = "/asset?path=" + quote(visual_path, safe="/")
         voice_path = str(scene.get("voice_file", ""))
         voice_url = "/asset?path=" + quote(voice_path, safe="/") if voice_path else ""
+        caption_items = subtitle_tracks.get(str(scene["scene_id"]), [])
+        caption_html = (
+            '<div class="subtitle-track"><strong>SOUS-TITRES</strong>' + ''.join(
+                f'<p><time>{html.escape(stamp)}</time> {html.escape(text)}</p>' for stamp, text in caption_items
+            ) + '</div>' if caption_items else '<div class="subtitle-track unavailable">Aucun sous-titre sur cette scène</div>'
+        )
         audio_preview = (
             f'<div class="audio-track"><span>NARRATION · {duration:.2f} s</span>'
             f'<audio controls preload="none" src="{voice_url}"></audio><button type="button" class="sync-audio" data-play-scene="{start_time:.3f}">Écouter la scène synchronisée</button></div>'
@@ -175,6 +212,7 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
           </div>
           {preview}
           {audio_preview}
+          {caption_html}
           <p class="narration">{narration}</p>
           <form action="/regenerate" method="post" enctype="multipart/form-data">
             <input type="hidden" name="scene_id" value="{scene_id}">
@@ -207,7 +245,7 @@ h1{{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}}h2{{margin:0 0 14px}}p{{margi
 .scene,.final{{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}}
 .scene-top{{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px}}
 .scene-top strong{{color:var(--orange)}}.timecode{{font-size:12px;color:var(--muted);margin:-4px 0 8px}}.timeline-track{{height:5px;background:#08121c;border-radius:99px;overflow:hidden;margin-bottom:10px}}.timeline-track span{{display:block;height:100%;background:var(--orange)}}.timeline-controls{{display:flex;gap:8px;margin:0 0 10px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:8px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
-.audio-track{{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1724;font-size:11px;letter-spacing:.06em;color:var(--muted)}}.audio-track audio{{width:min(100%,230px);height:34px}}.audio-track .sync-audio{{width:auto;padding:8px 10px;font-size:11px;white-space:nowrap}}.audio-track.unavailable{{opacity:.6}}.narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
+.audio-track{{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1724;font-size:11px;letter-spacing:.06em;color:var(--muted)}}.audio-track audio{{width:min(100%,230px);height:34px}}.audio-track .sync-audio{{width:auto;padding:8px 10px;font-size:11px;white-space:nowrap}}.audio-track.unavailable{{opacity:.6}}.subtitle-track{{margin:10px 0;padding:10px;border-left:3px solid var(--orange);background:#0b1724;border-radius:6px;font-size:12px}}.subtitle-track strong{{font-size:10px;letter-spacing:.08em;color:var(--orange)}}.subtitle-track p{{margin:6px 0;white-space:pre-wrap}}.subtitle-track time{{color:var(--muted);font-variant-numeric:tabular-nums}}.subtitle-track.unavailable{{opacity:.6}}.narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
 select,input[type=file]{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}}
 button{{width:100%;border:0;border-radius:8px;padding:12px;background:var(--orange);color:#182332;font-weight:800;cursor:pointer}}
 .final{{margin-top:24px}}.final video{{width:100%;max-height:70vh;background:#000}}

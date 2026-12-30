@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.scene_editor import parse_multipart, render_page, reorder_manifest, reorder_srt
+from scripts.scene_editor import parse_multipart, render_page, reorder_manifest, reorder_srt, subtitles_by_scene
 
 
 class SceneEditorTests(unittest.TestCase):
@@ -50,6 +50,8 @@ class SceneEditorTests(unittest.TestCase):
             self.assertIn("id=\"editor-video\"", page)
             self.assertIn("Voir dans le montage", page)
             self.assertIn("NARRATION · 1.00 s", page)
+            self.assertIn("SOUS-TITRES", page)
+            self.assertIn("Bonjour", page)
             self.assertIn("<audio controls", page)
             self.assertIn("data-play-scene=", page)
             self.assertIn("Écouter la scène synchronisée", page)
@@ -85,6 +87,23 @@ class SceneEditorTests(unittest.TestCase):
         result = reorder_srt(raw, manifest, ordered)
         self.assertIn("00:00:00,100 --> 00:00:01,100\nSecond", result)
         self.assertIn("00:00:02,000 --> 00:00:03,000\nPremier", result)
+
+    def test_subtitle_track_is_grouped_by_scene_with_timecodes(self):
+        manifest = [
+            {"scene_id": "a", "duration_seconds": 2.0},
+            {"scene_id": "b", "duration_seconds": 2.0},
+        ]
+        raw = "1\\n00:00:00,200 --> 00:00:01,000\\nIntroduction\\n\\n2\\n00:00:02,100 --> 00:00:03,000\\nConclusion\\n"
+        tracks = subtitles_by_scene(raw, manifest)
+        self.assertEqual(tracks["a"][0][1], "Introduction")
+        self.assertEqual(tracks["b"][0][1], "Conclusion")
+        self.assertIn("00:00:02,100", tracks["b"][0][0])
+
+    def test_subtitle_track_rejects_cross_scene_caption(self):
+        manifest = [{"scene_id": "a", "duration_seconds": 2.0}, {"scene_id": "b", "duration_seconds": 2.0}]
+        raw = "1\\n00:00:01,500 --> 00:00:02,500\\nCoupe\\n"
+        with self.assertRaises(ValueError):
+            subtitles_by_scene(raw, manifest)
 
     def test_srt_reorder_rejects_cross_scene_caption(self):
         manifest = [
