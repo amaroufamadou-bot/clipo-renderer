@@ -1,6 +1,7 @@
 import unittest
 
 from wealth_factory.script_drafter import build_source_grounded_draft
+from wealth_factory.editorial_quality import validate_editorial_quality
 
 
 def inputs():
@@ -31,6 +32,9 @@ class SourceGroundedDraftTests(unittest.TestCase):
                          [c["text"] for c in inputs()["claims"]])
         self.assertEqual(draft["fact_check"]["status"], "pending")
         self.assertEqual(draft["drafting_mode"], "deterministic-source-grounded")
+        self.assertEqual(validate_editorial_quality(draft), [])
+        self.assertTrue(all(b["visual_direction"] for b in draft["beats"]))
+        self.assertTrue(draft["editorial_plan"]["voice_and_audio"]["human_review_required"])
 
     def test_rejects_claim_without_source(self):
         data = inputs()
