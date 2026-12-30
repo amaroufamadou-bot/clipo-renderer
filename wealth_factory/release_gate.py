@@ -43,9 +43,11 @@ def validate_complete_release(brief: Any, review: Any, video_sha256: str) -> lis
     effective["editorial_plan"] = plan
 
     errors = validate_release_policy(effective)
-    if effective.get("originality_review", {}).get("status") != "completed":
+    originality = effective.get("originality_review")
+    if not isinstance(originality, dict) or originality.get("status") != "completed":
         errors.append("Originality review status must be completed.")
-    if effective.get("rights_review", {}).get("status") != "completed":
+    rights_review = effective.get("rights_review")
+    if not isinstance(rights_review, dict) or rights_review.get("status") != "completed":
         errors.append("Rights review status must be completed.")
     for field in ("continuous_narration_checked", "silence_reviewed", "music_sfx_rights_reviewed"):
         if voice.get(field) is not True:
