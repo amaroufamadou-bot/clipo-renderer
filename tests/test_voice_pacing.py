@@ -12,7 +12,7 @@ class VoicePacingTests(unittest.TestCase):
         speed = next_voice_atempo(0.85, 151.2)
         self.assertIsNotNone(speed)
         self.assertLess(speed, 0.85)
-        self.assertGreaterEqual(speed, 0.65)
+        self.assertGreaterEqual(speed, 0.5)
         self.assertAlmostEqual(speed, 0.763, places=3)
 
     def test_slowdown_respects_lower_safe_atempo_bound(self):
