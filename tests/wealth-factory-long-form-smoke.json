@@ -13,5 +13,6 @@
   ],
   "sources_verified": true,
   "research_notes": "Fixture de test uniquement : la Banque de France indique que l’épargne doit être adaptée aux revenus et dépenses régulières et ne pas mettre le budget dans le rouge ; elle décrit aussi l’accompagnement gratuit et confidentiel des Points conseil budget. Les montants 1 800 - 760 - 280 - 90 - 110 - 260 = 300 €, 6 x 10 € x 12 = 720 € et 360 / 12 = 30 € sont des calculs illustratifs, pas des moyennes officielles. Sources contrôlées pour le test ; une validation humaine reste requise avant toute publication réelle.",
-  "originality_angle": "Partir d’un budget fictif détaillé pour distinguer dépenses fixes, variables et occasionnelles ; montrer comment lisser une facture annuelle sans promettre une épargne automatique, puis orienter vers un Point conseil budget en cas de difficulté."
+  "originality_angle": "Partir d’un budget fictif détaillé pour distinguer dépenses fixes, variables et occasionnelles ; montrer comment lisser une facture annuelle sans promettre une épargne automatique, puis orienter vers un Point conseil budget en cas de difficulté.",
+  "production_note": "Clipo 60/100 milestone validation: real 5–10 minute French 16:9 long-form render; keep as private QA artifact, no upload or publication."
 }
