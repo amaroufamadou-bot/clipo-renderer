@@ -756,7 +756,7 @@ def synthesize(text,target):
  try:
   for attempt in range(6):
    tempo_filter=(f"atempo=0.5,atempo={speed/0.5:.3f}" if speed < 0.5 else f"atempo={speed:.3f}")
-    run(["ffmpeg","-y","-v","error","-i",str(raw_target),"-filter:a",tempo_filter,"-c:a","pcm_s16le",str(target)])
+   run(["ffmpeg","-y","-v","error","-i",str(raw_target),"-filter:a",tempo_filter,"-c:a","pcm_s16le",str(target)])
    with wave.open(str(target),"rb") as w: duration=w.getnframes()/w.getframerate()
    if duration<=0: raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
    wpm=word_count*60.0/duration
