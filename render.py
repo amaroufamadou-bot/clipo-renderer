@@ -65,7 +65,7 @@ def split_script(script):
  # too many sub-second shots. Prefer full sentences; split only long clauses.
  parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
- max_chars=112
+ max_chars=150
  for part in parts:
   if len(part)<=max_chars:
    out.append(part); continue
