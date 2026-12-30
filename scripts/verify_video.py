@@ -212,33 +212,60 @@ def scene_visual_similarity_gate(manifest, base_dir, duplicate_distance=4.0, max
                             samples.append(source.convert("L").resize((64, 114)))
                     except (OSError, ValueError):
                         return False, f"{item.get('scene_id', '?')}: rendered animation frame cannot be decoded"
-            visuals.append((str(item.get("scene_id", "?")), samples))
+            # Build a low-frequency composition signature. Blur before downsampling
+            # to suppress changing captions, tiny particles and moving accents while
+            # retaining the placement/size of the main cards, character and props.
+            composition = []
+            for sample in samples:
+                composition.append(
+                    sample.filter(ImageFilter.GaussianBlur(radius=2.0)).resize((24, 43))
+                )
+            visuals.append((str(item.get("scene_id", "?")), samples, composition))
         else:
             try:
                 with Image.open(path) as source:
-                    visuals.append((str(item.get("scene_id", "?")),
-                                    [source.convert("L").resize((64, 114))]))
+                    still = source.convert("L").resize((64, 114))
+                    visuals.append((str(item.get("scene_id", "?")), [still],
+                                    [still.filter(ImageFilter.GaussianBlur(radius=2.0)).resize((24, 43))]))
             except (OSError, ValueError):
                 return False, f"{item.get('scene_id', '?')}: visual asset cannot be decoded"
     duplicates = []
-    for index, (scene_id, images) in enumerate(visuals):
-        for other_id, other_images in visuals[index + 1:]:
+    composition_repeats = []
+    for index, (scene_id, images, compositions) in enumerate(visuals):
+        for other_id, other_images, other_compositions in visuals[index + 1:]:
             distances = []
             for image in images:
                 pixels = list(image.getdata())
                 for other in other_images:
                     distances.append(mean(abs(a - b) for a, b in zip(pixels, list(other.getdata()))))
             # A single coincident animation frame is not enough to call two
-            # scenes duplicates. Use the median across all cross-samples so
-            # the decision reflects the overall visual composition, while
-            # still rejecting clips whose sampled moments are consistently alike.
+            # scenes duplicates. Use the median across all cross-samples.
             distance = median(distances)
             if distance <= duplicate_distance:
                 duplicates.append((scene_id, other_id, distance))
-    ok = len(duplicates) <= max_duplicate_pairs
-    examples = ", ".join(f"{a}/{b} ({d:.2f})" for a, b, d in duplicates[:6])
-    detail = (f"{len(duplicates)} near-duplicate scene pairs; threshold {duplicate_distance:.1f}/255"
-              + (f"; examples: {examples}" if examples else ""))
+
+    # Consecutive scenes need a stronger editorial transition than a change of
+    # wording or a small moving accent. Compare blurred, low-resolution layout
+    # signatures only for adjacent beats: this targets repeated card geometry
+    # without penalizing a deliberate return to a visual motif later in a story.
+    for index in range(len(visuals) - 1):
+        scene_id, _, compositions = visuals[index]
+        other_id, _, other_compositions = visuals[index + 1]
+        layout_distances = [
+            mean(abs(a - b) for a, b in zip(left.getdata(), right.getdata()))
+            for left in compositions for right in other_compositions
+        ]
+        layout_distance = median(layout_distances)
+        if layout_distance <= 7.5:
+            composition_repeats.append((scene_id, other_id, layout_distance))
+
+    ok = len(duplicates) <= max_duplicate_pairs and not composition_repeats
+    examples = ", ".join(f"{a}/{b} ({d:.2f})" for a, b, d in duplicates[:4])
+    layouts = ", ".join(f"{a}/{b} ({d:.2f})" for a, b, d in composition_repeats[:6])
+    detail = (f"{len(duplicates)} near-duplicate scene pairs; pixel threshold {duplicate_distance:.1f}/255; "
+              f"{len(composition_repeats)} consecutive repeated layouts; layout threshold 7.5/255"
+              + (f"; duplicate examples: {examples}" if examples else "")
+              + (f"; layout examples: {layouts}" if layouts else ""))
     return ok, detail
 
 def pale_palette_gate(frame_data, max_sustained_share=0.27, window=3):
