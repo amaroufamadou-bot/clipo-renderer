@@ -37,7 +37,7 @@ def validate_complete_release(brief: Any, review: Any, video_sha256: str) -> lis
 
     if not isinstance(review, dict):
         return errors + ["A structured human release-review record is required."]
-    if review.get("video_sha256") != video_sha256 or len(video_sha256) != 64:
+    if not isinstance(video_sha256, str) or len(video_sha256) != 64 or review.get("video_sha256") != video_sha256:
         errors.append("Human release review must identify the exact MP4 SHA-256.")
     if not isinstance(review.get("reviewer"), str) or not review["reviewer"].strip():
         errors.append("Human release review must identify its reviewer.")
@@ -59,7 +59,7 @@ def validate_complete_release(brief: Any, review: Any, video_sha256: str) -> lis
             continue
         by_id[item_id] = entry
         status = entry.get("status")
-        if status not in {"PASS", "FIX", "N/A"}:
+        if not isinstance(status, str) or status not in {"PASS", "FIX", "N/A"}:
             errors.append(f"Checklist item {item_id}: status must be PASS, FIX or N/A.")
         elif status == "FIX":
             errors.append(f"Checklist item {item_id} is marked FIX; release is blocked.")
