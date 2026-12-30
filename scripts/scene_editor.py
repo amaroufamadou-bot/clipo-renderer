@@ -141,6 +141,66 @@ def subtitles_by_scene(raw: str, manifest: list[dict]) -> dict[str, list[tuple[s
     return grouped
 
 
+
+def edit_subtitle_caption(raw: str, cue_number: int, replacement: str) -> str:
+    """Replace one SRT cue's text while preserving its timing and cue numbering."""
+    if isinstance(cue_number, bool) or cue_number < 1:
+        raise ValueError("Invalid subtitle cue number.")
+    text = replacement.strip()
+    if not text or len(text) > 180 or len(text.splitlines()) > 3:
+        raise ValueError("Subtitle text must contain 1–180 characters on at most 3 lines.")
+    blocks = re.split(r"\\n\\s*\\n", raw.strip())
+    matches = 0
+    updated = []
+    for block in blocks:
+        lines = block.splitlines()
+        if len(lines) < 3 or not lines[0].strip().isdigit():
+            raise ValueError("Invalid SRT block; subtitle edit cancelled.")
+        if int(lines[0].strip()) == cue_number:
+            matches += 1
+            if matches > 1:
+                raise ValueError("Duplicate subtitle cue number; edit cancelled.")
+            if not re.fullmatch(r"\\d{2}:\\d{2}:\\d{2},\\d{3}\\s*-->\\s*\\d{2}:\\d{2}:\\d{2},\\d{3}", lines[1].strip()):
+                raise ValueError("Invalid SRT timestamp; subtitle edit cancelled.")
+            lines = lines[:2] + text.splitlines()
+        updated.append("\\n".join(lines))
+    if matches != 1:
+        raise ValueError("Subtitle cue not found.")
+    return "\\n\\n".join(updated) + "\\n"
+
+
+def ass_from_srt(raw: str) -> str:
+    """Build the same portrait-safe ASS caption style used by the renderer."""
+    header = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,54,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,70,70,330,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    def stamp(value: str) -> str:
+        hours, minutes, rest = value.split(":")
+        seconds, millis = rest.split(",")
+        return f"{int(hours)}:{minutes}:{seconds}.{int(millis)//10:02d}"
+    events = []
+    for block in re.split(r"\\n\\s*\\n", raw.strip()):
+        lines = block.splitlines()
+        if len(lines) < 3 or not lines[0].strip().isdigit():
+            raise ValueError("Invalid SRT block; cannot rebuild burned-in subtitles.")
+        match = re.fullmatch(r"(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})", lines[1].strip())
+        if not match:
+            raise ValueError("Invalid SRT timestamp; cannot rebuild burned-in subtitles.")
+        caption = " ".join(lines[2:]).replace("\\\\", "\\\\\\\\").replace("{", "\\\\{").replace("}", "\\\\}")
+        events.append(f"Dialogue: 0,{stamp(match.group(1))},{stamp(match.group(2))},Default,,0,0,0,,{caption}")
+    return header + "\\n".join(events) + "\\n"
+
 def reorder_manifest(manifest: list[dict], scene_id: str, direction: str) -> list[dict]:
     """Move one scene by one position without changing its assets or narration."""
     if direction not in {"up", "down"}:
@@ -182,7 +242,7 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
         caption_items = subtitle_tracks.get(str(scene["scene_id"]), [])
         caption_html = (
             '<div class="subtitle-track"><strong>SOUS-TITRES</strong>' + ''.join(
-                f'<p><time>{html.escape(stamp)}</time> {html.escape(text)}</p>' for stamp, text in caption_items
+                f'<form class="caption-edit" action="/subtitles" method="post" enctype="multipart/form-data"><input type="hidden" name="cue_number" value="{cue_number}"><time>{html.escape(stamp)}</time><textarea name="caption" rows="2" maxlength="180" required>{html.escape(text)}</textarea><button type="submit">Enregistrer le sous-titre</button></form>' for cue_number, (stamp, text) in enumerate(caption_items, 1)
             ) + '</div>' if caption_items else '<div class="subtitle-track unavailable">Aucun sous-titre sur cette scène</div>'
         )
         audio_preview = (
@@ -246,7 +306,7 @@ h1{{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}}h2{{margin:0 0 14px}}p{{margi
 .scene,.final{{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}}
 .scene-top{{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px}}
 .scene-top strong{{color:var(--orange)}}.timecode{{font-size:12px;color:var(--muted);margin:-4px 0 8px}}.timeline-track{{height:5px;background:#08121c;border-radius:99px;overflow:hidden;margin-bottom:10px}}.timeline-track span{{display:block;height:100%;background:var(--orange)}}.timeline-controls{{display:flex;gap:8px;margin:0 0 10px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:8px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
-.audio-track{{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1724;font-size:11px;letter-spacing:.06em;color:var(--muted)}}.audio-track audio{{width:min(100%,230px);height:34px}}.audio-track .sync-audio{{width:auto;padding:8px 10px;font-size:11px;white-space:nowrap}}.audio-track.unavailable{{opacity:.6}}.subtitle-track{{margin:10px 0;padding:10px;border-left:3px solid var(--orange);background:#0b1724;border-radius:6px;font-size:12px}}.subtitle-track strong{{font-size:10px;letter-spacing:.08em;color:var(--orange)}}.subtitle-track p{{margin:6px 0;white-space:pre-wrap}}.subtitle-track time{{color:var(--muted);font-variant-numeric:tabular-nums}}.subtitle-track.unavailable{{opacity:.6}}.narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
+.audio-track{{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1724;font-size:11px;letter-spacing:.06em;color:var(--muted)}}.audio-track audio{{width:min(100%,230px);height:34px}}.audio-track .sync-audio{{width:auto;padding:8px 10px;font-size:11px;white-space:nowrap}}.audio-track.unavailable{{opacity:.6}}.subtitle-track{{margin:10px 0;padding:10px;border-left:3px solid var(--orange);background:#0b1724;border-radius:6px;font-size:12px}}.subtitle-track strong{{font-size:10px;letter-spacing:.08em;color:var(--orange)}}.subtitle-track p{{margin:6px 0;white-space:pre-wrap}}.caption-edit{{display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0;padding-top:8px;border-top:1px solid var(--line)}}.caption-edit textarea{{min-height:54px}}.caption-edit button{{padding:8px;font-size:12px}}.subtitle-track time{{color:var(--muted);font-variant-numeric:tabular-nums}}.subtitle-track.unavailable{{opacity:.6}}.narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
 select,input[type=file]{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}}
 button{{width:100%;border:0;border-radius:8px;padding:12px;background:var(--orange);color:#182332;font-weight:800;cursor:pointer}}
 .final{{margin-top:24px}}.final video{{width:100%;max-height:70vh;background:#000}}
@@ -355,7 +415,7 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/regenerate", "/export", "/reorder"}:
+        if route not in {"/regenerate", "/export", "/reorder", "/subtitles"}:
             self.send_body(404, b"Not found", "text/plain; charset=utf-8")
             return
         try:
@@ -363,6 +423,39 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
             if length <= 0 or length > MAX_UPLOAD_BYTES:
                 raise ValueError("Invalid request size.")
             fields, upload = parse_multipart(self.headers.get("Content-Type", ""), self.rfile.read(length))
+            if route == "/subtitles":
+                metadata, manifest = load_episode(self.episode_dir)
+                cue_number = int(fields.get("cue_number", "0"))
+                subtitles_path = safe_asset(self.episode_dir, "subtitles.srt")
+                ass_path = safe_asset(self.episode_dir, "subtitles.ass")
+                old_srt = subtitles_path.read_text(encoding="utf-8")
+                old_ass = ass_path.read_text(encoding="utf-8")
+                updated_srt = edit_subtitle_caption(old_srt, cue_number, fields.get("caption", ""))
+                updated_ass = ass_from_srt(updated_srt)
+                temporary_srt = subtitles_path.with_suffix(".srt.tmp")
+                temporary_ass = ass_path.with_suffix(".ass.tmp")
+                temporary_srt.write_text(updated_srt, encoding="utf-8")
+                temporary_ass.write_text(updated_ass, encoding="utf-8")
+                temporary_srt.replace(subtitles_path)
+                temporary_ass.replace(ass_path)
+                output = reassemble(self.episode_dir, manifest)
+                report = self.episode_dir / "verification-report.json"
+                env = os.environ.copy()
+                env.update({
+                    "CLIPO_QA_VIDEO": str(output), "CLIPO_QA_SRT": str(subtitles_path),
+                    "CLIPO_QA_META": str(self.episode_dir / "metadata.json"),
+                    "CLIPO_QA_REPORT": str(report),
+                    "CLIPO_QA_PROFILE": str(PROJECT_ROOT / "quality" / "wealth-factory-reference.json"),
+                })
+                qa = subprocess.run([sys.executable, str(PROJECT_ROOT / "scripts" / "verify_video.py")],
+                                    cwd=PROJECT_ROOT, env=env, check=False)
+                result = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else {}
+                if qa.returncode != 0 or result.get("status") != "PASS":
+                    subtitles_path.write_text(old_srt, encoding="utf-8")
+                    ass_path.write_text(old_ass, encoding="utf-8")
+                    raise RuntimeError(f"Sous-titre modifié mais QA bloquante : {result.get('status', 'INVALID')}. Les fichiers de sous-titres ont été restaurés.")
+                self.send_page(200, "Sous-titre enregistré, sous-titres incrustés régénérés et QA PASS. Revue humaine toujours requise.")
+                return
             if route == "/reorder":
                 metadata, manifest = load_episode(self.episode_dir)
                 updated = reorder_manifest(manifest, fields.get("scene_id", ""), fields.get("direction", ""))
