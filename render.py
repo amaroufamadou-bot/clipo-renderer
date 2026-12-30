@@ -737,7 +737,7 @@ def next_voice_atempo(current_atempo, measured_wpm, target_wpm=140.0, minimum_at
 def synthesize(text,target):
  # Approved Wealth Factory voice: original VoxCPM2 French male narrator.
  # Adaptive pitch-preserving slowdown keeps every phrase at or below 140 words/minute.
- token_pattern=r"\\b[\\wÀ-ÿ'-]+\\b"
+ token_pattern=r"\b[\wÀ-ÿ'-]+\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0:
   raise ValueError("Cannot synthesize an empty narration scene.")
