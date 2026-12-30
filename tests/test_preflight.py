@@ -11,13 +11,11 @@ class PreflightTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "models").mkdir()
-            (root / "models/fr_FR-siwis-medium.onnx").write_bytes(b"model")
-            (root / "models/fr_FR-siwis-medium.onnx.json").write_text("{}")
             fonts = root / "assets/fonts"
             fonts.mkdir(parents=True)
             (fonts / "DejaVuSans.ttf").write_bytes(b"font")
             (fonts / "DejaVuSans-Bold.ttf").write_bytes(b"font")
-            checks = evaluate_environment(root, {"ffmpeg", "ffprobe"}, {"PIL", "piper"}, 5 * 1024**3)
+            checks = evaluate_environment(root, {"ffmpeg", "ffprobe"}, {"PIL", "voxcpm", "torch", "soundfile"}, 5 * 1024**3)
             self.assertTrue(all(item["ok"] for item in checks))
 
     def test_missing_prerequisites_are_blocked(self):
@@ -26,8 +24,9 @@ class PreflightTests(unittest.TestCase):
                 checks = evaluate_environment(Path(temp), set(), set(), 100)
             failed = [item["name"] for item in checks if not item["ok"]]
             self.assertIn("FFmpeg", failed)
-            self.assertIn("Piper TTS", failed)
-            self.assertIn("Piper voice model", failed)
+            self.assertIn("VoxCPM2 TTS", failed)
+            self.assertIn("PyTorch", failed)
+            self.assertIn("SoundFile", failed)
             self.assertIn("Font family (regular + bold)", failed)
             self.assertTrue(any("Free disk space" in name for name in failed))
 
