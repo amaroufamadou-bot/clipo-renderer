@@ -30,7 +30,15 @@ class SourceGroundedDraftTests(unittest.TestCase):
         self.assertEqual([b["narration"] for b in draft["beats"]],
                          [c["text"] for c in inputs()["claims"]])
         self.assertEqual(draft["fact_check"]["status"], "pending")
-        self.assertEqual(draft["drafting_mode"], "deterministic-source-grounded")
+        self.assertEqual(draft["drafting_mode"], "deterministic-source-grounded-retention-first")
+
+    def test_retention_plan_sets_fast_hook_payoff_and_visual_change_targets(self):
+        plan = build_source_grounded_draft(**inputs())["retention_plan"]
+        self.assertEqual(plan["opening_hook_target_seconds"], 2)
+        self.assertEqual(plan["first_concrete_payoff_target_seconds"], 8)
+        self.assertLessEqual(plan["visual_change_target_seconds"], 3)
+        self.assertTrue(plan["human_edit_check_required"])
+        self.assertIn("CONCRETE_EXAMPLE", plan["devices"])
 
     def test_rejects_claim_without_source(self):
         data = inputs()
@@ -54,9 +62,8 @@ class SourceGroundedDraftTests(unittest.TestCase):
         draft = build_source_grounded_draft(**inputs())
         self.assertIn("Human fact-check", draft["drafting_notice"])
         self.assertEqual(draft["fact_check"]["status"], "pending")
+        self.assertIn("not measured outcomes", draft["drafting_notice"])
 
 
 if __name__ == "__main__":
     unittest.main()
-
-# Regression coverage for source-grounded drafting remains intentionally fail-closed.
