@@ -1,8 +1,10 @@
 import unittest
+import tempfile
+from pathlib import Path
 
 from wealth_factory.script_drafter import build_source_grounded_draft
 from wealth_factory.editorial_quality import validate_editorial_quality
-from wealth_factory.editorial import validate_brief
+from wealth_factory.editorial import validate_brief, compile_episode
 
 
 def inputs():
@@ -44,6 +46,17 @@ class SourceGroundedDraftTests(unittest.TestCase):
             self.assertEqual(draft["editorial_plan"]["format"], fmt)
             self.assertEqual(validate_editorial_quality(draft), [])
             self.assertEqual(validate_brief(draft)[0], [])
+
+    def test_compiles_editorial_plan_and_scene_visual_directions(self):
+        draft = build_source_grounded_draft(**inputs(), format="DOCUMENTARY")
+        with tempfile.TemporaryDirectory() as temp:
+            path, _ = compile_episode(draft, Path(temp))
+            plan = (path / "editorial-plan.md").read_text(encoding="utf-8")
+            visuals = (path / "visual-directions.md").read_text(encoding="utf-8")
+            self.assertIn("DOCUMENTARY", plan)
+            self.assertIn("Human review required: YES", plan)
+            self.assertIn("Claim IDs: c1", visuals)
+            self.assertIn("métaphore visuelle", visuals)
 
     def test_rejects_unknown_editorial_format(self):
         with self.assertRaisesRegex(ValueError, "Unsupported editorial format"):
