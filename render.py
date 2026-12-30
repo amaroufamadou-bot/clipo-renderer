@@ -793,7 +793,9 @@ def split_continuous_voice(source,segments,work,transition=0.24,pause_seconds=1.
  for i in range(len(segments)):
   start=original_boundaries[i]; end=original_boundaries[i+1]
   expanded.extend(frames[start*bytes_per_frame:end*bytes_per_frame])
-  if i<len(segments)-1 and silence:
+  # Keep a deliberate final end-card hold as well as inter-beat pauses.
+  # This lets the last short CTA breathe without altering the original voice speed.
+  if silence:
    expanded.extend(silence)
   boundaries.append(len(expanded)//bytes_per_frame)
  # The final master track itself contains the pauses, so the finished MP4,
