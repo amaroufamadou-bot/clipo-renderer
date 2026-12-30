@@ -755,7 +755,7 @@ def next_voice_atempo(current_atempo, measured_wpm, target_wpm=140.0, minimum_at
 def synthesize(text,target):
  # Restore the previously approved natural VoxCPM2 waveform exactly.
  # Never apply global atempo: it changes vocal texture and makes the narration sound processed.
- token_pattern=r"\\b[\\wÀ-ÿ'-]+\\b"
+ token_pattern=r"\b[\wÀ-ÿ'-]+\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0: raise ValueError("Cannot synthesize an empty narration.")
  import torch
@@ -901,7 +901,7 @@ def main():
   source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
   final_duration=source.getnframes()/source.getframerate()
   final_wpm=source_words*60.0/final_duration
- print(f"Final continuous VoxCPM2 narration pace after pacing correction: {final_wpm:.1f} WPM.",flush=True)
+ print(f"Final continuous VoxCPM2 narration pace (original waveform): {final_wpm:.1f} WPM.",flush=True)
  wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24)
  images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
