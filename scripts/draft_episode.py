@@ -34,7 +34,7 @@ def main() -> int:
             sources=spec.get("sources"),
             claims=spec.get("claims"),
             cta=spec.get("cta"),
-            episode_id=spec.get("episode_id"),
+            episode_id=spec.get("episode_id"),\n            format=spec.get("format", "EXPLAINER"),
         )
         errors, warnings = validate_brief(brief)
         if errors:
