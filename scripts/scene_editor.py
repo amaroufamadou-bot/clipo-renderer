@@ -145,6 +145,13 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
         timeline_cursor += duration
         visual_path = str(scene.get("source_visual_file", ""))
         visual_url = "/asset?path=" + quote(visual_path, safe="/")
+        voice_path = str(scene.get("voice_file", ""))
+        voice_url = "/asset?path=" + quote(voice_path, safe="/") if voice_path else ""
+        audio_preview = (
+            f'<div class="audio-track"><span>NARRATION · {duration:.2f} s</span>'
+            f'<audio controls preload="none" src="{voice_url}"></audio></div>'
+            if voice_url else '<div class="audio-track unavailable">Piste narration indisponible</div>'
+        )
         suffix = Path(visual_path).suffix.lower()
         if suffix in {".mp4", ".webm", ".ogv"}:
             preview = f'<video class="preview" controls muted preload="metadata" src="{visual_url}"></video>'
@@ -167,6 +174,7 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
             </form>
           </div>
           {preview}
+          {audio_preview}
           <p class="narration">{narration}</p>
           <form action="/regenerate" method="post" enctype="multipart/form-data">
             <input type="hidden" name="scene_id" value="{scene_id}">
@@ -199,7 +207,7 @@ h1{{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}}h2{{margin:0 0 14px}}p{{margi
 .scene,.final{{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}}
 .scene-top{{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px}}
 .scene-top strong{{color:var(--orange)}}.timecode{{font-size:12px;color:var(--muted);margin:-4px 0 8px}}.timeline-track{{height:5px;background:#08121c;border-radius:99px;overflow:hidden;margin-bottom:10px}}.timeline-track span{{display:block;height:100%;background:var(--orange)}}.timeline-controls{{display:flex;gap:8px;margin:0 0 10px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:8px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
-.narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
+.audio-track{{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1724;font-size:11px;letter-spacing:.06em;color:var(--muted)}}.audio-track audio{{width:min(100%,230px);height:34px}}.audio-track.unavailable{{opacity:.6}}.narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
 select,input[type=file]{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}}
 button{{width:100%;border:0;border-radius:8px;padding:12px;background:var(--orange);color:#182332;font-weight:800;cursor:pointer}}
 .final{{margin-top:24px}}.final video{{width:100%;max-height:70vh;background:#000}}
