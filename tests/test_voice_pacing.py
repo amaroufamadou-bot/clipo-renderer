@@ -36,12 +36,12 @@ class VoicePacingTests(unittest.TestCase):
             second_pause_start = 6667 + 1300
             self.assertEqual(
                 frames[second_pause_start * 2:(second_pause_start + 1300) * 2],
-                b"\\x00" * 1300 * 2,
+                b"\x00" * 1300 * 2,
             )
             final_pause_start = 10000 + 2600
             self.assertEqual(
                 frames[final_pause_start * 2:(final_pause_start + 1300) * 2],
-                b"\\x00" * 1300 * 2,
+                b"\x00" * 1300 * 2,
             )
 
     def test_invalid_editorial_pause_is_rejected(self):
