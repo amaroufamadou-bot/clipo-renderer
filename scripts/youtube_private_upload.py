@@ -48,7 +48,7 @@ def main():
         youtube=build("youtube","v3",credentials=credentials,cache_discovery=False)
         description=str(metadata.get("description","")).strip() or "Original Wealth Factory educational video. Private upload pending final channel-owner review."
         tags=metadata.get("tags",[]); tags=tags if isinstance(tags,list) else []
-        body={"snippet":{"title":str(metadata["title"]).strip()[:100],"description":description[:5000],"tags":[str(t)[:100] for t in tags[:20]],"categoryId":"27","defaultLanguage":"en"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":metadata["made_for_kids"],"containsSyntheticMedia":metadata["contains_synthetic_media"]}}
+        body={"snippet":{"title":str(metadata["title"]).strip()[:100],"description":description[:5000],"tags":[str(t)[:100] for t in tags[:20]],"categoryId":"27","defaultLanguage":str(metadata.get("default_language","fr"))},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":metadata["made_for_kids"],"containsSyntheticMedia":metadata["contains_synthetic_media"]}}
         request=youtube.videos().insert(part="snippet,status",body=body,media_body=MediaFileUpload(str(video),mimetype="video/mp4",chunksize=8*1024*1024,resumable=True))
         response=None
         while response is None: _,response=request.next_chunk()
