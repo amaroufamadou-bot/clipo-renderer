@@ -8,11 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 ROOT=Path(__file__).parent
 OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
-KOKORO_MODEL=ROOT/"models"/"kokoro-v1.0.int8.onnx"
-KOKORO_VOICES=ROOT/"models"/"voices-v1.0.bin"
-KOKORO_VOICE=os.environ.get("CLIPO_VOICE_ID","ff_siwis")
-KOKORO_SPEED=float(os.environ.get("CLIPO_VOICE_SPEED","0.94"))
-KOKORO=None
+_VOXCPM_MODEL=None
 W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
@@ -501,28 +497,42 @@ def make_curve_sequence(folder, seed=1):
   d.text((58,ch-58),"PÉRIODE 1",font=font(14,True),fill=(240,240,240,175))
   d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
+def load_voxcpm_model():
+ global _VOXCPM_MODEL
+ if _VOXCPM_MODEL is None:
+  import torch
+  from voxcpm import VoxCPM
+  torch.set_num_threads(max(1,min(4,os.cpu_count() or 1)))
+  print("Loading approved VoxCPM2 French narrator on CPU…",flush=True)
+  _VOXCPM_MODEL=VoxCPM.from_pretrained("openbmb/VoxCPM2",load_denoiser=False,optimize=False,device="cpu")
+ return _VOXCPM_MODEL
+
 def synthesize(text,target):
- # Reuse exact narration WAVs across workflow runs. The cache key includes
- # the spoken text and voice settings, so edits regenerate only affected lines.
  cache=ROOT/".cache"/"clipo-voice"
- voice_language=os.environ.get("CLIPO_VOICE_LANGUAGE","fr-fr")
- key=hashlib.sha256(json.dumps([text,KOKORO_VOICE,KOKORO_SPEED,voice_language,"kokoro-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
+ key=hashlib.sha256(json.dumps([text,"voxcpm2-french-male","0.85","voxcpm2-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
  cached=cache/(key+".wav")
  target=Path(target); target.parent.mkdir(parents=True,exist_ok=True)
  if cached.is_file() and cached.stat().st_size>44:
   shutil.copy2(cached,target)
   with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
- # Kokoro ONNX: keep one model instance warm for the current render.
- global KOKORO
- if KOKORO is None:
-  from kokoro_onnx import Kokoro
-  KOKORO=Kokoro(str(KOKORO_MODEL),str(KOKORO_VOICES))
+ import torch
  import soundfile as sf
- samples,sample_rate=KOKORO.create(text,voice=KOKORO_VOICE,speed=KOKORO_SPEED,lang=voice_language)
- sf.write(str(target),samples,sample_rate,subtype="PCM_16")
+ model=load_voxcpm_model()
+ control="(A French male narrator in his thirties, deep warm resonant voice, clear native metropolitan French pronunciation, confident and professional documentary delivery, natural conversational intonation, expressive but restrained emphasis, measured pace, no exaggerated announcer tone.)"
+ seed=int.from_bytes(hashlib.sha256(str(text).encode("utf-8")).digest()[:4],"big")
+ torch.manual_seed(seed)
+ samples=model.generate(text=control+str(text),cfg_value=2.0,inference_timesteps=10)
+ raw_target=target.with_name(target.stem+"-raw.wav")
+ sf.write(str(raw_target),samples,model.tts_model.sample_rate)
+ run(["ffmpeg","-y","-v","error","-i",str(raw_target),"-filter:a","atempo=0.85","-c:a","pcm_s16le",str(target)])
+ raw_target.unlink(missing_ok=True)
+ with wave.open(str(target),"rb") as w: duration=w.getnframes()/w.getframerate()
+ words=len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b",str(text)))
+ if duration<=0 or words*60.0/duration>150.0:
+  raise RuntimeError("VoxCPM2 scene duration failed the 150 words/minute narration pace gate.")
  cache.mkdir(parents=True,exist_ok=True)
  shutil.copy2(target,cached)
- with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
+ return duration
 def write_music_bed(target,duration):
  # Original low-distraction instrumental bed: evolving four-chord harmony,
  # soft bass pulse, muted kick, brushed snare and restrained high-frequency ticks.
@@ -640,8 +650,6 @@ def main():
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
  cta=clean(os.environ.get("VIDEO_CTA","Abonne-toi pour la suite.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
  is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
- if not KOKORO_MODEL.exists() or not KOKORO_VOICES.exists():
-  raise SystemExit(f"Kokoro voice assets missing: {KOKORO_MODEL} / {KOKORO_VOICES}")
  if not hook or not script or not cta: raise SystemExit("Titre, accroche, script et CTA obligatoires.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  total_word_count=len(words)
@@ -784,7 +792,7 @@ def main():
   filtergraph=graph+f";[vout]ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.23[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
   run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  create_thumbnail(final,thumbnail,title)
- meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Kokoro ONNX {KOKORO_VOICE} (français)","voice_attribution":"Voix neuronale Kokoro-82M ONNX en français; conserver les mentions de licence du modèle et du pack vocal.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Animation 2D narrative en français, avec décors illustrés, personnages expressifs et palette bleu nuit, crème et orange." if long_form else "Direction artistique éditoriale française Wealth Factory : animation 2D/2.5D, mascotte officielle, décors narratifs et objets en interaction."),"audio_mastering":f"Kokoro ONNX {KOKORO_VOICE} at native speech speed {KOKORO_SPEED:.2f}; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
+ meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"VoxCPM2 original French male narrator, pitch-preserving 0.85x","voice_attribution":"Original VoxCPM2 French narration generated on CPU; no reference voice cloning.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Animation 2D narrative en français, avec décors illustrés, personnages expressifs et palette bleu nuit, crème et orange." if long_form else "Direction artistique éditoriale française Wealth Factory : animation 2D/2.5D, mascotte officielle, décors narratifs et objets en interaction."),"audio_mastering":"VoxCPM2 original French male narrator at 0.85x pitch-preserving time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 94px centered ASS text at 1080x1920, high-contrast white text with dark outline and shadow, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:
