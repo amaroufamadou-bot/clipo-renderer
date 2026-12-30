@@ -149,7 +149,7 @@ def edit_subtitle_caption(raw: str, cue_number: int, replacement: str) -> str:
     text = replacement.strip()
     if not text or len(text) > 180 or len(text.splitlines()) > 3:
         raise ValueError("Subtitle text must contain 1–180 characters on at most 3 lines.")
-    blocks = re.split(r"\\n\\s*\\n", raw.strip())
+    blocks = re.split(r"\n\s*\n", raw.strip())
     matches = 0
     updated = []
     for block in blocks:
@@ -160,13 +160,13 @@ def edit_subtitle_caption(raw: str, cue_number: int, replacement: str) -> str:
             matches += 1
             if matches > 1:
                 raise ValueError("Duplicate subtitle cue number; edit cancelled.")
-            if not re.fullmatch(r"\\d{2}:\\d{2}:\\d{2},\\d{3}\\s*-->\\s*\\d{2}:\\d{2}:\\d{2},\\d{3}", lines[1].strip()):
+            if not re.fullmatch(r"\d{2}:\d{2}:\d{2},\d{3}\s*-->\s*\d{2}:\d{2}:\d{2},\d{3}", lines[1].strip()):
                 raise ValueError("Invalid SRT timestamp; subtitle edit cancelled.")
             lines = lines[:2] + text.splitlines()
-        updated.append("\\n".join(lines))
+        updated.append("\n".join(lines))
     if matches != 1:
         raise ValueError("Subtitle cue not found.")
-    return "\\n\\n".join(updated) + "\\n"
+    return "\n\n".join(updated) + "\n"
 
 
 def ass_from_srt(raw: str) -> str:
@@ -190,16 +190,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         seconds, millis = rest.split(",")
         return f"{int(hours)}:{minutes}:{seconds}.{int(millis)//10:02d}"
     events = []
-    for block in re.split(r"\\n\\s*\\n", raw.strip()):
+    for block in re.split(r"\n\s*\n", raw.strip()):
         lines = block.splitlines()
         if len(lines) < 3 or not lines[0].strip().isdigit():
             raise ValueError("Invalid SRT block; cannot rebuild burned-in subtitles.")
-        match = re.fullmatch(r"(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})", lines[1].strip())
+        match = re.fullmatch(r"(\d{2}:\d{2}:\d{2},\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2},\d{3})", lines[1].strip())
         if not match:
             raise ValueError("Invalid SRT timestamp; cannot rebuild burned-in subtitles.")
-        caption = " ".join(lines[2:]).replace("\\\\", "\\\\\\\\").replace("{", "\\\\{").replace("}", "\\\\}")
+        caption = " ".join(lines[2:]).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
         events.append(f"Dialogue: 0,{stamp(match.group(1))},{stamp(match.group(2))},Default,,0,0,0,,{caption}")
-    return header + "\\n".join(events) + "\\n"
+    return header + "\n".join(events) + "\n"
 
 def reorder_manifest(manifest: list[dict], scene_id: str, direction: str) -> list[dict]:
     """Move one scene by one position without changing its assets or narration."""
