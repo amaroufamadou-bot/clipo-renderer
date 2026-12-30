@@ -322,12 +322,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
     # a full PIPE can deadlock both processes on long scenes.
     proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
-      "-vf",f"zoompan=z='1.0+0.004*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
+      "-vf",f"zoompan=z='1.0+0.025*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
       "-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     for n in range(frames):
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
-        t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
+        t=n/RATE; p=min(1.0,t/max(duration,0.1)); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
         draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context)
         # Continue into the full animated scene compositor; the old early exit
