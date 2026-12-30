@@ -151,5 +151,40 @@ class PostRenderQualityGateTests(unittest.TestCase):
         self.assertTrue(relevant, detail)
 
 
+    def test_scene_visual_gate_rejects_repeated_artwork(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from PIL import Image
+        from scripts.verify_video import scene_visual_similarity_gate
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "work").mkdir()
+            Image.new("RGB", (128, 228), (20, 40, 60)).save(root / "work/a.jpg")
+            Image.new("RGB", (128, 228), (20, 40, 60)).save(root / "work/b.jpg")
+            manifest = [
+                {"scene_id": "scene-001", "source_visual_file": "work/a.jpg"},
+                {"scene_id": "scene-002", "source_visual_file": "work/b.jpg"},
+            ]
+            ok, detail = scene_visual_similarity_gate(manifest, root)
+            self.assertFalse(ok)
+            self.assertIn("near-duplicate", detail)
+
+    def test_scene_visual_gate_accepts_distinct_artwork(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from PIL import Image
+        from scripts.verify_video import scene_visual_similarity_gate
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "work").mkdir()
+            Image.new("RGB", (128, 228), (20, 40, 60)).save(root / "work/a.jpg")
+            Image.new("RGB", (128, 228), (220, 180, 20)).save(root / "work/b.jpg")
+            manifest = [
+                {"scene_id": "scene-001", "source_visual_file": "work/a.jpg"},
+                {"scene_id": "scene-002", "source_visual_file": "work/b.jpg"},
+            ]
+            self.assertTrue(scene_visual_similarity_gate(manifest, root)[0])
+
+
 if __name__ == "__main__":
     unittest.main()
