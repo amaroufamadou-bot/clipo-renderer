@@ -772,8 +772,8 @@ def synthesize(text,target):
  return duration
 
 def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=1.3):
- # Preserve one continuous TTS take. Do not insert pauses at scene boundaries;
- # reserve silence for a single deliberate end-card hold after the final CTA.
+ # Preserve one continuous TTS take. Scene boundaries are visual-only: never add gaps between beats.
+ # Reserve silence for one deliberate end-card hold after the final CTA; keep narration timing unchanged.
  paths=[]; durations=[]
  with wave.open(str(source),"rb") as src:
   params=src.getparams(); frames=src.readframes(src.getnframes())
