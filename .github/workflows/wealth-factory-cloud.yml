@@ -27,7 +27,6 @@ on:
       - "wealth_factory/originality.py"
       - "requirements.txt"
       - "requirements-tts.txt"
-      - ".github/workflows/wealth-factory-cloud.yml"
 
 permissions:
   contents: read
