@@ -71,18 +71,18 @@ class SceneEditorTests(unittest.TestCase):
             {"scene_id": "a", "duration_seconds": 2.0},
             {"scene_id": "b", "duration_seconds": 2.0},
         ]
-        raw = "1\\n00:00:00,000 --> 00:00:01,000\\nPremier\\n\\n2\\n00:00:02,000 --> 00:00:03,000\\nSecond\\n"
+        raw = "1\n00:00:00,000 --> 00:00:01,000\nPremier\n\n2\n00:00:02,100 --> 00:00:03,100\nSecond\n"
         ordered = [manifest[1], manifest[0]]
         result = reorder_srt(raw, manifest, ordered)
-        self.assertIn("00:00:00,000 --> 00:00:01,000\\nSecond", result)
-        self.assertIn("00:00:02,000 --> 00:00:03,000\\nPremier", result)
+        self.assertIn("00:00:00,100 --> 00:00:01,100\nSecond", result)
+        self.assertIn("00:00:02,000 --> 00:00:03,000\nPremier", result)
 
     def test_srt_reorder_rejects_cross_scene_caption(self):
         manifest = [
             {"scene_id": "a", "duration_seconds": 2.0},
             {"scene_id": "b", "duration_seconds": 2.0},
         ]
-        raw = "1\\n00:00:01,500 --> 00:00:02,500\\nCoupe\\n"
+        raw = "1\n00:00:01,500 --> 00:00:02,500\nCoupe\n"
         with self.assertRaises(ValueError):
             reorder_srt(raw, manifest, list(reversed(manifest)))
 
