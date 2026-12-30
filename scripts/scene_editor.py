@@ -134,11 +134,15 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
         cls = "error" if error else "success"
         notice = f'<p class="{cls}">{html.escape(message)}</p>'
     cards = []
+    total_duration = sum(float(scene.get("duration_seconds", 0)) for scene in manifest)
+    timeline_cursor = 0.0
     for scene in manifest:
         scene_id = html.escape(str(scene["scene_id"]))
         narration = html.escape(str(scene.get("narration", "")))
         role = html.escape(str(scene.get("role", "SCÈNE")))
         duration = float(scene.get("duration_seconds", 0))
+        start_time = timeline_cursor
+        timeline_cursor += duration
         visual_path = str(scene.get("source_visual_file", ""))
         visual_url = "/asset?path=" + quote(visual_path, safe="/")
         suffix = Path(visual_path).suffix.lower()
@@ -149,7 +153,10 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
         cards.append(f"""
         <article class="scene">
           <div class="scene-top"><strong>{len(cards)+1:02d} · {scene_id}</strong><span>{role} · {duration:.2f} s</span></div>
+          <div class="timecode">Début : {srt_timestamp(start_time).replace(',', '.')} · Fin : {srt_timestamp(start_time + duration).replace(',', '.')}</div>
+          <div class="timeline-track" role="img" aria-label="Durée de la scène : {duration:.2f} secondes"><span style="width:{(duration / total_duration * 100) if total_duration else 0:.2f}%"></span></div>
           <div class="timeline-controls">
+            <button type="button" class="jump" data-seek="{start_time:.3f}" {'disabled' if not (folder / "clipo-video.mp4").is_file() else ''}>Voir dans le montage ↗</button>
             <form action="/reorder" method="post" enctype="multipart/form-data">
               <input type="hidden" name="scene_id" value="{scene_id}"><input type="hidden" name="direction" value="up">
               <button type="submit" {'disabled' if len(cards) == 0 else ''}>↑ Monter</button>
@@ -177,7 +184,7 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
         </article>""")
     video = ""
     if (folder / "clipo-video.mp4").is_file():
-        video = '<section class="final"><h2>Montage actuel</h2><video controls preload="metadata" src="/video"></video></section>'
+        video = '<section class="final"><h2>Montage actuel</h2><video id="editor-video" controls preload="metadata" src="/video"></video></section>'
     return f"""<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Éditeur Wealth Factory — {title}</title>
@@ -191,7 +198,7 @@ h1{{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}}h2{{margin:0 0 14px}}p{{margi
 .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}}
 .scene,.final{{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}}
 .scene-top{{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px}}
-.scene-top strong{{color:var(--orange)}}.timeline-controls{{display:flex;gap:8px;margin:0 0 10px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:8px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
+.scene-top strong{{color:var(--orange)}}.timecode{{font-size:12px;color:var(--muted);margin:-4px 0 8px}}.timeline-track{{height:5px;background:#08121c;border-radius:99px;overflow:hidden;margin-bottom:10px}}.timeline-track span{{display:block;height:100%;background:var(--orange)}}.timeline-controls{{display:flex;gap:8px;margin:0 0 10px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:8px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
 .narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
 select,input[type=file]{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}}
 button{{width:100%;border:0;border-radius:8px;padding:12px;background:var(--orange);color:#182332;font-weight:800;cursor:pointer}}
@@ -202,7 +209,7 @@ footer{{padding:18px;color:var(--muted);font-size:12px}}
 @media(max-width:500px){{.scene{{padding:10px}}.preview{{height:190px}}}}
 </style></head>
 <body><header><h1>Wealth Factory — Éditeur de scènes</h1><div class="sub">{title} · {len(manifest)} scènes · Interface locale uniquement</div></header>
-<main><div class="notice">{notice}</div><section class="final"><h2>Timeline · {len(manifest)} scènes</h2><p class="sub">Réorganise les scènes avec les flèches. Chaque déplacement réassemble le montage sans modifier la narration ni les médias.</p></section><div class="grid">{''.join(cards)}</div>{video}
+<main><div class="notice">{notice}</div><section class="final"><h2>Timeline · {len(manifest)} scènes · {srt_timestamp(total_duration).replace(',', '.')}</h2><p class="sub">Clique sur « Voir dans le montage » pour accéder au début d'une scène. Réorganise les scènes avec les flèches ; les sous-titres sont recalés avant réassemblage et QA.</p></section><div class="grid">{''.join(cards)}</div>{video}
 
 <section class="final export">
   <h2>Préparer les exports multiplateformes</h2>
@@ -224,6 +231,17 @@ footer{{padding:18px;color:var(--muted);font-size:12px}}
   </form>
 </section>
 </main>
+<script>
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-seek]");
+  if (!button) return;
+  const video = document.getElementById("editor-video");
+  if (!video) return;
+  video.currentTime = Number(button.dataset.seek);
+  video.play().catch(() => {});
+  video.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+</script>
 <footer>Les scènes régénérées sont réassemblées et soumises à la QA technique. Une revue humaine du contenu, des droits et du rendu final reste obligatoire. Aucune publication n'est effectuée.</footer>
 </body></html>"""
 
