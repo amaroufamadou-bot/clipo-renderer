@@ -1,3 +1,4 @@
+# Manual and path-filtered CPU audition for a licensed male French voice.
 name: French male TTS audition — tiny-voca
 
 on:
@@ -31,11 +32,11 @@ jobs:
         run: hf download ymelka/tiny-voca-french --local-dir tiny-voca-french
       - name: Generate male French audition
         run: |
-          python -m tiny_voca.infer \
-            --checkpoint tiny-voca-french/v2f_fr5v_115k.pt \
-            --voice M1 \
-            --speed 0.96 \
-            --text "En 2027, commence par te protéger des imprévus financiers. Une panne ou une facture imprévue peut déséquilibrer ton mois. Sans réserve, tu risques d'emprunter ou de sacrifier un projet. Première étape : calcule tes dépenses indispensables. Deuxième étape : choisis un objectif réaliste, même modeste. La Banque de France conseille d'évaluer sa capacité d'épargne et d'épargner régulièrement, sans mettre ton budget dans le rouge. Troisième étape : programme un virement automatique après tes revenus. Même une petite somme compte. Garde cette réserve disponible et sans risque : elle sert aux imprévus, pas à chercher du rendement. Commence progressivement, puis augmente quand ton budget le permet. Abonne-toi à Wealth Factory pour progresser." \
+          python -m tiny_voca.infer \\
+            --checkpoint tiny-voca-french/v2f_fr5v_115k.pt \\
+            --voice M1 \\
+            --speed 0.96 \\
+            --text "En 2027, commence par te protéger des imprévus financiers. Une panne ou une facture imprévue peut déséquilibrer ton mois. Sans réserve, tu risques d'emprunter ou de sacrifier un projet. Première étape : calcule tes dépenses indispensables. Deuxième étape : choisis un objectif réaliste, même modeste. La Banque de France conseille d'évaluer sa capacité d'épargne et d'épargner régulièrement, sans mettre ton budget dans le rouge. Troisième étape : programme un virement automatique après tes revenus. Même une petite somme compte. Garde cette réserve disponible et sans risque : elle sert aux imprévus, pas à chercher du rendement. Commence progressivement, puis augmente quand ton budget le permet. Abonne-toi à Wealth Factory pour progresser." \\
             --output audition-tiny-voca-fr-male.wav
           python - <<'PY'
           import json, soundfile as sf
