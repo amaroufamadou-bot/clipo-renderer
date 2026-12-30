@@ -46,7 +46,7 @@ def main() -> int:
         if ROOT not in output_root.parents and output_root != ROOT:
             raise ValueError("Output directory must remain inside the repository workspace.")
         destination, compile_warnings = compile_episode(brief, output_root)
-        (destination / "source-brief.json").write_text(json.dumps(brief, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        (destination / "source-brief.json").write_text(json.dumps(brief, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         render_input = destination / "render-input.json"
         if not render_input.is_file():
             raise ValueError("Renderer input was not generated.")
