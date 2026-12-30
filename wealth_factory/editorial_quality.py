@@ -4,6 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from wealth_factory.domain_profiles import get_domain_profile
+
 SUPPORTED_DOMAINS = {"finance", "business", "technology", "history", "sports", "education", "science", "health", "law", "gaming", "culture", "travel"}
 
 FORMATS = {
@@ -21,11 +23,16 @@ def validate_editorial_quality(brief: Any) -> list[str]:
     if not isinstance(plan, dict):
         return ["Editorial quality gate: required editorial_plan object is missing."]
 
-    domain = brief.get("domain")
+    domain = brief.get("domain", "finance")
     profile = plan.get("domain_profile")
-    if domain not in SUPPORTED_DOMAINS or not isinstance(profile, dict) or profile.get("domain") != domain:
-        errors.append("Editorial plan: a matching supported domain_profile is required.")
+    if domain not in SUPPORTED_DOMAINS:
+        errors.append("Editorial plan: unsupported domain.")
     else:
+        try:
+            profile = profile if isinstance(profile, dict) and profile.get("domain") == domain else get_domain_profile(domain)
+        except ValueError:
+            errors.append("Editorial plan: could not resolve the domain profile.")
+            profile = {}
         for field in ("editorial_focus", "source_priority", "visual_vocabulary", "human_checks"):
             value = profile.get(field)
             if not value or (isinstance(value, list) and not all(isinstance(item, str) and item.strip() for item in value)):
@@ -95,15 +102,16 @@ def validate_editorial_quality(brief: Any) -> list[str]:
 def write_editorial_plan(brief: dict[str, Any], destination: Path) -> None:
     plan = brief["editorial_plan"]
     voice = plan["voice_and_audio"]
+    profile = plan.get("domain_profile") or get_domain_profile(brief.get("domain", "finance"))
     lines = [
         "# Wealth Factory — editorial production plan",
         "",
         f"- Format: {plan['format']}",
-        f"- Domain: {plan['domain_profile']['label']}",
-        f"- Domain focus: {plan['domain_profile']['editorial_focus']}",
-        "- Preferred sources: " + ", ".join(plan['domain_profile']['source_priority']),
-        "- Visual vocabulary: " + ", ".join(plan['domain_profile']['visual_vocabulary']),
-        "- Domain-specific human checks: " + " ".join(plan['domain_profile']['human_checks']),
+        f"- Domain: {profile['label']}",
+        f"- Domain focus: {profile['editorial_focus']}",
+        "- Preferred sources: " + ", ".join(profile['source_priority']),
+        "- Visual vocabulary: " + ", ".join(profile['visual_vocabulary']),
+        "- Domain-specific human checks: " + " ".join(profile['human_checks']),
         f"- Viewer promise: {plan['viewer_promise']}",
         f"- Distinctive value: {plan['distinctive_value']}",
         f"- Difference from previous videos: {plan['previous_video_comparison']}",
