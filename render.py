@@ -749,9 +749,9 @@ def synthesize(text,target):
  import soundfile as sf
  model=load_voxcpm_model()
  control=("(A single French male narrator, mature adult voice, warm low-mid register, "
-          "clear native metropolitan French diction, calm but engaged conversational delivery, "
-          "natural audible pauses after each sentence and a longer pause at every ellipsis, articulate every syllable clearly, "
-          "deliberate, unhurried rhythm around 115 to 125 words per minute, never rush any phrase, "
+          "clear native metropolitan French diction, fluid and engaged conversational delivery, "
+          "natural sentence punctuation only, short natural breaths, no dramatic pauses, no pauses inserted between clauses, articulate every syllable clearly, "
+          "steady conversational rhythm around 125 to 135 words per minute, never rush or stretch individual words, "
           "keep the same natural pace throughout, stable pitch and restrained intonation, "
           "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
  seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
@@ -901,10 +901,9 @@ def main():
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
  # Generate the complete narration once, then split that exact waveform for scene assembly.
  full_voice=work/"voice-continuous.wav"
- # Mark scene boundaries as deliberate spoken pauses inside one continuous take.
- # The ellipsis is punctuation, not added narration; subtitles and the scene
- # manifest continue to contain the exact approved words.
- full_narration=" … ".join(phrase.strip() for _,phrase in segments)
+ # Keep the approved narration as one uninterrupted take. Scene boundaries are
+ # visual edit points only: do not inject ellipses or editorial silence into speech.
+ full_narration=" ".join(phrase.strip() for _,phrase in segments)
  synthesize(full_narration,full_voice)
  # The synthesize() stage applies a pitch-preserving slowdown only when needed.
  # Measure the final WAV here; scene splits use that exact paced narration.
@@ -912,7 +911,7 @@ def main():
   source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
   generated_duration=source.getnframes()/source.getframerate()
   generated_wpm=source_words*60.0/generated_duration
- wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24,pause_seconds=1.3)
+ wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24,pause_seconds=0.0)
  with wave.open(str(full_voice),"rb") as source:
   final_duration=source.getnframes()/source.getframerate()
  final_wpm=source_words*60.0/final_duration
@@ -1064,7 +1063,7 @@ def main():
    ("rendered_clip_file","rendered_clip_sha256")
   ):
    item[hash_key]=sha256_file(OUT/item[file_key])
- meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous VoxCPM2 French male narration take; original waveform preserved with 1.3s editorial pauses between beats; no playback-speed or pitch correction; target 115–145 effective words/min","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; no reference voice cloning and no playback-speed or pitch post-processing; no scene-level voice restarts.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Single continuous VoxCPM2 French male narration take preserved at its generated speed, with deliberate 1.3s silence between editorial beats; no scene-level voice restarts, speed or pitch processing; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; one continuous narration take with deliberate editorial pauses between beats"}
+ meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous VoxCPM2 French male narration take; no inserted silence at scene boundaries; natural sentence punctuation only; pitch-preserving 0.92x pacing; target 120–140 effective words/min","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; no reference voice cloning or scene-level voice restarts; pitch-preserving 0.92x pacing.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Single continuous VoxCPM2 French male narration; no editorial silence inserted between scenes; natural punctuation and breaths only; pitch-preserving 0.92x pacing; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed mixed quietly under voice.","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; narration remains continuous with no inserted pauses at scene boundaries"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
