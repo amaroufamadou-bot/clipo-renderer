@@ -30,13 +30,18 @@ class VoicePacingTests(unittest.TestCase):
                 frames = result.readframes(result.getnframes())
 
             self.assertEqual(len(paths), 3)
-            self.assertAlmostEqual(effective_duration, 12.6, places=2)
+            self.assertAlmostEqual(effective_duration, 13.9, places=2)
             self.assertAlmostEqual(sum(durations) - 2 * 0.24, effective_duration, places=2)
             self.assertEqual(frames[3333 * 2:(3333 + 1300) * 2], b"\x00" * 1300 * 2)
             second_pause_start = 6667 + 1300
             self.assertEqual(
                 frames[second_pause_start * 2:(second_pause_start + 1300) * 2],
-                b"\x00" * 1300 * 2,
+                b"\\x00" * 1300 * 2,
+            )
+            final_pause_start = 10000 + 2600
+            self.assertEqual(
+                frames[final_pause_start * 2:(final_pause_start + 1300) * 2],
+                b"\\x00" * 1300 * 2,
             )
 
     def test_invalid_editorial_pause_is_rejected(self):
