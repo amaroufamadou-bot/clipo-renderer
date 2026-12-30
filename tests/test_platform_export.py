@@ -47,10 +47,10 @@ class PlatformExportTests(unittest.TestCase):
             folder = self.output / platform
             self.assertTrue((folder / "video.mp4").is_file())
             self.assertTrue((folder / "captions.srt").is_file())
-            self.assertEqual(metadata["subtitles_sha256"], manifest["source_subtitles_sha256"])
-            self.assertEqual(metadata["subtitle_cue_count"], 1)
             metadata_file = next(folder.glob("*.json"))
             metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
+            self.assertEqual(metadata["subtitles_sha256"], manifest["source_subtitles_sha256"])
+            self.assertEqual(metadata["subtitle_cue_count"], 1)
             self.assertEqual(metadata["upload_status"], "NOT_UPLOADED")
             self.assertTrue(metadata["human_review_required"])
             self.assertIn("Contenu éducatif.", metadata["caption"])
