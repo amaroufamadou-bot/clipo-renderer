@@ -41,12 +41,12 @@ def evaluate_environment(root: Path, available_tools: set[str], available_module
          "detail": "Available" if "ffprobe" in available_tools else "Install FFprobe and add it to PATH."},
         {"name": "Pillow", "ok": "PIL" in available_modules,
          "detail": "Available" if "PIL" in available_modules else "Install project requirements."},
-        {"name": "Piper TTS", "ok": "piper" in available_modules,
-         "detail": "Available" if "piper" in available_modules else "Install project requirements."},
-        {"name": "Piper voice model", "ok": (root / "models/fr_FR-siwis-medium.onnx").is_file(),
-         "detail": "Found" if (root / "models/fr_FR-siwis-medium.onnx").is_file() else "Missing models/fr_FR-siwis-medium.onnx."},
-        {"name": "Piper model config", "ok": (root / "models/fr_FR-siwis-medium.onnx.json").is_file(),
-         "detail": "Found" if (root / "models/fr_FR-siwis-medium.onnx.json").is_file() else "Missing model JSON config."},
+        {"name": "VoxCPM2 TTS", "ok": "voxcpm" in available_modules,
+         "detail": "Available" if "voxcpm" in available_modules else "Install project requirements."},
+        {"name": "PyTorch", "ok": "torch" in available_modules,
+         "detail": "Available" if "torch" in available_modules else "Install CPU PyTorch."},
+        {"name": "SoundFile", "ok": "soundfile" in available_modules,
+         "detail": "Available" if "soundfile" in available_modules else "Install project requirements."},
         {"name": "Font family (regular + bold)", "ok": font_pair is not None,
          "detail": str(font_pair[0].parent) if font_pair else "Install DejaVu Sans or Arial, or set WEALTH_FACTORY_FONT_DIR."},
         {"name": f"Free disk space ({minimum_free_gb:g} GB minimum)",
@@ -63,7 +63,7 @@ def main() -> int:
     args = parser.parse_args()
     usage = shutil.disk_usage(args.root if args.root.exists() else Path.cwd())
     tools = {name for name in ("ffmpeg", "ffprobe") if shutil.which(name)}
-    modules = {name for name in ("PIL", "piper") if importlib.util.find_spec(name)}
+    modules = {name for name in ("PIL", "voxcpm", "torch", "soundfile") if importlib.util.find_spec(name)}
     checks = evaluate_environment(args.root, tools, modules, usage.free, args.minimum_free_gb)
     print(json.dumps(checks, indent=2))
     failed = [check for check in checks if not check["ok"]]
