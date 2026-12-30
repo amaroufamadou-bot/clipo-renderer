@@ -72,6 +72,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements.txt
+          python -m pip install -r requirements-tts.txt
           python -m pip install --force-reinstall --no-deps torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
           mkdir -p batch-output
       - name: Mettre en cache la musique et les narrations validées
