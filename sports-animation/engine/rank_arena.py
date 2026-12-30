@@ -188,7 +188,7 @@ def frame(t,duration,job):
   draw_person(d,int(mix(450,360,smooth(q))),790,"ally",6,1.0)
   if t>39:
    d.rounded_rectangle((205,560,490,625),radius=15,fill=PAPER,outline=INK,width=3)
-   txt(d,"TON COURAGE M'IMPRESIONNE.",220,580,13,INK)
+   txt(d,"TON COURAGE M'IMPRESIONNE.",(220,580),13,INK)
  # scene 5: alliance and next threat
  else:
   q=(t-45)/(duration-45)
