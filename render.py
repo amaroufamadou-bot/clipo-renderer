@@ -760,8 +760,8 @@ def synthesize(text,target):
  model=load_voxcpm_model()
  control=("(A single French male narrator, mature adult voice, warm low-mid register, "
           "clear native metropolitan French diction, calm but engaged conversational delivery, "
-          "natural pauses at punctuation and between ideas, articulate every syllable clearly, "
-          "steady measured rhythm around 125 to 135 words per minute, never rush or drag any phrase, "
+          "natural audible pauses after each sentence and a longer pause at every ellipsis, articulate every syllable clearly, "
+          "deliberate, unhurried rhythm around 115 to 125 words per minute, never rush any phrase, "
           "keep the same natural pace throughout, stable pitch and restrained intonation, "
           "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
  seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
@@ -888,7 +888,10 @@ def main():
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
  # Generate the complete narration once, then split that exact waveform for scene assembly.
  full_voice=work/"voice-continuous.wav"
- full_narration=" ".join(phrase.strip() for _,phrase in segments)
+ # Mark scene boundaries as deliberate spoken pauses inside one continuous take.
+ # The ellipsis is punctuation, not added narration; subtitles and the scene
+ # manifest continue to contain the exact approved words.
+ full_narration=" … ".join(phrase.strip() for _,phrase in segments)
  synthesize(full_narration,full_voice)
  # Preserve the VoxCPM2 waveform exactly. Do not apply a second global
  # playback-speed correction: average WPM cannot represent natural phrase timing
