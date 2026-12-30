@@ -64,7 +64,7 @@ def rank_plate(d,x,y,label,color=GOLD,scale=1):
  box=d.textbbox((0,0),label,font=font(int(18*scale)))
  d.text((x+(w-(box[2]-box[0]))/2,y+5*scale),label,font=font(int(18*scale)),fill=color)
  d.polygon([(x+w/2-8,y+39*scale),(x+w/2+8,y+39*scale),(x+w/2,y+49*scale)],fill=color)
-def draw_person(d,x,y,kind,pose=0,scale=1,alpha=255):
+def draw_person(d,x,y,kind,pose=0,scale=1,alpha=255,rank_override=None):
  # Pose 0 idle, 1 guard, 2 lunge, 3 dodge, 4 kick, 5 hit/fall, 6 walk.
  # coordinates are local to the hip; limbs have rounded articulated joints.
  palette={
@@ -122,7 +122,7 @@ def draw_person(d,x,y,kind,pose=0,scale=1,alpha=255):
  for xx,yy,sgn in [(hx*0+P(sx-47,105)[0],P(sx-47,105)[1],-1),(P(sx+50,105)[0],P(sx+50,105)[1],1)]:
   d.rounded_rectangle((xx-12*scale,yy-3*scale,xx+18*scale,yy+11*scale),radius=int(5*scale),fill=trim,outline=INK,width=2)
  # rank above head
- rank={"bruce":"800 000 000","opponent":"5 000 000","ally":"4 000"}[kind]
+ rank=rank_override or {"bruce":"800 000 000","opponent":"5 000 000","ally":"4 000"}[kind]
  rank_plate(d,hx,hy-68*scale,rank,{"bruce":GOLD,"opponent":RED,"ally":PURPLE}[kind],max(.7,scale*.78))
 def burst(d,x,y,t):
  for i in range(20):
@@ -184,7 +184,7 @@ def frame(t,duration,job):
  elif t<45:
   q=(t-34)/11
   panel(d,"UNE RENCONTRE INATTENDUE","LA COMBATTANTE N° 4 000")
-  draw_person(d,205,790,"bruce",0,1.0)
+  draw_person(d,205,790,"bruce",0,1.0,rank_override="4 999 999")
   draw_person(d,int(mix(450,360,smooth(q))),790,"ally",6,1.0)
   if t>39:
    d.rounded_rectangle((205,560,490,625),radius=15,fill=PAPER,outline=INK,width=3)
