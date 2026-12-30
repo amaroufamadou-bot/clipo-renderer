@@ -170,6 +170,9 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
 
 def compile_episode(brief: dict[str, Any], output_root: Path) -> tuple[Path, list[str]]:
     errors, warnings = validate_brief(brief)
+    if brief.get("drafting_mode") == "deterministic-source-grounded":
+        from wealth_factory.editorial_quality import validate_editorial_quality, write_editorial_plan
+        errors.extend(validate_editorial_quality(brief))
     if errors:
         raise ValueError("\n".join(errors))
     episode_id = brief["episode_id"]
@@ -217,4 +220,17 @@ def compile_episode(brief: dict[str, Any], output_root: Path) -> tuple[Path, lis
                   "- [ ] Review narration, subtitles, visual context and disclosures.",
                   "- [ ] Run automated video QA and inspect the complete render.", ""])
     (destination / "research-dossier.md").write_text("\n".join(lines), encoding="utf-8")
+    if brief.get("drafting_mode") == "deterministic-source-grounded":
+        write_editorial_plan(brief, destination)
+        beat_lines = ["# Scene-by-scene visual direction", ""]
+        for index, beat in enumerate(brief["beats"], 1):
+            beat_lines.extend([
+                f"## Scene {index}",
+                "",
+                f"- Claim IDs: {', '.join(beat.get('claim_ids', []))}",
+                f"- Narration: {beat['narration']}",
+                f"- Visual direction: {beat.get('visual_direction', 'No visual direction supplied.')}",
+                "",
+            ])
+        (destination / "visual-directions.md").write_text("\n".join(beat_lines), encoding="utf-8")
     return destination, warnings
