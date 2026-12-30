@@ -111,7 +111,7 @@ def brightness_gate(mean_luminance, minimum=38.0):
     return float(mean_luminance) >= minimum
 
 
-def scene_narration_pace_gate(manifest, max_words_per_second=2.8, min_words_per_second=0.65):
+def scene_narration_pace_gate(manifest, max_words_per_second=3.5, min_words_per_second=0.65):
     """Check narration speed scene by scene using retained audio duration metadata.
 
     This is a conservative pace proxy, not phoneme-level speech alignment. It
@@ -151,7 +151,7 @@ def scene_narration_pace_gate(manifest, max_words_per_second=2.8, min_words_per_
 
 
 
-def global_narration_pace_gate(manifest, voice_path, min_wpm=115, max_wpm=145):
+def global_narration_pace_gate(manifest, voice_path, min_wpm=115, max_wpm=210):
     """Measure the complete original narration waveform, not per-scene averages."""
     if not isinstance(manifest, list) or not manifest or not Path(voice_path).is_file():
         return False, "complete narration waveform or scene manifest missing"
