@@ -521,7 +521,7 @@ def next_voice_atempo(current_atempo, measured_wpm, target_wpm=140.0, minimum_at
  return round(max(minimum_atempo,min(current_atempo-0.01,adjusted)),3)
 
 def synthesize(text,target):
- token_pattern=r"\\b[\\wÀ-ÿ'-]+\\b"
+ token_pattern=r"\b[\wÀ-ÿ'-]+\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0:
   raise ValueError("Cannot synthesize an empty narration scene.")
