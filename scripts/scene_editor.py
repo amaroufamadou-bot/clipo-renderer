@@ -125,7 +125,7 @@ def subtitles_by_scene(raw: str, manifest: list[dict]) -> dict[str, list[tuple[s
         duration = float(scene["duration_seconds"])
         bounds.append((cursor, cursor + duration, str(scene["scene_id"])))
         cursor += duration
-    for block in re.split(r"\\n\\s*\\n", raw.strip()):
+    for block in re.split(r"\n\s*\n", raw.strip()):
         lines = block.splitlines()
         if len(lines) < 3:
             raise ValueError("Invalid SRT block; subtitle preview unavailable.")
@@ -136,7 +136,7 @@ def subtitles_by_scene(raw: str, manifest: list[dict]) -> dict[str, list[tuple[s
         owners = [item for item in bounds if item[0] - 0.02 <= start < item[1] + 0.02]
         if len(owners) != 1 or end > owners[0][1] + 0.08:
             raise ValueError("Subtitle crosses a scene boundary; subtitle preview unavailable.")
-        grouped[owners[0][2]].append((f"{srt_timestamp(start)} → {srt_timestamp(end)}", "\\n".join(lines[2:])))
+        grouped[owners[0][2]].append((f"{srt_timestamp(start)} → {srt_timestamp(end)}", "\n".join(lines[2:])))
     return grouped
 
 
