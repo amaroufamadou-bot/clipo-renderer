@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.scene_editor import parse_multipart, render_page
+from scripts.scene_editor import parse_multipart, render_page, reorder_manifest
 
 
 class SceneEditorTests(unittest.TestCase):
@@ -42,10 +42,29 @@ class SceneEditorTests(unittest.TestCase):
             self.assertIn("&lt;script&gt;", page)
             self.assertNotIn("<script>alert(1)</script>", page)
             self.assertIn("/regenerate", page)
+            self.assertIn("/reorder", page)
+            self.assertIn("Timeline · 1 scènes", page)
+            self.assertIn("Monter", page)
+            self.assertIn("Descendre", page)
             self.assertIn("/export", page)
             self.assertIn("Préparer les exports multiplateformes", page)
             self.assertIn("Générer les 3 packs de livraison", page)
             self.assertIn("Rien n'est envoyé ni publié.", page)
+
+    def test_timeline_reorders_scenes_without_mutating_original(self):
+        scenes = [{"scene_id": f"scene-{i:03d}", "duration_seconds": float(i)} for i in range(1, 4)]
+        reordered = reorder_manifest(scenes, "scene-003", "up")
+        self.assertEqual([x["scene_id"] for x in reordered], ["scene-001", "scene-003", "scene-002"])
+        self.assertEqual([x["scene_id"] for x in scenes], ["scene-001", "scene-002", "scene-003"])
+
+    def test_timeline_rejects_unknown_scene_and_invalid_direction(self):
+        scenes = [{"scene_id": "scene-001"}]
+        with self.assertRaises(ValueError):
+            reorder_manifest(scenes, "missing", "up")
+        with self.assertRaises(ValueError):
+            reorder_manifest(scenes, "scene-001", "left")
+        with self.assertRaises(ValueError):
+            reorder_manifest(scenes, "scene-001", "up")
 
     def test_multipart_parser_reads_fields_and_image(self):
         boundary = "scene-editor-boundary"

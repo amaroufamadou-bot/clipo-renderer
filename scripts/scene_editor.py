@@ -18,7 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.regenerate_scene import regenerate, safe_asset, validate_episode_assets
+from scripts.regenerate_scene import regenerate, reassemble, safe_asset, validate_episode_assets
 from scripts.platform_export import build_package
 
 
@@ -64,6 +64,22 @@ def load_episode(folder: Path) -> tuple[dict, list[dict]]:
     return metadata, manifest
 
 
+def reorder_manifest(manifest: list[dict], scene_id: str, direction: str) -> list[dict]:
+    """Move one scene by one position without changing its assets or narration."""
+    if direction not in {"up", "down"}:
+        raise ValueError("Direction must be 'up' or 'down'.")
+    updated = list(manifest)
+    indices = [i for i, scene in enumerate(updated) if scene.get("scene_id") == scene_id]
+    if len(indices) != 1:
+        raise ValueError("Unknown or ambiguous scene ID.")
+    index = indices[0]
+    target = index - 1 if direction == "up" else index + 1
+    if target < 0 or target >= len(updated):
+        raise ValueError("Scene is already at that end of the timeline.")
+    updated[index], updated[target] = updated[target], updated[index]
+    return updated
+
+
 def render_page(folder: Path, message: str = "", error: bool = False) -> str:
     metadata, manifest = load_episode(folder)
     title = html.escape(str(metadata.get("title", "Wealth Factory episode")))
@@ -86,7 +102,17 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
             preview = f'<img class="preview" loading="lazy" src="{visual_url}" alt="Visuel de {scene_id}">'
         cards.append(f"""
         <article class="scene">
-          <div class="scene-top"><strong>{scene_id}</strong><span>{role} · {duration:.2f} s</span></div>
+          <div class="scene-top"><strong>{len(cards)+1:02d} · {scene_id}</strong><span>{role} · {duration:.2f} s</span></div>
+          <div class="timeline-controls">
+            <form action="/reorder" method="post" enctype="multipart/form-data">
+              <input type="hidden" name="scene_id" value="{scene_id}"><input type="hidden" name="direction" value="up">
+              <button type="submit" {'disabled' if len(cards) == 0 else ''}>↑ Monter</button>
+            </form>
+            <form action="/reorder" method="post" enctype="multipart/form-data">
+              <input type="hidden" name="scene_id" value="{scene_id}"><input type="hidden" name="direction" value="down">
+              <button type="submit" {'disabled' if len(cards) == len(manifest)-1 else ''}>↓ Descendre</button>
+            </form>
+          </div>
           {preview}
           <p class="narration">{narration}</p>
           <form action="/regenerate" method="post" enctype="multipart/form-data">
@@ -119,7 +145,7 @@ h1{{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}}h2{{margin:0 0 14px}}p{{margi
 .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}}
 .scene,.final{{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}}
 .scene-top{{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px}}
-.scene-top strong{{color:var(--orange)}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
+.scene-top strong{{color:var(--orange)}}.timeline-controls{{display:flex;gap:8px;margin:0 0 10px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:8px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
 .narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
 select,input[type=file]{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}}
 button{{width:100%;border:0;border-radius:8px;padding:12px;background:var(--orange);color:#182332;font-weight:800;cursor:pointer}}
@@ -130,7 +156,7 @@ footer{{padding:18px;color:var(--muted);font-size:12px}}
 @media(max-width:500px){{.scene{{padding:10px}}.preview{{height:190px}}}}
 </style></head>
 <body><header><h1>Wealth Factory — Éditeur de scènes</h1><div class="sub">{title} · {len(manifest)} scènes · Interface locale uniquement</div></header>
-<main><div class="notice">{notice}</div><div class="grid">{''.join(cards)}</div>{video}
+<main><div class="notice">{notice}</div><section class="final"><h2>Timeline · {len(manifest)} scènes</h2><p class="sub">Réorganise les scènes avec les flèches. Chaque déplacement réassemble le montage sans modifier la narration ni les médias.</p></section><div class="grid">{''.join(cards)}</div>{video}
 
 <section class="final export">
   <h2>Préparer les exports multiplateformes</h2>
@@ -205,7 +231,7 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/regenerate", "/export"}:
+        if route not in {"/regenerate", "/export", "/reorder"}:
             self.send_body(404, b"Not found", "text/plain; charset=utf-8")
             return
         try:
@@ -213,6 +239,17 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
             if length <= 0 or length > MAX_UPLOAD_BYTES:
                 raise ValueError("Invalid request size.")
             fields, upload = parse_multipart(self.headers.get("Content-Type", ""), self.rfile.read(length))
+            if route == "/reorder":
+                metadata, manifest = load_episode(self.episode_dir)
+                updated = reorder_manifest(manifest, fields.get("scene_id", ""), fields.get("direction", ""))
+                metadata["scene_manifest"] = updated
+                metadata_path = self.episode_dir / "metadata.json"
+                temporary_metadata = metadata_path.with_suffix(".json.tmp")
+                temporary_metadata.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+                temporary_metadata.replace(metadata_path)
+                output = reassemble(self.episode_dir, updated)
+                self.send_page(200, f"Timeline mise à jour. Montage réassemblé : {output.name}. Vérification éditoriale humaine requise.")
+                return
             if route == "/export":
                 metadata, _ = load_episode(self.episode_dir)
                 video = safe_asset(self.episode_dir, "clipo-video.mp4")
