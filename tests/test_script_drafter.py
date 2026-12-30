@@ -62,7 +62,7 @@ class SourceGroundedDraftTests(unittest.TestCase):
             self.assertIn("Target pace: 125 words/minute", plan)
             self.assertIn("Claim IDs: c1", visuals)
             self.assertIn("Estimated duration:", visuals)
-            self.assertIn("métaphore visuelle", visuals)
+            self.assertIn("data chart", visuals)
 
     def test_rejects_unknown_editorial_format(self):
         with self.assertRaisesRegex(ValueError, "Unsupported editorial format"):
