@@ -14,7 +14,7 @@ class VoicePacingTests(unittest.TestCase):
             target.setframerate(sample_rate)
             target.writeframes(b"\x01\x00" * seconds * sample_rate)
 
-    def test_editorial_pauses_extend_the_single_master_waveform(self):
+    def test_only_final_cta_hold_extends_the_single_master_waveform(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = root / "voice.wav"
@@ -22,7 +22,7 @@ class VoicePacingTests(unittest.TestCase):
             segments = [("HOOK", "one two"), ("EXPLICATION", "three four"), ("CTA", "five six")]
 
             paths, durations = split_continuous_voice(
-                source, segments, root, transition=0.24, pause_seconds=1.3
+                source, segments, root, transition=0.24, final_hold_seconds=1.3
             )
 
             with wave.open(str(source), "rb") as result:
@@ -30,21 +30,16 @@ class VoicePacingTests(unittest.TestCase):
                 frames = result.readframes(result.getnframes())
 
             self.assertEqual(len(paths), 3)
-            self.assertAlmostEqual(effective_duration, 13.9, places=2)
+            self.assertAlmostEqual(effective_duration, 11.3, places=2)
             self.assertAlmostEqual(sum(durations) - 2 * 0.24, effective_duration, places=2)
-            self.assertEqual(frames[3333 * 2:(3333 + 1300) * 2], b"\x00" * 1300 * 2)
-            second_pause_start = 6667 + 1300
-            self.assertEqual(
-                frames[second_pause_start * 2:(second_pause_start + 1300) * 2],
-                b"\x00" * 1300 * 2,
-            )
-            final_pause_start = 10000 + 2600
+            self.assertNotEqual(frames[3333 * 2:(3333 + 1300) * 2], b"\x00" * 1300 * 2)
+            final_pause_start = 10000
             self.assertEqual(
                 frames[final_pause_start * 2:(final_pause_start + 1300) * 2],
                 b"\x00" * 1300 * 2,
             )
 
-    def test_invalid_editorial_pause_is_rejected(self):
+    def test_invalid_final_cta_hold_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = root / "voice.wav"
@@ -52,7 +47,7 @@ class VoicePacingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 split_continuous_voice(
                     source, [("HOOK", "one two"), ("CTA", "three four")],
-                    root, pause_seconds=3.1
+                    root, final_hold_seconds=3.1
                 )
 
 
