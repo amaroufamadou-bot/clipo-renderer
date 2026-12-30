@@ -316,48 +316,97 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Éditeur Wealth Factory — {title}</title>
 <style>
-:root{{color-scheme:dark;--bg:#0b1724;--panel:#14283a;--line:#29465d;--orange:#f58b34;--text:#f4f1e9;--muted:#a9bac8}}
-*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}}
-header{{padding:24px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);background:#102235}}
-h1{{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}}h2{{margin:0 0 14px}}p{{margin:8px 0}}
-.sub{{color:var(--muted)}}main{{padding:24px clamp(12px,3vw,36px) 48px;max-width:1500px;margin:auto}}
-.notice{{margin-bottom:20px}}.success,.error{{padding:12px 14px;border-radius:10px}}.success{{background:#163d34}}.error{{background:#512a2a}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}}
-.scene,.final{{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}}
-.scene[draggable="true"]{{cursor:grab}}.scene.dragging{{opacity:.45;border-color:var(--orange)}}.scene.drop-target{{outline:2px dashed var(--orange);outline-offset:3px}}.scene-top{{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px}}
-.scene-top strong{{color:var(--orange)}}.timecode{{font-size:12px;color:var(--muted);margin:-4px 0 8px}}.timeline-track{{height:5px;background:#08121c;border-radius:99px;overflow:hidden;margin-bottom:10px}}.timeline-track span{{display:block;height:100%;background:var(--orange)}}.timeline-controls{{display:flex;gap:8px;margin:0 0 10px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:8px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
-.audio-track{{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1724;font-size:11px;letter-spacing:.06em;color:var(--muted)}}.audio-track audio{{width:min(100%,230px);height:34px}}.audio-track .sync-audio{{width:auto;padding:8px 10px;font-size:11px;white-space:nowrap}}.audio-track.unavailable{{opacity:.6}}.subtitle-track{{margin:10px 0;padding:10px;border-left:3px solid var(--orange);background:#0b1724;border-radius:6px;font-size:12px}}.subtitle-track strong{{font-size:10px;letter-spacing:.08em;color:var(--orange)}}.subtitle-track p{{margin:6px 0;white-space:pre-wrap}}.caption-edit{{display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0;padding-top:8px;border-top:1px solid var(--line)}}.caption-edit textarea{{min-height:54px}}.caption-edit button{{padding:8px;font-size:12px}}.subtitle-track time{{color:var(--muted);font-variant-numeric:tabular-nums}}.subtitle-track.unavailable{{opacity:.6}}.narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
-select,input[type=file]{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}}
-button{{width:100%;border:0;border-radius:8px;padding:12px;background:var(--orange);color:#182332;font-weight:800;cursor:pointer}}
-.final{{margin-top:24px}}.final video{{width:100%;max-height:70vh;background:#000}}
-.export form{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}}
-textarea{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px;font:inherit}}
-footer{{padding:18px;color:var(--muted);font-size:12px}}
-@media(max-width:500px){{.scene{{padding:10px}}.preview{{height:190px}}}}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{{--bg:#080f1b;--surface:#0d1928;--panel:#111f30;--panel-2:#15263a;--line:#22364d;--line-soft:rgba(143,170,197,.12);--orange:#f28b3c;--orange-soft:rgba(242,139,60,.13);--text:#f4f7fb;--muted:#8fa3b8;--green:#57c99b;--red:#f07878;--blue:#77a9ff;--radius:18px}}
+*{{box-sizing:border-box}}html{{scroll-behavior:smooth}}body{{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 'DM Sans',system-ui,sans-serif}}button,input,textarea,select{{font:inherit}}a{{color:inherit;text-decoration:none}}
+.app-shell{{min-height:100vh;display:grid;grid-template-columns:244px minmax(0,1fr)}}
+.sidebar{{position:sticky;top:0;height:100vh;padding:26px 16px 18px;background:#0a1421;border-right:1px solid var(--line-soft);display:flex;flex-direction:column;gap:28px}}
+.brand{{display:flex;align-items:center;gap:11px;padding:0 10px}}.brand-mark{{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#ffad63,#e56b2c);display:grid;place-items:center;color:#182232;font:800 17px 'Space Grotesk';box-shadow:0 8px 24px rgba(242,139,60,.2)}}.brand-name{{font:700 19px 'Space Grotesk';letter-spacing:.02em}}.brand-name span{{color:var(--orange)}}
+.workspace-label{{padding:0 12px;color:#60768d;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}}
+.nav-list{{display:grid;gap:5px;margin-top:-18px}}.nav-link{{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:#9eb0c3;font-size:13px;font-weight:600;transition:.18s}}.nav-link:hover,.nav-link.active{{background:var(--orange-soft);color:#ffd0a7}}.nav-icon{{width:19px;text-align:center;font-size:15px;color:var(--orange)}}
+.sidebar-spacer{{flex:1}}.plan-card{{padding:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#12253a,#0d1928)}}.plan-card strong{{display:block;font-size:12px}}.plan-card p{{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.5}}.local-pill{{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:#9de3c4;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}}.local-pill:before{{content:"";width:6px;height:6px;border-radius:50%;background:var(--green)}}
+.workspace{{min-width:0}}.topbar{{height:68px;padding:0 clamp(18px,3vw,42px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line-soft);background:rgba(9,18,30,.8)}}.crumbs{{color:var(--muted);font-size:12px}}.crumbs strong{{color:#eaf0f6}}.top-actions{{display:flex;align-items:center;gap:10px}}.top-status{{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(242,139,60,.25);background:var(--orange-soft);padding:7px 10px;border-radius:99px;color:#ffc18f;font-size:10px;font-weight:800;letter-spacing:.08em}}.top-status:before{{content:"";width:6px;height:6px;background:var(--orange);border-radius:50%}}
+main{{width:min(1540px,100%);margin:auto;padding:30px clamp(16px,3vw,42px) 48px}}
+.hero{{position:relative;overflow:hidden;padding:clamp(22px,3vw,36px);border:1px solid #2a4057;border-radius:22px;background:radial-gradient(ellipse at 86% 20%,rgba(242,139,60,.18),transparent 34%),linear-gradient(120deg,#142a40,#101d2d 68%,#17283a);box-shadow:0 18px 60px rgba(0,0,0,.18)}}
+.hero:after{{content:"";position:absolute;right:6%;top:-85px;width:280px;height:280px;border:1px solid rgba(242,139,60,.14);border-radius:50%;box-shadow:0 0 0 28px rgba(242,139,60,.025),0 0 0 58px rgba(242,139,60,.02);pointer-events:none}}
+.eyebrow{{display:flex;align-items:center;gap:9px;color:#f5a66c;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}}.eyebrow-dot{{width:7px;height:7px;border-radius:2px;background:var(--orange);transform:rotate(45deg)}}
+.hero h1{{position:relative;z-index:1;margin:13px 0 7px;font:700 clamp(27px,4vw,42px)/1.12 'Space Grotesk',sans-serif;letter-spacing:-.04em;max-width:850px;overflow-wrap:anywhere}}.hero-copy{{position:relative;z-index:1;max-width:700px;color:#a9bbcd;font-size:14px;margin:0}}.hero-bottom{{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:24px;flex-wrap:wrap}}.hero-meta{{display:flex;gap:18px;flex-wrap:wrap;color:#a4b7ca;font-size:11px}}.hero-meta span{{display:flex;align-items:center;gap:7px}}.hero-meta b{{color:#f5f7fa;font-weight:700}}.hero-actions{{display:flex;gap:9px;flex-wrap:wrap}}.button-secondary{{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid #40556c;border-radius:10px;color:#e4edf6;background:rgba(8,16,27,.35);font-size:11px;font-weight:700}}.button-primary{{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border:0;border-radius:10px;color:#1b2634;background:var(--orange);font-size:11px;font-weight:800}}
+.metrics{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:17px 0 30px}}.metric{{padding:16px 17px;border:1px solid var(--line-soft);border-radius:15px;background:linear-gradient(145deg,#122236,#0e1a29)}}.metric-top{{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;font-weight:600}}.metric-icon{{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--orange-soft);color:#ffb477;font-size:13px}}.metric-value{{margin-top:11px;font:700 25px 'Space Grotesk';letter-spacing:-.04em}}.metric-note{{margin-top:2px;color:#71869d;font-size:10px}}.metric-value.qa-value{{font-size:18px;letter-spacing:0;color:#ffc18f}}
+.section-heading{{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:29px 0 14px}}.section-heading h2{{margin:0;font:700 19px 'Space Grotesk';letter-spacing:-.025em}}.section-heading p{{margin:3px 0 0;color:var(--muted);font-size:11px}}.section-kicker{{color:#6e849a;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:15px}}
+.scene,.final{{background:linear-gradient(160deg,#14263a,#0f1d2c);border:1px solid var(--line);border-radius:17px;padding:16px;min-width:0;box-shadow:0 8px 28px rgba(0,0,0,.1)}.scene{{transition:border-color .18s,transform .18s,box-shadow .18s}}.scene:hover{{border-color:#49617a;transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.18)}}.scene[draggable="true"]{{cursor:grab}}.scene.dragging{{opacity:.45;border-color:var(--orange)}}.scene.drop-target{{outline:2px dashed var(--orange);outline-offset:3px}}
+.scene-top{{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:11px;margin-bottom:9px}}.scene-top strong{{color:#f7b17b;font:700 12px 'Space Grotesk'}}.scene-top span{{padding:4px 8px;border-radius:99px;background:#1a3046;color:#9fb2c5;font-size:10px}}.timecode{{font-size:10px;color:#71879d;margin:0 0 9px;font-variant-numeric:tabular-nums}}.timeline-track{{height:4px;background:#091320;border-radius:99px;overflow:hidden;margin-bottom:11px}}.timeline-track span{{display:block;height:100%;background:linear-gradient(90deg,#e87531,#ffbd78);border-radius:99px}}
+.timeline-controls{{display:flex;gap:6px;margin:0 0 11px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:7px 5px;font-size:10px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:220px;object-fit:contain;background:#080f19;border:1px solid rgba(143,170,197,.12);border-radius:12px}}.audio-track{{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line-soft);border-radius:10px;background:#0b1725;font-size:10px;color:var(--muted)}}.audio-track audio{{width:min(100%,190px);height:30px}}.audio-track .sync-audio{{width:auto;padding:7px 9px;font-size:10px;white-space:nowrap}}.audio-track.unavailable{{opacity:.6}}
+.subtitle-track{{margin:10px 0;padding:11px;border:1px solid var(--line-soft);border-left:3px solid var(--orange);background:#0b1725;border-radius:10px;font-size:11px}}.subtitle-track strong{{font-size:9px;letter-spacing:.12em;color:#ffb477}}.subtitle-track p{{margin:6px 0;white-space:pre-wrap}}.caption-edit{{display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0;padding-top:8px;border-top:1px solid var(--line-soft)}}.caption-edit textarea{{min-height:52px}}.caption-edit button{{padding:8px;font-size:10px}}.subtitle-track time{{color:#8095aa;font-variant-numeric:tabular-nums}}.subtitle-track.unavailable{{opacity:.6}}.narration{{min-height:48px;font-weight:600;color:#d9e3ed;font-size:12px;line-height:1.6}}
+label{{display:block;color:#a4b5c7;font-size:11px;font-weight:600;margin:11px 0}}select,input[type=file],input[type=text]{{display:block;width:100%;margin-top:6px;background:#0a1624;color:var(--text);border:1px solid #2b4057;padding:10px;border-radius:9px}}textarea{{display:block;width:100%;margin-top:6px;background:#0a1624;color:var(--text);border:1px solid #2b4057;padding:10px;border-radius:9px;font:inherit}}button{{width:100%;border:0;border-radius:9px;padding:11px;background:var(--orange);color:#172334;font-weight:800;cursor:pointer;transition:filter .15s,transform .15s}}button:hover{{filter:brightness(1.08)}}button:active{{transform:translateY(1px)}}
+.final{{margin-top:18px}}.final video{{width:100%;max-height:72vh;background:#05080d;border-radius:13px}}.video-shell{{padding:14px;background:#080f19;border:1px solid var(--line-soft);border-radius:14px}}.export{{margin-top:20px;padding:clamp(17px,2.4vw,26px)}}.export form{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}}.export-intro{{max-width:760px;color:var(--muted);font-size:12px}}.export-note{{display:flex;align-items:center;gap:9px;margin-top:14px;padding:10px 12px;border-radius:10px;background:rgba(87,201,155,.08);border:1px solid rgba(87,201,155,.18);color:#a7dfc8;font-size:10px}}
+.notice{{margin:0 0 14px}}.success,.error{{padding:12px 14px;border-radius:10px;font-size:12px}}.success{{background:rgba(87,201,155,.1);border:1px solid rgba(87,201,155,.25);color:#a8e4cb}}.error{{background:rgba(240,120,120,.1);border:1px solid rgba(240,120,120,.25);color:#ffc0c0}}
+footer{{padding:20px 2px;color:#71869b;font-size:10px;line-height:1.6}}.empty-state{{padding:30px;border:1px dashed #30465d;border-radius:14px;color:var(--muted);text-align:center}}
+@media(max-width:1050px){{.app-shell{{grid-template-columns:76px minmax(0,1fr)}}.sidebar{{padding:22px 10px}}.brand{{justify-content:center;padding:0}}.brand-name,.workspace-label,.nav-label,.plan-card{{display:none}}.nav-link{{justify-content:center;padding:12px 8px}}.nav-icon{{font-size:17px}}}}
+@media(max-width:700px){{.app-shell{{display:block}}.sidebar{{position:static;height:auto;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line-soft);flex-direction:row;align-items:center;justify-content:space-between}}.brand{{justify-content:flex-start}}.brand-name{{display:block;font-size:16px}}.nav-list{{display:flex;margin:0;gap:3px}}.nav-link{{padding:9px}}.nav-label,.workspace-label,.sidebar-spacer,.plan-card{{display:none}}.topbar{{height:50px;padding:0 16px}}main{{padding:17px 13px 30px}}.metrics{{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 24px}}.metric{{padding:12px}}.metric-value{{font-size:21px}}.hero{{padding:21px 18px;border-radius:17px}}.hero h1{{font-size:29px}}.hero-meta{{gap:10px}}.hero-bottom{{align-items:flex-start}}.hero-actions{{width:100%}}.hero-actions>*{{flex:1}}.grid{{grid-template-columns:1fr}}.section-heading{{align-items:flex-start;flex-direction:column}}.scene{{padding:13px}}.preview{{height:200px}}.audio-track{{flex-wrap:wrap}}.audio-track audio{{flex:1;min-width:120px}}}}
+@media(max-width:390px){{.nav-link{{padding:8px}}.nav-icon{{font-size:14px}}.brand-mark{{width:33px;height:33px}}.hero h1{{font-size:25px}}}}
 </style></head>
-<body><header><h1>Wealth Factory — Éditeur de scènes</h1><div class="sub">{title} · {len(manifest)} scènes · Interface locale uniquement</div></header>
-<main><div class="notice">{notice}</div><section class="final"><h2>Timeline · {len(manifest)} scènes · {srt_timestamp(total_duration).replace(',', '.')}</h2><p class="sub">Clique sur « Voir dans le montage » pour accéder au début d'une scène. Réorganise les scènes avec les flèches ; les sous-titres sont recalés avant réassemblage et QA.</p></section><div class="grid">{''.join(cards)}</div>{video}
-
-<section class="final export">
-  <h2>Préparer les exports multiplateformes</h2>
-  <p class="sub">Crée sept dossiers de livraison : YouTube Shorts, TikTok, Instagram Reels, Facebook Reels, Pinterest, Snapchat et LinkedIn. Rien n'est envoyé ni publié.</p>
-  <form action="/export" method="post" enctype="multipart/form-data">
-    <label>Titre
-      <input name="title" maxlength="100" required value="{title}">
-    </label>
-    <label>Description / légende
-      <textarea name="caption" rows="4" required placeholder="Résumé clair de la vidéo, avec sa promesse et son contexte."></textarea>
-    </label>
-    <label>Hashtags (séparés par des virgules)
-      <input name="hashtags" placeholder="finance, budget, WealthFactory">
-    </label>
-    <label>Divulgation (facultative)
-      <input name="disclosure" placeholder="Contenu réalisé avec l'aide de l'IA…">
-    </label>
-    <button type="submit">Générer les 7 packs de livraison</button>
-  </form>
-</section>
-</main>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">C</div><div class="brand-name">CLIPO<span>.</span></div></div>
+    <div class="workspace-label">Espace de travail</div>
+    <nav class="nav-list" aria-label="Navigation principale">
+      <a class="nav-link active" href="#overview"><span class="nav-icon">⌂</span><span class="nav-label">Vue d'ensemble</span></a>
+      <a class="nav-link" href="#timeline"><span class="nav-icon">▤</span><span class="nav-label">Montage & scènes</span></a>
+      <a class="nav-link" href="#preview"><span class="nav-icon">▷</span><span class="nav-label">Lecteur vidéo</span></a>
+      <a class="nav-link" href="#exports"><span class="nav-icon">⇧</span><span class="nav-label">Exports</span></a>
+    </nav>
+    <div class="sidebar-spacer"></div>
+    <div class="plan-card"><strong>CLIPO Studio</strong><p>Environnement de prévisualisation et de contrôle avant livraison.</p><span class="local-pill">Session locale sécurisée</span></div>
+  </aside>
+  <div class="workspace">
+    <div class="topbar"><div class="crumbs">CLIPO Studio&nbsp; / &nbsp;<strong>Projet vidéo</strong></div><div class="top-actions"><span class="top-status">REVUE HUMAINE REQUISE</span></div></div>
+    <main>
+      <div class="notice">{notice}</div>
+      <section class="hero" id="overview">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> Studio de production · Wealth Factory</div>
+        <h1>{title}</h1>
+        <p class="hero-copy">Pilotez vos scènes, contrôlez la narration, ajustez les sous-titres et préparez vos livrables depuis un espace de production unifié.</p>
+        <div class="hero-bottom">
+          <div class="hero-meta"><span>◈ <b>{len(manifest)} scènes</b></span><span>◷ <b>{srt_timestamp(total_duration).replace(',', '.')}</b></span><span>◎ <b>7 destinations d'export</b></span></div>
+          <div class="hero-actions"><a class="button-secondary" href="#timeline">Explorer les scènes ↓</a><a class="button-primary" href="#exports">Préparer la livraison ↗</a></div>
+        </div>
+      </section>
+      <section class="metrics" aria-label="Indicateurs du projet">
+        <article class="metric"><div class="metric-top"><span>Scènes au montage</span><span class="metric-icon">▤</span></div><div class="metric-value">{len(manifest):02d}</div><div class="metric-note">Séquences du projet</div></article>
+        <article class="metric"><div class="metric-top"><span>Durée totale</span><span class="metric-icon">◷</span></div><div class="metric-value">{srt_timestamp(total_duration).replace(',', '.')}</div><div class="metric-note">Durée cumulée des scènes</div></article>
+        <article class="metric"><div class="metric-top"><span>Destinations</span><span class="metric-icon">⇧</span></div><div class="metric-value">07</div><div class="metric-note">Packs de livraison disponibles</div></article>
+        <article class="metric"><div class="metric-top"><span>Contrôle technique</span><span class="metric-icon">✓</span></div><div class="metric-value qa-value">À vérifier</div><div class="metric-note">Revue avant toute publication</div></article>
+      </section>
+      <section class="section-heading" id="timeline"><div><div class="section-kicker">Montage & postproduction</div><h2>Timeline · {len(manifest)} scènes · {srt_timestamp(total_duration).replace(',', '.')}</h2><p>Glissez les cartes pour réordonner les scènes. Les sous-titres sont recalés avant réassemblage et contrôle qualité.</p></div><span class="top-status">ÉDITION ACTIVE</span></section>
+      <div class="grid">{''.join(cards)}</div>
+      {video}
+      <section class="final export" id="exports">
+        <div class="section-kicker">Distribution · Préparation des livrables</div>
+        <h2>Préparer les exports multiplateformes</h2>
+        <p class="export-intro">Crée sept dossiers de livraison : YouTube Shorts, TikTok, Instagram Reels, Facebook Reels, Pinterest, Snapchat et LinkedIn. Chaque pack contient la vidéo, les sous-titres et ses métadonnées.</p>
+        <form action="/export" method="post" enctype="multipart/form-data">
+          <label>Titre
+            <input name="title" maxlength="100" required value="{title}">
+          </label>
+          <label>Description / légende
+            <textarea name="caption" rows="4" required placeholder="Résumé clair de la vidéo, avec sa promesse et son contexte."></textarea>
+          </label>
+          <label>Hashtags (séparés par des virgules)
+            <input name="hashtags" placeholder="finance, budget, WealthFactory">
+          </label>
+          <label>Divulgation (facultative)
+            <input name="disclosure" placeholder="Contenu réalisé avec l'aide de l'IA…">
+          </label>
+          <button type="submit">Générer les 7 packs de livraison</button>
+        </form>
+        <div class="export-note">✓ &nbsp; Rien n'est envoyé ni publié. Les fichiers restent à vérifier et à valider avant diffusion.</div>
+      </section>
+      <footer>CLIPO Studio · Interface de prévisualisation locale. Les scènes régénérées sont réassemblées et soumises à la QA technique. Une revue humaine du contenu, des droits, des sources et du rendu final reste obligatoire. Aucune publication n'est effectuée.</footer>
+    </main>
+  </div>
+</div>
 <script>
 let draggedScene = null;
 document.querySelectorAll(".scene[draggable='true']").forEach((card) => {{
@@ -418,7 +467,6 @@ document.addEventListener("click", (event) => {{
   video.scrollIntoView({{ behavior: "smooth", block: "center" }});
 }});
 </script>
-<footer>Les scènes régénérées sont réassemblées et soumises à la QA technique. Une revue humaine du contenu, des droits et du rendu final reste obligatoire. Aucune publication n'est effectuée.</footer>
 </body></html>"""
 
 
