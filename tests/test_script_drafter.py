@@ -58,6 +58,8 @@ class SourceGroundedDraftTests(unittest.TestCase):
             plan = (path / "editorial-plan.md").read_text(encoding="utf-8")
             visuals = (path / "visual-directions.md").read_text(encoding="utf-8")
             self.assertIn("DOCUMENTARY", plan)
+            self.assertIn("Domain: Finance and economics", plan)
+            self.assertIn("Preferred sources:", plan)
             self.assertIn("Human review required: YES", plan)
             self.assertIn("Target pace: 125 words/minute", plan)
             self.assertIn("Claim IDs: c1", visuals)
