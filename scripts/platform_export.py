@@ -91,6 +91,26 @@ def probe_video(path: Path) -> dict:
     }
 
 
+def validate_srt(path: Path) -> dict:
+    """Reject empty/non-SRT payloads before copying captions into delivery packages."""
+    try:
+        content = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError("Subtitles must be valid UTF-8 SRT text.") from exc
+    if not content.strip():
+        raise ValueError("Subtitle file is empty.")
+    cue_pattern = re.compile(
+        r"(?m)^\s*\d+\s*\r?\n"
+        r"\s*\d{2}:\d{2}:\d{2},\d{3}\s*-->\s*"
+        r"\d{2}:\d{2}:\d{2},\d{3}[^\r\n]*\r?\n"
+        r"(?=\s*\S)"
+    )
+    cues = list(cue_pattern.finditer(content))
+    if not cues:
+        raise ValueError("Subtitle file contains no valid SRT cue with a time range.")
+    return {"subtitle_cue_count": len(cues), "subtitle_sha256": sha256(path)}
+
+
 def validate_inputs(video: Path, subtitles: Path, title: str, caption: str, hashtags: list[str], output: Path) -> dict:
     if not video.is_file() or video.suffix.lower() != ".mp4":
         raise ValueError("A valid source MP4 is required.")
@@ -98,6 +118,7 @@ def validate_inputs(video: Path, subtitles: Path, title: str, caption: str, hash
         raise ValueError("A valid SRT subtitle file is required.")
     if not title.strip() or not caption.strip():
         raise ValueError("Title and caption must not be empty.")
+    subtitle_info = validate_srt(subtitles)
     if len(title.strip()) > 100:
         raise ValueError("Title must be 100 characters or fewer.")
     clean_tags = []
@@ -119,7 +140,7 @@ def validate_inputs(video: Path, subtitles: Path, title: str, caption: str, hash
         raise ValueError("Video must be portrait and at least 720×1280.")
     if info["video_codec"] != "h264":
         raise ValueError("Video must use H.264 for this compatibility-first export preset.")
-    return {**info, "hashtags": clean_tags}
+    return {**info, **subtitle_info, "hashtags": clean_tags}
 
 
 def build_package(video: Path, subtitles: Path, output: Path, title: str, caption: str,
@@ -151,6 +172,8 @@ def build_package(video: Path, subtitles: Path, output: Path, title: str, captio
             "video_file": "video.mp4",
             "subtitles_file": "captions.srt",
             "video_sha256": video_hash,
+            "subtitles_sha256": info["subtitle_sha256"],
+            "subtitle_cue_count": info["subtitle_cue_count"],
             "technical_profile": info,
             "guidance": spec["guidance"],
             "upload_status": "NOT_UPLOADED",
@@ -162,6 +185,8 @@ def build_package(video: Path, subtitles: Path, output: Path, title: str, captio
         "created_for_review": True,
         "upload_status": "NOT_UPLOADED",
         "source_video_sha256": video_hash,
+        "source_subtitles_sha256": info["subtitle_sha256"],
+        "subtitle_cue_count": info["subtitle_cue_count"],
         "technical_profile": info,
         "platforms": packages,
         "human_review_required": True,
