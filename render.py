@@ -759,10 +759,11 @@ def synthesize(text,target):
  import soundfile as sf
  model=load_voxcpm_model()
  control=("(A single French male narrator, mature adult voice, warm low-mid register, "
-          "clear native metropolitan French diction, deliberately unhurried conversational delivery, "
-          "short natural pauses between clauses, articulate every syllable clearly, "
-          "steady rhythm around 145 to 160 words per minute, never rush the hook or list, "
-          "stable pitch and restrained intonation, no theatrical emphasis, no announcer style.) ")
+          "clear native metropolitan French diction, calm but engaged conversational delivery, "
+          "natural pauses at punctuation and between ideas, articulate every syllable clearly, "
+          "steady measured rhythm around 125 to 135 words per minute, never rush or drag any phrase, "
+          "keep the same natural pace throughout, stable pitch and restrained intonation, "
+          "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
  seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  torch.manual_seed(seed)
  if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
