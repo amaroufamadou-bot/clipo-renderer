@@ -1,5 +1,5 @@
 """Dynamic 2D explainer scene renderer with animated staging and semantic visual beats."""
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 import math, re, subprocess, wave, array, sys, os
 from functools import lru_cache
 from pathlib import Path
@@ -42,7 +42,7 @@ class HiResDraw:
     def paste(self, image, xy): self.image.paste(image, self._xy(xy), image if image.mode == "RGBA" else None)
     def textbbox(self, xy, value, **kw):
         return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
-INK=(245,247,250); BG=(16,34,53); GREEN=(247,143,54); MINT=(17,24,32)
+INK=(245,247,250); BG=(28,49,70); GREEN=(247,143,54); MINT=(17,24,32)
 ORANGE=(247,143,54); RED=(211,79,73); BLUE=(48,78,108); SKIN=(238,184,148)
 def font_path(bold=False):
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
@@ -339,12 +339,12 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Six genuinely distinct, phone-readable environments. The orange rails
         # retain the Wealth Factory signature while lighter walls lift the exposure.
         scenes=[
-            ((16,34,53),(17,24,32),(247,143,54)),        # studio / deep navy
-            ((22,35,49),(28,34,43),(217,174,85)),        # home / charcoal blue
-            ((14,39,48),(22,48,55),(247,143,54)),        # shop / petrol navy
-            ((25,31,43),(34,39,49),(217,174,85)),        # office / anthracite
-            ((19,30,48),(27,38,57),(247,143,54)),        # analysis / midnight
-            ((22,32,45),(31,39,48),(217,174,85))         # civic / slate
+            ((35,57,78),(42,51,62),(247,143,54)),        # studio / deep navy
+            ((43,61,78),(49,57,66),(217,174,85)),        # home / charcoal blue
+            ((35,65,75),(43,72,78),(247,143,54)),        # shop / petrol navy
+            ((48,57,72),(58,64,75),(217,174,85)),        # office / anthracite
+            ((40,54,76),(49,63,82),(247,143,54)),        # analysis / midnight
+            ((43,56,73),(53,65,76),(217,174,85))         # civic / slate
         ]
         wall,floor,accent_bg=scenes[shot%6]
         d.rectangle((0,0,SW,SH),fill=wall)
@@ -893,6 +893,10 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         # Tiny animated accents on the floor underline character movement.
         # Keep the native 1080x1920 render intact: downscaling to 270x480 and
         # enlarging with nearest-neighbour interpolation destroyed fine detail and text.
+        # Lift exposure and colour saturation for stronger phone-first cartoon readability.
+        # Apply after all overlays so the complete composition receives consistent grading.
+        im=ImageEnhance.Brightness(im).enhance(1.16)
+        im=ImageEnhance.Color(im).enhance(1.12)
         # Feed the full-resolution RGB frame directly to FFmpeg.
         proc.stdin.write(im.tobytes())
     proc.stdin.close(); code=proc.wait()
