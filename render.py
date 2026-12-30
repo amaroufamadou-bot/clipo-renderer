@@ -1019,7 +1019,7 @@ def main():
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
- filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=8:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-44:y=0:w=8:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+ filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  voice_input=["-i",str(full_voice)]
