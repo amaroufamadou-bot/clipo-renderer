@@ -94,6 +94,17 @@ class SourceGroundedDraftTests(unittest.TestCase):
         self.assertEqual(draft["fact_check"]["status"], "pending")
 
 
+
+    def test_legacy_brief_without_domain_profile_uses_finance_default(self):
+        draft = build_source_grounded_draft(**inputs())
+        draft.pop("domain")
+        draft["editorial_plan"].pop("domain_profile")
+        self.assertEqual(validate_editorial_quality(draft), [])
+        with tempfile.TemporaryDirectory() as temp:
+            path, _ = compile_episode(draft, Path(temp))
+            plan = (path / "editorial-plan.md").read_text(encoding="utf-8")
+            self.assertIn("Domain: Finance and economics", plan)
+
     def test_supports_twelve_domain_profiles(self):
         domains = ("finance", "business", "technology", "history", "sports", "education",
                    "science", "health", "law", "gaming", "culture", "travel")
