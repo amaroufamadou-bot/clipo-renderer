@@ -4,7 +4,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-SUPPORTED_DOMAINS = {"finance", "business", "technology", "history", "sports", "education", "science", "health", "law", "gaming", "culture", "travel"}\n\nFORMATS = {
+SUPPORTED_DOMAINS = {"finance", "business", "technology", "history", "sports", "education", "science", "health", "law", "gaming", "culture", "travel"}
+
+FORMATS = {
     "EXPLAINER", "CASE_STUDY", "DEEP_DIVE", "EXPERIMENT",
     "COMPARISON", "MYTH_VS_REALITY", "DOCUMENTARY",
 }
