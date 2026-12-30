@@ -67,7 +67,7 @@ class SceneEditorTests(unittest.TestCase):
             self.assertIn("Descendre", page)
             self.assertIn("/export", page)
             self.assertIn("Préparer les exports multiplateformes", page)
-            self.assertIn("Générer les 3 packs de livraison", page)
+            self.assertIn("Générer les 7 packs de livraison", page)
             self.assertIn("Rien n'est envoyé ni publié.", page)
 
     def test_timeline_reorders_scenes_without_mutating_original(self):
