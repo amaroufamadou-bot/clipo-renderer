@@ -276,7 +276,7 @@ class PostRenderQualityGateTests(unittest.TestCase):
             for name, x in (("a.mp4", 28), ("b.mp4", 78)):
                 subprocess.run([
                     "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
-                    f"color=c=#14283c:s=128x228:d=1",
+                    f"color=c=0x14283c:s=128x228:d=1",
                     "-vf", f"drawbox=x={x}:y=30:w=12:h=12:color=orange:t=fill",
                     "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-y",
                     str(root / "work" / name)
