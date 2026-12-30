@@ -196,6 +196,13 @@ jobs:
               raise SystemExit("Métadonnées 16:9 absentes.")
           print(f"MASTER VALIDÉ : {duration/60:.2f} min — 1920x1080 — H.264/AAC")
           PY
+          video="batch-output/video-01/clipo-video.mp4"
+          test -s "$video"
+          test -s "batch-output/video-01/subtitles.srt"
+          test -s "batch-output/video-01/verification-report.json"
+          # Decode every frame and audio packet; metadata-only checks are insufficient.
+          ffmpeg -v error -i "$video" -f null -
+          echo "Décodage intégral H.264/AAC validé."
 
       - name: Conserver le MP4, la miniature, les sous-titres et le rapport
         uses: actions/upload-artifact@v4
