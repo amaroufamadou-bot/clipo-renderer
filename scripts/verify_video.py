@@ -151,6 +151,24 @@ def scene_narration_pace_gate(manifest, max_words_per_second=2.8, min_words_per_
 
 
 
+def global_narration_pace_gate(manifest, voice_path, min_wpm=115, max_wpm=145):
+    """Measure the complete original narration waveform, not per-scene averages."""
+    if not isinstance(manifest, list) or not manifest or not Path(voice_path).is_file():
+        return False, "complete narration waveform or scene manifest missing"
+    words = len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b",
+                           " ".join(str(item.get("narration", "")) for item in manifest)))
+    try:
+        with wave.open(str(voice_path), "rb") as audio:
+            duration = audio.getnframes() / audio.getframerate()
+    except (OSError, wave.Error, ZeroDivisionError):
+        return False, "complete narration waveform could not be measured"
+    if words <= 0 or duration <= 0:
+        return False, "complete narration has no measurable words or duration"
+    wpm = words * 60.0 / duration
+    ok = min_wpm <= wpm <= max_wpm
+    return ok, f"{words} words over {duration:.2f}s = {wpm:.0f} words/min; accepted range {min_wpm}–{max_wpm}"
+
+
 def scene_visual_similarity_gate(manifest, base_dir, duplicate_distance=4.0, max_duplicate_pairs=0):
     """Reject repeated source frames using a conservative grayscale pixel-distance proxy.
 
@@ -614,6 +632,9 @@ def main():
         check("Subtitle text matches full narration", subtitle_complete, subtitle_detail, "subtitles")
         pace_ok, pace_detail = scene_narration_pace_gate(manifest)
         check("Scene narration pace", pace_ok, pace_detail, "audio")
+        full_voice = META.parent / "work" / "voice-continuous.wav"
+        global_pace_ok, global_pace_detail = global_narration_pace_gate(manifest, full_voice)
+        check("Global narration pace", global_pace_ok, global_pace_detail, "audio")
         manifest_ok=(isinstance(manifest,list) and all(
             isinstance(item,dict) and item.get("visual_type") in
             ("licensed_video","licensed_photo","original_animation")
