@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from wealth_factory.release_gate import validate_complete_release
 
-REQUIRED = ("clipo-video.mp4", "verification-report.json", "verification-contact-sheet.jpg")
+REQUIRED = ("clipo-video.mp4", "metadata.json", "verification-report.json", "verification-contact-sheet.jpg")
 
 
 def digest(path: Path) -> str:
