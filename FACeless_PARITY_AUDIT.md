@@ -24,13 +24,26 @@ A capability receives its full weight only when the repository contains an imple
 | Long-form production | 5 | SHORT/LONG planning, narration and render path exist; end-to-end long-form success and pacing still need a successful full render and human review | Partial | 3 |
 | Natural-language AI editor/agent | 4 | No verified conversational editing agent | Missing | 0 |
 | API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
-| **Total** | **100** | | | **52 / 100** |
+| **Total** | **100** | | | **53 / 100** |
 
 ## Current estimate
 
-**52% repository-level feature coverage** against the selected Faceless.so capability set.
+**53% repository-level feature coverage** against the selected Faceless.so capability set.
 
-The previous 50-point estimate is retained as the baseline. Two points are added for the newly implemented, tested deterministic drafting workflow. This is not a statement that CLIPO is 52% of the quality of Faceless.so. It still lacks AI-generated script/hook authoring, a hosted Studio, direct publishing, a natural-language editing agent, and a multi-user SaaS layer.
+Arithmetic correction: the capability credits in the table sum to 53, not 52. The previous 50-point baseline plus three points for the implemented deterministic drafting workflow therefore yields 53/100. The first milestone is **60/100 (+7 points)**. This is not a statement that CLIPO is 53% of the quality of Faceless.so. It still lacks AI-generated script/hook authoring, a hosted Studio, direct publishing, a natural-language editing agent, and a multi-user SaaS layer.
+
+## First milestone: 60/100
+
+Points are awarded only after a working feature is committed and tested. A render starting, a README claim, or a passing technical proxy does not by itself increase the parity score.
+
+Priority validation gates:
+1. **Narration reliability:** continuous French narration, no inserted scene-boundary gaps, no clipped ending, and a deliberate final CTA hold. Keep the approved narration setting unchanged; verify the exact MP4 and listen to the result before awarding any voice/audio point.
+2. **Long-form production:** complete one native 16:9, 5–10 minute render from brief through MP4, subtitles, thumbnail and QA artifact; inspect the full output before increasing the current 3/5.
+3. **Visual storytelling:** verify scene-specific motion and semantic relevance across the full episode, not only sampled-frame brightness or palette scores.
+4. **Multi-platform packaging:** reconcile the README's current three named exports with the audit's claimed seven-platform coverage, then test each actual output package before increasing 3/5.
+5. **Series automation:** distinguish a scheduled topic calendar from a scheduled render queue. Only a working render queue with retry/idempotency and human approval can earn additional credit.
+
+The narration fix currently being tested is a quality/reliability correction, not an automatic score increase. The score remains 53 until the validation gates above are evidenced.
 
 ## Priority path toward 90%
 
@@ -46,10 +59,12 @@ The previous 50-point estimate is retained as the baseline. Two points are added
 
 Repository evidence inspected: `README.md`, `render.py`, `scripts/scene_editor.py`, `scripts/regenerate_scene.py`, `wealth_factory/editorial.py`, `wealth_factory/editorial_quality.py`, `wealth_factory/originality.py`, `wealth_factory/scout.py`, `wealth_factory/research.py`, `wealth_factory/cadence.py`, `scripts/platform_export.py`, `scripts/thumbnail_variants.py`, and `.github/workflows/wealth-factory-cloud.yml`.
 
-Faceless.so public feature references:
-- https://faceless.so/
-- https://faceless.so/pricing
-- https://faceless.so/about
+Faceless.so public feature references (checked 2026-12-30):
+- https://faceless.so/ — 90+ languages, Studio editing before posting, recurring series and generated videos.
+- https://faceless.so/pricing — paid plans from $29/month; scheduling, review/edit before posting and private/unlisted YouTube options.
+- https://faceless.so/about — 180+ AI voices, video generation, series autopilot and seven connected platforms.
+- https://faceless.so/integrations — YouTube, TikTok, Instagram, X, Facebook, LinkedIn and Threads; REST API, CLI and MCP.
+- https://faceless.so/developers/docs/credits-and-limits — generation consumes credits; rendering and publishing are free after generation.
 - https://faceless.so/convert/script-to-video
 
 Faceless.so feature/pricing pages can change. This comparison uses the capabilities publicly described at the audit date. A working implementation must be tested before its score is increased.
