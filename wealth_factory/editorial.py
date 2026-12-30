@@ -22,7 +22,10 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
             errors.append(f"Required non-empty field: {key}.")
     if isinstance(brief.get("pillar"), str) and brief["pillar"] not in VALID_PILLARS:
         errors.append(f"Unsupported editorial pillar: {brief['pillar']}.")
-    domain = brief.get("domain", "finance")\n    if not isinstance(domain, str) or domain not in {"finance", "business", "technology", "history", "sports", "education", "science", "health", "law", "gaming", "culture", "travel"}:\n        errors.append("Unsupported or missing editorial domain.")\n    style = brief.get("style", "explainer-2d")
+    domain = brief.get("domain", "finance")
+    if not isinstance(domain, str) or domain not in {"finance", "business", "technology", "history", "sports", "education", "science", "health", "law", "gaming", "culture", "travel"}:
+        errors.append("Unsupported or missing editorial domain.")
+    style = brief.get("style", "explainer-2d")
     if not isinstance(style, str) or style not in {"explainer-2d", "navy-gold", "editorial", "terminal"}:
         errors.append("Unsupported renderer style.")
     episode_id = brief.get("episode_id", "")
