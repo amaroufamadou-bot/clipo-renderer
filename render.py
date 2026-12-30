@@ -24,10 +24,10 @@ def sha256_file(path):
 VIDEO_USED=set()
 PHOTO_USED=set()
 PALETTES={
- "explainer-2d":((16,34,53),(17,24,32),(247,143,54),(255,255,255)),
- "navy-gold":((10,20,34),(16,34,53),(217,174,85),(255,255,255)),
- "editorial":((12,18,27),(27,36,48),(247,143,54),(255,255,255)),
- "terminal":((10,20,34),(16,34,53),(247,143,54),(255,255,255)),
+ "explainer-2d":((48,63,75),(37,53,62),(245,171,82),(255,255,255)),
+ "navy-gold":((37,53,62),(48,63,75),(220,190,115),(255,255,255)),
+ "editorial":((37,53,62),(48,63,75),(245,171,82),(255,255,255)),
+ "terminal":((37,53,62),(48,63,75),(245,171,82),(255,255,255)),
 }
 def should_use_motion_scene(style, is_savings_topic, video_path=None):
  # Emergency-savings explainers must use dedicated semantic motion scenes
@@ -344,8 +344,8 @@ def fetch_licensed_video(phrase,folder,index,context=""):
 
 def make_explainer_card(path,text,index,total,title,kind):
  # Wealth Factory brand system: navy / cream / orange, with mint as a supporting accent.
- navy=(16,34,53); navy_light=(22,39,57); cream=(220,232,244)
- orange=(245,139,52); mint=(155,211,183); ink=(17,29,43)
+ navy=(48,63,75); navy_light=(37,53,62); cream=(245,247,250)
+ orange=(245,171,82); mint=(91,124,145); ink=(24,35,43)
  im=Image.new("RGB",(W,H),navy); d=ImageDraw.Draw(im,"RGBA")
  # Subtle architectural grid and layered panels give the vertical frame depth.
  for x in range(0,W,120):
@@ -1019,7 +1019,7 @@ def main():
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
- filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+ filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=8:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-44:y=0:w=8:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  voice_input=["-i",str(full_voice)]
