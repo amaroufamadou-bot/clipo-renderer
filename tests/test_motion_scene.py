@@ -4,7 +4,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from motion_scene import semantic, _speech_activity
+from motion_scene import semantic, _speech_activity, shot_for_scene
 
 
 class SemanticSceneTests(unittest.TestCase):
@@ -125,3 +125,17 @@ class SemanticSceneTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ShotSequenceTests(unittest.TestCase):
+    def test_adjacent_scene_indices_always_change_the_shot(self):
+        shots = [shot_for_scene(i) % 6 for i in range(1, 25)]
+        self.assertTrue(all(left != right for left, right in zip(shots, shots[1:])))
+
+    def test_shot_sequence_cycles_through_six_environments(self):
+        self.assertEqual([shot_for_scene(i) % 6 for i in range(1, 7)], [0, 1, 2, 3, 4, 5])
+
+    def test_invalid_scene_index_is_rejected(self):
+        for value in (0, -1, True, 1.5):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                shot_for_scene(value)
