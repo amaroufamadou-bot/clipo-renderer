@@ -47,12 +47,24 @@ class PlatformExportTests(unittest.TestCase):
             folder = self.output / platform
             self.assertTrue((folder / "video.mp4").is_file())
             self.assertTrue((folder / "captions.srt").is_file())
+            self.assertEqual(metadata["subtitles_sha256"], manifest["source_subtitles_sha256"])
+            self.assertEqual(metadata["subtitle_cue_count"], 1)
             metadata_file = next(folder.glob("*.json"))
             metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
             self.assertEqual(metadata["upload_status"], "NOT_UPLOADED")
             self.assertTrue(metadata["human_review_required"])
             self.assertIn("Contenu éducatif.", metadata["caption"])
         self.assertTrue((self.output / "export-manifest.json").is_file())
+
+    @patch("scripts.platform_export.probe_video")
+    def test_rejects_empty_or_malformed_srt(self, probe):
+        probe.return_value = self.fake_probe(self.video)
+        self.subtitles.write_text("", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "empty"):
+            validate_inputs(self.video, self.subtitles, "Title", "Caption", [], self.output)
+        self.subtitles.write_text("1\nnot-a-time-range\nBonjour\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "valid SRT cue"):
+            validate_inputs(self.video, self.subtitles, "Title", "Caption", [], self.output)
 
     @patch("scripts.platform_export.probe_video")
     def test_rejects_landscape_and_non_h264(self, probe):
