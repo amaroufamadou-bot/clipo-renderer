@@ -6,6 +6,10 @@ on:
       - wealth-factory-english
     paths:
       - tests/wealth-factory-long-form-smoke.json
+      - tests/test_voice_pacing.py
+      - render.py
+      - motion_scene.py
+      - scripts/render_batch.py
       - .github/workflows/wealth-factory-long-form.yml
       - render.py
       - scripts/render_batch.py
