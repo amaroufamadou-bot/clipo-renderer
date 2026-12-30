@@ -50,6 +50,7 @@ jobs:
           python - <<'PY'
           import json, time
           from pathlib import Path
+          import torch
           import soundfile as sf
           from voxcpm import VoxCPM
 
@@ -65,11 +66,11 @@ jobs:
           )
           print(f"Model loaded in {time.time()-started:.1f}s")
           started = time.time()
+          torch.manual_seed(20271230)
           wav = model.generate(
               text=control + text,
               cfg_value=2.0,
               inference_timesteps=10,
-              seed=20271230,
           )
           output = "audition/voxcpm2-french-male-original.wav"
           sf.write(output, wav, model.tts_model.sample_rate)
