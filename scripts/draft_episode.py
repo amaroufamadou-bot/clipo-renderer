@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from wealth_factory.editorial import validate_brief
+from wealth_factory.editorial_quality import validate_editorial_quality
 from wealth_factory.script_drafter import build_source_grounded_draft
 
 
@@ -38,14 +39,12 @@ def main() -> int:
             format=spec.get("format", "EXPLAINER"),
         )
         errors, warnings = validate_brief(brief)
+        errors.extend(validate_editorial_quality(brief))
         if errors:
-            raise ValueError("Draft needs editorial completion before it can enter the pipeline:
-- " + "
-- ".join(errors))
+            raise ValueError("Draft needs editorial completion before it can enter the pipeline:\n- " + "\n- ".join(errors))
         destination = args.output.resolve()
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(json.dumps(brief, ensure_ascii=False, indent=2) + "
-", encoding="utf-8")
+        destination.write_text(json.dumps(brief, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"DRAFT CREATED: {destination}")
         print(f"Hook alternatives: {len(brief['hook_options'])}")
         print(f"Source-linked narration beats: {len(brief['beats'])}")
