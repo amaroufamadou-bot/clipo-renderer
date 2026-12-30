@@ -7,9 +7,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 from typing import Any
 
-HIGH_RISK = {"statistic", "financial", "legal", "platform-policy"}
+HIGH_RISK = {"statistic", "financial", "legal", "platform-policy", "medical", "historical"}
 EPISODE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,47}$")
-VALID_PILLARS = {"personal-finance", "business-building", "income-skills", "entrepreneurship", "financial-literacy", "case-studies"}
+VALID_PILLARS = {"personal-finance", "business-building", "income-skills", "entrepreneurship", "financial-literacy", "case-studies", "general", "finance", "business", "technology", "history", "sports", "education", "science", "health", "law", "gaming", "culture", "travel"}
 
 
 def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
@@ -22,7 +22,7 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
             errors.append(f"Required non-empty field: {key}.")
     if isinstance(brief.get("pillar"), str) and brief["pillar"] not in VALID_PILLARS:
         errors.append(f"Unsupported editorial pillar: {brief['pillar']}.")
-    style = brief.get("style", "explainer-2d")
+    domain = brief.get("domain", "finance")\n    if not isinstance(domain, str) or domain not in {"finance", "business", "technology", "history", "sports", "education", "science", "health", "law", "gaming", "culture", "travel"}:\n        errors.append("Unsupported or missing editorial domain.")\n    style = brief.get("style", "explainer-2d")
     if not isinstance(style, str) or style not in {"explainer-2d", "navy-gold", "editorial", "terminal"}:
         errors.append("Unsupported renderer style.")
     episode_id = brief.get("episode_id", "")
@@ -89,7 +89,7 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
         if not isinstance(claim.get("text"), str) or not claim["text"].strip():
             errors.append(f"Claim {cid}: text is required.")
         kind = claim.get("type", "general")
-        if not isinstance(kind, str) or kind not in {"general", "statistic", "financial", "legal", "platform-policy", "historical"}:
+        if not isinstance(kind, str) or kind not in {"general", "statistic", "financial", "legal", "platform-policy", "historical", "medical"}:
             errors.append(f"Claim {cid}: unsupported claim type '{kind}'.")
         source_ids = claim.get("source_ids", [])
         if not isinstance(source_ids, list) or not source_ids:
