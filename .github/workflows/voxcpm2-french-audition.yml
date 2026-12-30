@@ -1,0 +1,93 @@
+name: French original voice audition — VoxCPM2 CPU
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/voxcpm2-french-audition.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch and VoxCPM2
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install voxcpm soundfile huggingface_hub
+      - name: Generate original French male voice (CPU, no reference cloning)
+        env:
+          HF_HUB_ENABLE_HF_TRANSFER: "1"
+        run: |
+          mkdir -p audition
+          cat > audition/script.txt <<'SCRIPT'
+          En 2027, la différence ne se fera pas seulement sur ce que tu gagnes, mais sur ce que tu arrives à conserver et à construire. Beaucoup de personnes cherchent la bonne opportunité avant même d'avoir organisé leurs finances. Pourtant, une stratégie solide commence par des bases simples : comprendre ses dépenses, protéger sa trésorerie et prendre des décisions que l'on peut expliquer.
+          
+          Première règle : ne confonds pas vitesse et précipitation. Une promesse de rendement spectaculaire ne remplace jamais une analyse. Vérifie les informations, compare les risques et refuse les décisions prises sous pression. Ton argent doit servir un objectif précis, pas suivre chaque tendance.
+          
+          Deuxième règle : construis un système que tu peux tenir dans la durée. Un budget réaliste, une épargne régulière et un suivi mensuel valent mieux qu'un plan parfait abandonné après deux semaines. Commence petit, mesure tes progrès et ajuste quand ta situation évolue.
+          
+          Troisième règle : développe tes compétences. Savoir vendre, communiquer, analyser des chiffres ou utiliser les bons outils peut augmenter ta valeur sur le marché du travail et dans tes projets. La progression financière est rarement instantanée. Elle vient souvent de décisions répétées, de connaissances vérifiées et d'une exécution constante.
+          
+          Chez Wealth Factory, l'objectif est simple : comprendre l'argent, repérer les opportunités sérieuses et éviter les erreurs coûteuses. Avance avec méthode, garde ton esprit critique et construis quelque chose de durable.
+          SCRIPT
+          python - <<'PY'
+          import json, time
+          from pathlib import Path
+          import soundfile as sf
+          from voxcpm import VoxCPM
+
+          text = Path("audition/script.txt").read_text(encoding="utf-8")
+          control = "(A French male narrator in his thirties, deep warm resonant voice, clear native metropolitan French pronunciation, confident and professional documentary delivery, natural conversational intonation, expressive but restrained emphasis, measured pace, no exaggerated announcer tone.)"
+          print("Loading VoxCPM2 on CPU; this may take several minutes.")
+          started = time.time()
+          model = VoxCPM.from_pretrained(
+              "openbmb/VoxCPM2",
+              load_denoiser=False,
+              optimize=False,
+              device="cpu",
+          )
+          print(f"Model loaded in {time.time()-started:.1f}s")
+          started = time.time()
+          wav = model.generate(
+              text=control + text,
+              cfg_value=2.0,
+              inference_timesteps=10,
+              seed=20271230,
+          )
+          output = "audition/voxcpm2-french-male-original.wav"
+          sf.write(output, wav, model.tts_model.sample_rate)
+          info = sf.info(output)
+          report = {
+              "engine": "VoxCPM2",
+              "voice": "original designed male French narrator; no reference voice used",
+              "license": "Apache-2.0",
+              "device": "CPU",
+              "sample_rate_hz": info.samplerate,
+              "channels": info.channels,
+              "duration_seconds": round(info.duration, 2),
+              "generation_seconds": round(time.time()-started, 2),
+              "production_changed": False,
+              "human_voice_approval": "pending"
+          }
+          Path("audition/report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+          print(json.dumps(report, indent=2, ensure_ascii=False))
+          if info.duration < 25 or info.duration > 180 or info.channels != 1:
+              raise SystemExit("Audio failed technical acceptance bounds.")
+          PY
+      - name: Upload audition
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voxcpm2-french-original-voice-audition
+          path: audition/
+          if-no-files-found: warn
+          retention-days: 7
