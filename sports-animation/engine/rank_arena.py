@@ -231,7 +231,7 @@ def main():
  # Use a single French narrator for the entire story.
  with tempfile.TemporaryDirectory() as td:
   td=Path(td); wav=td/"narration.wav"; silent=td/"silent.mp4"; frames=td/"frames"; frames.mkdir()
-  subprocess.run(["espeak-ng","-v","fr-fr","-s","130","-p","38","-a","175","-w",str(wav),narration],check=True)
+  subprocess.run(["espeak-ng","-v","fr-fr+m3","-s","130","-p","38","-a","175","-w",str(wav),narration],check=True)
   probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(wav)],capture_output=True,text=True,check=True)
   audio_len=float(probe.stdout.strip())
   if not 50.0 <= audio_len <= 65.0:
@@ -246,6 +246,6 @@ def main():
    if i==0: im.resize((W*2,H*2)).save(poster,quality=94)
   subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",str(frames/"%05d.jpg"),"-i",str(wav),"-vf","scale=1080:1920,format=yuv420p","-c:v","libx264","-preset","veryfast","-crf","20","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(mp4)],check=True)
  srt.write_text("\n\n".join(f"{i+1}\n{srt_time(start)} --> {srt_time(end)}\n{line}" for i,(line,start,end) in enumerate(beats))+"\n",encoding="utf-8")
- meta.write_text(json.dumps({"title":title,"style":"original-animated-comic","duration_seconds":duration,"resolution":"1080x1920","fps":FPS,"narrator":"single French male espeak-ng fr-fr","characters":["Bruce-inspired martial artist","rank 5,000,000 rival","rank 4,000 female ally"],"assets":"all characters and backgrounds drawn procedurally for this original episode","fiction":True,"audio_duration_seconds":audio_len},ensure_ascii=False,indent=2),encoding="utf-8")
+ meta.write_text(json.dumps({"title":title,"style":"original-animated-comic","duration_seconds":duration,"resolution":"1080x1920","fps":FPS,"narrator":"single French male espeak-ng fr-fr+m3","characters":["Bruce-inspired martial artist","rank 5,000,000 rival","rank 4,000 female ally"],"assets":"all characters and backgrounds drawn procedurally for this original episode","fiction":True,"audio_duration_seconds":audio_len},ensure_ascii=False,indent=2),encoding="utf-8")
  print(json.dumps({"mp4":str(mp4),"poster":str(poster),"srt":str(srt),"duration":duration,"audio_duration":audio_len}))
 if __name__=="__main__": main()
