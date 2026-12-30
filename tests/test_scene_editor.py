@@ -68,6 +68,11 @@ class SceneEditorTests(unittest.TestCase):
             self.assertIn("/export", page)
             self.assertIn("Préparer les exports multiplateformes", page)
             self.assertIn("Générer les 7 packs de livraison", page)
+            self.assertIn("CLIPO Studio", page)
+            self.assertIn('class="sidebar"', page)
+            self.assertIn('class="metrics"', page)
+            self.assertIn('class="hero"', page)
+            self.assertIn('id="exports"', page)
             self.assertIn("Rien n'est envoyé ni publié.", page)
 
     def test_timeline_reorders_scenes_without_mutating_original(self):

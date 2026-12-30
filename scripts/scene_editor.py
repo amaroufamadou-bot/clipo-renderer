@@ -610,7 +610,7 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
                         if item.is_file() and not item.is_symlink():
                             bundle.write(item, item.relative_to(output.parent))
                 temporary.replace(archive)
-                self.send_page(200, "Les trois packs sont prêts. Téléchargement : /export.zip — rien n'a été publié.")
+                self.send_page(200, "Les sept packs sont prêts. Téléchargement : /export.zip — rien n'a été publié.")
                 return
             scene_id = fields.get("scene_id", "")
             mode = fields.get("mode", "")
