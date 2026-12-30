@@ -758,8 +758,12 @@ def synthesize(text,target):
  torch.manual_seed(seed)
  if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
  wav=model.generate(text=control+str(text),cfg_value=2.0,inference_timesteps=10)
- # Preserve the TTS waveform exactly. Do not post-process playback speed or pitch.
+ # Slow the complete narration to 0.92x with FFmpeg's pitch-preserving atempo filter.
+ # This changes delivery duration, not pitch; it also keeps one continuous narrator take.
  sf.write(str(target),wav,model.tts_model.sample_rate)
+ paced=Path(target).with_name(Path(target).stem+"-paced.wav")
+ run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=0.92","-c:a","pcm_s16le",str(paced)])
+ os.replace(paced,target)
  with wave.open(str(target),"rb") as w:
   duration=w.getnframes()/w.getframerate()
  if duration<=0: raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
