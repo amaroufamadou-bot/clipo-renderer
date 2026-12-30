@@ -32,9 +32,9 @@ jobs:
         run: hf download ymelka/tiny-voca-french --local-dir tiny-voca-french
       - name: Generate male French audition
         run: |
-          CHECKPOINT="$(find tiny-voca-french -type f -name 'v2f_fr5v_115k.pt' -print -quit)"
+          CHECKPOINT="$(find tiny-voca-french -type f -name 'tiny-voca-french.pt' -print -quit)"
           if [ -z "$CHECKPOINT" ]; then
-            echo "Checkpoint not found. Downloaded model files:"
+            echo "Checkpoint tiny-voca-french.pt not found. Downloaded model files:"
             find tiny-voca-french -maxdepth 4 -type f | sort | head -100
             exit 1
           fi
