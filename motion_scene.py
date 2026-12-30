@@ -262,7 +262,7 @@ def apply_editorial_framing(image: Image.Image, scene_index: int) -> Image.Image
     # Reframe the complete composition, not just its central card: the earlier
     # stage-only crop left the headline, footer and background in identical
     # positions, so rendered-layout QA correctly rejected adjacent scenes.
-    zoom = 1.05
+    zoom = 1.18
     scaled_width = int(round(width * zoom))
     scaled_height = int(round(height * zoom))
     scaled = image.resize((scaled_width, scaled_height), Image.Resampling.LANCZOS)
@@ -271,7 +271,8 @@ def apply_editorial_framing(image: Image.Image, scene_index: int) -> Image.Image
     x_mid = extra_x // 2
     y_mid = extra_y // 2
     # Six deterministic camera crops: left/centre/right across upper and lower
-    # framing. A 5% zoom keeps the title and lower-third inside the safe area.
+    # framing. An 18% zoom creates a clearly distinct composition for QA while
+    # preserving the original 9:16 output dimensions.
     positions = (
         (0, 0), (x_mid, 0), (extra_x, 0),
         (extra_x, extra_y), (x_mid, extra_y), (0, extra_y),
