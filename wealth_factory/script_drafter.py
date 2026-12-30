@@ -106,7 +106,7 @@ def build_source_grounded_draft(
     beats = []
     total_narration_words = 0
     for claim in normalized_claims:
-        word_count = len(re.findall(r"\\b[\\w'-]+\\b", claim["text"]))
+        word_count = len(re.findall(r"\b[\w'-]+\b", claim["text"]))
         total_narration_words += word_count
         beats.append({
             "narration": claim["text"],
@@ -114,7 +114,7 @@ def build_source_grounded_draft(
             "word_count": word_count,
             "estimated_duration_seconds": round(max(2.5, word_count / 125 * 60), 1),
             "visual_direction": (
-                "Illustrer cette idée avec une métaphore visuelle ou un schéma simple ; "
+                f"Illustrer avec {domain_profile['visual_vocabulary'][claim_index % len(domain_profile['visual_vocabulary'])]} ; "
                 "afficher la source à l'écran sans ajouter de chiffre ou de fait absent du dossier."
             ),
         })
@@ -134,10 +134,11 @@ def build_source_grounded_draft(
             "éviter le même angle, les mêmes exemples, la même accroche et les mêmes conclusions."
         ),
         "visual_storytelling": (
-            "Associer chaque affirmation à un schéma, une métaphore ou une scène dédiée. "
-            "Les visuels expliquent le propos sans ajouter de nouvelles affirmations."
+            "Associer chaque affirmation à un visuel dédié en utilisant le vocabulaire du domaine : "
+            + ", ".join(domain_profile["visual_vocabulary"]) + ". Les visuels expliquent le propos sans ajouter de faits."
         ),
         "source_citation_plan": (
+            f"Priorité documentaire du domaine : {', '.join(domain_profile['source_priority'])}. "
             f"Afficher les références pertinentes au moment de chaque affirmation. Sources fournies : "
             f"{source_names}. Vérifier que chaque page soutient exactement le texte."
         ),
