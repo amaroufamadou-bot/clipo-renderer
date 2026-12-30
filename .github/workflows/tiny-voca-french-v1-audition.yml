@@ -30,7 +30,7 @@ jobs:
           python -m pip install -e /tmp/tiny-voca-fr huggingface-hub soundfile
       - name: Download French v1 weights
         run: hf download DanielSuncost/tiny-voca-fr --local-dir weights
-      - name: Generate male French audition
+      - name: Generate male French audition variants
         env:
           TINY_VOCA_LANGUAGE: fr
         run: |
@@ -40,26 +40,28 @@ jobs:
             find weights -maxdepth 4 -type f | sort | head -100
             exit 1
           fi
-          python -m tiny_voca.infer \
-            --checkpoint "$CHECKPOINT" \
-            --voice FR_M1 \
-            --speed 0.96 \
-            --text "En 2027, commence par te protéger des imprévus financiers. Une panne ou une facture imprévue peut déséquilibrer ton mois. Sans réserve, tu risques d'emprunter ou de sacrifier un projet. Première étape : calcule tes dépenses indispensables. Deuxième étape : choisis un objectif réaliste, même modeste. La Banque de France conseille d'évaluer sa capacité d'épargne et d'épargner régulièrement, sans mettre ton budget dans le rouge. Troisième étape : programme un virement automatique après tes revenus. Même une petite somme compte. Garde cette réserve disponible et sans risque : elle sert aux imprévus, pas à chercher du rendement. Commence progressivement, puis augmente quand ton budget le permet. Abonne-toi à Wealth Factory pour progresser." \
-            --output audition-tiny-voca-fr-v1-male.wav
+          TEXT="En 2027, commence par te protéger des imprévus financiers. Une panne ou une facture imprévue peut déséquilibrer ton mois. Sans réserve, tu risques d'emprunter ou de sacrifier un projet. Première étape : calcule tes dépenses indispensables. Deuxième étape : choisis un objectif réaliste, même modeste. La Banque de France conseille d'évaluer sa capacité d'épargne et d'épargner régulièrement, sans mettre ton budget dans le rouge. Troisième étape : programme un virement automatique après tes revenus. Même une petite somme compte. Garde cette réserve disponible et sans risque : elle sert aux imprévus, pas à chercher du rendement. Commence progressivement, puis augmente quand ton budget le permet. Abonne-toi à Wealth Factory pour progresser."
+          python -m tiny_voca.infer --checkpoint "$CHECKPOINT" --voice FR_M1 --speed 0.96 --text "$TEXT" --output audition-tiny-voca-fr-v1-male-096.wav
+          python -m tiny_voca.infer --checkpoint "$CHECKPOINT" --voice FR_M1 --speed 0.93 --text "$TEXT" --output audition-tiny-voca-fr-v1-male-093.wav
           python - <<'PY'
           import json, soundfile as sf
-          info = sf.info("audition-tiny-voca-fr-v1-male.wav")
-          report = {"engine":"tiny-voca-fr-v1","voice":"FR_M1","license":"Apache-2.0","sample_rate_hz":info.samplerate,"duration_seconds":round(info.duration,2),"channels":info.channels,"production_changed":False}
+          report = {"engine":"tiny-voca-fr-v1","voice":"FR_M1","license":"Apache-2.0","production_changed":False,"variants":[]}
+          for speed in ("096", "093"):
+              path = f"audition-tiny-voca-fr-v1-male-{speed}.wav"
+              info = sf.info(path)
+              item = {"speed": float("0."+speed[-2:]), "file": path, "sample_rate_hz": info.samplerate, "duration_seconds": round(info.duration,2), "channels": info.channels}
+              if info.duration < 15 or info.duration > 120: raise SystemExit(f"Audio duration outside expected bounds: {path}")
+              report["variants"].append(item)
           with open("tiny-voca-v1-audition.json","w") as f: json.dump(report,f,indent=2)
           print(json.dumps(report,indent=2))
-          if info.duration < 15 or info.duration > 120: raise SystemExit("Audio duration outside expected bounds.")
           PY
-      - name: Upload male French audition
+      - name: Upload male French audition variants
         uses: actions/upload-artifact@v4
         with:
-          name: tiny-voca-french-v1-male-audition
+          name: tiny-voca-french-v1-male-audition-variants
           path: |
-            audition-tiny-voca-fr-v1-male.wav
+            audition-tiny-voca-fr-v1-male-096.wav
+            audition-tiny-voca-fr-v1-male-093.wav
             tiny-voca-v1-audition.json
           if-no-files-found: error
           retention-days: 7
