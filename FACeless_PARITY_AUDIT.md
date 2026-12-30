@@ -1,63 +1,87 @@
-# CLIPO / Wealth Factory — feature parity audit vs Faceless.so
+# CLIPO multi-project suite — feature parity audit vs Faceless.so
 
 Audit date: 2026-12-30  
-Scope: repository `amaroufamadou-bot/clipo-renderer`, default branch, plus Faceless.so public product pages.  
+Scope: the Clipo production portfolio across two separate repositories: Wealth Factory (`amaroufamadou-bot/clipo-renderer`) and Ranked Arena (`amaroufamadou-bot/ranked-arena-animation`), compared with Faceless.so public product capabilities.  
 Purpose: track functional coverage, not claim product equivalence, monetization readiness, or editorial quality.
+
+Project inventory and separation rules: [PROJECTS.md](PROJECTS.md).
 
 ## Scoring method
 
-A capability receives its full weight only when the repository contains an implemented, usable workflow. Partial credit means a limited/local/review-only implementation exists. A planned feature or a README statement without a working implementation receives no credit. The score is based on inspected code paths, not only on whether a feature is hosted. Manual/review-first workflows earn partial credit where they demonstrably deliver part of the capability. This is a repository-level estimate; it does not measure UX quality, reliability at scale, voice naturalness, or commercial readiness.
+A capability receives its full weight only when an implemented, usable workflow exists. Partial credit means a limited/local/review-only implementation exists. A planned feature or README statement without a working implementation receives no credit. This is one portfolio-level 100-point score, not the sum of two project scores.
 
-| Capability | Weight | Current evidence | Status | Credit |
+Shared capabilities are counted once. A distinct implementation in a second project can improve coverage only when it adds real capability breadth (for example, an independent local character-voice stack or a separate 2D character-animation renderer) and is backed by source code, a successful workflow, an inspectable artifact and relevant QA. Merely adding a project or repeating a shared feature does not add points.
+
+The score is based on inspected code paths and workflow artifacts. It does not measure UX quality, reliability at scale, voice naturalness, artistic quality, editorial originality, monetization eligibility, or commercial readiness.
+
+| Capability | Weight | Current evidence across the Clipo portfolio | Status | Credit |
 |---|---:|---|---|---:|
-| Topic discovery and research | 8 | RSS/Atom Scout, topic classification, freshness/deduplication, HTTPS source extraction, claim-to-source validation, official-source rules and research dossier; no autonomous factual verification | Partial | 7 |
-| Script authoring, structuring and validation | 10 | Structured briefs plus a tested deterministic drafting CLI that creates three hook options and source-linked narration beats from human-reviewed claims; no LLM-authored research or scripts | Partial | 6 |
-| Voice generation and voice choice | 10 | VoxCPM2 CPU synthesis, adaptive pitch-preserving pacing and narration checks; no validated naturalness test or user-selectable voice library/voice cloning | Partial | 4 |
-| Visual generation and scene variety | 10 | Procedural topic-aware motion scenes, image/video assets and scene-level regeneration in the editor; no equivalent multi-model visual generation service | Partial | 6 |
-| Captions and subtitles | 5 | SRT generation, validation, cue count/hash and export packaging | Implemented | 5 |
-| Background music and sound design | 5 | User-provided music import, separate voice/music gain controls, audio reassembly and QA; no verified rights-cleared catalog or rich sound-effects editor | Partial | 4 |
-| Timeline/editor and scene editing | 10 | Local editor supports scene reordering with subtitle retiming, scene replacement/regeneration, subtitle cue editing, audio mixing, preview and reassembly; not a hosted collaborative Studio | Partial | 7 |
-| Templates and branding | 5 | Wealth Factory visual identity, approved mascot poses, branded render styles and three thumbnail concepts; limited reusable template library | Partial | 4 |
-| Series planning and scheduling | 8 | RSS-driven review-first calendar, cadence, SQLite history and ICS export; no automated recurring render queue | Partial | 4 |
-| Automatic publishing | 10 | Export handoff only; explicitly no platform account connection, upload, or scheduled publication | Missing | 0 |
-| Multi-platform output | 5 | Seven platform-specific packages (video, SRT, captions/metadata and checksums) are generated and covered by `tests/test_platform_export.py`; no direct publishing integrations | Partial | 4 |
-| Long-form production | 5 | SHORT/LONG planning, narration and render path exist; end-to-end long-form success and pacing still need a successful full render and human review | Partial | 3 |
-| Natural-language AI editor/agent | 4 | No verified conversational editing agent | Missing | 0 |
-| API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
-| **Total** | **100** | | | **54 / 100** |
+| Topic discovery and research | 8 | Wealth Factory RSS/Atom Scout, topic classification, freshness/deduplication, HTTPS source extraction, claim-to-source validation, official-source rules and research dossier; no autonomous factual verification | Partial | 7 |
+| Script authoring, structuring and validation | 10 | Wealth Factory structured briefs and tested deterministic drafting CLI with three hooks and source-linked narration beats; Ranked Arena has structured episode narration/dialogue JSON and story continuity, but no source-grounded research authoring or LLM script generation | Partial | 6 |
+| Voice generation and voice choice | 10 | Two independent local French voice stacks: Wealth Factory VoxCPM2 and Ranked Arena Tiny-Voca with separate narrator M1 and character NM roles (F1 configured for female dialogue in episode 2); pacing/audio checks exist, but no human-validated naturalness benchmark or user-selectable voice library/voice cloning | Partial | 5 |
+| Visual generation and scene variety | 10 | Wealth Factory procedural topic-aware motion scenes, image/video assets and scene-level regeneration; Ranked Arena adds a separate procedural 2D character-rig renderer, timed fight choreography, evolving street/dojo/arena sets and generated/validated character model sheets. Full cinematic multi-model generation and complete human visual QA remain absent | Partial | 7 |
+| Captions and subtitles | 5 | SRT generation, validation, cue count/hash and export packaging in Wealth Factory; Ranked Arena run #40 also produced an SRT alongside the MP4 | Implemented | 5 |
+| Background music and sound design | 5 | Wealth Factory user-provided music import, separate voice/music gain controls, audio reassembly and QA; Ranked Arena includes a configured original synth-pulse bed and dialogue mix; no verified rights-cleared catalog or rich sound-effects editor | Partial | 4 |
+| Timeline/editor and scene editing | 10 | Wealth Factory local editor supports scene reordering with subtitle retiming, scene replacement/regeneration, subtitle cue editing, audio mixing, preview and reassembly; Ranked Arena remains a render-first workflow, not a hosted collaborative Studio | Partial | 7 |
+| Templates and branding | 5 | Separate Wealth Factory identity/mascot and Ranked Arena visual bible/character designs; project-specific styles exist, but the reusable template library remains limited | Partial | 4 |
+| Series planning and scheduling | 8 | Wealth Factory RSS-driven review-first calendar, cadence, SQLite history and ICS export; Ranked Arena has sequenced episode JSON/story canon but no automated recurring render queue | Partial | 4 |
+| Automatic publishing | 10 | Export handoff only; neither project has verified platform account connection, upload, or scheduled publication | Missing | 0 |
+| Multi-platform output | 5 | Seven Wealth Factory platform-specific packages (video, SRT, captions/metadata and checksums) are generated and covered by `tests/test_platform_export.py`; no direct publishing integrations | Partial | 4 |
+| Long-form production | 5 | Wealth Factory SHORT/LONG planning and render path exist, but end-to-end 5–10 minute production still needs validation. Ranked Arena's inspected render is 78.625 seconds vertical, so it does not establish long-form capability | Partial | 3 |
+| Natural-language AI editor/agent | 4 | No verified conversational editing agent across either project | Missing | 0 |
+| API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions across separate repositories; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
+| **Total** | **100** | | | **56 / 100** |
 
 ## Current estimate
 
-**54% repository-level feature coverage** against the selected Faceless.so capability set.
+**56/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
 
-Arithmetic correction: the capability credits in the table sum to 54, not 52. The seven-platform export implementation and its package-level tests justify four of the five multi-platform points; direct publishing remains unimplemented. The first milestone is **60/100 (+6 points)**. This is not a statement that CLIPO is 54% of the quality of Faceless.so. It still lacks AI-generated script/hook authoring, a hosted Studio, direct publishing, a natural-language editing agent, and a multi-user SaaS layer.
+The score is now based on both Wealth Factory and Ranked Arena. It increased from 54 to 56 because Ranked Arena adds a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
+
+The first milestone is **60/100 (+4 points)**. This is not a statement that CLIPO is 56% of the quality of Faceless.so. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, direct publishing, a natural-language editing agent, and a multi-user SaaS layer.
+
+## Ranked Arena verification record
+
+Repository: [amaroufamadou-bot/ranked-arena-animation](https://github.com/amaroufamadou-bot/ranked-arena-animation)  
+Latest inspected run at audit time: [run #40 — successful](https://github.com/amaroufamadou-bot/ranked-arena-animation/actions/runs/52833884302).
+
+Verified artifact contents:
+- MP4: 78.625 seconds, H.264 video, AAC audio, 1080×1920, 24 fps.
+- SRT subtitles and QA report present.
+- Three generated character sheets (Bruce-inspired, Kai and Mei) present and PNG/dimension validation passed.
+- Sampled frames show distinct street, dojo and tournament-arena settings, character designs, rank panels and dialogue overlays.
+- The QA report describes frame-by-frame 2D fighter choreography. Sampled-frame inspection confirms scene and pose variation, but full playback and human review are still required before release.
+
+This proves a working short-form production path. It does not prove a 5–10 minute long-form workflow, cinematic generative video, flawless character consistency across every frame, or human-approved final quality. The artifact remains a private GitHub Actions artifact; nothing was published to YouTube.
 
 ## First milestone: 60/100
 
 Points are awarded only after a working feature is committed and tested. A render starting, a README claim, or a passing technical proxy does not by itself increase the parity score.
 
 Priority validation gates:
-1. **Narration reliability:** continuous French narration, no inserted scene-boundary gaps, no clipped ending, and a deliberate final CTA hold. Keep the approved narration setting unchanged; verify the exact MP4 and listen to the result before awarding any voice/audio point.
-2. **Long-form production:** complete one native 16:9, 5–10 minute render from brief through MP4, subtitles, thumbnail and QA artifact; inspect the full output before increasing the current 3/5.
-3. **Visual storytelling:** verify scene-specific motion and semantic relevance across the full episode, not only sampled-frame brightness or palette scores.
-4. **Multi-platform packaging:** the seven platform-specific packages are implemented and covered by a package-generation test; 4/5 is now credited. The fifth point remains reserved for real account-connected publishing or an equivalent verified end-to-end distribution workflow.
+1. **Narration reliability:** Wealth Factory must retain continuous French narration, no inserted scene-boundary gaps, no clipped ending and a deliberate final CTA hold. Ranked Arena must preserve M1/NM/F1 role separation and dialogue synchronization. Listen to the exact rendered MP4 before awarding further voice/audio points.
+2. **Long-form production:** complete one native 16:9, 5–10 minute render from brief through MP4, subtitles, thumbnail and QA artifact; inspect the full output before increasing the current 3/5. Ranked Arena's 78.625-second vertical render does not satisfy this gate.
+3. **Visual storytelling:** verify semantic scene relevance and motion in Wealth Factory; verify full-body choreography, canonical character consistency, varied framing and detailed environments across the entire Ranked Arena episode. Sampled frames alone are insufficient.
+4. **Multi-platform packaging:** the seven Wealth Factory platform-specific packages are implemented and covered by a package-generation test; 4/5 is credited. The fifth point remains reserved for real account-connected publishing or an equivalent verified end-to-end distribution workflow.
 5. **Series automation:** distinguish a scheduled topic calendar from a scheduled render queue. Only a working render queue with retry/idempotency and human approval can earn additional credit.
 
-The narration fix currently being tested is a quality/reliability correction, not an automatic score increase. The score remains 54 until the validation gates above are evidenced.
+The Wealth Factory narration fix is a quality/reliability correction, not an automatic score increase. The Ranked Arena verification adds evidence for the two capabilities listed above; remaining points require new working features and validation.
 
 ## Priority path toward 90%
 
-1. **Reliable generation first:** demonstrate repeatable short- and long-form renders with verified pacing, complete narration, valid captions, visual diversity and human editorial approval.
-2. **Real Studio:** host the editor behind authentication, persist projects/assets, support timeline-level edits and safe regeneration, and provide preview/export.
+1. **Reliable generation first:** demonstrate repeatable short- and long-form renders in both projects with verified pacing, complete narration, valid captions, visual diversity and human editorial approval.
+2. **Real Studio:** host the editor behind authentication, persist projects/assets, support timeline-level edits and safe regeneration, and provide preview/export without mixing project identities.
 3. **Script and research workflow:** generate structured scripts and hooks from cited research, with claim-level source traceability and explicit human fact-check gates.
 4. **Publishing integrations:** implement OAuth and platform-specific upload/scheduling, starting with YouTube private/unlisted review. Never publish publicly without explicit user authorization.
-5. **Series automation:** durable queues, retry/idempotency, scheduling, per-channel brand/voice settings, and review/approval gates.
+5. **Series automation:** durable queues, retry/idempotency, scheduling, per-project brand/voice settings, and review/approval gates.
 6. **AI editing agent:** translate natural-language edit requests into constrained, previewable timeline operations with undo.
 7. **SaaS foundations:** user accounts, workspace isolation, storage, quotas/usage, billing, audit logs, security and operational monitoring.
 
 ## Evidence and limits
 
-Repository evidence inspected: `README.md`, `render.py`, `scripts/scene_editor.py`, `scripts/regenerate_scene.py`, `wealth_factory/editorial.py`, `wealth_factory/editorial_quality.py`, `wealth_factory/originality.py`, `wealth_factory/scout.py`, `wealth_factory/research.py`, `wealth_factory/cadence.py`, `scripts/platform_export.py`, `scripts/thumbnail_variants.py`, and `.github/workflows/wealth-factory-cloud.yml`.
+Wealth Factory repository evidence inspected: `README.md`, `render.py`, `scripts/scene_editor.py`, `scripts/regenerate_scene.py`, `wealth_factory/editorial.py`, `wealth_factory/editorial_quality.py`, `wealth_factory/originality.py`, `wealth_factory/scout.py`, `wealth_factory/research.py`, `wealth_factory/cadence.py`, `scripts/platform_export.py`, `scripts/thumbnail_variants.py`, and `.github/workflows/wealth-factory-cloud.yml`.
+
+Ranked Arena evidence inspected: `README.md`, `VISUAL_BIBLE.md`, `agent .1.md`, `render.py`, `character_sheets.py`, `episode.json`, `episode-2.json`, `.github/workflows/generate-episode.yml`, run #40 artifact and its QA report, SRT and MP4 metadata.
 
 Faceless.so public feature references (checked 2026-12-30):
 - https://faceless.so/ — 90+ languages, Studio editing before posting, recurring series and generated videos.
