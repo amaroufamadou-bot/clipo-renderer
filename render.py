@@ -727,7 +727,7 @@ def next_voice_atempo(current_atempo, measured_wpm, target_wpm=140.0, minimum_at
  if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in values):
   raise ValueError("Voice pacing values must be finite numbers.")
  current_atempo, measured_wpm, target_wpm, minimum_atempo=map(float,values)
- if not 0.5 <= minimum_atempo <= current_atempo <= 1.0 or target_wpm <= 0 or measured_wpm <= 0:
+ if not 0.25 <= minimum_atempo <= current_atempo <= 1.0 or target_wpm <= 0 or measured_wpm <= 0:
   raise ValueError("Voice pacing factors or word rates are outside their valid range.")
  if measured_wpm <= target_wpm:
   return None
@@ -755,12 +755,13 @@ def synthesize(text,target):
  speed=1.0; target_wpm=130.0
  try:
   for attempt in range(6):
-   run(["ffmpeg","-y","-v","error","-i",str(raw_target),"-filter:a",f"atempo={speed:.3f}","-c:a","pcm_s16le",str(target)])
+   tempo_filter=(f"atempo=0.5,atempo={speed/0.5:.3f}" if speed < 0.5 else f"atempo={speed:.3f}")
+    run(["ffmpeg","-y","-v","error","-i",str(raw_target),"-filter:a",tempo_filter,"-c:a","pcm_s16le",str(target)])
    with wave.open(str(target),"rb") as w: duration=w.getnframes()/w.getframerate()
    if duration<=0: raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
    wpm=word_count*60.0/duration
    if 125.0<=wpm<=135.0 or wpm<125.0: break
-   slower=next_voice_atempo(speed,wpm,target_wpm,minimum_atempo=0.65)
+   slower=next_voice_atempo(speed,wpm,target_wpm,minimum_atempo=0.25)
    if attempt==5 or slower is None or slower>=speed:
     raise RuntimeError(f"Narration remains too fast: {wpm:.1f} WPM; target is 125–135.")
    print(f"Whole narration pace {wpm:.1f} WPM; adjusting to {slower:.3f}.",flush=True)
