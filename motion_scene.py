@@ -461,18 +461,21 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,"RÉSERVE",(190,505),22,BLUE)
                 tag(d,"SÉPARER DU QUOTIDIEN",100,680,t,ORANGE)
             elif variant==7:
-                # A diagonal staircase of reserve milestones: no central card,
-                # deliberately different silhouette from the adjacent envelope scene.
-                d.line((55,610,485,610),fill=(58,78,96),width=5)
-                for k in range(5):
-                    x=75+k*82
-                    y=535-k*58
-                    d.rectangle((x,y,x+62,610),fill=(28,48,62),outline=INK,width=3)
-                    d.ellipse((x+12,y-44,x+52,y-4),fill=ORANGE if k<int(1+4*p) else (55,72,88),outline=INK,width=2)
-                    text(d,str((k+1)*20),(x+9,y+18),17,INK)
-                d.polygon([(65,275),(390,275),(390,325),(65,325)],fill=(28,48,62),outline=ORANGE)
-                text(d,"CONSTRUIRE UNE MARGE",(88,289),21,INK)
-                tag(d,"UN PAS APRÈS L'AUTRE",115,690,t,GREEN)
+                # Switch from the preceding envelope/card to a character-led,
+                # open composition: mascot left, rising milestones right.
+                person(d,132,610,t,1.12,index,BLUE)
+                d.ellipse((300,245,485,430),fill=(28,48,62),outline=ORANGE,width=6)
+                text(d,"PROGRÈS",(320,300),24,INK)
+                d.line((265,615,505,615),fill=(58,78,96),width=5)
+                heights=(82,142,205,270)
+                for k,h in enumerate(heights):
+                    x=285+k*53
+                    y=610-int(h*(.55+.45*p))
+                    d.rounded_rectangle((x,y,x+38,615),radius=8,fill=GREEN if k<int(1+3*p) else (55,72,88),outline=INK,width=2)
+                d.line((286,515,465,360),fill=ORANGE,width=7)
+                d.polygon([(465,360),(432,368),(455,392)],fill=ORANGE)
+                text(d,"CHAQUE MOIS",(300,655),18,INK)
+                tag(d,"AVANCER À SON RYTHME",100,710,t,GREEN)
             elif variant==8:
                 rounded(d,(55,260,485,615),(28,48,62),INK,20,3)
                 text(d,"OBJECTIF DE RÉSERVE",(90,290),23,INK)
