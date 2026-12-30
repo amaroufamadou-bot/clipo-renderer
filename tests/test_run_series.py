@@ -1,4 +1,6 @@
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -87,6 +89,27 @@ class ScoutSeriesIntegrationTests(unittest.TestCase):
     def test_ical_export_rejects_empty_plan(self):
         with self.assertRaises(ValueError):
             render_ical({"episodes": []})
+
+
+    def test_cli_invocation_resolves_project_package_from_outside_repo(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(repo_root / "scripts" / "run_series.py"),
+                    "--db", str(Path(tmp) / "missing.sqlite3"),
+                    "--start-date", "2027-01-01",
+                    "--output-dir", str(Path(tmp) / "out"),
+                ],
+                cwd=tmp,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Scout database not found", result.stderr)
+            self.assertNotIn("ModuleNotFoundError", result.stderr)
 
 
 if __name__ == "__main__":
