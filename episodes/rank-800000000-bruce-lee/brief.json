@@ -5,8 +5,8 @@
   "domain": "history",
   "audience": "Public francophone amateur d’animation d’action, de tournois fictifs et de progression spectaculaire.",
   "angle": "Une fiction d’arène classée où Bruce Lee, placé au dernier rang 800 000 000, doit vaincre des adversaires de rang supérieur pour remonter jusqu’au sommet.",
-  "hook": "Dans ce monde, chaque combattant porte son rang au-dessus de la tête. Bruce Lee vient d’être classé… 800 000 000e.",
-  "cta": "Le rang 1 l’attend. Jusqu’où ira-t-il ?",
+  "hook": "Dans cette arène, chaque combattant affiche son rang au-dessus de sa tête. Bruce Lee commence tout en bas : 800 000 000e.",
+  "cta": "Jusqu’où cette alliance les mènera-t-elle ?",
   "style": "explainer-2d",
   "sources": [
     {
@@ -31,25 +31,25 @@
   ],
   "beats": [
     {
-      "narration": "Dans ce monde, chaque combattant porte son rang au-dessus de la tête. Bruce Lee vient d’être classé… huit cents millionsième. Le dernier. Devant lui : une infinité d’adversaires.",
+      "narration": "Le classement annonce son adversaire : le numéro 5 000 000. Des milliers de places les séparent. Bruce entre dans l’arène sans reculer.",
       "claim_ids": [
         "bruce-lee-identity"
       ]
     },
     {
-      "narration": "Son premier défi arrive : le combattant numéro 700 millions. Le gong retentit. Bruce esquive, accélère et remporte le duel. Son rang s’actualise : 700 millions.",
+      "narration": "Le gong sonne. Son adversaire attaque avec puissance. Bruce esquive, observe son rythme, puis riposte avec précision. Après un échange spectaculaire, il remporte le duel. Son rang vient de changer.",
       "claim_ids": [
         "bruce-lee-identity"
       ]
     },
     {
-      "narration": "Mais personne ne lui fait de cadeau. Un adversaire classé 100 millions bloque sa route. Bruce change de rythme, trouve une ouverture et gagne encore. Il vient de franchir des centaines de millions de places.",
+      "narration": "Une combattante s’avance : numéro 4 000. Elle a vu son courage. D’abord prudents, ils échangent quelques mots et découvrent qu’ils se respectent. Ils sympathisent et décident de s’allier pour la suite.",
       "claim_ids": [
         "bruce-lee-identity"
       ]
     },
     {
-      "narration": "Au loin, le numéro 1 observe l’arène. Bruce serre les poings. Il n’est plus le dernier. Mais pour atteindre le sommet, il devra battre les meilleurs.",
+      "narration": "Ensemble, ils regardent le classement. Le numéro 1 est encore loin. Mais Bruce n’est plus seul. Leur prochaine bataille commence maintenant.",
       "claim_ids": [
         "bruce-lee-identity"
       ]
@@ -73,7 +73,7 @@
     "viewer_promise": "Suivre un combattant placé au tout dernier rang et comprendre visuellement sa progression à travers des duels successifs.",
     "distinctive_value": "Le récit repose sur une mécanique immédiatement lisible : un rang géant flotte au-dessus de chaque combattant et change après chaque victoire. Bruce Lee est le protagoniste d’un univers imaginaire, sans biographie racontée.",
     "previous_video_comparison": "Ce projet n’est pas un portrait historique ni une vidéo explicative financière. C’est une fiction d’action en tournoi, construite autour d’un classement mondial et d’une montée spectaculaire depuis la dernière place.",
-    "visual_storytelling": "Format vertical 9:16. Animation 2D cartoon dynamique, personnages caricaturaux expressifs, contours noirs épais, décors d’arène détaillés, éclairage contrasté et couleurs franches inspirés de la référence fournie sans reprendre ses plans. Bruce Lee est reconnaissable par sa silhouette athlétique, sa coupe et sa tenue jaune et noire. Le rang apparaît en gros chiffres flottants au-dessus de chaque tête : 800 000 000, 700 000 000, 100 000 000, puis une silhouette mystérieuse au rang 1. Chaque duel doit être une séquence animée avec esquives, déplacements, impacts stylisés et changement de rang clairement visible. Pas de diaporama statique.",
+    "visual_storytelling": "Format vertical 9:16. Animation 2D cartoon dynamique, personnages caricaturaux expressifs, contours noirs épais, décors d’arène détaillés, éclairage contrasté et couleurs franches inspirés de la référence sans reprendre ses plans. Bruce porte une tenue jaune et noire. Chaque combattant affiche un rang géant flottant au-dessus de sa tête. Montrer clairement 800 000 000 au-dessus de Bruce, 5 000 000 au-dessus de son adversaire, puis 4 000 au-dessus de la combattante. Le duel doit être animé en plusieurs échanges lisibles; après la victoire, montrer leur rencontre et leur alliance naissante.",
     "source_citation_plan": "Aucune source à afficher à l’écran pendant la fiction. Conserver le lien officiel Bruce Lee dans le dossier de recherche ; signaler dans la description que le tournoi et les combats sont fictifs.",
     "financial_limits_and_risks": "Sans objet : fiction sportive et fantastique. Ne pas présenter les combats ou le classement comme des faits historiques.",
     "narrative_arc": [
@@ -91,8 +91,8 @@
     ],
     "narration_pacing": {
       "target_words_per_minute": 115,
-      "estimated_word_count": 117,
-      "estimated_duration_seconds": 61,
+      "estimated_word_count": 105,
+      "estimated_duration_seconds": 60,
       "note": "Durée indicative ; conserver une diction posée et couper du texte plutôt que d’accélérer la voix."
     },
     "voice_and_audio": {
