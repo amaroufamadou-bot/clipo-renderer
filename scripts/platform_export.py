@@ -29,6 +29,30 @@ PLATFORMS = {
         "metadata_file": "instagram-reels.json",
         "guidance": "Vertical Reels package. Review current caption, branded-content disclosure, audio and account requirements in Instagram before upload.",
     },
+    "facebook_reels": {
+        "display_name": "Facebook Reels",
+        "caption_file": "caption.txt",
+        "metadata_file": "facebook-reels.json",
+        "guidance": "Vertical Reels handoff. Confirm current duration, music, disclosure and account eligibility requirements in Meta before upload.",
+    },
+    "pinterest_video": {
+        "display_name": "Pinterest video",
+        "caption_file": "description.txt",
+        "metadata_file": "pinterest-video.json",
+        "guidance": "Vertical video Pin handoff. Review title, description, destination link, aspect ratio and current account requirements in Pinterest before upload.",
+    },
+    "snapchat_spotlight": {
+        "display_name": "Snapchat Spotlight",
+        "caption_file": "caption.txt",
+        "metadata_file": "snapchat-spotlight.json",
+        "guidance": "Vertical Spotlight handoff. Review current content, music, rights, disclosure and account requirements in Snapchat before upload.",
+    },
+    "linkedin_video": {
+        "display_name": "LinkedIn video",
+        "caption_file": "post.txt",
+        "metadata_file": "linkedin-video.json",
+        "guidance": "Professional video post handoff. Review audience, caption, aspect ratio, accessibility and current account requirements in LinkedIn before upload.",
+    },
 }
 
 

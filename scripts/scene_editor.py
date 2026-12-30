@@ -340,7 +340,7 @@ footer{{padding:18px;color:var(--muted);font-size:12px}}
 
 <section class="final export">
   <h2>Préparer les exports multiplateformes</h2>
-  <p class="sub">Crée des dossiers de livraison YouTube Shorts, TikTok et Instagram Reels. Rien n'est envoyé ni publié.</p>
+  <p class="sub">Crée sept dossiers de livraison : YouTube Shorts, TikTok, Instagram Reels, Facebook Reels, Pinterest, Snapchat et LinkedIn. Rien n'est envoyé ni publié.</p>
   <form action="/export" method="post" enctype="multipart/form-data">
     <label>Titre
       <input name="title" maxlength="100" required value="{title}">
@@ -354,7 +354,7 @@ footer{{padding:18px;color:var(--muted);font-size:12px}}
     <label>Divulgation (facultative)
       <input name="disclosure" placeholder="Contenu réalisé avec l'aide de l'IA…">
     </label>
-    <button type="submit">Générer les 3 packs de livraison</button>
+    <button type="submit">Générer les 7 packs de livraison</button>
   </form>
 </section>
 </main>

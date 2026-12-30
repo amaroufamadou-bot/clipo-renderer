@@ -34,14 +34,14 @@ class PlatformExportTests(unittest.TestCase):
         }
 
     @patch("scripts.platform_export.probe_video")
-    def test_builds_three_review_only_platform_packages(self, probe):
+    def test_builds_seven_review_only_platform_packages(self, probe):
         probe.side_effect = self.fake_probe
         manifest = build_package(
             self.video, self.subtitles, self.output,
             "Construire son avenir", "Trois décisions concrètes pour mieux gérer son argent.",
             ["finance", "#budget", "wealth_factory"], "Contenu éducatif.",
         )
-        self.assertEqual(set(manifest["platforms"]), {"youtube_shorts", "tiktok", "instagram_reels"})
+        self.assertEqual(set(manifest["platforms"]), {"youtube_shorts", "tiktok", "instagram_reels", "facebook_reels", "pinterest_video", "snapchat_spotlight", "linkedin_video"})
         self.assertEqual(manifest["upload_status"], "NOT_UPLOADED")
         for platform in manifest["platforms"]:
             folder = self.output / platform
