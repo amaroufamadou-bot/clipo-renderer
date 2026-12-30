@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.run_series import load_candidates
+from scripts.run_series import load_candidates, load_history, persist_plan
 
 
 class ScoutSeriesIntegrationTests(unittest.TestCase):
@@ -36,6 +36,37 @@ class ScoutSeriesIntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(FileNotFoundError):
                 load_candidates(Path(tmp) / "missing.sqlite3")
+
+    def test_history_is_persistent_and_records_review_status_not_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "scout.sqlite3"
+            with sqlite3.connect(db) as conn:
+                plan = {"episodes": [{
+                    "title": "Comprendre l'inflation",
+                    "source_url": "https://example.com/inflation",
+                    "planned_date": "2027-01-01",
+                    "format": "SHORT",
+                }]}
+                persist_plan(conn, plan)
+            with sqlite3.connect(db) as conn:
+                self.assertEqual(load_history(conn), ["Comprendre l'inflation"])
+                row = conn.execute(
+                    "SELECT editorial_status FROM series_history"
+                ).fetchone()
+                self.assertEqual(row[0], "PLANNED_NOT_REVIEWED")
+
+    def test_duplicate_plan_is_rejected_without_partial_history_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "scout.sqlite3"
+            with sqlite3.connect(db) as conn:
+                plan = {"episodes": [
+                    {"title": "Sujet A", "source_url": "", "planned_date": "2027-01-01", "format": "SHORT"},
+                    {"title": "Sujet A", "source_url": "", "planned_date": "2027-01-03", "format": "LONG"},
+                ]}
+                with self.assertRaises(ValueError):
+                    persist_plan(conn, plan)
+                count = conn.execute("SELECT COUNT(*) FROM series_history").fetchone()[0]
+                self.assertEqual(count, 0)
 
 
 if __name__ == "__main__":
