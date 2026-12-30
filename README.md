@@ -16,6 +16,27 @@ Workflow: `.github/workflows/wealth-factory-cloud.yml`
 
 The runner is temporary; the artifact is retained for 14 days. No local Python, FFmpeg or voice-model installation is required.
 
+## Research Scout and series calendar
+
+The RSS/Atom Scout stores source-linked topic candidates in a local SQLite database. Configure explicitly approved HTTPS feed domains in `config/editorial-feeds.json`, then run:
+
+```bash
+python -m wealth_factory.scout --config config/editorial-feeds.json --db data/wealth_factory.sqlite3
+```
+
+Create a dated review-first series calendar directly from candidates classified by the Scout:
+
+```bash
+python scripts/run_series.py \
+  --db data/wealth_factory.sqlite3 \
+  --start-date 2027-01-01 \
+  --episodes 10 \
+  --cadence-days 2 \
+  --output-dir out/series
+```
+
+This writes `series-plan.json` and `series-calendar.md`. The planner deduplicates titles, diversifies adjacent editorial pillars and alternates SHORT/LONG formats. It does not fact-check candidates, render episodes, reserve platform slots or publish. Human editorial review and source verification remain mandatory. Optionally pass `--existing-titles prior-titles.json` (a JSON array of strings) to suppress topics already covered.
+
 ## Scene-level editing
 
 A rendered episode keeps a stable scene manifest with scene IDs, narration fingerprints, source visuals, voice files and rendered clips.
