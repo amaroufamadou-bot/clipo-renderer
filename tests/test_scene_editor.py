@@ -2,10 +2,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.scene_editor import parse_multipart, render_page, reorder_manifest, reorder_srt, subtitles_by_scene
+from scripts.scene_editor import ALLOWED_AUDIO_PREVIEWS, parse_multipart, render_page, reorder_manifest, reorder_srt, subtitles_by_scene
 
 
 class SceneEditorTests(unittest.TestCase):
+    def test_audio_preview_formats_are_allowlisted(self):
+        for extension in (".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac"):
+            self.assertIn(extension, ALLOWED_AUDIO_PREVIEWS)
+
     def make_episode(self, folder):
         (folder / "subtitles.srt").write_text(
             "1\n00:00:00,000 --> 00:00:01,000\nBonjour\n", encoding="utf-8"

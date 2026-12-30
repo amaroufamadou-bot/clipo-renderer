@@ -27,6 +27,7 @@ from scripts.platform_export import build_package
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 ALLOWED_UPLOADS = {".png", ".jpg", ".jpeg", ".webp"}
+ALLOWED_AUDIO_PREVIEWS = {".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac"}
 
 
 def parse_multipart(content_type: str, body: bytes) -> tuple[dict[str, str], tuple[str, bytes] | None]:
@@ -335,7 +336,7 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
         try:
             if parsed.path == "/asset":
                 relative = parse_qs(parsed.query).get("path", [""])[0]
-                if Path(relative).suffix.lower() not in ALLOWED_UPLOADS | {".mp4", ".webm", ".ogv"}:
+                if Path(relative).suffix.lower() not in ALLOWED_UPLOADS | ALLOWED_AUDIO_PREVIEWS | {".mp4", ".webm", ".ogv"}:
                     raise ValueError("Unsupported preview asset type.")
                 asset = safe_asset(self.episode_dir, relative)
             elif parsed.path == "/video":
