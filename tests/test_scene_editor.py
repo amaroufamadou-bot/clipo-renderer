@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.scene_editor import ALLOWED_AUDIO_PREVIEWS, ass_from_srt, edit_subtitle_caption, parse_multipart, render_page, reorder_manifest, reorder_srt, subtitles_by_scene
+from scripts.scene_editor import ALLOWED_AUDIO_PREVIEWS, ass_from_srt, edit_subtitle_caption, move_scene_before, parse_multipart, render_page, reorder_manifest, reorder_srt, subtitles_by_scene
 
 
 class SceneEditorTests(unittest.TestCase):
@@ -60,6 +60,8 @@ class SceneEditorTests(unittest.TestCase):
             self.assertIn("data-play-scene=", page)
             self.assertIn("Écouter la scène synchronisée", page)
             self.assertIn("Enregistrer le sous-titre", page)
+            self.assertIn('draggable="true"', page)
+            self.assertIn("dragstart", page)
             self.assertIn('action="/subtitles"', page)
             self.assertIn("Monter", page)
             self.assertIn("Descendre", page)
@@ -111,6 +113,17 @@ class SceneEditorTests(unittest.TestCase):
         raw = "1\\n00:00:00,000 --> 00:00:01,000\\nA\\n\\n1\\n00:00:01,000 --> 00:00:02,000\\nB\\n"
         with self.assertRaises(ValueError):
             edit_subtitle_caption(raw, 1, "C")
+
+    def test_drag_drop_moves_scene_before_or_after_target(self):
+        manifest = [{"scene_id": name} for name in ("A", "B", "C")]
+        self.assertEqual([x["scene_id"] for x in move_scene_before(manifest, "C", "A", "before")], ["C", "A", "B"])
+        self.assertEqual([x["scene_id"] for x in move_scene_before(manifest, "A", "B", "after")], ["B", "A", "C"])
+
+    def test_drag_drop_rejects_unknown_ids_and_invalid_placement(self):
+        manifest = [{"scene_id": "A"}, {"scene_id": "B"}]
+        for source, target, placement in (("X", "A", "before"), ("A", "X", "before"), ("A", "B", "side")):
+            with self.subTest(source=source, target=target, placement=placement), self.assertRaises(ValueError):
+                move_scene_before(manifest, source, target, placement)
 
     def test_subtitle_track_is_grouped_by_scene_with_timecodes(self):
         manifest = [

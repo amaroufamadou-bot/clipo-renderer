@@ -217,6 +217,26 @@ def reorder_manifest(manifest: list[dict], scene_id: str, direction: str) -> lis
     return updated
 
 
+
+def move_scene_before(manifest: list[dict], scene_id: str, target_scene_id: str, placement: str = "before") -> list[dict]:
+    """Move a scene by drag-and-drop while retaining stable scene identities."""
+    if placement not in {"before", "after"}:
+        raise ValueError("Placement must be 'before' or 'after'.")
+    ids = [str(scene.get("scene_id", "")) for scene in manifest]
+    if ids.count(scene_id) != 1 or ids.count(target_scene_id) != 1:
+        raise ValueError("Unknown or ambiguous scene ID.")
+    if scene_id == target_scene_id:
+        return list(manifest)
+    updated = list(manifest)
+    moving_index = ids.index(scene_id)
+    moving = updated.pop(moving_index)
+    target_index = next(i for i, scene in enumerate(updated) if scene.get("scene_id") == target_scene_id)
+    if placement == "after":
+        target_index += 1
+    updated.insert(target_index, moving)
+    return updated
+
+
 def render_page(folder: Path, message: str = "", error: bool = False) -> str:
     metadata, manifest = load_episode(folder)
     title = html.escape(str(metadata.get("title", "Wealth Factory episode")))
@@ -256,7 +276,7 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
         else:
             preview = f'<img class="preview" loading="lazy" src="{visual_url}" alt="Visuel de {scene_id}">'
         cards.append(f"""
-        <article class="scene">
+        <article class="scene" draggable="true" data-scene-id="{scene_id}">
           <div class="scene-top"><strong>{len(cards)+1:02d} · {scene_id}</strong><span>{role} · {duration:.2f} s</span></div>
           <div class="timecode">Début : {srt_timestamp(start_time).replace(',', '.')} · Fin : {srt_timestamp(start_time + duration).replace(',', '.')}</div>
           <div class="timeline-track" role="img" aria-label="Durée de la scène : {duration:.2f} secondes"><span style="width:{(duration / total_duration * 100) if total_duration else 0:.2f}%"></span></div>
@@ -304,7 +324,7 @@ h1{{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}}h2{{margin:0 0 14px}}p{{margi
 .notice{{margin-bottom:20px}}.success,.error{{padding:12px 14px;border-radius:10px}}.success{{background:#163d34}}.error{{background:#512a2a}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}}
 .scene,.final{{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}}
-.scene-top{{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px}}
+.scene[draggable="true"]{{cursor:grab}}.scene.dragging{{opacity:.45;border-color:var(--orange)}}.scene.drop-target{{outline:2px dashed var(--orange);outline-offset:3px}}.scene-top{{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px}}
 .scene-top strong{{color:var(--orange)}}.timecode{{font-size:12px;color:var(--muted);margin:-4px 0 8px}}.timeline-track{{height:5px;background:#08121c;border-radius:99px;overflow:hidden;margin-bottom:10px}}.timeline-track span{{display:block;height:100%;background:var(--orange)}}.timeline-controls{{display:flex;gap:8px;margin:0 0 10px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:8px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:230px;object-fit:contain;background:#08121c;border-radius:8px}}
 .audio-track{{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1724;font-size:11px;letter-spacing:.06em;color:var(--muted)}}.audio-track audio{{width:min(100%,230px);height:34px}}.audio-track .sync-audio{{width:auto;padding:8px 10px;font-size:11px;white-space:nowrap}}.audio-track.unavailable{{opacity:.6}}.subtitle-track{{margin:10px 0;padding:10px;border-left:3px solid var(--orange);background:#0b1724;border-radius:6px;font-size:12px}}.subtitle-track strong{{font-size:10px;letter-spacing:.08em;color:var(--orange)}}.subtitle-track p{{margin:6px 0;white-space:pre-wrap}}.caption-edit{{display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0;padding-top:8px;border-top:1px solid var(--line)}}.caption-edit textarea{{min-height:54px}}.caption-edit button{{padding:8px;font-size:12px}}.subtitle-track time{{color:var(--muted);font-variant-numeric:tabular-nums}}.subtitle-track.unavailable{{opacity:.6}}.narration{{min-height:54px;font-weight:600}}label{{display:block;color:var(--muted);font-size:13px;margin:12px 0}}
 select,input[type=file]{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}}
@@ -339,6 +359,42 @@ footer{{padding:18px;color:var(--muted);font-size:12px}}
 </section>
 </main>
 <script>
+let draggedScene = null;
+document.querySelectorAll(".scene[draggable='true']").forEach((card) => {{
+  card.addEventListener("dragstart", (event) => {{
+    if (event.target.closest("button, input, textarea, select, form, audio, video")) {{ event.preventDefault(); return; }}
+    draggedScene = card;
+    card.classList.add("dragging");
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", card.dataset.sceneId);
+  }});
+  card.addEventListener("dragover", (event) => {{
+    if (!draggedScene || draggedScene === card) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    card.classList.add("drop-target");
+  }});
+  card.addEventListener("dragleave", () => card.classList.remove("drop-target"));
+  card.addEventListener("drop", async (event) => {{
+    event.preventDefault();
+    card.classList.remove("drop-target");
+    if (!draggedScene || draggedScene === card) return;
+    const rect = card.getBoundingClientRect();
+    const placement = event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    const data = new FormData();
+    data.append("scene_id", draggedScene.dataset.sceneId);
+    data.append("target_scene_id", card.dataset.sceneId);
+    data.append("placement", placement);
+    const response = await fetch("/reorder", {{ method: "POST", body: data }});
+    const htmlText = await response.text();
+    document.open(); document.write(htmlText); document.close();
+  }});
+  card.addEventListener("dragend", () => {{
+    card.classList.remove("dragging");
+    document.querySelectorAll(".scene.drop-target").forEach((item) => item.classList.remove("drop-target"));
+    draggedScene = null;
+  }});
+}});
 document.addEventListener("click", (event) => {{
   const syncButton = event.target.closest("[data-play-scene]");
   if (syncButton) {{
@@ -458,7 +514,11 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
                 return
             if route == "/reorder":
                 metadata, manifest = load_episode(self.episode_dir)
-                updated = reorder_manifest(manifest, fields.get("scene_id", ""), fields.get("direction", ""))
+                if fields.get("target_scene_id"):
+                    updated = move_scene_before(manifest, fields.get("scene_id", ""),
+                                                fields.get("target_scene_id", ""), fields.get("placement", "before"))
+                else:
+                    updated = reorder_manifest(manifest, fields.get("scene_id", ""), fields.get("direction", ""))
                 subtitles_path = safe_asset(self.episode_dir, "subtitles.srt")
                 remapped_srt = reorder_srt(subtitles_path.read_text(encoding="utf-8"), manifest, updated)
                 temporary_srt = subtitles_path.with_suffix(".srt.tmp")
