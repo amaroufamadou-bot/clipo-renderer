@@ -954,7 +954,7 @@ def main():
   elapsed=0.0
   for ci,chunk in enumerate(chunks):
    spoken_duration=max(0.1,dur-(1.3 if i<total else 0.0))
-    share=spoken_duration*len(chunk.split())/max(len(words),1)
+   share=spoken_duration*len(chunk.split())/max(len(words),1)
    cue_start=cursor+elapsed
    cue_end=cursor+min(spoken_duration,elapsed+share)
    # End the outgoing caption before the visual/audio crossfade; never leave a tiny orphan cue.
