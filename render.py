@@ -741,7 +741,7 @@ def load_voxcpm_model():
 
 def synthesize(text,target):
  # Restore the previously approved natural VoxCPM2 waveform exactly.
- # Apply one mild pitch-preserving slowdown to the complete take only when required; never restart or time-stretch individual scene clips.
+ # Preserve the approved natural VoxCPM2 performance exactly: no time-stretch, speed correction or pitch processing.
  token_pattern=r"\b[\wÀ-ÿ'-]+\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0: raise ValueError("Cannot synthesize an empty narration.")
@@ -749,26 +749,22 @@ def synthesize(text,target):
  import soundfile as sf
  model=load_voxcpm_model()
  control=("(A single French male narrator, mature adult voice, warm low-mid register, "
-          "clear native metropolitan French diction, fluid and engaged conversational delivery, "
-          "natural sentence punctuation only, short natural breaths, no dramatic pauses, no pauses inserted between clauses, articulate every syllable clearly, "
-          "steady conversational rhythm around 125 to 135 words per minute, never rush or stretch individual words, "
+          "clear native metropolitan French diction, natural professional conversational delivery, "
+          "natural pauses only at full sentence boundaries, no inserted pauses inside clauses, no dramatic pauses, articulate every syllable clearly, "
+          "use the narrator's own unmodified speaking rhythm, never rush or stretch individual words, "
           "keep the same natural pace throughout, stable pitch and restrained intonation, "
           "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
  seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  torch.manual_seed(seed)
  if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
  wav=model.generate(text=control+str(text),cfg_value=2.0,inference_timesteps=10)
- # Slow the complete narration to 0.62x with FFmpeg's pitch-preserving atempo filter.
- # This changes delivery duration, not pitch; it also keeps one continuous narrator take.
+ # Keep the exact original VoxCPM2 waveform. Never apply atempo or other speed/pitch processing.
  sf.write(str(target),wav,model.tts_model.sample_rate)
- paced=Path(target).with_name(Path(target).stem+"-paced.wav")
- run(["ffmpeg","-y","-i",str(target),"-filter:a","atempo=0.62","-c:a","pcm_s16le",str(paced)])
- os.replace(paced,target)
  with wave.open(str(target),"rb") as w:
   duration=w.getnframes()/w.getframerate()
  if duration<=0: raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
  measured_wpm=word_count*60.0/duration
- print(f"Natural VoxCPM2 narration pace: {measured_wpm:.1f} WPM; pitch-preserving 0.62x slowdown applied to the continuous waveform.",flush=True)
+ print(f"Natural VoxCPM2 narration pace: {measured_wpm:.1f} WPM; original waveform preserved with no speed or pitch processing.",flush=True)
  return duration
 
 def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=1.3):
@@ -816,28 +812,18 @@ def split_continuous_voice(source,segments,work,transition=0.24,final_hold_secon
  return paths,durations
 
 def write_music_bed(target,duration):
- # Original low-distraction instrumental bed: evolving four-chord harmony,
- # soft bass pulse, muted kick, brushed snare and restrained high-frequency ticks.
- import array, random
+ # Soft sustained ambient chord bed only: no percussion, ticks, impacts or SFX.
+ import array
  sr=22050; total=max(1,int(duration*sr)); beat=60.0/96.0
  chords=((110.00,164.81,220.00),(87.31,130.81,174.61),(130.81,196.00,261.63),(98.00,146.83,196.00))
- roots=(55.00,43.65,65.41,49.00); rng=random.Random(27); samples=array.array("h")
+ roots=(55.00,43.65,65.41,49.00); samples=array.array("h")
  for n in range(total):
-  t=n/sr; beat_pos=(t/beat)%1.0; beat_no=int(t/beat); bar=(beat_no//4)%4
-  chord=chords[bar]; local=t%(beat*4)
-  pad=sum(math.sin(2*math.pi*f*t)+.22*math.sin(2*math.pi*f*2*t) for f in chord)*.018
-  bass=math.sin(2*math.pi*roots[bar]*t)*(.045+.018*math.sin(2*math.pi*.25*t))
-  step=int(local/beat); note=(chord[(step*2)%3]*2)
-  phase=(local%beat)/beat
-  pluck=math.sin(2*math.pi*note*(local%beat))*math.exp(-phase*7)*.035
-  kick_phase=beat_pos
-  kick=math.sin(2*math.pi*(48-24*kick_phase)*kick_phase)*math.exp(-kick_phase*18)*.12 if kick_phase<.22 else 0
-  backbeat=(beat_no%4 in (1,3))
-  snare_phase=beat_pos
-  snare=(rng.random()*2-1)*math.exp(-snare_phase*32)*.022 if backbeat and snare_phase<.16 else 0
-  hat=(rng.random()*2-1)*.008 if beat_pos<.035 else 0
-  fade=min(1.0,t/1.2,max(0.0,(duration-t)/1.8))
-  value=max(-.28,min(.28,(pad+bass+pluck+kick+snare+hat)*fade))
+  t=n/sr; bar=int(t/(beat*4))%4
+  chord=chords[bar]
+  pad=sum(math.sin(2*math.pi*f*t)+.18*math.sin(2*math.pi*f*2*t) for f in chord)*.012
+  bass=math.sin(2*math.pi*roots[bar]*t)*.012
+  fade=min(1.0,t/1.5,max(0.0,(duration-t)/2.0))
+  value=max(-.08,min(.08,(pad+bass)*fade))
   samples.append(int(value*32767))
  with wave.open(str(target),"wb") as w:
   w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(samples.tobytes())
@@ -1017,11 +1003,11 @@ def main():
   filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
   vprev=vout; elapsed+=durations[j]-transition
  graph=";".join(filters)
- audio="highpass=f=75,lowpass=f=14500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
+ audio="anull"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
- filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume=0.055[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
+ filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume=0.018[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96[aout]"
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  voice_input=["-i",str(full_voice)]
@@ -1061,7 +1047,7 @@ def main():
    ("rendered_clip_file","rendered_clip_sha256")
   ):
    item[hash_key]=sha256_file(OUT/item[file_key])
- meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous VoxCPM2 French male narration take; no inserted silence at scene boundaries; natural sentence punctuation only; existing pitch-preserving 0.62x pacing retained; one 1.5s silent final CTA hold","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; no reference voice cloning or scene-level voice restarts; existing pitch-preserving 0.62x pacing retained; final CTA hold only.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Single continuous VoxCPM2 French male narration; no editorial silence inserted between scenes; natural punctuation and breaths only; existing pitch-preserving 0.62x pacing retained; 1.5s final CTA hold; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed mixed quietly under voice.","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
+ meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous original VoxCPM2 French male narration take at its natural generated speed; no time-stretch, pitch change, voice effects or inserted scene-boundary silence; one 1.5s silent final CTA hold","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; Benjamin is the approved natural-voice reference, not a certified clone; original waveform preserved without speed or pitch processing.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Dry original VoxCPM2 narration; no EQ, compression, time-stretch, pitch change, transition SFX or percussion; very quiet sustained ambient chord bed only; transparent peak protection and one 1.5s final CTA hold.","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; no transition sound effects; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
