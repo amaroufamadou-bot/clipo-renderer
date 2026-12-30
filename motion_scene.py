@@ -262,10 +262,10 @@ def apply_editorial_framing(image: Image.Image, scene_index: int) -> Image.Image
     top = 180 * DRAW_SCALE
     bottom = min(height, 690 * DRAW_SCALE)
     stage_height = bottom - top
-    # A 72% stage scale creates genuine negative space and a materially different
-    # visual hierarchy; the previous 88% treatment was too subtle for QA.
-    target_width = int(width * 0.72)
-    target_height = int(stage_height * 0.72)
+    # A 58% stage scale creates a much stronger compositional change than the
+    # previous 72% treatment, which remained below the rendered-layout QA threshold.
+    target_width = int(width * 0.58)
+    target_height = int(stage_height * 0.58)
     x_mid = (width - target_width) // 2
     y_bottom = stage_height - target_height
     # Walk the six perimeter positions before repeating: upper-left, upper-centre,
