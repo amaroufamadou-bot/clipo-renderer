@@ -745,7 +745,10 @@ def synthesize(text,target):
  import soundfile as sf
  model=load_voxcpm_model()
  control="(A French male narrator in his thirties, deep warm resonant voice, clear native metropolitan French pronunciation, confident and professional documentary delivery, natural conversational intonation, expressive but restrained emphasis, measured pace, no exaggerated announcer tone.)"
- seed=int.from_bytes(hashlib.sha256(str(text).encode("utf-8")).digest()[:4],"big")
+ # CRITICAL: use one stable speaker seed for every phrase in this video.
+ # Text-derived seeds caused each independently synthesized sentence to start
+ # from a different stochastic voice state, producing audible timbre/emotion drift.
+ seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  torch.manual_seed(seed)
  wav=model.generate(
   text=control+str(text),
