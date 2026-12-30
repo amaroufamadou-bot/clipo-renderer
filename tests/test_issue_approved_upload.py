@@ -17,27 +17,40 @@ class IssueApprovedUploadTests(unittest.TestCase):
         video = episode / "clipo-video.mp4"
         video.write_bytes(b"approved-video")
         digest = hashlib.sha256(video.read_bytes()).hexdigest()
-        (episode / "metadata.json").write_text(json.dumps({"title": "Original finance explainer"}))
+        brief_dir = artifact / "work" / "approved" / "episode-01"
+        brief_dir.mkdir(parents=True)
+        brief = {"editorial_plan": {"voice_and_audio": {}}}
+        (brief_dir / "source-brief.json").write_text(json.dumps(brief), encoding="utf-8")
+        (episode / "metadata.json").write_text(json.dumps({"title": "Original finance explainer"}), encoding="utf-8")
         (episode / "verification-contact-sheet.jpg").write_bytes(b"contact-sheet")
-        (episode / "verification-report.json").write_text(json.dumps({"status": qa_status, "score": 92, "video_sha256": digest}))
+        (episode / "verification-report.json").write_text(json.dumps({"status": qa_status, "score": 92, "video_sha256": digest}), encoding="utf-8")
+        clearance = {
+            "fact_check": {"status": "completed", "reviewer": "human-reviewer", "reviewed_at": "2026-12-30T10:00:00+00:00", "claims_verified": True},
+            "originality_review": {"status": "completed", "original_angle": "A distinct original angle with sufficient detail to explain the viewer problem and approach.", "viewer_value": "A useful practical takeaway with original synthesis and concrete steps for the intended audience.", "transformation_notes": "The material is independently structured and compared with prior published videos.", "checked_against_published_videos": True, "reviewer": "human-reviewer", "reviewed_at": "2026-12-30T10:00:00+00:00"},
+            "asset_rights": [{"asset_id": "mascot", "origin": "Original", "license": "Owned", "evidence": "Original asset source record", "commercial_use_allowed": True}],
+            "rights_review": {"status": "completed", "reviewer": "human-reviewer", "reviewed_at": "2026-12-30T10:00:00+00:00", "all_assets_cleared": True},
+            "voice_and_audio": {"continuous_narration_checked": True, "silence_reviewed": True, "music_sfx_rights_reviewed": True}
+        }
+        review = {"reviewer": "human-reviewer", "reviewed_at": "2026-12-30T10:00:00+00:00", "video_sha256": digest, "clearance": clearance, "checklist": [{"id": i, "status": "PASS"} for i in range(1, 51)]}
         body = (
-            "<!-- wf-run-id: 123456 -->\n"
-            "<!-- wf-artifact: wealth-factory-episode-4-9 -->\n"
-            f"<!-- wf-made-for-kids: {classification} -->\n"
-            "<!-- wf-contains-synthetic-media: false -->"
+            "<!-- wf-run-id: 123456 -->\\n"
+            "<!-- wf-artifact: wealth-factory-1-1 -->\\n"
+            f"<!-- wf-made-for-kids: {classification} -->\\n"
+            "<!-- wf-contains-synthetic-media: false -->\\n"
+            "<!-- wf-release-review-json:\\n" + json.dumps(review) + "\\n-->"
         )
         event = {
             "label": {"name": label},
-            "sender": {"type": sender_type},
+            "sender": {"type": sender_type, "login": "human-reviewer"},
             "issue": {
                 "number": 123,
                 "state": state,
-                "title": "Human review required: video #4 — Original finance explainer",
+                "title": "Human review required: episode-01 — Original finance explainer",
                 "body": body,
             },
         }
         event_path = root / "event.json"
-        event_path.write_text(json.dumps(event))
+        event_path.write_text(json.dumps(event), encoding="utf-8")
         return artifact, event_path
 
     def run_helper(self, root, **kwargs):
@@ -64,6 +77,7 @@ class IssueApprovedUploadTests(unittest.TestCase):
             approval = json.loads((release / "approval.json").read_text())
             self.assertEqual(approval["metadata_sha256"], hashlib.sha256((release / "metadata.json").read_bytes()).hexdigest())
             self.assertTrue((release / "clipo-video.mp4").is_file())
+            self.assertTrue((release / "source-brief.json").is_file())
 
     def test_wrong_label_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp, self.assertRaises(SystemExit):
