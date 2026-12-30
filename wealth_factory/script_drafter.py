@@ -92,14 +92,22 @@ def build_source_grounded_draft(
         f"Avant de vous lancer dans {title.lower()}, voici ce qu'il faut vérifier.",
         f"Le sujet du jour : {title}. Regardons les faits avant de tirer une conclusion.",
     ]
-    beats = [{
-        "narration": claim["text"],
-        "claim_ids": [claim["id"]],
-        "visual_direction": (
-            "Illustrer cette idée avec une métaphore visuelle ou un schéma simple ; "
-            "afficher la source à l'écran sans ajouter de chiffre ou de fait absent du dossier."
-        ),
-    } for claim in normalized_claims]
+    beats = []
+    total_narration_words = 0
+    for claim in normalized_claims:
+        word_count = len(re.findall(r"\\b[\\w'-]+\\b", claim["text"]))
+        total_narration_words += word_count
+        beats.append({
+            "narration": claim["text"],
+            "claim_ids": [claim["id"]],
+            "word_count": word_count,
+            "estimated_duration_seconds": round(max(2.5, word_count / 125 * 60), 1),
+            "visual_direction": (
+                "Illustrer cette idée avec une métaphore visuelle ou un schéma simple ; "
+                "afficher la source à l'écran sans ajouter de chiffre ou de fait absent du dossier."
+            ),
+        })
+    estimated_narration_duration_seconds = round(total_narration_words / 125 * 60, 1)
     source_names = ", ".join(source["publisher"] for source in sources)
     narrative_arc, retention_devices = FORMAT_PLANS[format]
     editorial_plan = {
@@ -128,6 +136,12 @@ def build_source_grounded_draft(
         ),
         "narrative_arc": narrative_arc,
         "retention_devices": retention_devices,
+        "narration_pacing": {
+            "target_words_per_minute": 125,
+            "estimated_word_count": total_narration_words,
+            "estimated_duration_seconds": estimated_narration_duration_seconds,
+            "note": "Estimate based on supplied claim text only; hook, CTA, pauses and performance can change final duration.",
+        },
         "voice_and_audio": {
             "language": "fr-FR",
             "narrator_direction": (
