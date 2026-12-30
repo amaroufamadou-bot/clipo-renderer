@@ -8,9 +8,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from wealth_factory.domain_profiles import get_domain_profile
+
 PILLARS = {
     "personal-finance", "business-building", "income-skills",
-    "entrepreneurship", "financial-literacy", "case-studies",
+    "entrepreneurship", "financial-literacy", "case-studies", "general", "finance", "business", "technology", "history", "sports", "education", "science", "health", "law", "gaming", "culture", "travel",
 }
 
 FORMAT_PLANS = {
@@ -42,6 +44,7 @@ def build_source_grounded_draft(
     *, title: str, pillar: str, audience: str, angle: str,
     sources: list[dict[str, Any]], claims: list[dict[str, Any]],
     cta: str, episode_id: str | None = None, format: str = "EXPLAINER",
+    domain: str = "finance",
 ) -> dict[str, Any]:
     """Build a reviewable editorial brief without inventing factual claims."""
     title = title.strip() if isinstance(title, str) else ""
@@ -52,6 +55,8 @@ def build_source_grounded_draft(
         raise ValueError("title, audience, angle and cta are required.")
     if pillar not in PILLARS:
         raise ValueError(f"Unsupported editorial pillar: {pillar}.")
+    domain_profile = get_domain_profile(domain)
+    required_risk_types = set(domain_profile["high_risk_claim_types"])
     if format not in FORMAT_PLANS:
         raise ValueError(f"Unsupported editorial format: {format}.")
     if not isinstance(sources, list) or not sources:
@@ -134,6 +139,7 @@ def build_source_grounded_draft(
             "Ne pas transformer une explication en conseil personnalisé ni promettre de rendement. "
             "Faire vérifier les risques, les dates, les chiffres et les limites par un humain."
         ),
+        "domain_profile": domain_profile,
         "narrative_arc": narrative_arc,
         "retention_devices": retention_devices,
         "narration_pacing": {
@@ -164,7 +170,8 @@ def build_source_grounded_draft(
         "hook": hooks[0],
         "hook_options": hooks,
         "cta": cta,
-        "style": "explainer-2d",
+        "style": "explainer-2d" if domain in {"finance", "business", "education", "science"} else "editorial",
+        "domain": domain,
         "editorial_format": format,
         "editorial_plan": editorial_plan,
         "sources": sources,
