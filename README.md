@@ -170,3 +170,13 @@ The exporter does not connect to platform accounts, upload, schedule, or publish
 ## Product parity tracking
 
 See [FACELESS_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md) for the evidence-based feature comparison, scoring method and prioritized roadmap toward 90% capability coverage. The score is a repository-level estimate, not a quality or commercial-readiness certification.
+
+## Source-grounded script draft builder
+
+Create a first editorial brief from a JSON research specification containing reviewed claims and their source IDs:
+
+```bash
+python scripts/draft_episode.py --input research-spec.json --output work/draft-brief.json
+```
+
+The input may include `format` set to `EXPLAINER`, `CASE_STUDY`, `COMPARISON`, `MYTH_VS_REALITY`, `DEEP_DIVE` or `DOCUMENTARY`. The builder returns three non-factual hook options, source-linked narration beats, visual-direction prompts and a format-specific editorial plan. Claim wording is preserved from the supplied research; this is a deterministic drafting aid, not an LLM, autonomous researcher or fact-checker. A human must verify every claim and complete the editorial and release reviews before rendering or publication.
