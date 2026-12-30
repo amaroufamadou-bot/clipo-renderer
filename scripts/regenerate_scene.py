@@ -55,7 +55,23 @@ def validate_episode_assets(folder: Path, manifest: list[dict]) -> None:
             safe_asset(folder, item[key])
 
 
-def reassemble(folder: Path, manifest: list[dict]) -> Path:
+def validate_audio_mix(music_gain: float, voice_gain: float) -> tuple[float, float]:
+    """Validate independent music and narration gain controls before rendering."""
+    if isinstance(music_gain, bool) or not isinstance(music_gain, (int, float)):
+        raise ValueError("Music gain must be a number.")
+    if isinstance(voice_gain, bool) or not isinstance(voice_gain, (int, float)):
+        raise ValueError("Narration gain must be a number.")
+    music_gain, voice_gain = float(music_gain), float(voice_gain)
+    if not 0.0 <= music_gain <= 0.12:
+        raise ValueError("Music gain must be between 0.000 and 0.120.")
+    if not 0.5 <= voice_gain <= 1.5:
+        raise ValueError("Narration gain must be between 0.500 and 1.500.")
+    return music_gain, voice_gain
+
+
+def reassemble(folder: Path, manifest: list[dict], music_gain: float = 0.055,
+               voice_gain: float = 1.0) -> Path:
+    music_gain, voice_gain = validate_audio_mix(music_gain, voice_gain)
     clips = [safe_asset(folder, item["rendered_clip_file"]) for item in manifest]
     if not clips:
         raise ValueError("No scene clips found in manifest")
@@ -101,12 +117,12 @@ def reassemble(folder: Path, manifest: list[dict]) -> Path:
     filters.append(f"[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12{subtitle_filter},format=yuv420p[vout]")
     if music.is_file():
         filters.append(
-            f"[{music_index}:a]volume=0.055[music];"
-            f"[{aprev}]highpass=f=75,lowpass=f=14500,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5[voice];"
+            f"[{music_index}:a]volume={music_gain:.3f}[music];"
+            f"[{aprev}]volume={voice_gain:.3f},highpass=f=75,lowpass=f=14500,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5[voice];"
             "[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
         )
     else:
-        filters.append(f"[{aprev}]loudnorm=I=-16:TP=-1.5:LRA=7[aout]")
+        filters.append(f"[{aprev}]volume={voice_gain:.3f},loudnorm=I=-16:TP=-1.5:LRA=7[aout]")
 
     command = [
         "ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),

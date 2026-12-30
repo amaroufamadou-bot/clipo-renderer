@@ -3,12 +3,24 @@ import unittest
 from pathlib import Path
 
 from scripts.scene_editor import ALLOWED_AUDIO_PREVIEWS, ass_from_srt, edit_subtitle_caption, move_scene_before, parse_multipart, render_page, reorder_manifest, reorder_srt, subtitles_by_scene
+from scripts.regenerate_scene import validate_audio_mix
 
 
 class SceneEditorTests(unittest.TestCase):
     def test_audio_preview_formats_are_allowlisted(self):
         for extension in (".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac"):
             self.assertIn(extension, ALLOWED_AUDIO_PREVIEWS)
+
+    def test_audio_mix_validation_accepts_supported_ranges(self):
+        self.assertEqual(validate_audio_mix(0.055, 1.0), (0.055, 1.0))
+        self.assertEqual(validate_audio_mix(0.0, 0.5), (0.0, 0.5))
+        self.assertEqual(validate_audio_mix(0.12, 1.5), (0.12, 1.5))
+
+    def test_audio_mix_validation_rejects_out_of_range_and_boolean_values(self):
+        for music, voice in ((-0.001, 1.0), (0.121, 1.0), (0.05, 0.49),
+                             (0.05, 1.51), (True, 1.0), (0.05, False)):
+            with self.subTest(music=music, voice=voice), self.assertRaises(ValueError):
+                validate_audio_mix(music, voice)
 
     def make_episode(self, folder):
         (folder / "subtitles.srt").write_text(
@@ -59,6 +71,10 @@ class SceneEditorTests(unittest.TestCase):
             self.assertIn("<audio controls", page)
             self.assertIn("data-play-scene=", page)
             self.assertIn("Écouter la scène synchronisée", page)
+            self.assertIn('action="/audio"', page)
+            self.assertIn('id="music-gain"', page)
+            self.assertIn('id="voice-gain"', page)
+            self.assertIn("Appliquer le mixage et relancer la QA", page)
             self.assertIn("Enregistrer le sous-titre", page)
             self.assertIn('draggable="true"', page)
             self.assertIn("dragstart", page)

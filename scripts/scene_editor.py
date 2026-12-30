@@ -21,7 +21,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.regenerate_scene import regenerate, reassemble, safe_asset, validate_episode_assets
+from scripts.regenerate_scene import regenerate, reassemble, safe_asset, validate_audio_mix, validate_episode_assets
 from scripts.platform_export import build_package
 
 
@@ -247,6 +247,14 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
     cards = []
     subtitle_tracks = subtitles_by_scene(safe_asset(folder, "subtitles.srt").read_text(encoding="utf-8"), manifest)
     total_duration = sum(float(scene.get("duration_seconds", 0)) for scene in manifest)
+    audio_mix = metadata.get("audio_mix", {}) if isinstance(metadata.get("audio_mix", {}), dict) else {}
+    try:
+        music_gain, voice_gain = validate_audio_mix(
+            audio_mix.get("music_gain", 0.055), audio_mix.get("voice_gain", 1.0)
+        )
+    except ValueError:
+        music_gain, voice_gain = 0.055, 1.0
+    music_available = (folder / "work" / "original-music-bed.wav").is_file()
     timeline_cursor = 0.0
     for scene in manifest:
         scene_id = html.escape(str(scene["scene_id"]))
@@ -337,6 +345,7 @@ main{{width:min(1540px,100%);margin:auto;padding:30px clamp(16px,3vw,42px) 48px}
 .scene,.final{{background:linear-gradient(160deg,#14263a,#0f1d2c);border:1px solid var(--line);border-radius:17px;padding:16px;min-width:0;box-shadow:0 8px 28px rgba(0,0,0,.1)}}.scene{{transition:border-color .18s,transform .18s,box-shadow .18s}}.scene:hover{{border-color:#49617a;transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.18)}}.scene[draggable="true"]{{cursor:grab}}.scene.dragging{{opacity:.45;border-color:var(--orange)}}.scene.drop-target{{outline:2px dashed var(--orange);outline-offset:3px}}
 .scene-top{{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:11px;margin-bottom:9px}}.scene-top strong{{color:#f7b17b;font:700 12px system-ui,sans-serif}}.scene-top span{{padding:4px 8px;border-radius:99px;background:#1a3046;color:#9fb2c5;font-size:10px}}.timecode{{font-size:10px;color:#71879d;margin:0 0 9px;font-variant-numeric:tabular-nums}}.timeline-track{{height:4px;background:#091320;border-radius:99px;overflow:hidden;margin-bottom:11px}}.timeline-track span{{display:block;height:100%;background:linear-gradient(90deg,#e87531,#ffbd78);border-radius:99px}}
 .timeline-controls{{display:flex;gap:6px;margin:0 0 11px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:7px 5px;font-size:10px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:220px;object-fit:contain;background:#080f19;border:1px solid rgba(143,170,197,.12);border-radius:12px}}.audio-track{{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line-soft);border-radius:10px;background:#0b1725;font-size:10px;color:var(--muted)}}.audio-track audio{{width:min(100%,190px);height:30px}}.audio-track .sync-audio{{width:auto;padding:7px 9px;font-size:10px;white-space:nowrap}}.audio-track.unavailable{{opacity:.6}}
+.mix-panel{{margin-top:20px;padding:clamp(17px,2.4vw,26px)}}.mix-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:15px}}.mix-control{{padding:15px;border:1px solid var(--line-soft);border-radius:13px;background:#0b1725}}.mix-control label{{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#e5edf6;font-size:12px}}.mix-control output{{color:#ffb477;font-variant-numeric:tabular-nums;font-weight:800}}.mix-control input[type=range]{{width:100%;accent-color:var(--orange);margin:14px 0 7px}}.mix-help{{color:var(--muted);font-size:10px}}.mix-actions{{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}}.mix-actions button{{max-width:260px}}.mix-warning{{color:#9db1c5;font-size:10px}}
 .subtitle-track{{margin:10px 0;padding:11px;border:1px solid var(--line-soft);border-left:3px solid var(--orange);background:#0b1725;border-radius:10px;font-size:11px}}.subtitle-track strong{{font-size:9px;letter-spacing:.12em;color:#ffb477}}.subtitle-track p{{margin:6px 0;white-space:pre-wrap}}.caption-edit{{display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0;padding-top:8px;border-top:1px solid var(--line-soft)}}.caption-edit textarea{{min-height:52px}}.caption-edit button{{padding:8px;font-size:10px}}.subtitle-track time{{color:#8095aa;font-variant-numeric:tabular-nums}}.subtitle-track.unavailable{{opacity:.6}}.narration{{min-height:48px;font-weight:600;color:#d9e3ed;font-size:12px;line-height:1.6}}
 label{{display:block;color:#a4b5c7;font-size:11px;font-weight:600;margin:11px 0}}select,input[type=file],input[type=text]{{display:block;width:100%;margin-top:6px;background:#0a1624;color:var(--text);border:1px solid #2b4057;padding:10px;border-radius:9px}}textarea{{display:block;width:100%;margin-top:6px;background:#0a1624;color:var(--text);border:1px solid #2b4057;padding:10px;border-radius:9px;font:inherit}}button{{width:100%;border:0;border-radius:9px;padding:11px;background:var(--orange);color:#172334;font-weight:800;cursor:pointer;transition:filter .15s,transform .15s}}button:hover{{filter:brightness(1.08)}}button:active{{transform:translateY(1px)}}
 .final{{margin-top:18px}}.final video{{width:100%;max-height:72vh;background:#05080d;border-radius:13px}}.video-shell{{padding:14px;background:#080f19;border:1px solid var(--line-soft);border-radius:14px}}.export{{margin-top:20px;padding:clamp(17px,2.4vw,26px)}}.export form{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}}.export-intro{{max-width:760px;color:var(--muted);font-size:12px}}.export-note{{display:flex;align-items:center;gap:9px;margin-top:14px;padding:10px 12px;border-radius:10px;background:rgba(87,201,155,.08);border:1px solid rgba(87,201,155,.18);color:#a7dfc8;font-size:10px}}
@@ -355,6 +364,7 @@ footer{{padding:20px 2px;color:#71869b;font-size:10px;line-height:1.6}}.empty-st
       <a class="nav-link active" href="#overview"><span class="nav-icon">⌂</span><span class="nav-label">Vue d'ensemble</span></a>
       <a class="nav-link" href="#timeline"><span class="nav-icon">▤</span><span class="nav-label">Montage & scènes</span></a>
       <a class="nav-link" href="#preview"><span class="nav-icon">▷</span><span class="nav-label">Lecteur vidéo</span></a>
+      <a class="nav-link" href="#audio"><span class="nav-icon">♫</span><span class="nav-label">Mixage audio</span></a>
       <a class="nav-link" href="#exports"><span class="nav-icon">⇧</span><span class="nav-label">Exports</span></a>
     </nav>
     <div class="sidebar-spacer"></div>
@@ -382,6 +392,26 @@ footer{{padding:20px 2px;color:#71869b;font-size:10px;line-height:1.6}}.empty-st
       <section class="section-heading" id="timeline"><div><div class="section-kicker">Montage & postproduction</div><h2>Timeline · {len(manifest)} scènes · {srt_timestamp(total_duration).replace(',', '.')}</h2><p>Glissez les cartes pour réordonner les scènes. Les sous-titres sont recalés avant réassemblage et contrôle qualité.</p></div><span class="top-status">ÉDITION ACTIVE</span></section>
       <div class="grid">{''.join(cards)}</div>
       {video}
+      <section class="final mix-panel" id="audio">
+        <div class="section-kicker">Postproduction · Mixage multipiste</div>
+        <h2>Équilibrer la narration et la musique</h2>
+        <p class="export-intro">Ajustez séparément le niveau de la voix et du fond musical. Le MP4 est ensuite réassemblé et soumis au contrôle qualité technique avant validation.</p>
+        <form action="/audio" method="post" enctype="multipart/form-data">
+          <div class="mix-grid">
+            <div class="mix-control">
+              <label for="music-gain">♫ Fond musical <output id="music-gain-value">{music_gain:.3f}</output></label>
+              <input id="music-gain" name="music_gain" type="range" min="0" max="0.12" step="0.005" value="{music_gain:.3f}" {'disabled' if not music_available else ''}>
+              <div class="mix-help">{'Piste originale · work/original-music-bed.wav' if music_available else 'Aucune piste musicale détectée dans cet épisode.'}</div>
+            </div>
+            <div class="mix-control">
+              <label for="voice-gain">◖ Narration <output id="voice-gain-value">{voice_gain:.2f}×</output></label>
+              <input id="voice-gain" name="voice_gain" type="range" min="0.5" max="1.5" step="0.05" value="{voice_gain:.2f}">
+              <div class="mix-help">Gain appliqué à la voix avant le traitement de dynamique et la normalisation finale.</div>
+            </div>
+          </div>
+          <div class="mix-actions"><button type="submit">Appliquer le mixage et relancer la QA</button><span class="mix-warning">L'ancien MP4 est conservé si le contrôle qualité échoue.</span></div>
+        </form>
+      </section>
       <section class="final export" id="exports">
         <div class="section-kicker">Distribution · Préparation des livrables</div>
         <h2>Préparer les exports multiplateformes</h2>
@@ -442,6 +472,14 @@ document.querySelectorAll(".scene[draggable='true']").forEach((card) => {{
     card.classList.remove("dragging");
     document.querySelectorAll(".scene.drop-target").forEach((item) => item.classList.remove("drop-target"));
     draggedScene = null;
+  }});
+}});
+document.querySelectorAll("#music-gain, #voice-gain").forEach((slider) => {{
+  slider.addEventListener("input", () => {{
+    const output = document.getElementById(slider.id + "-value");
+    if (output) output.textContent = slider.id === "voice-gain"
+      ? Number(slider.value).toFixed(2) + "×"
+      : Number(slider.value).toFixed(3);
   }});
 }});
 document.addEventListener("click", (event) => {{
@@ -519,7 +557,7 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/regenerate", "/export", "/reorder", "/subtitles"}:
+        if route not in {"/regenerate", "/export", "/reorder", "/subtitles", "/audio"}:
             self.send_body(404, b"Not found", "text/plain; charset=utf-8")
             return
         try:
@@ -527,6 +565,56 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
             if length <= 0 or length > MAX_UPLOAD_BYTES:
                 raise ValueError("Invalid request size.")
             fields, upload = parse_multipart(self.headers.get("Content-Type", ""), self.rfile.read(length))
+            if route == "/audio":
+                metadata, manifest = load_episode(self.episode_dir)
+                music_gain, voice_gain = validate_audio_mix(
+                    float(fields.get("music_gain", "0.055")),
+                    float(fields.get("voice_gain", "1.0")),
+                )
+                metadata_path = self.episode_dir / "metadata.json"
+                output = self.episode_dir / "clipo-video.mp4"
+                backup = self.episode_dir / "clipo-video.audio-mix-backup.mp4"
+                if output.is_file():
+                    shutil.copy2(output, backup)
+                old_metadata = metadata_path.read_text(encoding="utf-8")
+                metadata["audio_mix"] = {"music_gain": music_gain, "voice_gain": voice_gain}
+                temporary_metadata = metadata_path.with_suffix(".json.tmp")
+                temporary_metadata.write_text(
+                    json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+                temporary_metadata.replace(metadata_path)
+                try:
+                    output = reassemble(self.episode_dir, manifest, music_gain, voice_gain)
+                    report = self.episode_dir / "verification-report.json"
+                    env = os.environ.copy()
+                    env.update({
+                        "CLIPO_QA_VIDEO": str(output),
+                        "CLIPO_QA_SRT": str(self.episode_dir / "subtitles.srt"),
+                        "CLIPO_QA_META": str(metadata_path),
+                        "CLIPO_QA_REPORT": str(report),
+                        "CLIPO_QA_PROFILE": str(PROJECT_ROOT / "quality" / "wealth-factory-reference.json"),
+                    })
+                    qa = subprocess.run(
+                        [sys.executable, str(PROJECT_ROOT / "scripts" / "verify_video.py")],
+                        cwd=PROJECT_ROOT, env=env, check=False,
+                    )
+                    result = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else {}
+                    if qa.returncode != 0 or result.get("status") != "PASS":
+                        raise RuntimeError(
+                            f"Mixage réassemblé mais QA bloquante : {result.get('status', 'INVALID')}."
+                        )
+                except Exception:
+                    metadata_path.write_text(old_metadata, encoding="utf-8")
+                    if backup.is_file():
+                        backup.replace(output)
+                    raise
+                finally:
+                    backup.unlink(missing_ok=True)
+                self.send_page(
+                    200,
+                    "Mixage audio appliqué, MP4 réassemblé et QA PASS. Revue humaine toujours requise.",
+                )
+                return
             if route == "/subtitles":
                 metadata, manifest = load_episode(self.episode_dir)
                 cue_number = int(fields.get("cue_number", "0"))

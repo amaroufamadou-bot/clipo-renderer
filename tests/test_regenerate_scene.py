@@ -109,7 +109,12 @@ class RegenerateSceneTests(unittest.TestCase):
                 "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
                 encoding="utf-8",
             )
-            output = reassemble(folder, manifest)
+            music = work / "original-music-bed.wav"
+            subprocess.run([
+                "ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=1.5",
+                "-c:a", "pcm_s16le", str(music),
+            ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            output = reassemble(folder, manifest, music_gain=0.035, voice_gain=1.1)
             probe = subprocess.check_output([
                 "ffprobe", "-v", "error", "-show_entries",
                 "stream=codec_type,width,height", "-of", "json", str(output),
