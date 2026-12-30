@@ -1,28 +1,54 @@
-import math
+import tempfile
 import unittest
+import wave
+from pathlib import Path
 
-from render import next_voice_atempo
+from render import split_continuous_voice
 
 
 class VoicePacingTests(unittest.TestCase):
-    def test_voice_pace_under_target_does_not_slow_further(self):
-        self.assertIsNone(next_voice_atempo(0.85, 139.9))
+    def make_voice(self, path, seconds=10, sample_rate=1000):
+        with wave.open(str(path), "wb") as target:
+            target.setnchannels(1)
+            target.setsampwidth(2)
+            target.setframerate(sample_rate)
+            target.writeframes(b"\x01\x00" * seconds * sample_rate)
 
-    def test_fast_voice_gets_an_adaptive_pitch_preserving_slowdown(self):
-        speed = next_voice_atempo(0.85, 151.2)
-        self.assertIsNotNone(speed)
-        self.assertLess(speed, 0.85)
-        self.assertGreaterEqual(speed, 0.5)
-        self.assertAlmostEqual(speed, 0.763, places=3)
+    def test_editorial_pauses_extend_the_single_master_waveform(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "voice.wav"
+            self.make_voice(source)
+            segments = [("HOOK", "one two"), ("EXPLICATION", "three four"), ("CTA", "five six")]
 
-    def test_slowdown_respects_lower_safe_atempo_bound(self):
-        self.assertEqual(next_voice_atempo(0.65, 300.0), 0.5)
+            paths, durations = split_continuous_voice(
+                source, segments, root, transition=0.24, pause_seconds=1.3
+            )
 
-    def test_invalid_pacing_values_are_rejected(self):
-        for values in ((True, 150.0), (0.85, math.inf), (0.4, 150.0),
-                       (0.85, 0.0), (0.85, 150.0, -1.0)):
-            with self.subTest(values=values), self.assertRaises(ValueError):
-                next_voice_atempo(*values)
+            with wave.open(str(source), "rb") as result:
+                effective_duration = result.getnframes() / result.getframerate()
+                frames = result.readframes(result.getnframes())
+
+            self.assertEqual(len(paths), 3)
+            self.assertAlmostEqual(effective_duration, 12.6, places=2)
+            self.assertAlmostEqual(sum(durations) - 2 * 0.24, effective_duration, places=2)
+            self.assertEqual(frames[3333 * 2:(3333 + 1300) * 2], b"\x00" * 1300 * 2)
+            second_pause_start = 6667 + 1300
+            self.assertEqual(
+                frames[second_pause_start * 2:(second_pause_start + 1300) * 2],
+                b"\x00" * 1300 * 2,
+            )
+
+    def test_invalid_editorial_pause_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "voice.wav"
+            self.make_voice(source)
+            with self.assertRaises(ValueError):
+                split_continuous_voice(
+                    source, [("HOOK", "one two"), ("CTA", "three four")],
+                    root, pause_seconds=3.1
+                )
 
 
 if __name__ == "__main__":
