@@ -196,30 +196,39 @@ def scene_visual_similarity_gate(manifest, base_dir, duplicate_distance=4.0, max
                 duration = max(0.0, float(item.get("duration_seconds", 0) or 0))
             except (TypeError, ValueError):
                 duration = 0.0
-            with tempfile.NamedTemporaryFile(suffix=".jpg") as frame:
-                result = cmd(["ffmpeg", "-v", "error", "-ss", str(duration * 0.5),
-                              "-i", str(clip_path), "-frames:v", "1",
-                              "-vf", "scale=64:114", "-y", frame.name])
-                if result.returncode != 0:
-                    return False, f"{item.get('scene_id', '?')}: rendered animation frame extraction failed"
-                try:
-                    with Image.open(frame.name) as source:
-                        visuals.append((str(item.get("scene_id", "?")),
-                                        source.convert("L").resize((64, 114))))
-                except (OSError, ValueError):
-                    return False, f"{item.get('scene_id', '?')}: rendered animation frame cannot be decoded"
+            samples = []
+            # Sample multiple moments: a midpoint alone can miss repeated
+            # layouts when small animated accents occupy different positions.
+            for fraction in (0.20, 0.50, 0.80):
+                with tempfile.NamedTemporaryFile(suffix=".jpg") as frame:
+                    result = cmd(["ffmpeg", "-v", "error", "-ss",
+                                  str(duration * fraction), "-i", str(clip_path),
+                                  "-frames:v", "1", "-vf", "scale=64:114",
+                                  "-y", frame.name])
+                    if result.returncode != 0:
+                        return False, f"{item.get('scene_id', '?')}: rendered animation frame extraction failed"
+                    try:
+                        with Image.open(frame.name) as source:
+                            samples.append(source.convert("L").resize((64, 114)))
+                    except (OSError, ValueError):
+                        return False, f"{item.get('scene_id', '?')}: rendered animation frame cannot be decoded"
+            visuals.append((str(item.get("scene_id", "?")), samples))
         else:
             try:
                 with Image.open(path) as source:
                     visuals.append((str(item.get("scene_id", "?")),
-                                    source.convert("L").resize((64, 114))))
+                                    [source.convert("L").resize((64, 114))]))
             except (OSError, ValueError):
                 return False, f"{item.get('scene_id', '?')}: visual asset cannot be decoded"
     duplicates = []
-    for index, (scene_id, image) in enumerate(visuals):
-        pixels = list(image.getdata())
-        for other_id, other in visuals[index + 1:]:
-            distance = mean(abs(a - b) for a, b in zip(pixels, list(other.getdata())))
+    for index, (scene_id, images) in enumerate(visuals):
+        for other_id, other_images in visuals[index + 1:]:
+            distances = []
+            for image in images:
+                pixels = list(image.getdata())
+                for other in other_images:
+                    distances.append(mean(abs(a - b) for a, b in zip(pixels, list(other.getdata()))))
+            distance = min(distances)
             if distance <= duplicate_distance:
                 duplicates.append((scene_id, other_id, distance))
     ok = len(duplicates) <= max_duplicate_pairs
