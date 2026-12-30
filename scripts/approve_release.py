@@ -61,9 +61,9 @@ def main() -> int:
     brief_hash = digest(release / "source-brief.json")
     metadata_hash = digest(release / "metadata.json") if (release / "metadata.json").is_file() else ""
     human = {"approved": True, "reviewer": a.reviewer.strip(), "reviewed_at": now, "video_sha256": video_hash, "source_brief_sha256": brief_hash, "metadata_sha256": metadata_hash, "release_review": review, "confirmation": "Full video, audio, contact sheet and all 50 release checks reviewed."}
-    (release / "human-review.json").write_text(json.dumps(human, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (release / "human-review.json").write_text(json.dumps(human, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     approval = {"technical_qa": report.get("status"), "score": report.get("score"), "video_sha256": video_hash, "source_brief_sha256": brief_hash, "metadata_sha256": metadata_hash, "reviewer": a.reviewer.strip(), "reviewed_at": now, "copied_files": copied, "publication": "NOT PUBLISHED — upload remains a separate explicit action"}
-    (release / "approval.json").write_text(json.dumps(approval, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (release / "approval.json").write_text(json.dumps(approval, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"RELEASE PACKAGE READY (not published): {release}")
     return 0
 
