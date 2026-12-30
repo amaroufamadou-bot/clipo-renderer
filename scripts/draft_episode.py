@@ -36,7 +36,8 @@ def main() -> int:
             claims=spec.get("claims"),
             cta=spec.get("cta"),
             episode_id=spec.get("episode_id"),
-            format=spec.get("format", "EXPLAINER"),\n            domain=spec.get("domain", "finance"),
+            format=spec.get("format", "EXPLAINER"),
+            domain=spec.get("domain", "finance"),
         )
         errors, warnings = validate_brief(brief)
         errors.extend(validate_editorial_quality(brief))
