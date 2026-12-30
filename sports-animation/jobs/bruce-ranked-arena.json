@@ -6,5 +6,6 @@
   "format": "9:16",
   "language": "fr",
   "captions": true,
-  "style": "comics"
+  "style": "comics",
+  "render_revision": 2
 }
