@@ -51,7 +51,7 @@ def parse_multipart(content_type: str, body: bytes) -> tuple[dict[str, str], tup
         payload = part.get_payload(decode=True) or b""
         filename = part.get_filename()
         if filename:
-            if name != "visual":
+            if name not in {"visual", "music"}:
                 raise ValueError("Unexpected uploaded file field.")
             upload = (Path(filename).name, payload)
         else:
@@ -400,13 +400,18 @@ footer{{padding:20px 2px;color:#71869b;font-size:10px;line-height:1.6}}.empty-st
           <div class="mix-grid">
             <div class="mix-control">
               <label for="music-gain">♫ Fond musical <output id="music-gain-value">{music_gain:.3f}</output></label>
-              <input id="music-gain" name="music_gain" type="range" min="0" max="0.12" step="0.005" value="{music_gain:.3f}" {'disabled' if not music_available else ''}>
-              <div class="mix-help">{'Piste originale · work/original-music-bed.wav' if music_available else 'Aucune piste musicale détectée dans cet épisode.'}</div>
+              <input id="music-gain" name="music_gain" type="range" min="0" max="0.12" step="0.005" value="{music_gain:.3f}">
+              <div class="mix-help">{'Piste active · work/original-music-bed.wav' if music_available else 'Aucune piste active : importez une musique ci-dessous.'}</div>
             </div>
             <div class="mix-control">
               <label for="voice-gain">◖ Narration <output id="voice-gain-value">{voice_gain:.2f}×</output></label>
               <input id="voice-gain" name="voice_gain" type="range" min="0.5" max="1.5" step="0.05" value="{voice_gain:.2f}">
               <div class="mix-help">Gain appliqué à la voix avant le traitement de dynamique et la normalisation finale.</div>
+            </div>
+            <div class="mix-control">
+              <label for="music-file">Importer / remplacer la musique</label>
+              <input id="music-file" name="music" type="file" accept=".wav,.mp3,.m4a,.aac,.ogg,.flac">
+              <div class="mix-help">20 Mo maximum. Utilisez uniquement une piste dont vous détenez les droits d'utilisation.</div>
             </div>
           </div>
           <div class="mix-actions"><button type="submit">Appliquer le mixage et relancer la QA</button><span class="mix-warning">L'ancien MP4 est conservé si le contrôle qualité échoue.</span></div>
@@ -573,11 +578,47 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
                 )
                 metadata_path = self.episode_dir / "metadata.json"
                 output = self.episode_dir / "clipo-video.mp4"
-                backup = self.episode_dir / "clipo-video.audio-mix-backup.mp4"
-                if output.is_file():
-                    shutil.copy2(output, backup)
+                video_backup = self.episode_dir / "clipo-video.audio-mix-backup.mp4"
+                had_video = output.is_file()
+                video_backup.unlink(missing_ok=True)
+                if had_video:
+                    shutil.copy2(output, video_backup)
+                work_dir = self.episode_dir / "work"
+                work_dir.mkdir(exist_ok=True)
+                music_path = work_dir / "original-music-bed.wav"
+                music_backup = work_dir / "original-music-bed.backup.wav"
+                staged_music = work_dir / "original-music-bed.staged.wav"
+                had_music = music_path.is_file()
+                music_backup.unlink(missing_ok=True)
+                if had_music:
+                    shutil.copy2(music_path, music_backup)
+                upload_source = None
+                if upload:
+                    filename, payload = upload
+                    suffix = Path(filename).suffix.lower()
+                    if suffix not in ALLOWED_AUDIO_PREVIEWS:
+                        raise ValueError("Import audio refusé : choisissez WAV, MP3, M4A, AAC, OGG ou FLAC.")
+                    upload_dir = self.episode_dir / ".editor_uploads"
+                    upload_dir.mkdir(exist_ok=True)
+                    upload_source = upload_dir / ("music-source" + suffix)
+                    upload_source.write_bytes(payload)
+                    staged_music.unlink(missing_ok=True)
+                    subprocess.run(
+                        ["ffmpeg", "-y", "-i", str(upload_source), "-vn", "-ac", "2",
+                         "-ar", "48000", "-c:a", "pcm_s16le", str(staged_music)],
+                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+                    )
+                    if not staged_music.is_file() or staged_music.stat().st_size <= 44:
+                        raise ValueError("La piste audio importée est vide ou illisible.")
                 old_metadata = metadata_path.read_text(encoding="utf-8")
-                metadata["audio_mix"] = {"music_gain": music_gain, "voice_gain": voice_gain}
+                mix_settings = metadata.get("audio_mix", {})
+                if not isinstance(mix_settings, dict):
+                    mix_settings = {}
+                mix_settings.update({"music_gain": music_gain, "voice_gain": voice_gain})
+                if upload:
+                    staged_music.replace(music_path)
+                    mix_settings["music_track"] = "work/original-music-bed.wav"
+                metadata["audio_mix"] = mix_settings
                 temporary_metadata = metadata_path.with_suffix(".json.tmp")
                 temporary_metadata.write_text(
                     json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -605,14 +646,26 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
                         )
                 except Exception:
                     metadata_path.write_text(old_metadata, encoding="utf-8")
-                    if backup.is_file():
-                        backup.replace(output)
+                    if upload:
+                        if had_music and music_backup.is_file():
+                            music_backup.replace(music_path)
+                        else:
+                            music_path.unlink(missing_ok=True)
+                    if had_video and video_backup.is_file():
+                        video_backup.replace(output)
+                    elif not had_video:
+                        output.unlink(missing_ok=True)
                     raise
                 finally:
-                    backup.unlink(missing_ok=True)
+                    video_backup.unlink(missing_ok=True)
+                    music_backup.unlink(missing_ok=True)
+                    staged_music.unlink(missing_ok=True)
+                    if upload_source:
+                        upload_source.unlink(missing_ok=True)
                 self.send_page(
                     200,
-                    "Mixage audio appliqué, MP4 réassemblé et QA PASS. Revue humaine toujours requise.",
+                    "Mixage audio appliqué" + (" et piste musicale remplacée" if upload else "")
+                    + ", MP4 réassemblé et QA PASS. Revue humaine toujours requise.",
                 )
                 return
             if route == "/subtitles":

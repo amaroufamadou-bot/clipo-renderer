@@ -75,6 +75,8 @@ class SceneEditorTests(unittest.TestCase):
             self.assertIn('id="music-gain"', page)
             self.assertIn('id="voice-gain"', page)
             self.assertIn("Appliquer le mixage et relancer la QA", page)
+            self.assertIn('name="music"', page)
+            self.assertIn("Importer / remplacer la musique", page)
             self.assertIn("Enregistrer le sous-titre", page)
             self.assertIn('draggable="true"', page)
             self.assertIn("dragstart", page)
@@ -188,6 +190,17 @@ class SceneEditorTests(unittest.TestCase):
         fields, upload = parse_multipart(f"multipart/form-data; boundary={boundary}", body)
         self.assertEqual(fields, {"scene_id": "scene-001", "mode": "visual"})
         self.assertEqual(upload, ("replacement.png", b"PNGDATA"))
+
+    def test_multipart_parser_accepts_music_upload_field(self):
+        boundary = "music-editor-boundary"
+        body = (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="music"; filename="background.mp3"\r\n'
+            "Content-Type: audio/mpeg\r\n\r\n"
+        ).encode("ascii") + b"MP3DATA" + f"\r\n--{boundary}--\r\n".encode("ascii")
+        fields, upload = parse_multipart(f"multipart/form-data; boundary={boundary}", body)
+        self.assertEqual(fields, {})
+        self.assertEqual(upload, ("background.mp3", b"MP3DATA"))
 
     def test_multipart_parser_rejects_non_multipart(self):
         with self.assertRaises(ValueError):
