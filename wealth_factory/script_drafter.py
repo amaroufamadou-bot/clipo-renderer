@@ -105,7 +105,7 @@ def build_source_grounded_draft(
     ]
     beats = []
     total_narration_words = 0
-    for claim in normalized_claims:
+    for claim_index, claim in enumerate(normalized_claims):
         word_count = len(re.findall(r"\b[\w'-]+\b", claim["text"]))
         total_narration_words += word_count
         beats.append({
