@@ -33,11 +33,11 @@ class IssueApprovedUploadTests(unittest.TestCase):
         }
         review = {"reviewer": "human-reviewer", "reviewed_at": "2026-12-30T10:00:00+00:00", "video_sha256": digest, "clearance": clearance, "checklist": [{"id": i, "status": "PASS"} for i in range(1, 51)]}
         body = (
-            "<!-- wf-run-id: 123456 -->\\n"
-            "<!-- wf-artifact: wealth-factory-1-1 -->\\n"
-            f"<!-- wf-made-for-kids: {classification} -->\\n"
-            "<!-- wf-contains-synthetic-media: false -->\\n"
-            "<!-- wf-release-review-json:\\n" + json.dumps(review) + "\\n-->"
+            "<!-- wf-run-id: 123456 -->\n"
+            "<!-- wf-artifact: wealth-factory-1-1 -->\n"
+            f"<!-- wf-made-for-kids: {classification} -->\n"
+            "<!-- wf-contains-synthetic-media: false -->\n"
+            "<!-- wf-release-review-json:\n" + json.dumps(review) + "\n-->"
         )
         event = {
             "label": {"name": label},
