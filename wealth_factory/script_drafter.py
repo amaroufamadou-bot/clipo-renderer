@@ -145,6 +145,8 @@ def build_source_grounded_draft(
         "financial_limits_and_risks": (
             "Ne pas transformer une explication en conseil personnalisé ni promettre de rendement. "
             "Faire vérifier les risques, les dates, les chiffres et les limites par un humain."
+            if domain in {"finance", "business"} else
+            "Respecter les limites propres au domaine, distinguer faits et interprétations, et faire vérifier les éléments sensibles par un humain."
         ),
         "domain_profile": domain_profile,
         "narrative_arc": narrative_arc,
