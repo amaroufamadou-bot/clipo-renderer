@@ -98,7 +98,13 @@ def write_editorial_plan(brief: dict[str, Any], destination: Path) -> None:
     lines.extend(f"{index}. {stage}" for index, stage in enumerate(plan["narrative_arc"], 1))
     lines.extend(["", "## Retention devices", ""])
     lines.extend(f"- {item}" for item in plan["retention_devices"])
+    pacing = plan.get("narration_pacing", {})
     lines.extend([
+        "", "## Narration pacing estimate", "",
+        f"- Target pace: {pacing.get('target_words_per_minute', 'NOT SET')} words/minute",
+        f"- Supplied narration words: {pacing.get('estimated_word_count', 'NOT SET')}",
+        f"- Estimated duration: {pacing.get('estimated_duration_seconds', 'NOT SET')} seconds",
+        f"- Limitation: {pacing.get('note', 'No timing estimate supplied.')}",
         "", "## Voice and audio", "",
         f"- Language: {voice['language']}",
         f"- Narrator direction: {voice['narrator_direction']}",
