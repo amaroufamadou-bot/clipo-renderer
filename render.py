@@ -879,7 +879,7 @@ def main():
  # This is intentionally done before scene slicing: every scene inherits the
  # same timing, and the final MP4 still uses one continuous narration track.
  with wave.open(str(full_voice),"rb") as source:
-  source_words=len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b",full_narration))
+  source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
   source_duration=source.getnframes()/source.getframerate()
  source_wpm=source_words*60.0/source_duration
  voice_factor=next_voice_atempo(1.0,source_wpm,target_wpm=160.0,minimum_atempo=0.75)
