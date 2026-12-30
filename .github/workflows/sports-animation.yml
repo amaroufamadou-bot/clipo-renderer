@@ -1,72 +1,68 @@
-name: Wealth Factory Sports — Comics render
+name: Ranked Arena — Original Comics Render
 on:
   workflow_dispatch:
     inputs:
       job_json:
-        description: "Video project JSON sent by the Sports Studio"
+        description: "Validated fictional episode brief (JSON)"
         required: true
         type: string
-  push:
-    branches:
-      - wealth-factory-sports-animation
-    paths:
-      - "sports-animation/jobs/first-video.json"
 permissions:
-  contents: write
+  contents: read
+  actions: write
 concurrency:
-  group: sports-render-${{ github.ref }}
+  group: ranked-arena-render
   cancel-in-progress: false
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
-      - name: Checkout sports branch
+      - name: Checkout dedicated animation branch
         uses: actions/checkout@v4
         with:
           ref: wealth-factory-sports-animation
-      - name: Install FFmpeg and narration
+      - name: Install animation dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
           python -m pip install --upgrade pip
           python -m pip install Pillow
-      - name: Validate source and render
+      - name: Validate fictional brief
         env:
           JOB_JSON: ${{ inputs.job_json }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            export JOB_JSON="$(cat sports-animation/jobs/first-video.json)"
-          fi
           python - <<'PY'
           import json, os
           job=json.loads(os.environ["JOB_JSON"])
-          assert isinstance(job,dict) and job.get("title") and job.get("script")
+          assert job.get("title")
           assert job.get("style") == "comics"
+          assert job.get("duration", 0) >= 50
+          assert "800" in job.get("script","") and "Bruce" in job.get("script","")
           PY
-          python sports-animation/engine/render.py --job-json "$JOB_JSON"
-      - name: Verify generated assets
+      - name: Render original animated fight
+        env:
+          JOB_JSON: ${{ inputs.job_json }}
+        run: python sports-animation/engine/rank_arena.py --job-json "$JOB_JSON"
+      - name: Verify MP4 streams and portrait format
         run: |
-          ls -l sports-animation/output/
-          test -n "$(find sports-animation/output -maxdepth 1 -name '*.mp4' -size +0c -print -quit)"
+          MP4="$(find sports-animation/output -maxdepth 1 -name '*.mp4' -size +0c -print -quit)"
+          test -n "$MP4"
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 "$MP4" | grep -E '^h264,1080,1920$'
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$MP4" | grep -q '^aac$'
+          test -n "$(find sports-animation/output -maxdepth 1 -name '*.srt' -size +0c -print -quit)"
           test -n "$(find sports-animation/output -maxdepth 1 -name '*.jpg' -size +0c -print -quit)"
-          test -n "$(find sports-animation/output -maxdepth 1 -name '*.json' -size +0c -print -quit)"
-      - name: Publish to Sports permanent library
-        uses: softprops/action-gh-release@v2
+      - name: Preserve private review artifact
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: sports-${{ github.run_id }}
-          name: Sports Animation — ${{ github.run_number }}
-          body: "Rendu original comics généré par Wealth Factory Sports. Archive indépendante de la bibliothèque finance."
-          draft: false
-          prerelease: false
-          make_latest: false
-          files: |
+          name: ranked-arena-bruce-lee-review
+          path: |
             sports-animation/output/*.mp4
             sports-animation/output/*.jpg
             sports-animation/output/*.json
             sports-animation/output/*.srt
-      - name: Render report
+          retention-days: 14
+      - name: Report review-only status
         if: always()
         run: |
-          echo "## Wealth Factory Sports" >> "$GITHUB_STEP_SUMMARY"
-          echo "Rendu comics isolé ; archive publiée dans une release sports-*." >> "$GITHUB_STEP_SUMMARY"
+          echo "## Ranked Arena — Original Comics" >> "$GITHUB_STEP_SUMMARY"
+          echo "MP4 and review assets are stored as a temporary Actions artifact. No public release and no YouTube upload." >> "$GITHUB_STEP_SUMMARY"
