@@ -35,9 +35,9 @@ jobs:
           RUN_ID="$(python -c 'import json,os; b=json.load(open(os.environ["GITHUB_EVENT_PATH"]))["issue"]["body"]; m="<!-- wf-run-id:"; s=b.index(m)+len(m); print(b[s:b.index(" -->",s)].strip())')"
           ARTIFACT="$(python -c 'import json,os; b=json.load(open(os.environ["GITHUB_EVENT_PATH"]))["issue"]["body"]; m="<!-- wf-artifact:"; s=b.index(m)+len(m); print(b[s:b.index(" -->",s)].strip())')"
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
-          [[ "$ARTIFACT" == wealth-factory-episode-* ]]
+          [[ "$ARTIFACT" =~ ^wealth-factory-[0-9]+-[0-9]+$ ]]
           RUN_INFO="$(gh run view "$RUN_ID" --json workflowName,conclusion)"
-          python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("workflowName") == "Wealth Factory autonomous cloud episode", "Approval does not reference the Wealth Factory production workflow"; assert d.get("conclusion") == "success", "Referenced production run did not succeed"' "$RUN_INFO"
+          python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("workflowName") == "Wealth Factory cloud production", "Approval does not reference the Wealth Factory production workflow"; assert d.get("conclusion") == "success", "Referenced production run did not succeed"' "$RUN_INFO"
           gh run download "$RUN_ID" -n "$ARTIFACT" --dir work/download
       - name: Build release package from reviewed artifact
         env:
