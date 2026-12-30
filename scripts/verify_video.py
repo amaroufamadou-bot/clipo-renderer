@@ -7,7 +7,7 @@ semantic accuracy, exact mascot anatomy or artistic quality.
 from __future__ import annotations
 import hashlib, json, math, re, shutil, subprocess, sys, tempfile, wave
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 from PIL import Image, ImageStat, ImageFilter
 
 VIDEO=Path(__import__("os").environ.get("CLIPO_QA_VIDEO","output/clipo-video.mp4"))
@@ -228,7 +228,11 @@ def scene_visual_similarity_gate(manifest, base_dir, duplicate_distance=4.0, max
                 pixels = list(image.getdata())
                 for other in other_images:
                     distances.append(mean(abs(a - b) for a, b in zip(pixels, list(other.getdata()))))
-            distance = min(distances)
+            # A single coincident animation frame is not enough to call two
+            # scenes duplicates. Use the median across all cross-samples so
+            # the decision reflects the overall visual composition, while
+            # still rejecting clips whose sampled moments are consistently alike.
+            distance = median(distances)
             if distance <= duplicate_distance:
                 duplicates.append((scene_id, other_id, distance))
     ok = len(duplicates) <= max_duplicate_pairs
