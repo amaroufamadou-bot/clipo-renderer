@@ -36,7 +36,7 @@ class SourceGroundedDraftTests(unittest.TestCase):
         self.assertTrue(all(b["visual_direction"] for b in draft["beats"]))
         self.assertTrue(draft["editorial_plan"]["voice_and_audio"]["human_review_required"])
 
-    def test_rejects_claim_without_source(self):
+    def test_supports_multiple_editorial_formats(self):\n        for fmt in ("CASE_STUDY", "COMPARISON", "MYTH_VS_REALITY", "DEEP_DIVE", "DOCUMENTARY"):\n            draft = build_source_grounded_draft(**inputs(), format=fmt)\n            self.assertEqual(draft["editorial_plan"]["format"], fmt)\n            self.assertEqual(validate_editorial_quality(draft), [])\n\n    def test_rejects_unknown_editorial_format(self):\n        with self.assertRaisesRegex(ValueError, "Unsupported editorial format"):\n            build_source_grounded_draft(**inputs(), format="UNSUPPORTED")\n\n    def test_rejects_claim_without_source(self):
         data = inputs()
         data["claims"][0]["source_ids"] = []
         with self.assertRaisesRegex(ValueError, "must link"):
