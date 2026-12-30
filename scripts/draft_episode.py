@@ -29,14 +29,14 @@ def main() -> int:
             raise ValueError("Input must be a JSON object.")
         brief = build_source_grounded_draft(
             title=spec.get("title"),
-            pillar=spec.get("pillar"),
+            pillar=spec.get("pillar", "general"),
             audience=spec.get("audience"),
             angle=spec.get("angle"),
             sources=spec.get("sources"),
             claims=spec.get("claims"),
             cta=spec.get("cta"),
             episode_id=spec.get("episode_id"),
-            format=spec.get("format", "EXPLAINER"),
+            format=spec.get("format", "EXPLAINER"),\n            domain=spec.get("domain", "finance"),
         )
         errors, warnings = validate_brief(brief)
         errors.extend(validate_editorial_quality(brief))
