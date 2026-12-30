@@ -33,11 +33,11 @@ def build_source_grounded_draft(
     sources: list[dict[str, Any]], claims: list[dict[str, Any]],
     cta: str, episode_id: str | None = None,
 ) -> dict[str, Any]:
-    """Build a reviewable editorial brief without inventing factual claims.
+    """Build a reviewable brief with a retention-first structure.
 
-    The caller supplies researched sources and claim wording. This function
-    checks links, creates three non-factual hook options, and turns each claim
-    into a narration beat carrying its source claim ID.
+    Claims are supplied and source-linked by the researcher. Hook options
+    introduce no new facts. The retention plan is a production target, not a
+    claim that the final edit has met it.
     """
     title = title.strip() if isinstance(title, str) else ""
     audience = audience.strip() if isinstance(audience, str) else ""
@@ -80,10 +80,11 @@ def build_source_grounded_draft(
             "source_ids": list(dict.fromkeys(linked)),
         })
 
+    # Hooks are curiosity-led but remain non-factual until the sourced payoff.
     hooks = [
-        f"Vous voulez comprendre {title.lower()} ? Voici les éléments à examiner.",
-        f"Avant de vous lancer dans {title.lower()}, voici ce qu'il faut vérifier.",
-        f"Le sujet du jour : {title}. Regardons les faits avant de tirer une conclusion.",
+        f"{title} : le détail que beaucoup oublient. On le vérifie avec un exemple.",
+        f"Et si le vrai problème avec {title.lower()} n'était pas celui que tu imagines ?",
+        f"Avant de conclure sur {title.lower()}, regarde ce cas concret jusqu'au bout.",
     ]
     beats = [
         {"narration": claim["text"], "claim_ids": [claim["id"]]}
@@ -97,16 +98,25 @@ def build_source_grounded_draft(
         "angle": angle,
         "hook": hooks[0],
         "hook_options": hooks,
+        "retention_plan": {
+            "opening_hook_target_seconds": 2,
+            "first_concrete_payoff_target_seconds": 8,
+            "devices": ["OPEN_LOOP", "CONCRETE_EXAMPLE", "VISUAL_REVEAL", "PATTERN_INTERRUPT"],
+            "visual_change_target_seconds": 3,
+            "rule": "Deliver a concrete, sourced payoff early; resolve every open loop; never add unsupported claims or artificial urgency.",
+            "human_edit_check_required": True,
+        },
         "cta": cta,
         "style": "explainer-2d",
         "sources": sources,
         "claims": normalized_claims,
         "beats": beats,
         "fact_check": {"status": "pending"},
-        "drafting_mode": "deterministic-source-grounded",
+        "drafting_mode": "deterministic-source-grounded-retention-first",
         "drafting_notice": (
             "Draft generated from user-supplied reviewed claims. Claim wording is "
-            "preserved; hooks add no factual assertions. Human fact-check and "
-            "editorial review are required before production or publication."
+            "preserved; hooks add no factual assertions. Retention timings are "
+            "targets, not measured outcomes. Human fact-check and editorial "
+            "review are required before production or publication."
         ),
     }
