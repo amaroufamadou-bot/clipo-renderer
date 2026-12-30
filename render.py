@@ -724,7 +724,7 @@ def load_voxcpm_model():
 def synthesize(text,target):
  # Approved Wealth Factory voice: original VoxCPM2 French male narrator.
  # Pitch-preserving 0.85x time stretch matches the slower audition approved by the user.
- token_pattern=r"\\b[\\wÀ-ÿ'-]+\\b"
+ token_pattern=r"\b[\wÀ-ÿ'-]+\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0:
   raise ValueError("Cannot synthesize an empty narration scene.")
