@@ -261,5 +261,39 @@ class PostRenderQualityGateTests(unittest.TestCase):
 
 
 
+    def test_adjacent_animated_scenes_with_same_layout_fail_even_if_accents_move(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import subprocess
+        from PIL import Image
+        from scripts.verify_video import scene_visual_similarity_gate
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "work").mkdir()
+            Image.new("RGB", (128, 228), (20, 40, 60)).save(root / "work/a.jpg")
+            Image.new("RGB", (128, 228), (20, 40, 60)).save(root / "work/b.jpg")
+            # Same card geometry and framing; only a small accent moves.
+            for name, x in (("a.mp4", 28), ("b.mp4", 78)):
+                subprocess.run([
+                    "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                    f"color=c=#14283c:s=128x228:d=1",
+                    "-vf", f"drawbox=x={x}:y=30:w=12:h=12:color=orange:t=fill",
+                    "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-y",
+                    str(root / "work" / name)
+                ], check=True)
+            manifest = [
+                {"scene_id": "scene-001", "visual_type": "original_animation",
+                 "source_visual_file": "work/a.jpg", "rendered_clip_file": "work/a.mp4",
+                 "duration_seconds": 1},
+                {"scene_id": "scene-002", "visual_type": "original_animation",
+                 "source_visual_file": "work/b.jpg", "rendered_clip_file": "work/b.mp4",
+                 "duration_seconds": 1},
+            ]
+            ok, detail = scene_visual_similarity_gate(manifest, root)
+            self.assertFalse(ok, detail)
+            self.assertIn("repeated layouts", detail)
+
+
+
 if __name__ == "__main__":
     unittest.main()
