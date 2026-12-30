@@ -27,6 +27,8 @@ on:
       - "wealth_factory/originality.py"
       - "requirements.txt"
       - "requirements-tts.txt"
+  issues:
+    types: [opened]
 
 permissions:
   contents: read
@@ -39,6 +41,7 @@ concurrency:
 
 jobs:
   render-and-verify:
+    if: github.event_name != 'issues' || (github.event.issue.user.login == 'amaroufamadou-bot' && startsWith(github.event.issue.title, '[WF-RENDER]'))
     name: Render and verify on GitHub-hosted runner
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -49,8 +52,8 @@ jobs:
       - name: Validate brief and compile the only permitted render input
         id: approved
         env:
-          WF_BRIEF_PATH: ${{ github.event_name == 'push' && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
-          WF_INTERNAL_TEST: ${{ github.event_name == 'push' || inputs.internal_test }}
+          WF_BRIEF_PATH: ${{ (github.event_name == 'push' || github.event_name == 'issues') && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
+          WF_INTERNAL_TEST: ${{ github.event_name == 'push' || github.event_name == 'issues' || inputs.internal_test }}
         run: |
           if [ "$WF_INTERNAL_TEST" = "true" ]; then
             python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved --internal-test
@@ -134,7 +137,7 @@ jobs:
       - name: Generate three branded thumbnail concepts for human review
         if: steps.production.outcome == 'success'
         env:
-          WF_BRIEF_PATH: ${{ github.event_name == 'push' && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
+          WF_BRIEF_PATH: ${{ (github.event_name == 'push' || github.event_name == 'issues') && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
           WF_EPISODE_ID: ${{ steps.approved.outputs.episode_id }}
         run: |
           python - <<'PY'
@@ -181,7 +184,7 @@ jobs:
         if: steps.production.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-          WF_BRIEF_PATH: ${{ github.event_name == 'push' && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
+          WF_BRIEF_PATH: ${{ (github.event_name == 'push' || github.event_name == 'issues') && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
           ARTIFACT_NAME: wealth-factory-${{ github.run_number }}-${{ github.run_attempt }}
