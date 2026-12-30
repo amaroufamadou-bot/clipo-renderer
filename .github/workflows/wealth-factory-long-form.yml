@@ -84,7 +84,7 @@ jobs:
           path: |
             .cache/clipo-music-bed-v3-620s.wav
             .cache/clipo-voice/
-          key: wealth-factory-fr-longform-voxcpm2-0.85-v1
+          key: wealth-factory-fr-longform-voxcpm2-0.76-v1
 
       - name: Installer les poses HD officielles de la mascotte
         run: |
