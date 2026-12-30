@@ -169,6 +169,65 @@ class PostRenderQualityGateTests(unittest.TestCase):
             self.assertFalse(ok)
             self.assertIn("near-duplicate", detail)
 
+    def test_original_animation_gate_compares_rendered_clips_not_placeholders(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import subprocess
+        from PIL import Image
+        from scripts.verify_video import scene_visual_similarity_gate
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "work").mkdir()
+            Image.new("RGB", (128, 228), (20, 40, 60)).save(root / "work/a.jpg")
+            Image.new("RGB", (128, 228), (20, 40, 60)).save(root / "work/b.jpg")
+            for name, colour in (("a.mp4", "red"), ("b.mp4", "blue")):
+                subprocess.run([
+                    "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                    f"color=c={colour}:s=128x228:d=1", "-an", "-c:v",
+                    "libx264", "-pix_fmt", "yuv420p", "-y",
+                    str(root / "work" / name)
+                ], check=True)
+            manifest = [
+                {"scene_id": "scene-001", "visual_type": "original_animation",
+                 "source_visual_file": "work/a.jpg", "rendered_clip_file": "work/a.mp4",
+                 "duration_seconds": 1},
+                {"scene_id": "scene-002", "visual_type": "original_animation",
+                 "source_visual_file": "work/b.jpg", "rendered_clip_file": "work/b.mp4",
+                 "duration_seconds": 1},
+            ]
+            ok, detail = scene_visual_similarity_gate(manifest, root)
+            self.assertTrue(ok, detail)
+
+    def test_original_animation_gate_rejects_repeated_rendered_clips(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import subprocess
+        from PIL import Image
+        from scripts.verify_video import scene_visual_similarity_gate
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "work").mkdir()
+            Image.new("RGB", (128, 228), (20, 40, 60)).save(root / "work/a.jpg")
+            Image.new("RGB", (128, 228), (220, 180, 20)).save(root / "work/b.jpg")
+            for name in ("a.mp4", "b.mp4"):
+                subprocess.run([
+                    "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                    "color=c=red:s=128x228:d=1", "-an", "-c:v",
+                    "libx264", "-pix_fmt", "yuv420p", "-y",
+                    str(root / "work" / name)
+                ], check=True)
+            manifest = [
+                {"scene_id": "scene-001", "visual_type": "original_animation",
+                 "source_visual_file": "work/a.jpg", "rendered_clip_file": "work/a.mp4",
+                 "duration_seconds": 1},
+                {"scene_id": "scene-002", "visual_type": "original_animation",
+                 "source_visual_file": "work/b.jpg", "rendered_clip_file": "work/b.mp4",
+                 "duration_seconds": 1},
+            ]
+            ok, detail = scene_visual_similarity_gate(manifest, root)
+            self.assertFalse(ok)
+            self.assertIn("near-duplicate", detail)
+
     def test_scene_visual_gate_accepts_distinct_artwork(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
