@@ -721,7 +721,7 @@ def load_voxcpm_model():
   )
  return _VOXCPM_MODEL
 
-def next_voice_atempo(current_atempo, measured_wpm, target_wpm=140.0, minimum_atempo=0.65):
+def next_voice_atempo(current_atempo, measured_wpm, target_wpm=140.0, minimum_atempo=0.5):
  # Return a lower pitch-preserving playback factor when narration exceeds the target pace.
  values=(current_atempo, measured_wpm, target_wpm, minimum_atempo)
  if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in values):
