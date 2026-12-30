@@ -1,0 +1,98 @@
+name: French TTS audition — Kokoro
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/kokoro-french-audition.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install system phonemizer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng
+
+      - name: Install CPU-only PyTorch and Kokoro
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "kokoro==0.9.4" soundfile
+
+      - name: Generate the French audition
+        run: |
+          cat > audition.py <<'PY'
+          import json
+          import time
+          import numpy as np
+          import soundfile as sf
+          from kokoro import KPipeline
+
+          text = """En 2027, commence par te protéger des imprévus financiers.
+          Une panne ou une facture imprévue peut déséquilibrer ton mois.
+          Sans réserve, tu risques d'emprunter ou de sacrifier un projet.
+          Première étape : calcule tes dépenses indispensables.
+          Deuxième étape : choisis un objectif réaliste, même modeste.
+          La Banque de France conseille d'évaluer sa capacité d'épargne et d'épargner régulièrement, sans mettre son budget dans le rouge.
+          Troisième étape : programme un virement automatique après tes revenus.
+          Même une petite somme compte.
+          Garde cette réserve disponible et sans risque : elle sert aux imprévus, pas à chercher du rendement.
+          Commence progressivement, puis augmente quand ton budget le permet.
+          Abonne-toi à Wealth Factory pour progresser."""
+
+          started = time.time()
+          pipeline = KPipeline(lang_code="f")
+          chunks = []
+          for _, _, audio in pipeline(text, voice="ff_siwis", speed=0.96):
+              if audio is not None and len(audio):
+                  chunks.append(audio.detach().cpu().numpy())
+
+          if not chunks:
+              raise RuntimeError("Kokoro returned no audio chunks.")
+
+          waveform = np.concatenate(chunks).astype(np.float32)
+          output = "kokoro-fr-siwis-audition.wav"
+          sf.write(output, waveform, 24000)
+          duration = len(waveform) / 24000
+          report = {
+              "engine": "Kokoro-82M",
+              "package_version": "0.9.4",
+              "language": "French",
+              "voice": "ff_siwis",
+              "speed": 0.96,
+              "sample_rate_hz": 24000,
+              "duration_seconds": round(duration, 2),
+              "generation_seconds": round(time.time() - started, 2),
+              "text_characters": len(text),
+              "production_changed": False
+          }
+          with open("kokoro-audition.json", "w", encoding="utf-8") as f:
+              json.dump(report, f, ensure_ascii=False, indent=2)
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+          python audition.py
+
+      - name: Upload audition audio
+        uses: actions/upload-artifact@v4
+        with:
+          name: kokoro-french-audition
+          path: |
+            kokoro-fr-siwis-audition.wav
+            kokoro-audition.json
+          if-no-files-found: error
+          retention-days: 7
