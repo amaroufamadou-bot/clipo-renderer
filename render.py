@@ -771,10 +771,9 @@ def synthesize(text,target):
  print(f"Natural VoxCPM2 narration pace: {measured_wpm:.1f} WPM; pitch-preserving 0.62x slowdown applied to the continuous waveform.",flush=True)
  return duration
 
-def split_continuous_voice(source,segments,work,transition=0.24,pause_seconds=1.3):
- # Preserve the single original TTS take and insert deliberate silence between
- # editorial beats. This slows perceived delivery without changing voice pitch,
- # waveform speed, speaker identity or restarting the narrator.
+def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=1.3):
+ # Preserve one continuous TTS take. Do not insert pauses at scene boundaries;
+ # reserve silence for a single deliberate end-card hold after the final CTA.
  paths=[]; durations=[]
  with wave.open(str(source),"rb") as src:
   params=src.getparams(); frames=src.readframes(src.getnframes())
@@ -782,8 +781,8 @@ def split_continuous_voice(source,segments,work,transition=0.24,pause_seconds=1.
  frame_count=len(frames)//bytes_per_frame
  if frame_count<=0: raise RuntimeError("Continuous narration WAV is empty.")
  if not segments: raise RuntimeError("No narration segments were supplied.")
- if not math.isfinite(pause_seconds) or pause_seconds<0 or pause_seconds>3:
-  raise ValueError("Editorial pause must be between 0 and 3 seconds.")
+ if not math.isfinite(final_hold_seconds) or final_hold_seconds<0 or final_hold_seconds>3:
+  raise ValueError("Final CTA hold must be between 0 and 3 seconds.")
  counts=[max(1,len(re.findall(r"\b[\wÀ-ÿ'-]+\b",phrase))) for _,phrase in segments]
  total=sum(counts); rate=params.framerate
  overlap=max(0,int(round(transition*rate/2)))
@@ -791,19 +790,18 @@ def split_continuous_voice(source,segments,work,transition=0.24,pause_seconds=1.
  for count in counts[:-1]:
   cumulative+=count; original_boundaries.append(round(frame_count*cumulative/total))
  original_boundaries.append(frame_count)
- silence_frames=int(round(pause_seconds*rate))
+ silence_frames=int(round(final_hold_seconds*rate))
  silence=bytes(silence_frames*bytes_per_frame)
  expanded=bytearray(); boundaries=[0]
  for i in range(len(segments)):
   start=original_boundaries[i]; end=original_boundaries[i+1]
   expanded.extend(frames[start*bytes_per_frame:end*bytes_per_frame])
-  # Keep a deliberate final end-card hold as well as inter-beat pauses.
-  # This lets the last short CTA breathe without altering the original voice speed.
-  if silence:
+  # Only the final CTA receives a silent visual hold; speech stays continuous.
+  if i==len(segments)-1 and silence:
    expanded.extend(silence)
   boundaries.append(len(expanded)//bytes_per_frame)
- # The final master track itself contains the pauses, so the finished MP4,
- # subtitles, scene durations and audio-coverage checks share one timeline.
+ # The master waveform contains no scene-boundary gaps and one final CTA hold;
+ # video, subtitles and audio-coverage checks share this exact timeline.
  with wave.open(str(source),"wb") as dst:
   dst.setparams(params._replace(nframes=0)); dst.writeframes(bytes(expanded))
  frame_count=len(expanded)//bytes_per_frame
@@ -911,11 +909,11 @@ def main():
   source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
   generated_duration=source.getnframes()/source.getframerate()
   generated_wpm=source_words*60.0/generated_duration
- wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24,pause_seconds=0.0)
+ wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=1.5)
  with wave.open(str(full_voice),"rb") as source:
   final_duration=source.getnframes()/source.getframerate()
  final_wpm=source_words*60.0/final_duration
- print(f"VoxCPM2 generated pace: {generated_wpm:.1f} WPM; no editorial pauses; effective continuous-track pace: {final_wpm:.1f} WPM; pitch-preserving 0.62x slowdown applied once to the continuous narration.",flush=True)
+ print(f"VoxCPM2 generated pace: {generated_wpm:.1f} WPM; no scene-boundary pauses; final CTA hold: 1.5s; effective track pace including hold: {final_wpm:.1f} WPM; existing pitch-preserving narration setting unchanged.",flush=True)
  images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
   wp=wavs[i-1]; ip=work/f"scene-{i:03d}.jpg"; images.append(ip)
@@ -1063,7 +1061,7 @@ def main():
    ("rendered_clip_file","rendered_clip_sha256")
   ):
    item[hash_key]=sha256_file(OUT/item[file_key])
- meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous VoxCPM2 French male narration take; no inserted silence at scene boundaries; natural sentence punctuation only; pitch-preserving 0.62x pacing; target 120–140 effective words/min","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; no reference voice cloning or scene-level voice restarts; pitch-preserving 0.62x pacing.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Single continuous VoxCPM2 French male narration; no editorial silence inserted between scenes; natural punctuation and breaths only; pitch-preserving 0.62x pacing; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed mixed quietly under voice.","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; narration remains continuous with no inserted pauses at scene boundaries"}
+ meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous VoxCPM2 French male narration take; no inserted silence at scene boundaries; natural sentence punctuation only; existing pitch-preserving 0.62x pacing retained; one 1.5s silent final CTA hold","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; no reference voice cloning or scene-level voice restarts; existing pitch-preserving 0.62x pacing retained; final CTA hold only.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Single continuous VoxCPM2 French male narration; no editorial silence inserted between scenes; natural punctuation and breaths only; existing pitch-preserving 0.62x pacing retained; 1.5s final CTA hold; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed mixed quietly under voice.","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
