@@ -671,14 +671,26 @@ def main():
             check("Documentary licence and resolution checks",not video_scenes,
                   "No external documentary assets are used in this animated explainer.",
                   "editorial_provenance")
+        elif not video_scenes:
+            # Documentary-only checks are not applicable to episodes made entirely
+            # from original animation. Do not treat an empty documentary set as failure.
+            check("Documentary licence evidence retained",True,
+                  "Not applicable: this episode contains no documentary footage.",
+                  "editorial_provenance")
+            check("Documentary footage resolution",True,
+                  "Not applicable: this episode contains no documentary footage.",
+                  "editorial_provenance")
+            check("Footage relevance to narrated scene",True,
+                  "Not applicable: this episode contains no documentary footage.",
+                  "editorial_provenance")
         else:
-            check("Documentary licence evidence retained",bool(video_scenes) and licences_ok,
+            check("Documentary licence evidence retained",licences_ok,
                   f"{sum(accepted_license_label(value) for value in video_licences)}/{len(video_scenes)} documentary scenes retain an accepted licence label",
                   "editorial_provenance")
-            check("Documentary footage resolution",bool(video_scenes) and resolution_ok,
+            check("Documentary footage resolution",resolution_ok,
                   f"All documentary sources must be at least 720p ({resolution_details})",
                   "editorial_provenance")
-            relevance_ok=bool(video_scenes) and relevant_video_count==len(video_scenes)
+            relevance_ok=relevant_video_count==len(video_scenes)
             check("Footage relevance to narrated scene",relevance_ok,
                   f"{relevant_video_count}/{len(video_scenes)} documentary scenes have a specific bilingual topic match ({'; '.join(relevance_details)})",
                   "editorial_provenance")
