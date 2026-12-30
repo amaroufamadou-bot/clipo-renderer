@@ -255,34 +255,29 @@ def shot_for_scene(index: int) -> int:
 
 
 def apply_editorial_framing(image: Image.Image, scene_index: int) -> Image.Image:
-    """Apply a strong six-position editorial reframe to the central visual stage."""
+    """Apply a subtle full-frame camera reframe so adjacent shots change composition."""
     if isinstance(scene_index, bool) or not isinstance(scene_index, int) or scene_index < 1:
         raise ValueError("scene index must be a positive integer")
     width, height = image.size
-    top = 180 * DRAW_SCALE
-    bottom = min(height, 690 * DRAW_SCALE)
-    stage_height = bottom - top
-    # A 58% stage scale creates a much stronger compositional change than the
-    # previous 72% treatment, which remained below the rendered-layout QA threshold.
-    target_width = int(width * 0.58)
-    target_height = int(stage_height * 0.58)
-    x_mid = (width - target_width) // 2
-    y_bottom = stage_height - target_height
-    # Walk the six perimeter positions before repeating: upper-left, upper-centre,
-    # upper-right, lower-right, lower-centre, lower-left.
+    # Reframe the complete composition, not just its central card: the earlier
+    # stage-only crop left the headline, footer and background in identical
+    # positions, so rendered-layout QA correctly rejected adjacent scenes.
+    zoom = 1.05
+    scaled_width = int(round(width * zoom))
+    scaled_height = int(round(height * zoom))
+    scaled = image.resize((scaled_width, scaled_height), Image.Resampling.LANCZOS)
+    extra_x = scaled_width - width
+    extra_y = scaled_height - height
+    x_mid = extra_x // 2
+    y_mid = extra_y // 2
+    # Six deterministic camera crops: left/centre/right across upper and lower
+    # framing. A 5% zoom keeps the title and lower-third inside the safe area.
     positions = (
-        (0, 0), (x_mid, 0), (width - target_width, 0),
-        (width - target_width, y_bottom), (x_mid, y_bottom), (0, y_bottom),
+        (0, 0), (x_mid, 0), (extra_x, 0),
+        (extra_x, extra_y), (x_mid, extra_y), (0, extra_y),
     )
-    x_offset, y_offset = positions[(scene_index - 1) % len(positions)]
-    stage = image.crop((0, top, width, bottom)).resize(
-        (target_width, target_height), Image.Resampling.LANCZOS
-    )
-    framed = image.copy()
-    wall = image.getpixel((width // 2, top + 2))
-    framed.paste(wall, (0, top, width, bottom))
-    framed.paste(stage, (x_offset, top + y_offset))
-    return framed
+    left, top = positions[(scene_index - 1) % len(positions)]
+    return scaled.crop((left, top, left + width, top + height))
 
 
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
