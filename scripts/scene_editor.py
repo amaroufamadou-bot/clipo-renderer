@@ -6,6 +6,9 @@ import argparse
 import html
 import json
 import mimetypes
+import os
+import re
+import subprocess
 import sys
 import zipfile
 from email.parser import BytesParser
@@ -62,6 +65,49 @@ def load_episode(folder: Path) -> tuple[dict, list[dict]]:
         raise ValueError("This episode has no editable scene manifest.")
     validate_episode_assets(folder, manifest)
     return metadata, manifest
+
+
+def srt_timestamp(seconds: float) -> str:
+    milliseconds = max(0, round(seconds * 1000))
+    hours, remainder = divmod(milliseconds, 3_600_000)
+    minutes, remainder = divmod(remainder, 60_000)
+    secs, millis = divmod(remainder, 1000)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d},{millis:03d}"
+
+
+def reorder_srt(raw: str, original_manifest: list[dict], ordered_manifest: list[dict]) -> str:
+    """Move subtitle blocks with their scene; reject blocks crossing scene boundaries."""
+    pattern = re.compile(r"^(\d{2}:\d{2}:\d{2},\d{3}) --> (\d{2}:\d{2}:\d{2},\d{3})$")
+    def seconds(stamp: str) -> float:
+        h, m, rest = stamp.split(":")
+        sec, ms = rest.split(",")
+        return int(h) * 3600 + int(m) * 60 + int(sec) + int(ms) / 1000
+    bounds, cursor = [], 0.0
+    for scene in original_manifest:
+        duration = float(scene["duration_seconds"])
+        bounds.append((cursor, cursor + duration, scene["scene_id"]))
+        cursor += duration
+    grouped = {scene["scene_id"]: [] for scene in original_manifest}
+    for block in re.split(r"\n\s*\n", raw.strip()):
+        lines = block.splitlines()
+        if len(lines) < 3:
+            raise ValueError("Invalid SRT block; timeline reorder cancelled.")
+        match = pattern.match(lines[1].strip())
+        if not match:
+            raise ValueError("Invalid SRT timestamp; timeline reorder cancelled.")
+        start, end = map(seconds, match.groups())
+        owners = [item for item in bounds if item[0] - 0.02 <= start < item[1] + 0.02]
+        if len(owners) != 1 or end > owners[0][1] + 0.08:
+            raise ValueError("A subtitle crosses a scene boundary; timeline reorder cancelled to prevent desynchronization.")
+        scene_id = owners[0][2]
+        grouped[scene_id].append((start - owners[0][0], end - owners[0][0], lines[2:]))
+    output, offset, number = [], 0.0, 1
+    for scene in ordered_manifest:
+        for start, end, text_lines in grouped[scene["scene_id"]]:
+            output.append(f"{number}\n{srt_timestamp(offset + start)} --> {srt_timestamp(offset + end)}\n" + "\n".join(text_lines))
+            number += 1
+        offset += float(scene["duration_seconds"])
+    return "\n\n".join(output) + "\n"
 
 
 def reorder_manifest(manifest: list[dict], scene_id: str, direction: str) -> list[dict]:
@@ -242,13 +288,31 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
             if route == "/reorder":
                 metadata, manifest = load_episode(self.episode_dir)
                 updated = reorder_manifest(manifest, fields.get("scene_id", ""), fields.get("direction", ""))
+                subtitles_path = safe_asset(self.episode_dir, "subtitles.srt")
+                remapped_srt = reorder_srt(subtitles_path.read_text(encoding="utf-8"), manifest, updated)
+                temporary_srt = subtitles_path.with_suffix(".srt.tmp")
+                temporary_srt.write_text(remapped_srt, encoding="utf-8")
+                temporary_srt.replace(subtitles_path)
                 metadata["scene_manifest"] = updated
                 metadata_path = self.episode_dir / "metadata.json"
                 temporary_metadata = metadata_path.with_suffix(".json.tmp")
                 temporary_metadata.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
                 temporary_metadata.replace(metadata_path)
                 output = reassemble(self.episode_dir, updated)
-                self.send_page(200, f"Timeline mise à jour. Montage réassemblé : {output.name}. Vérification éditoriale humaine requise.")
+                report = self.episode_dir / "verification-report.json"
+                root = PROJECT_ROOT
+                env = os.environ.copy()
+                env.update({
+                    "CLIPO_QA_VIDEO": str(output), "CLIPO_QA_SRT": str(subtitles_path),
+                    "CLIPO_QA_META": str(metadata_path), "CLIPO_QA_REPORT": str(report),
+                    "CLIPO_QA_PROFILE": str(root / "quality" / "wealth-factory-reference.json"),
+                })
+                qa = subprocess.run([sys.executable, str(root / "scripts" / "verify_video.py")],
+                                    cwd=root, env=env, check=False)
+                result = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else {}
+                if qa.returncode != 0 or result.get("status") != "PASS":
+                    raise RuntimeError(f"Timeline réassemblée mais QA bloquante : {result.get('status', 'INVALID')}.")
+                self.send_page(200, f"Timeline mise à jour. Sous-titres recalés, montage réassemblé et QA PASS. Revue humaine toujours requise.")
                 return
             if route == "/export":
                 metadata, _ = load_episode(self.episode_dir)
