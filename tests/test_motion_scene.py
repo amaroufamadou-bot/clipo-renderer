@@ -4,7 +4,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from motion_scene import semantic, _speech_activity, shot_for_scene
+from motion_scene import semantic, _speech_activity, shot_for_scene, apply_editorial_framing
 
 
 class SemanticSceneTests(unittest.TestCase):
@@ -139,3 +139,24 @@ class ShotSequenceTests(unittest.TestCase):
         for value in (0, -1, True, 1.5):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 shot_for_scene(value)
+
+
+class EditorialFramingTests(unittest.TestCase):
+    def test_adjacent_frames_use_different_horizontal_stage_positions(self):
+        from PIL import Image, ImageDraw
+        source = Image.new("RGB", (540, 960), (16, 34, 53))
+        draw = ImageDraw.Draw(source)
+        draw.rounded_rectangle((100, 260, 440, 620), radius=20, fill=(247, 143, 54))
+        left = apply_editorial_framing(source, 1)
+        centre = apply_editorial_framing(source, 2)
+        right = apply_editorial_framing(source, 3)
+        self.assertNotEqual(list(left.getdata()), list(centre.getdata()))
+        self.assertNotEqual(list(centre.getdata()), list(right.getdata()))
+        self.assertEqual(left.size, source.size)
+
+    def test_framing_rejects_invalid_scene_indices(self):
+        from PIL import Image
+        source = Image.new("RGB", (540, 960), (16, 34, 53))
+        for value in (0, -1, True, 1.5):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                apply_editorial_framing(source, value)
