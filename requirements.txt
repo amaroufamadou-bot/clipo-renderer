@@ -1,5 +1,3 @@
 Pillow==11.1.0
-voxcpm
-soundfile
 google-api-python-client>=2.150.0
 google-auth>=2.35.0
