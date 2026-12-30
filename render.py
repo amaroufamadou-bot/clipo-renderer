@@ -721,10 +721,23 @@ def load_voxcpm_model():
   )
  return _VOXCPM_MODEL
 
+def next_voice_atempo(current_atempo, measured_wpm, target_wpm=140.0, minimum_atempo=0.65):
+ # Return a lower pitch-preserving playback factor when narration exceeds the target pace.
+ values=(current_atempo, measured_wpm, target_wpm, minimum_atempo)
+ if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in values):
+  raise ValueError("Voice pacing values must be finite numbers.")
+ current_atempo, measured_wpm, target_wpm, minimum_atempo=map(float,values)
+ if not 0.5 <= minimum_atempo <= current_atempo <= 1.0 or target_wpm <= 0 or measured_wpm <= 0:
+  raise ValueError("Voice pacing factors or word rates are outside their valid range.")
+ if measured_wpm <= target_wpm:
+  return None
+ adjusted=current_atempo*target_wpm/measured_wpm*0.97
+ return round(max(minimum_atempo,min(current_atempo-0.01,adjusted)),3)
+
 def synthesize(text,target):
  # Approved Wealth Factory voice: original VoxCPM2 French male narrator.
- # Pitch-preserving 0.76x time stretch matches the slower audition approved by the user.
- token_pattern=r"\b[\wÀ-ÿ'-]+\b"
+ # Adaptive pitch-preserving slowdown keeps every phrase at or below 140 words/minute.
+ token_pattern=r"\\b[\\wÀ-ÿ'-]+\\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0:
   raise ValueError("Cannot synthesize an empty narration scene.")
@@ -732,7 +745,6 @@ def synthesize(text,target):
  import soundfile as sf
  model=load_voxcpm_model()
  control="(A French male narrator in his thirties, deep warm resonant voice, clear native metropolitan French pronunciation, confident and professional documentary delivery, natural conversational intonation, expressive but restrained emphasis, measured pace, no exaggerated announcer tone.)"
- # Stable per-phrase seed: repeat renders remain reproducible without voice cloning.
  seed=int.from_bytes(hashlib.sha256(str(text).encode("utf-8")).digest()[:4],"big")
  torch.manual_seed(seed)
  wav=model.generate(
@@ -742,20 +754,33 @@ def synthesize(text,target):
  )
  raw_target=Path(target).with_name(Path(target).stem+"-raw.wav")
  sf.write(str(raw_target),wav,model.tts_model.sample_rate)
- # Slow down without lowering pitch or changing the approved voice timbre.
- run(["ffmpeg","-y","-v","error","-i",str(raw_target),
-      "-filter:a","atempo=0.76","-c:a","pcm_s16le",str(target)])
- raw_target.unlink(missing_ok=True)
- with wave.open(str(target),"rb") as w:
-  duration=w.getnframes()/w.getframerate()
- if duration<=0:
-  raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
- words_per_minute=word_count*60.0/duration
- if words_per_minute>145.0:
-  raise RuntimeError(
-   f"Approved VoxCPM2 voice is too fast for this scene: {words_per_minute:.1f} words/min "
-   "after pitch-preserving 0.76x slowdown."
-  )
+ speed=0.85
+ target_wpm=140.0
+ try:
+  for attempt in range(5):
+   run(["ffmpeg","-y","-v","error","-i",str(raw_target),
+        "-filter:a",f"atempo={speed:.3f}","-c:a","pcm_s16le",str(target)])
+   with wave.open(str(target),"rb") as w:
+    duration=w.getnframes()/w.getframerate()
+   if duration<=0:
+    raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
+   words_per_minute=word_count*60.0/duration
+   if words_per_minute<=target_wpm:
+    break
+   slower=next_voice_atempo(speed,words_per_minute,target_wpm)
+   if attempt==4 or slower is None or slower>=speed:
+    raise RuntimeError(
+     f"VoxCPM2 narration remains too fast: {words_per_minute:.1f} words/minute "
+     f"atempo={speed:.3f}; target is {target_wpm:.0f}."
+    )
+   print(
+    f"Voice pace {words_per_minute:.1f} WPM; slowing pitch-preserving atempo "
+    f"from {speed:.3f} to {slower:.3f}.",
+    flush=True,
+   )
+   speed=slower
+ finally:
+  raw_target.unlink(missing_ok=True)
  return duration
 def write_music_bed(target,duration):
  # Original low-distraction instrumental bed: evolving four-chord harmony,
