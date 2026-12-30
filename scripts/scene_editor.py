@@ -232,15 +232,15 @@ footer{{padding:18px;color:var(--muted);font-size:12px}}
 </section>
 </main>
 <script>
-document.addEventListener("click", (event) => {
+document.addEventListener("click", (event) => {{
   const button = event.target.closest("[data-seek]");
   if (!button) return;
   const video = document.getElementById("editor-video");
   if (!video) return;
   video.currentTime = Number(button.dataset.seek);
-  video.play().catch(() => {});
-  video.scrollIntoView({ behavior: "smooth", block: "center" });
-});
+  video.play().catch(() => {{}});
+  video.scrollIntoView({{ behavior: "smooth", block: "center" }});
+}});
 </script>
 <footer>Les scènes régénérées sont réassemblées et soumises à la QA technique. Une revue humaine du contenu, des droits et du rendu final reste obligatoire. Aucune publication n'est effectuée.</footer>
 </body></html>"""
