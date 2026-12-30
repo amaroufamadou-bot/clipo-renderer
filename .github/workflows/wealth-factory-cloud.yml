@@ -30,6 +30,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   # Isolate each immutable commit so a stale runner cannot hold up the next verified render.
