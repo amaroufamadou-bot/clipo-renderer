@@ -1,0 +1,108 @@
+{
+  "episode_id": "rank-800000000-bruce-lee",
+  "title": "BRUCE LEE — DU RANG 800 000 000 AU RANG 1",
+  "pillar": "general",
+  "domain": "history",
+  "audience": "Public francophone amateur d’animation d’action, de tournois fictifs et de progression spectaculaire.",
+  "angle": "Une fiction d’arène classée où Bruce Lee, placé au dernier rang 800 000 000, doit vaincre des adversaires de rang supérieur pour remonter jusqu’au sommet.",
+  "hook": "Dans ce monde, chaque combattant porte son rang au-dessus de la tête. Bruce Lee vient d’être classé… 800 000 000e.",
+  "cta": "Le rang 1 l’attend. Jusqu’où ira-t-il ?",
+  "style": "explainer-2d",
+  "sources": [
+    {
+      "id": "bruce-lee-jeet-kune-do",
+      "title": "Jeet Kune Do",
+      "publisher": "Bruce Lee Official Website",
+      "url": "https://brucelee.com/jeet-kune-do",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-30"
+    }
+  ],
+  "claims": [
+    {
+      "id": "bruce-lee-identity",
+      "type": "general",
+      "text": "Le site officiel de Bruce Lee présente le Jeet Kune Do comme l’approche martiale développée par Bruce Lee, associée notamment à la simplicité, la directivité et la liberté. Le tournoi et les combats de cette vidéo sont une fiction, pas des événements réels.",
+      "source_ids": [
+        "bruce-lee-jeet-kune-do"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "narration": "Dans ce monde, chaque combattant porte son rang au-dessus de la tête. Bruce Lee vient d’être classé… huit cents millionsième. Le dernier. Devant lui : une infinité d’adversaires.",
+      "claim_ids": [
+        "bruce-lee-identity"
+      ]
+    },
+    {
+      "narration": "Son premier défi arrive : le combattant numéro 700 millions. Le gong retentit. Bruce esquive, accélère et remporte le duel. Son rang s’actualise : 700 millions.",
+      "claim_ids": [
+        "bruce-lee-identity"
+      ]
+    },
+    {
+      "narration": "Mais personne ne lui fait de cadeau. Un adversaire classé 100 millions bloque sa route. Bruce change de rythme, trouve une ouverture et gagne encore. Il vient de franchir des centaines de millions de places.",
+      "claim_ids": [
+        "bruce-lee-identity"
+      ]
+    },
+    {
+      "narration": "Au loin, le numéro 1 observe l’arène. Bruce serre les poings. Il n’est plus le dernier. Mais pour atteindre le sommet, il devra battre les meilleurs.",
+      "claim_ids": [
+        "bruce-lee-identity"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "La vidéo est une fiction. Vérifier uniquement les éléments biographiques ou martiaux présentés ; le classement, l’arène et les combats sont inventés."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "Concept de tournoi fictif à classement visible au-dessus des combattants, avec progression de rang à chaque victoire. La vidéo ne raconte pas la biographie de Bruce Lee et ne reproduit pas les scènes du modèle fourni."
+  },
+  "asset_rights": [],
+  "rights_review": {
+    "status": "pending",
+    "note": "Rendu interne uniquement. Vérifier les droits de toute image, musique, police et ressource visuelle avant toute diffusion."
+  },
+  "editorial_plan": {
+    "format": "EXPERIMENT",
+    "viewer_promise": "Suivre un combattant placé au tout dernier rang et comprendre visuellement sa progression à travers des duels successifs.",
+    "distinctive_value": "Le récit repose sur une mécanique immédiatement lisible : un rang géant flotte au-dessus de chaque combattant et change après chaque victoire. Bruce Lee est le protagoniste d’un univers imaginaire, sans biographie racontée.",
+    "previous_video_comparison": "Ce projet n’est pas un portrait historique ni une vidéo explicative financière. C’est une fiction d’action en tournoi, construite autour d’un classement mondial et d’une montée spectaculaire depuis la dernière place.",
+    "visual_storytelling": "Format vertical 9:16. Animation 2D cartoon dynamique, personnages caricaturaux expressifs, contours noirs épais, décors d’arène détaillés, éclairage contrasté et couleurs franches inspirés de la référence fournie sans reprendre ses plans. Bruce Lee est reconnaissable par sa silhouette athlétique, sa coupe et sa tenue jaune et noire. Le rang apparaît en gros chiffres flottants au-dessus de chaque tête : 800 000 000, 700 000 000, 100 000 000, puis une silhouette mystérieuse au rang 1. Chaque duel doit être une séquence animée avec esquives, déplacements, impacts stylisés et changement de rang clairement visible. Pas de diaporama statique.",
+    "source_citation_plan": "Aucune source à afficher à l’écran pendant la fiction. Conserver le lien officiel Bruce Lee dans le dossier de recherche ; signaler dans la description que le tournoi et les combats sont fictifs.",
+    "financial_limits_and_risks": "Sans objet : fiction sportive et fantastique. Ne pas présenter les combats ou le classement comme des faits historiques.",
+    "narrative_arc": [
+      "HOOK",
+      "CONTEXT",
+      "EXPLANATION",
+      "CLIMAX",
+      "CTA"
+    ],
+    "retention_devices": [
+      "OPEN_LOOP",
+      "VISUAL_REVEAL",
+      "PROGRESS_RECAP",
+      "CASE_TURN"
+    ],
+    "narration_pacing": {
+      "target_words_per_minute": 115,
+      "estimated_word_count": 117,
+      "estimated_duration_seconds": 61,
+      "note": "Durée indicative ; conserver une diction posée et couper du texte plutôt que d’accélérer la voix."
+    },
+    "voice_and_audio": {
+      "language": "fr-FR",
+      "narrator_direction": "Une seule voix masculine française, stable du début à la fin, posée, claire et énergique sans surjeu. Diction précise, pauses brèves après les rangs et avant chaque retournement. Ne pas changer de voix entre personnages.",
+      "brand_pronunciation": "Ne pas ajouter de mention de marque ni de publicité Wealth Factory dans cette fiction.",
+      "continuous_narration_checked": false,
+      "silence_reviewed": false,
+      "music_sfx_rights_reviewed": false,
+      "human_review_required": true
+    }
+  }
+}
