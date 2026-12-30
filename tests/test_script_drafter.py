@@ -92,5 +92,31 @@ class SourceGroundedDraftTests(unittest.TestCase):
         self.assertEqual(draft["fact_check"]["status"], "pending")
 
 
+    def test_supports_twelve_domain_profiles(self):
+        domains = ("finance", "business", "technology", "history", "sports", "education",
+                   "science", "health", "law", "gaming", "culture", "travel")
+        for domain in domains:
+            with self.subTest(domain=domain):
+                draft = build_source_grounded_draft(**inputs(), domain=domain)
+                profile = draft["editorial_plan"]["domain_profile"]
+                self.assertEqual(profile["domain"], domain)
+                self.assertTrue(profile["source_priority"])
+                self.assertTrue(profile["visual_vocabulary"])
+                self.assertTrue(profile["human_review_required"])
+                self.assertEqual(validate_editorial_quality(draft), [])
+                self.assertEqual(validate_brief(draft)[0], [])
+
+    def test_health_medical_claim_requires_primary_or_official_source(self):
+        data = inputs()
+        data["sources"][0]["source_type"] = "secondary"
+        data["claims"][0]["type"] = "medical"
+        with self.assertRaisesRegex(ValueError, "requires a primary or official source"):
+            build_source_grounded_draft(**data, domain="health")
+
+    def test_unknown_domain_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported domain"):
+            build_source_grounded_draft(**inputs(), domain="astrology")
+
+
 if __name__ == "__main__":
     unittest.main()
