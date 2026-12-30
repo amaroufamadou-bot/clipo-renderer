@@ -155,7 +155,7 @@ def global_narration_pace_gate(manifest, voice_path, min_wpm=115, max_wpm=145):
     """Measure the complete original narration waveform, not per-scene averages."""
     if not isinstance(manifest, list) or not manifest or not Path(voice_path).is_file():
         return False, "complete narration waveform or scene manifest missing"
-    words = len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b",
+    words = len(re.findall(r"\b[\wÀ-ÿ'-]+\b",
                            " ".join(str(item.get("narration", "")) for item in manifest)))
     try:
         with wave.open(str(voice_path), "rb") as audio:
