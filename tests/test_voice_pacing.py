@@ -15,8 +15,8 @@ class VoicePacingTests(unittest.TestCase):
         self.assertGreaterEqual(speed, 0.65)
         self.assertAlmostEqual(speed, 0.763, places=3)
 
-    def test_slowdown_never_goes_below_minimum_atempo(self):
-        self.assertEqual(next_voice_atempo(0.65, 300.0), 0.65)
+    def test_slowdown_respects_lower_safe_atempo_bound(self):
+        self.assertEqual(next_voice_atempo(0.65, 300.0), 0.5)
 
     def test_invalid_pacing_values_are_rejected(self):
         for values in ((True, 150.0), (0.85, math.inf), (0.4, 150.0),
