@@ -156,3 +156,7 @@ The exporter does not connect to platform accounts, upload, schedule, or publish
 - The French Piper model and Wikimedia Commons lookups require outbound internet during the run.
 - The renderer is procedural 2D motion design, not cinematic text-to-video generation.
 - Weekly Scout-driven editorial calendar generation with persistent topic history and ICS export is available. Scheduled batch rendering and public platform publishing are not enabled.
+
+## Product parity tracking
+
+See [FACELESS_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md) for the evidence-based feature comparison, scoring method and prioritized roadmap toward 90% capability coverage. The score is a repository-level estimate, not a quality or commercial-readiness certification.
