@@ -1,6 +1,13 @@
 name: Wealth Factory scheduled series planner
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/wealth-factory-series.yml"
+      - "scripts/run_series.py"
+      - "wealth_factory/scout.py"
+      - "config/editorial-feeds.json"
   workflow_dispatch:
   schedule:
     - cron: "0 7 * * 1"
