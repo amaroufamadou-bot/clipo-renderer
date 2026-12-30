@@ -176,12 +176,45 @@ def scene_visual_similarity_gate(manifest, base_dir, duplicate_distance=4.0, max
                      if p.is_file() and p.resolve().is_relative_to(root)), None)
         if path is None:
             return False, f"{item.get('scene_id', '?')}: visual asset missing or outside episode folder"
-        try:
-            with Image.open(path) as source:
-                visuals.append((str(item.get("scene_id", "?")),
-                                source.convert("L").resize((64, 114))))
-        except (OSError, ValueError):
-            return False, f"{item.get('scene_id', '?')}: visual asset cannot be decoded"
+        # Original animations are represented by rendered clips, not by the
+        # placeholder still image retained for editing. Compare a frame from the
+        # actual animation so repeated placeholder canvases do not create false
+        # duplicate alarms (or hide genuinely repeated motion scenes).
+        if item.get("visual_type") == "original_animation":
+            clip_name = item.get("rendered_clip_file")
+            clip_rel = Path(clip_name) if isinstance(clip_name, str) else Path("/")
+            if not clip_name or clip_rel.is_absolute() or ".." in clip_rel.parts:
+                return False, f"{item.get('scene_id', '?')}: unsafe rendered clip path"
+            clip_candidates = [root / clip_rel]
+            if clip_rel.parts and clip_rel.parts[0] != "work":
+                clip_candidates.append(root / "work" / clip_rel)
+            clip_path = next((p.resolve() for p in clip_candidates
+                              if p.is_file() and p.resolve().is_relative_to(root)), None)
+            if clip_path is None:
+                return False, f"{item.get('scene_id', '?')}: rendered animation clip missing or outside episode folder"
+            try:
+                duration = max(0.0, float(item.get("duration_seconds", 0) or 0))
+            except (TypeError, ValueError):
+                duration = 0.0
+            with tempfile.NamedTemporaryFile(suffix=".jpg") as frame:
+                result = cmd(["ffmpeg", "-v", "error", "-ss", str(duration * 0.5),
+                              "-i", str(clip_path), "-frames:v", "1",
+                              "-vf", "scale=64:114", "-y", frame.name])
+                if result.returncode != 0:
+                    return False, f"{item.get('scene_id', '?')}: rendered animation frame extraction failed"
+                try:
+                    with Image.open(frame.name) as source:
+                        visuals.append((str(item.get("scene_id", "?")),
+                                        source.convert("L").resize((64, 114))))
+                except (OSError, ValueError):
+                    return False, f"{item.get('scene_id', '?')}: rendered animation frame cannot be decoded"
+        else:
+            try:
+                with Image.open(path) as source:
+                    visuals.append((str(item.get("scene_id", "?")),
+                                    source.convert("L").resize((64, 114))))
+            except (OSError, ValueError):
+                return False, f"{item.get('scene_id', '?')}: visual asset cannot be decoded"
     duplicates = []
     for index, (scene_id, image) in enumerate(visuals):
         pixels = list(image.getdata())
