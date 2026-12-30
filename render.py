@@ -735,53 +735,64 @@ def next_voice_atempo(current_atempo, measured_wpm, target_wpm=140.0, minimum_at
  return round(max(minimum_atempo,min(current_atempo-0.01,adjusted)),3)
 
 def synthesize(text,target):
- # Approved Wealth Factory voice: original VoxCPM2 French male narrator.
- # Adaptive pitch-preserving slowdown keeps every phrase at or below 140 words/minute.
+ # Generate the complete narration in ONE VoxCPM2 call: no phrase-level voice restarts.
  token_pattern=r"\b[\wÀ-ÿ'-]+\b"
  word_count=len(re.findall(token_pattern,str(text)))
- if word_count==0:
-  raise ValueError("Cannot synthesize an empty narration scene.")
+ if word_count==0: raise ValueError("Cannot synthesize an empty narration.")
  import torch
  import soundfile as sf
  model=load_voxcpm_model()
- control="(A French male narrator in his thirties, deep warm resonant voice, clear native metropolitan French pronunciation, confident and professional documentary delivery, natural conversational intonation, expressive but restrained emphasis, measured pace, no exaggerated announcer tone.)"
- seed=int.from_bytes(hashlib.sha256(str(text).encode("utf-8")).digest()[:4],"big")
+ control=("(A single French male narrator, mature adult voice, warm low-mid register, "
+          "clear native metropolitan French diction, calm respectful and measured "
+          "financial-documentary delivery, stable pitch and restrained intonation, "
+          "precise articulation, no theatrical emphasis, no announcer style.) ")
+ seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  torch.manual_seed(seed)
- wav=model.generate(
-  text=control+str(text),
-  cfg_value=2.0,
-  inference_timesteps=10,
- )
+ if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
+ wav=model.generate(text=control+str(text),cfg_value=2.0,inference_timesteps=10)
  raw_target=Path(target).with_name(Path(target).stem+"-raw.wav")
  sf.write(str(raw_target),wav,model.tts_model.sample_rate)
- speed=0.85
- target_wpm=140.0
+ speed=1.0; target_wpm=130.0
  try:
-  for attempt in range(5):
-   run(["ffmpeg","-y","-v","error","-i",str(raw_target),
-        "-filter:a",f"atempo={speed:.3f}","-c:a","pcm_s16le",str(target)])
-   with wave.open(str(target),"rb") as w:
-    duration=w.getnframes()/w.getframerate()
-   if duration<=0:
-    raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
-   words_per_minute=word_count*60.0/duration
-   if words_per_minute<=target_wpm:
-    break
-   slower=next_voice_atempo(speed,words_per_minute,target_wpm)
-   if attempt==4 or slower is None or slower>=speed:
-    raise RuntimeError(
-     f"VoxCPM2 narration remains too fast: {words_per_minute:.1f} words/minute "
-     f"atempo={speed:.3f}; target is {target_wpm:.0f}."
-    )
-   print(
-    f"Voice pace {words_per_minute:.1f} WPM; slowing pitch-preserving atempo "
-    f"from {speed:.3f} to {slower:.3f}.",
-    flush=True,
-   )
+  for attempt in range(6):
+   run(["ffmpeg","-y","-v","error","-i",str(raw_target),"-filter:a",f"atempo={speed:.3f}","-c:a","pcm_s16le",str(target)])
+   with wave.open(str(target),"rb") as w: duration=w.getnframes()/w.getframerate()
+   if duration<=0: raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
+   wpm=word_count*60.0/duration
+   if 125.0<=wpm<=135.0 or wpm<125.0: break
+   slower=next_voice_atempo(speed,wpm,target_wpm,minimum_atempo=0.65)
+   if attempt==5 or slower is None or slower>=speed:
+    raise RuntimeError(f"Narration remains too fast: {wpm:.1f} WPM; target is 125–135.")
+   print(f"Whole narration pace {wpm:.1f} WPM; adjusting to {slower:.3f}.",flush=True)
    speed=slower
- finally:
-  raw_target.unlink(missing_ok=True)
+ finally: raw_target.unlink(missing_ok=True)
  return duration
+
+def split_continuous_voice(source,segments,work,transition=0.24):
+ # Adjacent scene WAVs overlap by half a transition. They contain identical
+ # samples from one continuous take, so crossfades do not restart the speaker.
+ paths=[]; durations=[]
+ with wave.open(str(source),"rb") as src:
+  params=src.getparams(); frames=src.readframes(src.getnframes())
+ frame_count=len(frames)//params.nframes
+ if frame_count<=0: raise RuntimeError("Continuous narration WAV is empty.")
+ counts=[max(1,len(re.findall(r"\b[\wÀ-ÿ'-]+\b",phrase))) for _,phrase in segments]
+ total=sum(counts); rate=params.framerate
+ overlap=max(0,int(round(transition*rate/2)))
+ boundaries=[0]; cumulative=0
+ for count in counts[:-1]:
+  cumulative+=count; boundaries.append(round(frame_count*cumulative/total))
+ boundaries.append(frame_count)
+ for i in range(len(segments)):
+  start=max(0,boundaries[i]-(overlap if i>0 else 0))
+  end=min(frame_count,boundaries[i+1]+(overlap if i<len(segments)-1 else 0))
+  if end<=start: raise RuntimeError(f"Invalid continuous voice split for scene {i+1}.")
+  path=Path(work)/f"voice-{i+1:03d}.wav"
+  with wave.open(str(path),"wb") as dst:
+   dst.setparams(params); dst.writeframes(frames[start*params.nframes:end*params.nframes])
+  paths.append(path); durations.append((end-start)/rate)
+ return paths,durations
+
 def write_music_bed(target,duration):
  # Original low-distraction instrumental bed: evolving four-chord harmony,
  # soft bass pulse, muted kick, brushed snare and restrained high-frequency ticks.
@@ -864,10 +875,14 @@ def main():
  if style!="explainer-2d" and not is_history and not is_savings_topic: make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
- durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
+ # Generate the complete narration once, then split that exact waveform for scene assembly.
+ full_voice=work/"voice-continuous.wav"
+ full_narration=" ".join(phrase.strip() for _,phrase in segments)
+ synthesize(full_narration,full_voice)
+ wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24)
+ images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
-  wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
-  durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
+  wp=wavs[i-1]; ip=work/f"scene-{i:03d}.jpg"; images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   visual_context=title+" "+hook+" "+script
   video=fetch_licensed_video(phrase,video_dir,i,visual_context) if (style!="explainer-2d" or is_savings_topic) else None
@@ -1008,7 +1023,7 @@ def main():
    ("rendered_clip_file","rendered_clip_sha256")
   ):
    item[hash_key]=sha256_file(OUT/item[file_key])
- meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"VoxCPM2 original French male narrator, adaptive pitch-preserving pacing capped at 140 words/min","voice_attribution":"Original VoxCPM2 French narration generated on CPU; no reference voice cloning.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"VoxCPM2 original French male narrator with adaptive pitch-preserving slowdown, target 140 words/min; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous VoxCPM2 French male narration take; calm, respectful, stable delivery; target 125–135 words/min","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; no reference voice cloning; scene audio files are slices of the same take.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Single continuous VoxCPM2 French male narration generated once for the complete Short, target 125–135 words/min; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
