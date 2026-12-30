@@ -150,6 +150,51 @@ def scene_narration_pace_gate(manifest, max_words_per_second=2.8, min_words_per_
                   f"mean {mean(rates)*60:.0f} words/min, peak {max(rates)*60:.0f} words/min")
 
 
+
+def scene_visual_similarity_gate(manifest, base_dir, duplicate_distance=4.0, max_duplicate_pairs=0):
+    """Reject repeated source frames using a conservative grayscale pixel-distance proxy.
+
+    This detects near-identical generated cards/backgrounds even when scene IDs and
+    narration differ. It is not semantic image understanding; human review remains
+    necessary for whether a distinct image actually illustrates its narration.
+    """
+    if not isinstance(manifest, list) or len(manifest) < 2:
+        return False, "at least two scene visuals are required"
+    root = Path(base_dir).resolve()
+    visuals = []
+    for item in manifest:
+        if not isinstance(item, dict):
+            return False, "invalid scene record"
+        name = item.get("source_visual_file")
+        rel = Path(name) if isinstance(name, str) else Path("/")
+        if not name or rel.is_absolute() or ".." in rel.parts:
+            return False, f"{item.get('scene_id', '?')}: unsafe visual path"
+        candidates = [root / rel]
+        if rel.parts and rel.parts[0] != "work":
+            candidates.append(root / "work" / rel)
+        path = next((p.resolve() for p in candidates
+                     if p.is_file() and p.resolve().is_relative_to(root)), None)
+        if path is None:
+            return False, f"{item.get('scene_id', '?')}: visual asset missing or outside episode folder"
+        try:
+            with Image.open(path) as source:
+                visuals.append((str(item.get("scene_id", "?")),
+                                source.convert("L").resize((64, 114))))
+        except (OSError, ValueError):
+            return False, f"{item.get('scene_id', '?')}: visual asset cannot be decoded"
+    duplicates = []
+    for index, (scene_id, image) in enumerate(visuals):
+        pixels = list(image.getdata())
+        for other_id, other in visuals[index + 1:]:
+            distance = mean(abs(a - b) for a, b in zip(pixels, list(other.getdata())))
+            if distance <= duplicate_distance:
+                duplicates.append((scene_id, other_id, distance))
+    ok = len(duplicates) <= max_duplicate_pairs
+    examples = ", ".join(f"{a}/{b} ({d:.2f})" for a, b, d in duplicates[:6])
+    detail = (f"{len(duplicates)} near-duplicate scene pairs; threshold {duplicate_distance:.1f}/255"
+              + (f"; examples: {examples}" if examples else ""))
+    return ok, detail
+
 def pale_palette_gate(frame_data, max_sustained_share=0.27, window=3):
     """Reject sustained pale styling without penalizing brief documentary shots.
 
@@ -507,6 +552,9 @@ def main():
               f"{len(manifest)} scene records for {meta.get('scenes',0)} scenes; every scene must identify narration and visual type",
               "editorial_provenance")
         check("Scene-level editable asset manifest",manifest_assets_ok,manifest_detail,"editorial_provenance")
+        visual_repeat_ok, visual_repeat_detail = scene_visual_similarity_gate(manifest, META.parent)
+        check("No near-duplicate scene artwork", visual_repeat_ok, visual_repeat_detail,
+              "scene_diversity")
         savings_topic=any(term in str(meta.get("title","")).lower() for term in
                           ("filet de sécurité","filet de securite","épargne de précaution","epargne de precaution"))
         licensed_video_count=int(counts.get("licensed_video",0) or 0)
