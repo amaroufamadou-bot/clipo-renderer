@@ -42,6 +42,10 @@ class SceneEditorTests(unittest.TestCase):
             self.assertIn("&lt;script&gt;", page)
             self.assertNotIn("<script>alert(1)</script>", page)
             self.assertIn("/regenerate", page)
+            self.assertIn("/export", page)
+            self.assertIn("Préparer les exports multiplateformes", page)
+            self.assertIn("Générer les 3 packs de livraison", page)
+            self.assertIn("Rien n'est envoyé ni publié.", page)
 
     def test_multipart_parser_reads_fields_and_image(self):
         boundary = "scene-editor-boundary"

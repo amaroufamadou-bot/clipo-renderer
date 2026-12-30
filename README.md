@@ -79,6 +79,12 @@ python scripts/scene_editor.py --work-dir /path/to/extracted/episode --port 8765
 
 Open `http://127.0.0.1:8765` on the same computer. The page lists every scene, its narration, duration and current visual. Each scene can be regenerated with the native semantic animation or with a replacement PNG/JPG/WebP image (20 MB maximum). The editor previews the current episode and refreshed scenes, validates the selected scene ID, restricts asset paths and file types, and runs the mandatory QA after reassembly. It binds only to loopback; it is not exposed as a public service. Human review remains mandatory and nothing is published.
 
+
+
+### Browser-based platform delivery
+
+The local scene editor also prepares review-only handoff packages. Enter the final title, platform caption, optional hashtags and disclosure in the **Préparer les exports multiplateformes** panel. It creates separate YouTube Shorts, TikTok and Instagram Reels folders, including the MP4, SRT captions and platform-specific metadata, then offers one ZIP download. This is a packaging step only: no account authentication, upload, scheduling or publication occurs. The package is marked `NOT_UPLOADED` and requires human review.
+
 ## Mandatory editorial gate
 
 Every new brief must specify:
