@@ -43,6 +43,23 @@ on:
           - editorial
           - cinematic
         default: explainer-2d
+      sources_json:
+        description: "Tableau JSON d'au moins deux URL de sources distinctes"
+        required: true
+        type: string
+      sources_verified:
+        description: "Sources vérifiées par un humain (validation explicite)"
+        required: true
+        type: boolean
+        default: false
+      research_notes:
+        description: "Notes de recherche avec faits, chiffres et limites vérifiés"
+        required: true
+        type: string
+      originality_angle:
+        description: "Angle original et valeur ajoutée de la vidéo"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -139,6 +156,10 @@ jobs:
           SCRIPT: ${{ inputs.script }}
           CTA: ${{ inputs.cta }}
           STYLE: ${{ inputs.style }}
+          SOURCES_JSON: ${{ inputs.sources_json }}
+          SOURCES_VERIFIED: ${{ inputs.sources_verified }}
+          RESEARCH_NOTES: ${{ inputs.research_notes }}
+          ORIGINALITY_ANGLE: ${{ inputs.originality_angle }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           python - <<'PY'
@@ -149,10 +170,16 @@ jobs:
               fields = {
                   "TITLE": sample["title"], "HOOK": sample["hook"],
                   "SCRIPT": sample["script"], "CTA": sample["cta"],
-                  "STYLE": sample.get("style", "explainer-2d")
+                  "STYLE": sample.get("style", "explainer-2d"),
+                  "SOURCES": sample.get("sources", []),
+                  "SOURCES_VERIFIED": sample.get("sources_verified") is True,
+                  "RESEARCH_NOTES": sample.get("research_notes", ""),
+                  "ORIGINALITY_ANGLE": sample.get("originality_angle", "")
               }
           else:
-              fields = {k: os.environ.get(k, "").strip() for k in ("TITLE", "HOOK", "SCRIPT", "CTA", "STYLE")}
+              fields = {k: os.environ.get(k, "").strip() for k in ("TITLE", "HOOK", "SCRIPT", "CTA", "STYLE", "RESEARCH_NOTES", "ORIGINALITY_ANGLE")}
+              fields["SOURCES"] = json.loads(fields.pop("SOURCES_JSON", os.environ.get("SOURCES_JSON", "[]")))
+              fields["SOURCES_VERIFIED"] = os.environ.get("SOURCES_VERIFIED", "false").lower() == "true"
           if any(not fields[k] for k in ("TITLE", "HOOK", "SCRIPT", "CTA")):
               raise SystemExit("Titre, accroche, script et CTA sont obligatoires.")
           words = re.findall(r"\b[\wÀ-ÿ'-]+\b", " ".join(fields[k] for k in ("HOOK", "SCRIPT", "CTA")))
@@ -164,6 +191,8 @@ jobs:
           job = {
               "title": fields["TITLE"], "hook": fields["HOOK"], "script": fields["SCRIPT"],
               "cta": fields["CTA"], "style": fields["STYLE"],
+              "sources": fields["SOURCES"], "sources_verified": fields["SOURCES_VERIFIED"],
+              "research_notes": fields["RESEARCH_NOTES"], "originality_angle": fields["ORIGINALITY_ANGLE"],
               "format": "long-form", "character_style": "storybook",
               "audience": "Public francophone intéressé par les finances personnelles et l'économie.",
               "series": "Wealth Factory — Décryptage long format"
