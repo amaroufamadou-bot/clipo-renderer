@@ -255,26 +255,33 @@ def shot_for_scene(index: int) -> int:
 
 
 def apply_editorial_framing(image: Image.Image, scene_index: int) -> Image.Image:
-    """Vary the size and horizontal placement of the main visual stage by scene."""
+    """Apply a strong six-position editorial reframe to the central visual stage."""
     if isinstance(scene_index, bool) or not isinstance(scene_index, int) or scene_index < 1:
         raise ValueError("scene index must be a positive integer")
     width, height = image.size
     top = 180 * DRAW_SCALE
     bottom = min(height, 690 * DRAW_SCALE)
     stage_height = bottom - top
-    target_width = int(width * 0.88)
-    target_height = int(stage_height * 0.88)
-    positions = (0, (width - target_width) // 2, width - target_width)
-    x = positions[(scene_index - 1) % len(positions)]
-    y = top + (stage_height - target_height) // 2
+    # A 72% stage scale creates genuine negative space and a materially different
+    # visual hierarchy; the previous 88% treatment was too subtle for QA.
+    target_width = int(width * 0.72)
+    target_height = int(stage_height * 0.72)
+    x_mid = (width - target_width) // 2
+    y_bottom = stage_height - target_height
+    # Walk the six perimeter positions before repeating: upper-left, upper-centre,
+    # upper-right, lower-right, lower-centre, lower-left.
+    positions = (
+        (0, 0), (x_mid, 0), (width - target_width, 0),
+        (width - target_width, y_bottom), (x_mid, y_bottom), (0, y_bottom),
+    )
+    x_offset, y_offset = positions[(scene_index - 1) % len(positions)]
     stage = image.crop((0, top, width, bottom)).resize(
         (target_width, target_height), Image.Resampling.LANCZOS
     )
     framed = image.copy()
-    # Clear the stage with the current scene's wall colour, then place the
-    # reduced visual group left, centre or right. Header and subtitles stay fixed.
-    framed.paste(image.getpixel((width // 2, top + 2)), (0, top, width, bottom))
-    framed.paste(stage, (x, y))
+    wall = image.getpixel((width // 2, top + 2))
+    framed.paste(wall, (0, top, width, bottom))
+    framed.paste(stage, (x_offset, top + y_offset))
     return framed
 
 
