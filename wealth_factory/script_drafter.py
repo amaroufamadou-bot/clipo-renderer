@@ -86,9 +86,61 @@ def build_source_grounded_draft(
         f"Le sujet du jour : {title}. Regardons les faits avant de tirer une conclusion.",
     ]
     beats = [
-        {"narration": claim["text"], "claim_ids": [claim["id"]]}
+        {
+            "narration": claim["text"],
+            "claim_ids": [claim["id"]],
+            "visual_direction": (
+                "Illustrer cette idée avec une métaphore visuelle ou un schéma "
+                "simple ; afficher la source à l'écran sans ajouter de chiffre "
+                "ou de fait absent du dossier."
+            ),
+        }
         for claim in normalized_claims
     ]
+    source_names = ", ".join(source["publisher"] for source in sources)
+    editorial_plan = {
+        "format": "EXPLAINER",
+        "viewer_promise": (
+            f"Aider {audience} à comprendre {title} en suivant l'angle annoncé : {angle}"
+        ),
+        "distinctive_value": (
+            "Le script conserve les formulations factuelles validées par l'utilisateur, "
+            "relie chaque séquence à ses identifiants de preuves et signale les vérifications "
+            "qui restent humaines avant toute publication."
+        ),
+        "previous_video_comparison": (
+            "Comparer manuellement ce sujet aux dernières vidéos de la chaîne avant validation : "
+            "éviter le même angle, les mêmes exemples, la même accroche et les mêmes conclusions."
+        ),
+        "visual_storytelling": (
+            "Associer chaque affirmation à un schéma, une métaphore ou une scène dédiée. "
+            "Les visuels expliquent le propos sans ajouter de nouvelles affirmations."
+        ),
+        "source_citation_plan": (
+            f"Afficher les références pertinentes au moment de chaque affirmation. "
+            f"Sources fournies : {source_names}. Vérifier que chaque page soutient exactement le texte."
+        ),
+        "financial_limits_and_risks": (
+            "Ne pas transformer une explication en conseil personnalisé ni promettre de rendement. "
+            "Faire vérifier les risques, les dates, les chiffres et les limites par un humain."
+        ),
+        "narrative_arc": ["HOOK", "CONTEXT", "EXPLANATION", "CTA"],
+        "retention_devices": ["GUIDING_QUESTION", "VISUAL_REVEAL"],
+        "voice_and_audio": {
+            "language": "fr-FR",
+            "narrator_direction": (
+                "Voix française professionnelle, posée et naturelle ; articuler les notions, "
+                "respecter les pauses et ne jamais accélérer artificiellement pour tenir la durée."
+            ),
+            "brand_pronunciation": (
+                "Prononcer distinctement Wealth Factory en anglais, sans le franciser."
+            ),
+            "continuous_narration_checked": False,
+            "silence_reviewed": False,
+            "music_sfx_rights_reviewed": False,
+            "human_review_required": True,
+        },
+    }
     return {
         "episode_id": episode_id or _slug(title),
         "title": title,
