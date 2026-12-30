@@ -36,6 +36,7 @@ class SceneEditorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             self.make_episode(folder)
+            (folder / "clipo-video.mp4").write_bytes(b"video")
             page = render_page(folder)
             self.assertIn("scene-001", page)
             self.assertIn("Construire son filet de sécurité.", page)
