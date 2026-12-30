@@ -254,6 +254,30 @@ def shot_for_scene(index: int) -> int:
     return index - 1
 
 
+def apply_editorial_framing(image: Image.Image, scene_index: int) -> Image.Image:
+    """Vary the size and horizontal placement of the main visual stage by scene."""
+    if isinstance(scene_index, bool) or not isinstance(scene_index, int) or scene_index < 1:
+        raise ValueError("scene index must be a positive integer")
+    width, height = image.size
+    top = 180 * DRAW_SCALE
+    bottom = min(height, 690 * DRAW_SCALE)
+    stage_height = bottom - top
+    target_width = int(width * 0.88)
+    target_height = int(stage_height * 0.88)
+    positions = (0, (width - target_width) // 2, width - target_width)
+    x = positions[(scene_index - 1) % len(positions)]
+    y = top + (stage_height - target_height) // 2
+    stage = image.crop((0, top, width, bottom)).resize(
+        (target_width, target_height), Image.Resampling.LANCZOS
+    )
+    framed = image.copy()
+    # Clear the stage with the current scene's wall colour, then place the
+    # reduced visual group left, centre or right. Header and subtitles stay fixed.
+    framed.paste(image.getpixel((width // 2, top + 2)), (0, top, width, bottom))
+    framed.paste(stage, (x, y))
+    return framed
+
+
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     global ACTIVE_EMOTION, ACTIVE_SPEAKING
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
@@ -816,6 +840,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     xx=180+k*58
                     d.line((xx,450,xx,510),fill=INK,width=3)
                 person(d,270,610,t,.92,index,GREEN); tag(d,"LIEN LOGIQUE",150,690,t,ORANGE)
+        # Alternate the visual stage framing so adjacent beats change composition,
+        # not merely their background colour or animated accents.
+        im=apply_editorial_framing(im,index)
         # Subtle editorial lighting gives the flat vector stage more depth.
         glow=Image.new("RGBA",im.size,(0,0,0,0)); gd=HiResDraw(glow)
         gx=int((SW*.22)+(SW*.56)*(0.5+0.5*math.sin(t*.42+index)))
