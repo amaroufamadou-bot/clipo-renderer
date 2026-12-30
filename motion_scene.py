@@ -461,13 +461,18 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                 text(d,"RÉSERVE",(190,505),22,BLUE)
                 tag(d,"SÉPARER DU QUOTIDIEN",100,680,t,ORANGE)
             elif variant==7:
-                rounded(d,(65,260,475,615),(28,48,62),INK,20,3)
-                text(d,"PETIT À PETIT",(145,290),27,INK)
-                for k in range(6):
-                    x=115+k*54
-                    d.ellipse((x,410-(k%2)*12,x+42,452-(k%2)*12),fill=ORANGE if k<1+int(5*p) else (55,72,88),outline=INK,width=2)
-                text(d,"UNE SOMME SOUTENABLE",(100,520),20,GREEN)
-                tag(d,"TENIR DANS LA DURÉE",120,680,t,GREEN)
+                # A diagonal staircase of reserve milestones: no central card,
+                # deliberately different silhouette from the adjacent envelope scene.
+                d.line((55,610,485,610),fill=(58,78,96),width=5)
+                for k in range(5):
+                    x=75+k*82
+                    y=535-k*58
+                    d.rectangle((x,y,x+62,610),fill=(28,48,62),outline=INK,width=3)
+                    d.ellipse((x+12,y-44,x+52,y-4),fill=ORANGE if k<int(1+4*p) else (55,72,88),outline=INK,width=2)
+                    text(d,str((k+1)*20),(x+9,y+18),17,INK)
+                d.polygon([(65,275),(390,275),(390,325),(65,325)],fill=(28,48,62),outline=ORANGE)
+                text(d,"CONSTRUIRE UNE MARGE",(88,289),21,INK)
+                tag(d,"UN PAS APRÈS L'AUTRE",115,690,t,GREEN)
             elif variant==8:
                 rounded(d,(55,260,485,615),(28,48,62),INK,20,3)
                 text(d,"OBJECTIF DE RÉSERVE",(90,290),23,INK)
