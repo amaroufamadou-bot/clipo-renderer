@@ -228,6 +228,7 @@ def compile_episode(brief: dict[str, Any], output_root: Path) -> tuple[Path, lis
                 f"## Scene {index}",
                 "",
                 f"- Claim IDs: {', '.join(beat.get('claim_ids', []))}",
+                f"- Estimated duration: {beat.get('estimated_duration_seconds', 'NOT ESTIMATED')} seconds",
                 f"- Narration: {beat['narration']}",
                 f"- Visual direction: {beat.get('visual_direction', 'No visual direction supplied.')}",
                 "",
