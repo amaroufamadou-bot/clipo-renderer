@@ -99,7 +99,7 @@ def build_source_grounded_draft(
     ]
     source_names = ", ".join(source["publisher"] for source in sources)
     editorial_plan = {
-        "format": "EXPLAINER",
+        "format": format,
         "viewer_promise": (
             f"Aider {audience} à comprendre {title} en suivant l'angle annoncé : {angle}"
         ),
@@ -150,7 +150,7 @@ def build_source_grounded_draft(
         "hook": hooks[0],
         "hook_options": hooks,
         "cta": cta,
-        "style": "explainer-2d",
+        "style": "explainer-2d",\n        "editorial_format": format,
         "sources": sources,
         "claims": normalized_claims,
         "beats": beats,
