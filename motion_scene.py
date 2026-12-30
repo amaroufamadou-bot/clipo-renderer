@@ -77,11 +77,21 @@ def composite_mascot(d,sprite,x,y,t,scale=1,pose=0):
         sprite=sprite.convert("RGBA")
     if sprite.getchannel("A").getbbox() is None:
         raise ValueError("Mascot sprite must contain visible non-transparent pixels.")
-    target_h=max(280,int(340*max(0.9,scale)))
+    # Keep the entire approved mascot inside a generous title-safe frame.
+    # Clamp both size and anchor before compositing; a pose or future staging
+    # change must never place the head, feet or hands beyond the canvas.
+    safe_margin=28
+    max_h=SH-2*safe_margin
+    target_h=min(max_h,max(280,int(340*max(0.9,scale))))
     target_w=max(1,int(sprite.width*target_h/sprite.height))
+    if target_w>SW-2*safe_margin:
+        target_w=SW-2*safe_margin
+        target_h=max(1,int(sprite.height*target_w/sprite.width))
     sprite=sprite.resize((target_w*DRAW_SCALE,target_h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    bob=int(4*math.sin(t*3.2+pose))
-    d.paste(sprite,(x-target_w//2,y-target_h+bob))
+    bob=int(2*math.sin(t*3.2+pose))
+    cx=max(target_w//2+safe_margin,min(SW-target_w//2-safe_margin,int(x)))
+    bottom=max(target_h+safe_margin,min(SH-safe_margin,int(y)+bob))
+    d.paste(sprite,(cx-target_w//2,bottom-target_h))
 
 
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
@@ -259,10 +269,11 @@ def apply_editorial_framing(image: Image.Image, scene_index: int) -> Image.Image
     if isinstance(scene_index, bool) or not isinstance(scene_index, int) or scene_index < 1:
         raise ValueError("scene index must be a positive integer")
     width, height = image.size
-    # Reframe the complete composition, not just its central card: the earlier
-    # stage-only crop left the headline, footer and background in identical
-    # positions, so rendered-layout QA correctly rejected adjacent scenes.
-    zoom = 1.18
+    # Use only a very small full-frame reframe. The previous 18% crop,
+    # followed by a second animated zoom/pan in FFmpeg, could cut off the
+    # mascot's head or feet. Scene diversity comes from staging and props,
+    # not from aggressive crops of the character.
+    zoom = 1.02
     scaled_width = int(round(width * zoom))
     scaled_height = int(round(height * zoom))
     scaled = image.resize((scaled_width, scaled_height), Image.Resampling.LANCZOS)
@@ -270,9 +281,8 @@ def apply_editorial_framing(image: Image.Image, scene_index: int) -> Image.Image
     extra_y = scaled_height - height
     x_mid = extra_x // 2
     y_mid = extra_y // 2
-    # Six deterministic camera crops: left/centre/right across upper and lower
-    # framing. An 18% zoom creates a clearly distinct composition for QA while
-    # preserving the original 9:16 output dimensions.
+    # Six tiny deterministic offsets keep consecutive frames distinct while
+    # retaining almost the entire source canvas and the mascot's safe margins.
     positions = (
         (0, 0), (x_mid, 0), (extra_x, 0),
         (extra_x, extra_y), (x_mid, extra_y), (0, extra_y),
@@ -312,7 +322,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
     # a full PIPE can deadlock both processes on long scenes.
     proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
-      "-vf",f"zoompan=z='1.005+0.020*on/{frames}+0.002*sin(on/30*1.15+{index}*0.4)':x='(iw-iw/zoom)/2+(iw-iw/zoom)*0.10*sin(on/30*0.72+{index})':y='(ih-ih/zoom)/2+(ih-ih/zoom)*0.05*cos(on/30*0.61+{index}*0.3)':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
+      "-vf",f"zoompan=z='1.0+0.004*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
       "-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     for n in range(frames):
