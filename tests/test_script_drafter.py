@@ -58,3 +58,5 @@ class SourceGroundedDraftTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+# Regression coverage for source-grounded drafting remains intentionally fail-closed.
