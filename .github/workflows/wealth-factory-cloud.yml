@@ -14,7 +14,7 @@ on:
         type: boolean
   push:
     paths:
-      - "episodes/06-filet-securite-2027/brief.json"
+      - "episodes/rank-800000000-bruce-lee/brief.json"
       - "render.py"
       - "motion_scene.py"
       - "scripts/**"
@@ -41,7 +41,7 @@ jobs:
       - name: Validate brief and compile the only permitted render input
         id: approved
         env:
-          WF_BRIEF_PATH: ${{ github.event_name == 'push' && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
+          WF_BRIEF_PATH: ${{ github.event_name == 'push' && 'episodes/rank-800000000-bruce-lee/brief.json' || inputs.brief_path }}
           WF_INTERNAL_TEST: ${{ github.event_name == 'push' || inputs.internal_test }}
         run: |
           if [ "$WF_INTERNAL_TEST" = "true" ]; then
