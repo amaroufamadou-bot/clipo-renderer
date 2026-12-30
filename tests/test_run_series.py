@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.run_series import load_candidates, load_history, persist_plan
+from scripts.run_series import load_candidates, load_history, persist_plan, render_ical
 
 
 class ScoutSeriesIntegrationTests(unittest.TestCase):
@@ -67,6 +67,26 @@ class ScoutSeriesIntegrationTests(unittest.TestCase):
                     persist_plan(conn, plan)
                 count = conn.execute("SELECT COUNT(*) FROM series_history").fetchone()[0]
                 self.assertEqual(count, 0)
+
+
+    def test_ical_export_uses_all_day_events_and_escapes_text(self):
+        plan = {"episodes": [{
+            "title": "Épargne, sans risque; étape 1",
+            "planned_date": "2027-01-01",
+            "format": "SHORT",
+            "pillar": "personal-finance",
+        }]}
+        calendar = render_ical(plan)
+        self.assertIn("DTSTART;VALUE=DATE:20270101", calendar)
+        self.assertIn("DTEND;VALUE=DATE:20270102", calendar)
+        self.assertIn("SUMMARY:SHORT — Épargne\\, sans risque\\; étape 1", calendar)
+        self.assertIn("STATUS:TENTATIVE", calendar)
+        self.assertIn("Revue humaine requise. Non rendu et non publié.", calendar)
+        self.assertTrue(calendar.endswith("END:VCALENDAR\r\n"))
+
+    def test_ical_export_rejects_empty_plan(self):
+        with self.assertRaises(ValueError):
+            render_ical({"episodes": []})
 
 
 if __name__ == "__main__":

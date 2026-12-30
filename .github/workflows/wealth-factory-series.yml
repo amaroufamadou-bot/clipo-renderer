@@ -1,0 +1,52 @@
+name: Wealth Factory scheduled series planner
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  plan-series:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Discover fresh editorial candidates
+        run: |
+          python -m wealth_factory.scout \
+            --config config/editorial-feeds.json \
+            --db data/wealth_factory.sqlite3
+      - name: Build a review-first three-episode calendar
+        run: |
+          START_DATE="$(date -u +'%Y-%m-%d')"
+          python scripts/run_series.py \
+            --db data/wealth_factory.sqlite3 \
+            --start-date "$START_DATE" \
+            --episodes 3 \
+            --cadence-days 2 \
+            --output-dir out/series
+          {
+            echo "## Wealth Factory — calendrier éditorial"
+            echo
+            echo "Trois sujets maximum, filtrés par l'historique persistant."
+            echo "Aucun rendu, aucune programmation de publication et aucune mise en ligne."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload calendar for human review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-review-first-series-calendar
+          path: |
+            out/series/series-plan.json
+            out/series/series-calendar.md
+            out/series/series-calendar.ics
+          if-no-files-found: warn
+          retention-days: 30

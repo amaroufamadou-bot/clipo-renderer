@@ -37,6 +37,14 @@ python scripts/run_series.py \
 
 This writes `series-plan.json` and `series-calendar.md`. The planner deduplicates titles, diversifies adjacent editorial pillars and alternates SHORT/LONG formats. It does not fact-check candidates, render episodes, reserve platform slots or publish. Human editorial review and source verification remain mandatory. Optionally pass `--existing-titles prior-titles.json` (a JSON array of strings) to suppress topics already covered.
 
+## Calendrier éditorial automatisé
+
+Le workflow GitHub Actions **Wealth Factory scheduled series planner** peut être lancé manuellement ou chaque lundi à 07:00 UTC. Il actualise Scout, sélectionne jusqu'à trois sujets distincts à partir de l'historique SQLite, puis produit un calendrier JSON, Markdown et iCalendar (series-calendar.ics) importable dans Google Calendar, Apple Calendar ou Outlook.
+
+Commande locale : python scripts/run_series.py --db data/wealth_factory.sqlite3 --start-date 2027-01-01 --episodes 3 --cadence-days 2 --output-dir out/series
+
+L'historique persiste les sujets planifiés pour empêcher leur réutilisation dans les calendriers suivants. Les événements ICS sont des journées entières marquées comme provisoires ; ils ne réservent aucun créneau sur YouTube ou un réseau social. Le workflow ne lance aucun rendu, ne programme aucune publication et ne publie rien. Chaque sujet reste à vérifier et à approuver humainement.
+
 ## Scene-level editing
 
 A rendered episode keeps a stable scene manifest with scene IDs, narration fingerprints, source visuals, voice files and rendered clips.
@@ -137,4 +145,4 @@ The exporter does not connect to platform accounts, upload, schedule, or publish
 - GitHub Actions quotas, concurrency, storage and artifact retention still apply.
 - The French Piper model and Wikimedia Commons lookups require outbound internet during the run.
 - The renderer is procedural 2D motion design, not cinematic text-to-video generation.
-- Automated topic discovery, persistent topic state, scheduled batch production and public platform publishing are not part of this manual workflow.
+- Weekly Scout-driven editorial calendar generation with persistent topic history and ICS export is available. Scheduled batch rendering and public platform publishing are not enabled.
