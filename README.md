@@ -1,5 +1,11 @@
 # Wealth Factory — GitHub-hosted video production
 
+This repository is the **Wealth Factory production project** within the wider Clipo multi-project portfolio. Clipo also includes **Ranked Arena**, a separate original 2D martial-arts animation project. The two projects share engineering practices only; their brands, characters, scripts, voices and assets stay separate.
+
+- Portfolio registry: [PROJECTS.md](PROJECTS.md)
+- Cross-project feature parity audit: [FACeless_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md)
+- Ranked Arena repository: [amaroufamadou-bot/ranked-arena-animation](https://github.com/amaroufamadou-bot/ranked-arena-animation)
+
 Wealth Factory production runs on temporary **GitHub-hosted Actions runners**. The repository prepares, validates, renders and stores review candidates; it does not automatically publish them.
 
 ## Cloud production
@@ -21,7 +27,7 @@ The runner is temporary; the artifact is retained for 14 days. No local Python, 
 Build a first-pass editorial brief from researched sources and claims that have already been written/reviewed by a human:
 
 ```bash
-python scripts/draft_episode.py --input research-spec.json --output episodes/my-topic/brief.json
+python scripts/draft_episode.py --input research-spec.json --output episodes/my-episode/brief.json
 ```
 
 The input JSON contains `title`, `audience`, `angle`, `cta`, `sources` and `claims`, plus an optional `domain` (finance, business, technology, history, sports, education, science, health, law, gaming, culture or travel). `pillar` is optional and defaults to `general`. Each claim needs an ID, exact claim wording and one or more IDs from `sources`. The drafter produces three hook alternatives and source-linked narration beats, while preserving the supplied claim wording. It attaches a domain profile with editorial focus, source priorities, visual vocabulary and human-review checks; the profile adapts planning, not the underlying renderer into a domain-specific expert. It is deterministic template-based drafting, **not an LLM and not autonomous research or fact-checking**. Health and legal topics require particularly careful qualified human review; no profile replaces professional advice. The output is checked by the existing brief validator; scripts shorter than the minimum are blocked. Human fact-check, originality review, editorial completion and release approval remain mandatory.
@@ -51,7 +57,7 @@ This writes `series-plan.json` and `series-calendar.md`. The planner deduplicate
 
 Le workflow GitHub Actions **Wealth Factory scheduled series planner** peut être lancé manuellement ou chaque lundi à 07:00 UTC. Il actualise Scout, sélectionne jusqu'à trois sujets distincts à partir de l'historique SQLite, puis produit un calendrier JSON, Markdown et iCalendar (series-calendar.ics) importable dans Google Calendar, Apple Calendar ou Outlook.
 
-Commande locale : python scripts/run_series.py --db data/wealth_factory.sqlite3 --start-date 2027-01-01 --episodes 3 --cadence-days 2 --output-dir out/series
+Commande locale : `python scripts/run_series.py --db data/wealth_factory.sqlite3 --start-date 2027-01-01 --episodes 3 --cadence-days 2 --output-dir out/series`
 
 L'historique persiste les sujets planifiés pour empêcher leur réutilisation dans les calendriers suivants. Les événements ICS sont des journées entières marquées comme provisoires ; ils ne réservent aucun créneau sur YouTube ou un réseau social. Le workflow ne lance aucun rendu, ne programme aucune publication et ne publie rien. Chaque sujet reste à vérifier et à approuver humainement.
 
@@ -88,8 +94,6 @@ python scripts/scene_editor.py --work-dir /path/to/extracted/episode --port 8765
 ```
 
 Open `http://127.0.0.1:8765` on the same computer. The page lists every scene, its narration, duration and current visual. Each scene can be regenerated with the native semantic animation or with a replacement PNG/JPG/WebP image (20 MB maximum). The editor previews the current episode and refreshed scenes, validates the selected scene ID, restricts asset paths and file types, and runs the mandatory QA after reassembly. It binds only to loopback; it is not exposed as a public service. Human review remains mandatory and nothing is published.
-
-
 
 ### Browser-based platform delivery
 
@@ -130,11 +134,11 @@ See [PUBLICATION_POLICY.md](PUBLICATION_POLICY.md) and [WEALTH_FACTORY_EDITORIAL
 Create three review-only 16:9 thumbnail concepts from different frames of a rendered episode. Supply one title (reused across three layouts) or repeat `--title` three times to compare title alternatives:
 
 ```bash
-python scripts/thumbnail_variants.py \\
-  --video work/<episode>/clipo-video.mp4 \\
-  --output-dir work/<episode>/thumbnails \\
-  --title "Construis ton filet de sécurité" \\
-  --title "Le budget qui te protège" \\
+python scripts/thumbnail_variants.py \
+  --video work/<episode>/clipo-video.mp4 \
+  --output-dir work/<episode>/thumbnails \
+  --title "Construis ton filet de sécurité" \
+  --title "Le budget qui te protège" \
   --title "Prépare-toi aux imprévus"
 ```
 
@@ -142,16 +146,16 @@ The cloud workflow runs this generator automatically after a successful render. 
 
 ## Multi-platform export packages
 
-After a video passes technical QA and human review, create separate handoff folders for YouTube Shorts, TikTok and Instagram Reels:
+After a video passes technical QA and human review, create separate handoff folders for YouTube Shorts, TikTok, Instagram Reels, Facebook Reels, Pinterest, Snapchat Spotlight and LinkedIn:
 
 ```bash
-python scripts/platform_export.py \\
-  --video work/<episode>/clipo-video.mp4 \\
-  --subtitles work/<episode>/subtitles.srt \\
-  --output work/<episode>/platform-exports \\
-  --title "Titre de la vidéo" \\
-  --caption "Texte de présentation relu" \\
-  --hashtag finance --hashtag budget \\
+python scripts/platform_export.py \
+  --video work/<episode>/clipo-video.mp4 \
+  --subtitles work/<episode>/subtitles.srt \
+  --output work/<episode>/platform-exports \
+  --title "Titre de la vidéo" \
+  --caption "Texte de présentation relu" \
+  --hashtag finance --hashtag budget \
   --disclosure "Contenu éducatif."
 ```
 
@@ -161,7 +165,7 @@ The exporter does not connect to platform accounts, upload, schedule, or publish
 
 ## Costs and limitations
 
-- The cloud renderer uses VoxCPM2 for French narration on the GitHub-hosted runner; it does not use Piper and does not consume paid AI-video generation credits.
+- The Wealth Factory cloud renderer uses VoxCPM2 for French narration on the GitHub-hosted runner; it does not use Piper and does not consume paid AI-video generation credits.
 - GitHub Actions quotas, concurrency, storage and artifact retention still apply.
 - VoxCPM2 model/package resolution and approved asset lookups require outbound internet during the run.
 - The renderer is procedural 2D motion design, not cinematic text-to-video generation.
@@ -169,7 +173,7 @@ The exporter does not connect to platform accounts, upload, schedule, or publish
 
 ## Product parity tracking
 
-See [FACELESS_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md) for the evidence-based feature comparison, scoring method and prioritized roadmap toward 90% capability coverage. The score is a repository-level estimate, not a quality or commercial-readiness certification.
+See [PROJECTS.md](PROJECTS.md) for the two-project Clipo portfolio and [FACeless_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md) for the cross-project evidence-based feature comparison, scoring method and prioritized roadmap toward 90% capability coverage. The score is a portfolio-level estimate, not a quality or commercial-readiness certification.
 
 ## Source-grounded script draft builder
 
