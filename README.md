@@ -10,7 +10,7 @@ Workflow: `.github/workflows/wealth-factory-cloud.yml`
 2. Open **Actions → Wealth Factory cloud production → Run workflow**.
 3. Enter the repository-relative path to the brief in `brief_path` (for example, `episodes/my-episode/brief.json`).
 4. The runner validates source-linked claims, fact-check and asset-rights declarations, checks originality against archived scripts, and enforces the editorial plan.
-5. The runner installs the pinned dependencies and downloads the French Piper `fr_FR-siwis-medium` voice model.
+5. The runner installs CPU-only PyTorch and VoxCPM2, then synthesizes the French narration on the GitHub-hosted runner. Adaptive, pitch-preserving tempo correction targets a maximum of 140 words per minute; the final measured pace still has to pass QA and human listening review.
 6. It renders the MP4, subtitles and metadata, then runs the existing technical and visual-proxy QA.
 7. After a successful technical QA, the runner also generates three branded 1280×720 thumbnail concepts from different video frames. Download the artifact from the completed workflow run; it includes the video, subtitles, contact sheet, QA report, research dossier, `editorial-plan.md` and the `thumbnails/` folder.
 
