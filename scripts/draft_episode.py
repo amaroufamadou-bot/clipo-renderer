@@ -34,14 +34,18 @@ def main() -> int:
             sources=spec.get("sources"),
             claims=spec.get("claims"),
             cta=spec.get("cta"),
-            episode_id=spec.get("episode_id"),\n            format=spec.get("format", "EXPLAINER"),
+            episode_id=spec.get("episode_id"),
+            format=spec.get("format", "EXPLAINER"),
         )
         errors, warnings = validate_brief(brief)
         if errors:
-            raise ValueError("Draft needs editorial completion before it can enter the pipeline:\n- " + "\n- ".join(errors))
+            raise ValueError("Draft needs editorial completion before it can enter the pipeline:
+- " + "
+- ".join(errors))
         destination = args.output.resolve()
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(json.dumps(brief, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        destination.write_text(json.dumps(brief, ensure_ascii=False, indent=2) + "
+", encoding="utf-8")
         print(f"DRAFT CREATED: {destination}")
         print(f"Hook alternatives: {len(brief['hook_options'])}")
         print(f"Source-linked narration beats: {len(brief['beats'])}")
