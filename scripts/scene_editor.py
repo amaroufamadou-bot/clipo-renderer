@@ -77,7 +77,7 @@ def srt_timestamp(seconds: float) -> str:
 
 def reorder_srt(raw: str, original_manifest: list[dict], ordered_manifest: list[dict]) -> str:
     """Move subtitle blocks with their scene; reject blocks crossing scene boundaries."""
-    pattern = re.compile(r"^(\d{2}:\d{2}:\d{2},\d{3}) --> (\d{2}:\d{2}:\d{2},\d{3})$")
+    pattern = re.compile(r"(\d{2}:\d{2}:\d{2},\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2},\d{3})")
     def seconds(stamp: str) -> float:
         h, m, rest = stamp.split(":")
         sec, ms = rest.split(",")
@@ -92,7 +92,7 @@ def reorder_srt(raw: str, original_manifest: list[dict], ordered_manifest: list[
         lines = block.splitlines()
         if len(lines) < 3:
             raise ValueError("Invalid SRT block; timeline reorder cancelled.")
-        match = pattern.match(lines[1].strip())
+        match = pattern.search(block)
         if not match:
             raise ValueError("Invalid SRT timestamp; timeline reorder cancelled.")
         start, end = map(seconds, match.groups())
