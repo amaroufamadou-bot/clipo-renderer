@@ -16,6 +16,16 @@ Workflow: `.github/workflows/wealth-factory-cloud.yml`
 
 The runner is temporary; the artifact is retained for 14 days. No local Python, FFmpeg or voice-model installation is required.
 
+## Source-grounded script drafting
+
+Build a first-pass editorial brief from researched sources and claims that have already been written/reviewed by a human:
+
+```bash
+python scripts/draft_episode.py --input research-spec.json --output episodes/my-topic/brief.json
+```
+
+The input JSON contains `title`, `pillar`, `audience`, `angle`, `cta`, `sources` and `claims`. Each claim needs an ID, exact claim wording and one or more IDs from `sources`. The drafter produces three hook alternatives and source-linked narration beats, while preserving the supplied claim wording. It is deterministic template-based drafting, **not an LLM and not autonomous research or fact-checking**. The output is checked by the existing brief validator; scripts shorter than the minimum are blocked. Human fact-check, originality review, editorial completion and release approval remain mandatory.
+
 ## Research Scout and series calendar
 
 The RSS/Atom Scout stores source-linked topic candidates in a local SQLite database. Configure explicitly approved HTTPS feed domains in `config/editorial-feeds.json`, then run:
