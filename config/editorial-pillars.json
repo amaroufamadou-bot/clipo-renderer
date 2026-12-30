@@ -1,15 +1,28 @@
 {
   "brand": "Wealth Factory",
-  "language": "en",
-  "format_priority": ["youtube-shorts", "instagram-reels", "tiktok"],
+  "language": "fr-FR",
+  "primary_audience": "Francophone beginners seeking practical personal-finance, business and income-skills education.",
+  "format_priority": ["youtube-shorts", "youtube-longform", "instagram-reels", "tiktok"],
   "pillars": [
-    {"id": "personal-finance", "share": 20, "focus": "Practical money habits, budgeting, saving and financial decisions."},
-    {"id": "business-building", "share": 20, "focus": "Small business systems, offers, customers and operations."},
-    {"id": "income-skills", "share": 25, "focus": "Transferable skills, portfolio building and realistic paths to paid work."},
+    {"id": "personal-finance", "share": 25, "focus": "Practical money habits, budgeting, saving and financial decisions explained with realistic examples."},
+    {"id": "business-building", "share": 15, "focus": "Small business systems, offers, customers and operations."},
+    {"id": "income-skills", "share": 20, "focus": "Transferable skills, portfolio building and realistic paths to paid work."},
     {"id": "entrepreneurship", "share": 15, "focus": "Validating ideas, pricing, sales and low-cost experiments."},
-    {"id": "financial-literacy", "share": 10, "focus": "Clear explanations of financial concepts without individualized investment advice."},
-    {"id": "case-studies", "share": 10, "focus": "Evidence-led business and creator case studies with sources and context."}
+    {"id": "financial-literacy", "share": 15, "focus": "Clear explanations of financial concepts without individualized investment advice."},
+    {"id": "case-studies", "share": 10, "focus": "Evidence-led business and creator case studies with sources, assumptions and context."}
   ],
+  "retention_standards": {
+    "opening_hook_target_seconds": 2,
+    "first_concrete_payoff_target_seconds": 8,
+    "visual_change_target_seconds": 3,
+    "required_devices": ["open-loop", "concrete-example", "visual-reveal"],
+    "resolve_open_loops_before_cta": true,
+    "no_intro_or_brand_animation_before_hook": true,
+    "no_artificial_urgency_or_unsubstantiated_promises": true,
+    "review_retention_at_24h_and_48h": true,
+    "compare_average_view_duration_and_viewed_vs_swiped": true,
+    "human_review_required": true
+  },
   "editorial_rules": {
     "original_angle_required": true,
     "primary_sources_required_for_numeric_claims": true,
