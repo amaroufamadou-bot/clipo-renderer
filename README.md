@@ -105,6 +105,10 @@ The verifier checks MP4 integrity and full decode, codecs, resolution, frame rat
 
 A technical PASS is not proof of factual accuracy, originality, artistic quality or monetization eligibility. REVIEW and FAIL outputs are blocked from release.
 
+## Final human release review
+
+Use the [50-point release review checklist](RELEASE_REVIEW_CHECKLIST.md) after technical QA. It covers channel packaging, originality and research, narration/audio, visual storytelling, rights, technical checks and exact-file publication authorization. It is an internal quality-control aid, not a guarantee of monetization or platform acceptance.
+
 ## Publication safeguards
 
 A successful render is never permission to publish. The existing policy still requires human review and exact-video approval. The optional YouTube path is private staging only; there is no automatic public or unlisted publication.
