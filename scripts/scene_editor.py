@@ -7,6 +7,7 @@ import html
 import json
 import mimetypes
 import sys
+import zipfile
 from email.parser import BytesParser
 from email.policy import default
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -18,6 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.regenerate_scene import regenerate, safe_asset, validate_episode_assets
+from scripts.platform_export import build_package
 
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -122,11 +124,34 @@ h1{{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}}h2{{margin:0 0 14px}}p{{margi
 select,input[type=file]{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}}
 button{{width:100%;border:0;border-radius:8px;padding:12px;background:var(--orange);color:#182332;font-weight:800;cursor:pointer}}
 .final{{margin-top:24px}}.final video{{width:100%;max-height:70vh;background:#000}}
+.export form{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}}
+textarea{{display:block;width:100%;margin-top:6px;background:#0b1724;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px;font:inherit}}
 footer{{padding:18px;color:var(--muted);font-size:12px}}
 @media(max-width:500px){{.scene{{padding:10px}}.preview{{height:190px}}}}
 </style></head>
 <body><header><h1>Wealth Factory — Éditeur de scènes</h1><div class="sub">{title} · {len(manifest)} scènes · Interface locale uniquement</div></header>
-<main><div class="notice">{notice}</div><div class="grid">{''.join(cards)}</div>{video}</main>
+<main><div class="notice">{notice}</div><div class="grid">{''.join(cards)}</div>{video}
+
+<section class="final export">
+  <h2>Préparer les exports multiplateformes</h2>
+  <p class="sub">Crée des dossiers de livraison YouTube Shorts, TikTok et Instagram Reels. Rien n'est envoyé ni publié.</p>
+  <form action="/export" method="post" enctype="multipart/form-data">
+    <label>Titre
+      <input name="title" maxlength="100" required value="{title}">
+    </label>
+    <label>Description / légende
+      <textarea name="caption" rows="4" required placeholder="Résumé clair de la vidéo, avec sa promesse et son contexte."></textarea>
+    </label>
+    <label>Hashtags (séparés par des virgules)
+      <input name="hashtags" placeholder="finance, budget, WealthFactory">
+    </label>
+    <label>Divulgation (facultative)
+      <input name="disclosure" placeholder="Contenu réalisé avec l'aide de l'IA…">
+    </label>
+    <button type="submit">Générer les 3 packs de livraison</button>
+  </form>
+</section>
+</main>
 <footer>Les scènes régénérées sont réassemblées et soumises à la QA technique. Une revue humaine du contenu, des droits et du rendu final reste obligatoire. Aucune publication n'est effectuée.</footer>
 </body></html>"""
 
@@ -166,6 +191,10 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
                 asset = safe_asset(self.episode_dir, relative)
             elif parsed.path == "/video":
                 asset = safe_asset(self.episode_dir, "clipo-video.mp4")
+            elif parsed.path == "/export.zip":
+                asset = safe_asset(self.episode_dir, "platform-exports.zip")
+                self.send_body(200, asset.read_bytes(), "application/zip")
+                return
             else:
                 self.send_body(404, b"Not found", "text/plain; charset=utf-8")
                 return
@@ -175,7 +204,8 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
             self.send_body(404, b"Asset not found", "text/plain; charset=utf-8")
 
     def do_POST(self) -> None:
-        if urlparse(self.path).path != "/regenerate":
+        route = urlparse(self.path).path
+        if route not in {"/regenerate", "/export"}:
             self.send_body(404, b"Not found", "text/plain; charset=utf-8")
             return
         try:
@@ -183,6 +213,25 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
             if length <= 0 or length > MAX_UPLOAD_BYTES:
                 raise ValueError("Invalid request size.")
             fields, upload = parse_multipart(self.headers.get("Content-Type", ""), self.rfile.read(length))
+            if route == "/export":
+                metadata, _ = load_episode(self.episode_dir)
+                video = safe_asset(self.episode_dir, "clipo-video.mp4")
+                subtitles = safe_asset(self.episode_dir, "subtitles.srt")
+                title = fields.get("title", "").strip()
+                caption = fields.get("caption", "").strip()
+                hashtags = [tag.strip() for tag in fields.get("hashtags", "").split(",") if tag.strip()]
+                disclosure = fields.get("disclosure", "").strip()
+                output = self.episode_dir.parent / f"{self.episode_dir.name}-platform-exports"
+                build_package(video, subtitles, output, title, caption, hashtags, disclosure)
+                archive = self.episode_dir / "platform-exports.zip"
+                temporary = archive.with_suffix(".zip.tmp")
+                with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as bundle:
+                    for item in sorted(output.rglob("*")):
+                        if item.is_file() and not item.is_symlink():
+                            bundle.write(item, item.relative_to(output.parent))
+                temporary.replace(archive)
+                self.send_page(200, "Les trois packs sont prêts. Téléchargement : /export.zip — rien n'a été publié.")
+                return
             scene_id = fields.get("scene_id", "")
             mode = fields.get("mode", "")
             _, manifest = load_episode(self.episode_dir)
