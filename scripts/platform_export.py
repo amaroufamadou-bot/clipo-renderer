@@ -55,6 +55,27 @@ PLATFORMS = {
     },
 }
 
+LANDSCAPE_PLATFORMS = {
+    "youtube_video": {
+        "display_name": "YouTube — vidéo standard",
+        "caption_file": "description.txt",
+        "metadata_file": "youtube-video.json",
+        "guidance": "Horizontal long-form package. Verify title, chapters, thumbnail, disclosure and music rights in YouTube Studio before upload.",
+    },
+    "facebook_video": {
+        "display_name": "Facebook — vidéo paysage",
+        "caption_file": "description.txt",
+        "metadata_file": "facebook-video.json",
+        "guidance": "Horizontal feed-video handoff. Review current duration, aspect ratio, rights and account requirements in Meta before upload.",
+    },
+    "linkedin_video": {
+        "display_name": "LinkedIn — vidéo paysage",
+        "caption_file": "post.txt",
+        "metadata_file": "linkedin-video.json",
+        "guidance": "Horizontal professional video post handoff. Review audience, caption, accessibility and current account requirements in LinkedIn before upload.",
+    },
+}
+
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -111,7 +132,7 @@ def validate_srt(path: Path) -> dict:
     return {"subtitle_cue_count": len(cues), "subtitle_sha256": sha256(path)}
 
 
-def validate_inputs(video: Path, subtitles: Path, title: str, caption: str, hashtags: list[str], output: Path) -> dict:
+def validate_inputs(video: Path, subtitles: Path, title: str, caption: str, hashtags: list[str], output: Path, aspect: str = "portrait") -> dict:
     if not video.is_file() or video.suffix.lower() != ".mp4":
         raise ValueError("A valid source MP4 is required.")
     if not subtitles.is_file() or subtitles.suffix.lower() != ".srt":
@@ -135,23 +156,29 @@ def validate_inputs(video: Path, subtitles: Path, title: str, caption: str, hash
         raise ValueError("Output directory cannot overwrite or contain the source video.")
     if output.exists() and any(output.iterdir()):
         raise ValueError("Output directory must be empty; existing export packages are never overwritten.")
+    if aspect not in {"portrait", "landscape"}:
+        raise ValueError("Aspect must be portrait or landscape.")
     info = probe_video(video)
-    if info["width"] < 720 or info["height"] < 1280 or info["height"] <= info["width"]:
-        raise ValueError("Video must be portrait and at least 720×1280.")
+    if aspect == "portrait":
+        if info["width"] < 720 or info["height"] < 1280 or info["height"] <= info["width"]:
+            raise ValueError("Video must be portrait and at least 720×1280.")
+    elif info["width"] < 1280 or info["height"] < 720 or info["width"] <= info["height"]:
+        raise ValueError("Video must be landscape and at least 1280×720.")
     if info["video_codec"] != "h264":
         raise ValueError("Video must use H.264 for this compatibility-first export preset.")
-    return {**info, **subtitle_info, "hashtags": clean_tags}
+    return {**info, **subtitle_info, "hashtags": clean_tags, "aspect": aspect}
 
 
 def build_package(video: Path, subtitles: Path, output: Path, title: str, caption: str,
-                  hashtags: list[str], disclosure: str = "") -> dict:
-    info = validate_inputs(video, subtitles, title, caption, hashtags, output)
+                  hashtags: list[str], disclosure: str = "", aspect: str = "portrait") -> dict:
+    info = validate_inputs(video, subtitles, title, caption, hashtags, output, aspect)
     output.mkdir(parents=True, exist_ok=True)
     video_hash = sha256(video)
     caption_text = caption.strip()
     tags_text = " ".join("#" + tag for tag in info["hashtags"])
     packages = {}
-    for key, spec in PLATFORMS.items():
+    selected_platforms = PLATFORMS if aspect == "portrait" else LANDSCAPE_PLATFORMS
+    for key, spec in selected_platforms.items():
         folder = output / key
         folder.mkdir()
         shutil.copy2(video, folder / "video.mp4")
@@ -205,9 +232,11 @@ def main() -> int:
     parser.add_argument("--caption", required=True)
     parser.add_argument("--hashtag", action="append", default=[])
     parser.add_argument("--disclosure", default="", help="Optional disclosure text reviewed by a human.")
+    parser.add_argument("--aspect", choices=("portrait", "landscape"), default="portrait",
+                        help="Choose the matching short-form or horizontal long-form delivery profile.")
     args = parser.parse_args()
     try:
-        manifest = build_package(args.video, args.subtitles, args.output, args.title, args.caption, args.hashtag, args.disclosure)
+        manifest = build_package(args.video, args.subtitles, args.output, args.title, args.caption, args.hashtag, args.disclosure, args.aspect)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         raise SystemExit("EXPORT BLOCKED: " + str(exc))
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
