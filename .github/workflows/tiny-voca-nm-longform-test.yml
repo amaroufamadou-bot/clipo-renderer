@@ -1,0 +1,91 @@
+name: Long-form French narration test — tiny-voca NM
+
+on:
+  push:
+    paths:
+      - ".github/workflows/tiny-voca-nm-longform-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  longform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install eSpeak NG
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng
+      - name: Install CPU inference dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "tiny-voca @ git+https://github.com/yoch/tiny-voca@french-v2" huggingface-hub soundfile numpy
+      - name: Download French model weights
+        run: hf download ymelka/tiny-voca-french --local-dir tiny-voca-french
+      - name: Generate long French narration
+        run: |
+          CHECKPOINT="$(find tiny-voca-french -type f -name 'tiny-voca-french.pt' -print -quit)"
+          test -n "$CHECKPOINT"
+          cat > longform-script.txt <<'SCRIPT'
+          Construire une sécurité financière ne consiste pas à devenir riche du jour au lendemain. Il s'agit d'abord de reprendre le contrôle de ses décisions. Quand chaque euro est déjà affecté avant même d'avoir été reçu, le moindre imprévu peut provoquer une difficulté. Une facture oubliée, une réparation nécessaire ou une baisse temporaire de revenus suffit parfois à déséquilibrer plusieurs semaines.
+
+          La première étape est donc de comprendre précisément où va l'argent. Pendant un mois, note les dépenses fixes, les dépenses variables et les achats exceptionnels. Ne cherche pas à te juger. Le but est simplement d'obtenir une photographie honnête de ta situation. Classe ensuite les dépenses selon leur importance : logement, alimentation, transport, assurances, abonnements et loisirs. Cette distinction permet de repérer les dépenses qui peuvent être ajustées sans fragiliser les besoins essentiels.
+
+          La deuxième étape consiste à définir une réserve de précaution adaptée à ta réalité. Il n'existe pas un montant universel qui conviendrait à tout le monde. Une personne aux revenus réguliers et une personne dont les revenus varient n'ont pas les mêmes contraintes. Commence par un objectif atteignable. Même une petite réserve peut éviter de recourir immédiatement au crédit pour une dépense urgente. Augmente progressivement cet objectif lorsque ton budget le permet.
+
+          La troisième étape est d'organiser l'épargne. Si possible, programme un virement automatique après l'arrivée de tes revenus. Choisis une somme qui ne t'oblige pas à découvert et que tu peux maintenir dans la durée. Si le mois est difficile, adapte le montant plutôt que de compromettre les dépenses indispensables. La régularité est plus importante qu'un effort spectaculaire suivi d'un abandon.
+
+          Il faut également distinguer l'épargne de précaution de l'investissement. L'argent destiné aux urgences doit rester disponible et ne pas dépendre des fluctuations des marchés. L'investissement répond à un autre objectif, généralement plus long terme, et comporte un risque de perte en capital. Ne place donc pas l'argent dont tu pourrais avoir besoin rapidement dans un actif volatil simplement parce qu'un rendement potentiel paraît attractif.
+
+          Ensuite, examine tes dettes et tes frais récurrents. Vérifie les taux, les échéances et les éventuels frais de retard. Pour les crédits coûteux, compare les solutions de remboursement en tenant compte des pénalités et de ta trésorerie. Méfie-toi des promesses de gains rapides, des rendements garantis anormalement élevés et des offres qui exigent un paiement immédiat. Une décision financière solide doit pouvoir être expliquée clairement et vérifiée.
+
+          Enfin, transforme ce suivi en habitude simple. Une fois par semaine, vérifie les opérations et les dépenses à venir. Une fois par mois, compare le budget prévu au budget réel. Si un poste dépasse, cherche la cause avant de modifier tous tes objectifs. Si tu reçois une rentrée exceptionnelle, décide à l'avance quelle part servira aux besoins immédiats, à la réserve et aux projets futurs.
+
+          La progression financière est rarement linéaire. Certains mois seront meilleurs que d'autres. L'essentiel est de construire un système réaliste, de garder une marge de sécurité et de prendre des décisions que tu comprends. Commence par une action concrète aujourd'hui : identifier une dépense, fixer un premier objectif d'épargne ou programmer un virement raisonnable. Puis répète cette action. C'est cette discipline, plus que les promesses spectaculaires, qui peut améliorer durablement ta situation. Abonne-toi à Wealth Factory pour apprendre à mieux gérer ton argent et construire tes projets avec méthode.
+          SCRIPT
+          python -m tiny_voca.infer --checkpoint "$CHECKPOINT" --voice NM --speed 0.96 --text "$(cat longform-script.txt)" --output audition-tiny-voca-nm-longform.wav
+          python - <<'PY'
+          import json, soundfile as sf, numpy as np
+          path = "audition-tiny-voca-nm-longform.wav"
+          x, sr = sf.read(path, always_2d=True)
+          duration = len(x) / sr
+          peak = float(np.max(np.abs(x)))
+          rms = float(np.sqrt(np.mean(x*x)))
+          frame = int(sr * 0.1)
+          rms_frames = [float(np.sqrt(np.mean(x[i:i+frame]**2))) for i in range(0, len(x)-frame+1, frame)]
+          near_silent_fraction = sum(v < 1e-4 for v in rms_frames) / max(1, len(rms_frames))
+          report = {
+            "engine": "tiny-voca-french-v2",
+            "voice": "NM",
+            "license": "Apache-2.0",
+            "sample_rate_hz": sr,
+            "channels": x.shape[1],
+            "duration_seconds": round(duration, 2),
+            "peak": round(peak, 5),
+            "rms": round(rms, 5),
+            "near_silent_100ms_frame_fraction": round(near_silent_fraction, 4),
+            "production_changed": False
+          }
+          with open("tiny-voca-nm-longform-report.json", "w") as f:
+            json.dump(report, f, indent=2)
+          print(json.dumps(report, indent=2))
+          if sr != 24000 or x.shape[1] != 1 or duration < 150 or duration > 480 or peak >= 1.0:
+            raise SystemExit("Long-form audio failed technical acceptance bounds.")
+          PY
+      - name: Upload long-form audition
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiny-voca-nm-longform-audition
+          path: |
+            audition-tiny-voca-nm-longform.wav
+            tiny-voca-nm-longform-report.json
+            longform-script.txt
+          if-no-files-found: error
+          retention-days: 7
