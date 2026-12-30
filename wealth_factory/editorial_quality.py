@@ -21,7 +21,19 @@ def validate_editorial_quality(brief: Any) -> list[str]:
     if not isinstance(plan, dict):
         return ["Editorial quality gate: required editorial_plan object is missing."]
 
-    domain = brief.get("domain")\n    profile = plan.get("domain_profile")\n    if domain not in SUPPORTED_DOMAINS or not isinstance(profile, dict) or profile.get("domain") != domain:\n        errors.append("Editorial plan: a matching supported domain_profile is required.")\n    else:\n        for field in ("editorial_focus", "source_priority", "visual_vocabulary", "human_checks"):\n            value = profile.get(field)\n            if not value or (isinstance(value, list) and not all(isinstance(item, str) and item.strip() for item in value)):\n                errors.append(f"Editorial plan: domain_profile.{field} must be populated.")\n        if profile.get("human_review_required") is not True:\n            errors.append("Editorial plan: domain profile must require human review.")\n\n    fmt = plan.get("format")
+    domain = brief.get("domain")
+    profile = plan.get("domain_profile")
+    if domain not in SUPPORTED_DOMAINS or not isinstance(profile, dict) or profile.get("domain") != domain:
+        errors.append("Editorial plan: a matching supported domain_profile is required.")
+    else:
+        for field in ("editorial_focus", "source_priority", "visual_vocabulary", "human_checks"):
+            value = profile.get(field)
+            if not value or (isinstance(value, list) and not all(isinstance(item, str) and item.strip() for item in value)):
+                errors.append(f"Editorial plan: domain_profile.{field} must be populated.")
+        if profile.get("human_review_required") is not True:
+            errors.append("Editorial plan: domain profile must require human review.")
+
+    fmt = plan.get("format")
     if not isinstance(fmt, str) or fmt not in FORMATS:
         errors.append("Editorial plan: format must be one of " + ", ".join(sorted(FORMATS)) + ".")
 
