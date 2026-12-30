@@ -11,7 +11,7 @@ A capability receives its full weight only when the repository contains an imple
 | Capability | Weight | Current evidence | Status | Credit |
 |---|---:|---|---|---:|
 | Topic discovery and research | 8 | RSS/Atom Scout, topic classification, freshness/deduplication, HTTPS source extraction, claim-to-source validation, official-source rules and research dossier; no autonomous factual verification | Partial | 7 |
-| Script authoring, structuring and validation | 10 | Structured briefs include hooks, narration beats, CTAs, source-linked claims, originality screening, editorial quality gates and compilation into narration/render input; AI-generated script/hook authoring is not implemented | Partial | 4 |
+| Script authoring, structuring and validation | 10 | Structured briefs plus a tested deterministic drafting CLI that creates three hook options and source-linked narration beats from human-reviewed claims; no LLM-authored research or scripts | Partial | 6 |
 | Voice generation and voice choice | 10 | VoxCPM2 CPU synthesis, adaptive pitch-preserving pacing and narration checks; no validated naturalness test or user-selectable voice library/voice cloning | Partial | 4 |
 | Visual generation and scene variety | 10 | Procedural topic-aware motion scenes, image/video assets and scene-level regeneration in the editor; no equivalent multi-model visual generation service | Partial | 6 |
 | Captions and subtitles | 5 | SRT generation, validation, cue count/hash and export packaging | Implemented | 5 |
@@ -24,13 +24,13 @@ A capability receives its full weight only when the repository contains an imple
 | Long-form production | 5 | SHORT/LONG planning, narration and render path exist; end-to-end long-form success and pacing still need a successful full render and human review | Partial | 3 |
 | Natural-language AI editor/agent | 4 | No verified conversational editing agent | Missing | 0 |
 | API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
-| **Total** | **100** | | | **50 / 100** |
+| **Total** | **100** | | | **52 / 100** |
 
 ## Current estimate
 
-**50% repository-level feature coverage** against the selected Faceless.so capability set.
+**52% repository-level feature coverage** against the selected Faceless.so capability set.
 
-This is a code-evidence correction of the previous audit, not a claim that ten percentage points of new code were just implemented. The previous 40-point estimate under-credited existing local editor controls and the source-linked script-authoring pipeline. The corrected 50-point estimate is not a statement that CLIPO is 50% of the quality of Faceless.so. It still lacks AI-generated script/hook authoring, a hosted Studio, direct publishing, a natural-language editing agent, and a multi-user SaaS layer.
+The previous 50-point estimate is retained as the baseline. Two points are added for the newly implemented, tested deterministic drafting workflow. This is not a statement that CLIPO is 52% of the quality of Faceless.so. It still lacks AI-generated script/hook authoring, a hosted Studio, direct publishing, a natural-language editing agent, and a multi-user SaaS layer.
 
 ## Priority path toward 90%
 
