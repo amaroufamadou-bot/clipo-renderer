@@ -60,22 +60,36 @@ def font(size,bold=False):
  return ImageFont.truetype(str(font_path(bold)),size)
 def clean(s): return re.sub(r"\s+"," ",s or "").strip()
 def split_script(script):
- # Shorter visual beats create more frequent scene changes without chopping words.
+ # Keep complete thoughts together. The former 52-55 character limit split
+ # French sentences into fragments ("ton mois.", "Sans réserve,") and created
+ # too many sub-second shots. Prefer full sentences; split only long clauses.
  parts=[clean(x) for x in re.split(r"\n+|(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])",script) if clean(x)]
  out=[]
- for p in parts:
-  if len(p)<=55:
-   out.append(p); continue
-  clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",p) if clean(x)]
+ max_chars=112
+ for part in parts:
+  if len(part)<=max_chars:
+   out.append(part); continue
+  clauses=[clean(x) for x in re.split(r"(?<=[,;:])\s+",part) if clean(x)]
+  current=""
   for clause in clauses:
-   if len(clause)<=55: out.append(clause); continue
-   words=clause.split(); chunk=""
-   for word in words:
-    candidate=(chunk+" "+word).strip()
-    if len(candidate)>52 and chunk:
-     out.append(chunk); chunk=word
-    else: chunk=candidate
-   if chunk: out.append(chunk)
+   if len(clause)>max_chars:
+    words=clause.split(); pieces=[]; piece=""
+    for word in words:
+     candidate=(piece+" "+word).strip()
+     if len(candidate)>max_chars and piece:
+      pieces.append(piece); piece=word
+     else:
+      piece=candidate
+    if piece: pieces.append(piece)
+   else:
+    pieces=[clause]
+   for piece in pieces:
+    candidate=(current+" "+piece).strip()
+    if len(candidate)>max_chars and current:
+     out.append(current); current=piece
+    else:
+     current=candidate
+  if current: out.append(current)
  return out
 def story_role(phrase, index, total):
  # Build an intentional explanatory arc and recognize French narrative signals.
