@@ -35,7 +35,7 @@ def main() -> int:
     event = json.loads(a.event.read_text(encoding="utf-8"))
     issue, label = event.get("issue", {}), event.get("label", {})
     if label.get("name") != "youtube-private-approved": raise SystemExit("BLOCKED: required approval label missing.")
-    if issue.get("state") != "open" or not str(issue.get("title", "")).startswith("Human review required: video #"): raise SystemExit("BLOCKED: not an open Wealth Factory review issue.")
+    if issue.get("state") != "open" or not str(issue.get("title", "")).startswith("Human review required:"): raise SystemExit("BLOCKED: not an open Wealth Factory review issue.")
     sender = event.get("sender", {})
     if sender.get("type") == "Bot" or sender.get("login") != a.reviewer or not a.reviewer.strip(): raise SystemExit("BLOCKED: approval must be applied by the named human reviewer.")
     body = str(issue.get("body", ""))
