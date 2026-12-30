@@ -38,6 +38,10 @@ class SourceGroundedDraftTests(unittest.TestCase):
         self.assertEqual(validate_editorial_quality(draft), [])
         self.assertEqual(validate_brief(draft)[0], [])
         self.assertTrue(all(b["visual_direction"] for b in draft["beats"]))
+        self.assertTrue(all(b["estimated_duration_seconds"] >= 2.5 for b in draft["beats"]))
+        pacing = draft["editorial_plan"]["narration_pacing"]
+        self.assertEqual(pacing["target_words_per_minute"], 125)
+        self.assertEqual(pacing["estimated_word_count"], sum(b["word_count"] for b in draft["beats"]))
         self.assertTrue(draft["editorial_plan"]["voice_and_audio"]["human_review_required"])
 
     def test_supports_multiple_editorial_formats(self):
@@ -55,7 +59,9 @@ class SourceGroundedDraftTests(unittest.TestCase):
             visuals = (path / "visual-directions.md").read_text(encoding="utf-8")
             self.assertIn("DOCUMENTARY", plan)
             self.assertIn("Human review required: YES", plan)
+            self.assertIn("Target pace: 125 words/minute", plan)
             self.assertIn("Claim IDs: c1", visuals)
+            self.assertIn("Estimated duration:", visuals)
             self.assertIn("métaphore visuelle", visuals)
 
     def test_rejects_unknown_editorial_format(self):
