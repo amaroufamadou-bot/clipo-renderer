@@ -20,6 +20,8 @@ jobs:
           python-version: "3.11"
       - name: Install CPU PyTorch and VoxCPM2
         run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
           python -m pip install --upgrade pip
           python -m pip install torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
           python -m pip install voxcpm soundfile huggingface_hub
@@ -31,24 +33,24 @@ jobs:
           print("torchaudio:", torchaudio.__version__)
           assert torch.version.cuda is None
           PY
-      - name: Generate original French male voice (CPU, no reference cloning)
+      - name: Generate original French male voice and slower audition
         env:
           HF_HUB_ENABLE_HF_TRANSFER: "1"
         run: |
           mkdir -p audition
           cat > audition/script.txt <<'SCRIPT'
           En 2027, la différence ne se fera pas seulement sur ce que tu gagnes, mais sur ce que tu arrives à conserver et à construire. Beaucoup de personnes cherchent la bonne opportunité avant même d'avoir organisé leurs finances. Pourtant, une stratégie solide commence par des bases simples : comprendre ses dépenses, protéger sa trésorerie et prendre des décisions que l'on peut expliquer.
-          
+
           Première règle : ne confonds pas vitesse et précipitation. Une promesse de rendement spectaculaire ne remplace jamais une analyse. Vérifie les informations, compare les risques et refuse les décisions prises sous pression. Ton argent doit servir un objectif précis, pas suivre chaque tendance.
-          
+
           Deuxième règle : construis un système que tu peux tenir dans la durée. Un budget réaliste, une épargne régulière et un suivi mensuel valent mieux qu'un plan parfait abandonné après deux semaines. Commence petit, mesure tes progrès et ajuste quand ta situation évolue.
-          
+
           Troisième règle : développe tes compétences. Savoir vendre, communiquer, analyser des chiffres ou utiliser les bons outils peut augmenter ta valeur sur le marché du travail et dans tes projets. La progression financière est rarement instantanée. Elle vient souvent de décisions répétées, de connaissances vérifiées et d'une exécution constante.
-          
+
           Chez Wealth Factory, l'objectif est simple : comprendre l'argent, repérer les opportunités sérieuses et éviter les erreurs coûteuses. Avance avec méthode, garde ton esprit critique et construis quelque chose de durable.
           SCRIPT
           python - <<'PY'
-          import json, time
+          import json, subprocess, time
           from pathlib import Path
           import torch
           import soundfile as sf
@@ -72,31 +74,51 @@ jobs:
               cfg_value=2.0,
               inference_timesteps=10,
           )
-          output = "audition/voxcpm2-french-male-original.wav"
-          sf.write(output, wav, model.tts_model.sample_rate)
-          info = sf.info(output)
+          raw_output = "audition/voxcpm2-french-male-original.wav"
+          sf.write(raw_output, wav, model.tts_model.sample_rate)
+          raw_info = sf.info(raw_output)
+
+          # Slow the delivery by 15% while preserving pitch and voice timbre.
+          slow_output = "audition/voxcpm2-french-male-slower-0.85x.wav"
+          subprocess.run([
+              "ffmpeg", "-y", "-i", raw_output,
+              "-filter:a", "atempo=0.85",
+              "-c:a", "pcm_s16le", slow_output
+          ], check=True, capture_output=True, text=True)
+          slow_info = sf.info(slow_output)
+
           report = {
               "engine": "VoxCPM2",
               "voice": "original designed male French narrator; no reference voice used",
               "license": "Apache-2.0",
               "device": "CPU",
-              "sample_rate_hz": info.samplerate,
-              "channels": info.channels,
-              "duration_seconds": round(info.duration, 2),
+              "original": {
+                  "sample_rate_hz": raw_info.samplerate,
+                  "channels": raw_info.channels,
+                  "duration_seconds": round(raw_info.duration, 2)
+              },
+              "slower_version": {
+                  "method": "FFmpeg atempo=0.85; pitch-preserving time stretch",
+                  "sample_rate_hz": slow_info.samplerate,
+                  "channels": slow_info.channels,
+                  "duration_seconds": round(slow_info.duration, 2)
+              },
               "generation_seconds": round(time.time()-started, 2),
               "production_changed": False,
               "human_voice_approval": "pending"
           }
           Path("audition/report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
           print(json.dumps(report, indent=2, ensure_ascii=False))
-          if info.duration < 25 or info.duration > 180 or info.channels != 1:
-              raise SystemExit("Audio failed technical acceptance bounds.")
+          if raw_info.duration < 25 or raw_info.duration > 180 or raw_info.channels != 1:
+              raise SystemExit("Original audio failed technical acceptance bounds.")
+          if slow_info.duration <= raw_info.duration or slow_info.channels != 1:
+              raise SystemExit("Slower audio failed technical acceptance bounds.")
           PY
       - name: Upload audition
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: voxcpm2-french-original-voice-audition
+          name: voxcpm2-french-original-voice-audition-slower
           path: audition/
           if-no-files-found: warn
           retention-days: 7
