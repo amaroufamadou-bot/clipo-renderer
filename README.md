@@ -117,11 +117,11 @@ A technical PASS is not proof of factual accuracy, originality, artistic quality
 
 ## Final human release review
 
-Use the [50-point release review checklist](RELEASE_REVIEW_CHECKLIST.md) after technical QA. It covers channel packaging, originality and research, narration/audio, visual storytelling, rights, technical checks and exact-file publication authorization. It is an internal quality-control aid, not a guarantee of monetization or platform acceptance.
+Use the [50-point release review checklist](RELEASE_REVIEW_CHECKLIST.md) after technical QA. The guarded private-staging path now requires a structured JSON review containing all 50 numbered items (PASS, FIX or N/A with a reason); FIX blocks release and critical rights, factuality, technical and publication checks cannot be N/A. The exact MP4 SHA-256, named reviewer, timezone-aware review timestamp, completed fact-check, originality review, asset/music rights evidence and audio continuity/silence checks are validated again by the package builder and uploader. It is an internal quality-control aid, not a guarantee of monetization or platform acceptance.
 
 ## Publication safeguards
 
-A successful render is never permission to publish. The existing policy still requires human review and exact-video approval. The optional YouTube path is private staging only; there is no automatic public or unlisted publication.
+A successful render is never permission to publish. The existing policy requires human review, complete release clearance and exact-video/metadata hash approval. The optional YouTube path is private staging only; there is no automatic public or unlisted publication.
 
 See [PUBLICATION_POLICY.md](PUBLICATION_POLICY.md) and [WEALTH_FACTORY_EDITORIAL_STANDARD.md](WEALTH_FACTORY_EDITORIAL_STANDARD.md).
 
