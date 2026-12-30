@@ -191,7 +191,7 @@ def frame(t,duration,job):
    txt(d,"TON COURAGE M'IMPRESIONNE.",(220,580),13,INK)
  # scene 5: alliance and next threat
  else:
-  q=(t-45)/(duration-45)
+  q=(t-48)/(duration-48)
   panel(d,"ILS FONT ÉQUIPE","DEUX ALLIÉS. UN MÊME OBJECTIF.")
   draw_person(d,205,790,"bruce",1,1.0)
   draw_person(d,355,790,"ally",1,1.0)
@@ -222,18 +222,21 @@ def main():
  slug=re.sub(r"[^a-z0-9]+","-",title.lower()).strip("-")[:48]
  mp4=OUT/(slug+".mp4"); poster=OUT/(slug+".jpg"); meta=OUT/(slug+".json"); srt=OUT/(slug+".srt")
  beats=[
-  ("Dans cette arène, chaque combattant porte son rang au-dessus de la tête. Bruce commence à la toute dernière place : huit cents millions.",0,8),
-  ("Son adversaire est classé cinq millions. Le combat commence. Bruce observe, esquive et attend la bonne ouverture.",8,15),
-  ("Une attaque fuse. Il se baisse, pivote, puis déclenche une contre-attaque précise. L’impact est décisif : Bruce remporte le duel.",15,34),
-  ("Une combattante s’approche. Son rang : quatre mille. Elle respecte son courage. Ils échangent quelques mots et décident de faire équipe.",34,45),
-  ("À deux, ils regardent le classement. Le rang numéro un paraît inaccessible. Mais leur aventure ne fait que commencer.",45,duration)
+  ("Dans cette arène, chaque combattant porte son rang au-dessus de la tête. Bruce Lee commence au tout dernier rang : 800 000 000. Son premier adversaire est classé 5 000 000.",0,11),
+  ("Il le provoque. Bruce accepte le duel. Le gong retentit : le combat commence. Les tribunes explosent de surprise.",11,19),
+  ("L'adversaire fonce avec puissance. Bruce esquive le premier coup et observe son rythme. Il pivote, évite une nouvelle attaque, puis lance une contre-attaque précise. L'impact est décisif : son rival tombe. Le classement s'actualise. Bruce vient de gagner des places.",19,38),
+  ("Une combattante s'avance. Son rang : 4 000. Elle respecte son sang-froid. Ils échangent quelques mots et décident de faire équipe.",38,48),
+  ("Ensemble, ils regardent le classement mondial. Le rang numéro un semble inaccessible. Mais Bruce n'est plus seul. Leur prochaine épreuve commence maintenant.",48,duration)
  ]
  # Use a single French narrator for the entire story.
  with tempfile.TemporaryDirectory() as td:
   td=Path(td); wav=td/"narration.wav"; silent=td/"silent.mp4"; frames=td/"frames"; frames.mkdir()
-  subprocess.run(["espeak-ng","-v","fr-fr","-s","142","-p","38","-a","175","-w",str(wav),narration],check=True)
+  subprocess.run(["espeak-ng","-v","fr-fr","-s","130","-p","38","-a","175","-w",str(wav),narration],check=True)
   probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(wav)],capture_output=True,text=True,check=True)
   audio_len=float(probe.stdout.strip())
+  if not 50.0 <= audio_len <= 65.0:
+   raise RuntimeError(f"Narration duration {audio_len:.1f}s is outside the 50–65s target; refusing a truncated or padded render.")
+  duration=audio_len
   total=int(duration*FPS)
   for i in range(total):
    t=i/FPS
