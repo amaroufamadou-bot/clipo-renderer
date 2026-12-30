@@ -17,8 +17,12 @@ on:
       - "episodes/06-filet-securite-2027/brief.json"
       - "render.py"
       - "motion_scene.py"
-      - "scripts/**"
-      - "tests/**"
+      - "scripts/run_local.py"
+      - "scripts/prepare_approved_episode.py"
+      - "scripts/preflight.py"
+      - "wealth_factory/**"
+      - "requirements.txt"
+      - "requirements-tts.txt"
       - ".github/workflows/wealth-factory-cloud.yml"
 
 permissions:
