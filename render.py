@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clipo cloud renderer: English narration + animated editorial motion design."""
+"""Wealth Factory French narration renderer using the approved VoxCPM2 voice."""
 from __future__ import annotations
 import json, os, re, subprocess, sys, wave, math, hashlib
 from functools import lru_cache
@@ -9,8 +9,6 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 ROOT=Path(__file__).parent
 OUT=Path(os.environ.get("CLIPO_OUTPUT_DIR",str(ROOT/"output")))
-MODEL=ROOT/"models"/os.environ.get("CLIPO_VOICE_MODEL","fr_FR-siwis-medium.onnx")
-VOICE_SPEAKER=int(os.environ.get("CLIPO_VOICE_SPEAKER","0"))  # Piper fr_FR-siwis-medium
 W,H,FPS=1080,1920,30
 PHOTO_CACHE={}
 VIDEO_CACHE={}
@@ -705,34 +703,60 @@ def ensure_curve_sequence(folder, seed=1):
  return expected[0]
 
 
+_VOXCPM_MODEL = None
+
+def load_voxcpm_model():
+ # Load the approved original French narrator once per render process.
+ global _VOXCPM_MODEL
+ if _VOXCPM_MODEL is None:
+  import torch
+  from voxcpm import VoxCPM
+  torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
+  print("Loading approved VoxCPM2 French narrator on CPU…", flush=True)
+  _VOXCPM_MODEL = VoxCPM.from_pretrained(
+   "openbmb/VoxCPM2",
+   load_denoiser=False,
+   optimize=False,
+   device="cpu",
+  )
+ return _VOXCPM_MODEL
+
 def synthesize(text,target):
- # Keep Piper's native synthesis (no lossy post-generation time-stretch).
- # Aim below the QA ceiling so short phrases retain comfortable articulation.
- base_scale=1.18
- token_pattern=r"\b[\wÀ-ÿ'-]+\b"
+ # Approved Wealth Factory voice: original VoxCPM2 French male narrator.
+ # Pitch-preserving 0.85x time stretch matches the slower audition approved by the user.
+ token_pattern=r"\\b[\\wÀ-ÿ'-]+\\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0:
   raise ValueError("Cannot synthesize an empty narration scene.")
- scale=base_scale
- for attempt in range(5):
-  run(["piper","--model",str(MODEL),"--speaker",str(VOICE_SPEAKER),
-       "--length_scale",f"{scale:.3f}","--noise_scale","0.55","--noise_w","0.65",
-       "--sentence_silence","0.55","--output_file",str(target)],input_text=text)
-  with wave.open(str(target),"rb") as w:
-   duration=w.getnframes()/w.getframerate()
-  if duration<=0:
-   raise RuntimeError("Piper generated an empty narration waveform.")
-  words_per_minute=word_count*60.0/duration
-  if words_per_minute<=150.0:
-   return duration
-  if attempt==4:
-   raise RuntimeError(
-    f"Piper could not synthesize this scene at a comfortable pace: "
-    f"{words_per_minute:.1f} words/min after {attempt+1} attempts."
-   )
-  # Regenerate at a slower native rate; never time-stretch the finished WAV.
-  scale=min(1.85,scale*(words_per_minute/145.0))
- raise RuntimeError("Unable to synthesize narration at a safe speaking pace.")
+ import torch
+ import soundfile as sf
+ model=load_voxcpm_model()
+ control="(A French male narrator in his thirties, deep warm resonant voice, clear native metropolitan French pronunciation, confident and professional documentary delivery, natural conversational intonation, expressive but restrained emphasis, measured pace, no exaggerated announcer tone.)"
+ # Stable per-phrase seed: repeat renders remain reproducible without voice cloning.
+ seed=int.from_bytes(hashlib.sha256(str(text).encode("utf-8")).digest()[:4],"big")
+ torch.manual_seed(seed)
+ wav=model.generate(
+  text=control+str(text),
+  cfg_value=2.0,
+  inference_timesteps=10,
+ )
+ raw_target=Path(target).with_name(Path(target).stem+"-raw.wav")
+ sf.write(str(raw_target),wav,model.tts_model.sample_rate)
+ # Slow down without lowering pitch or changing the approved voice timbre.
+ run(["ffmpeg","-y","-v","error","-i",str(raw_target),
+      "-filter:a","atempo=0.85","-c:a","pcm_s16le",str(target)])
+ raw_target.unlink(missing_ok=True)
+ with wave.open(str(target),"rb") as w:
+  duration=w.getnframes()/w.getframerate()
+ if duration<=0:
+  raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
+ words_per_minute=word_count*60.0/duration
+ if words_per_minute>150.0:
+  raise RuntimeError(
+   f"Approved VoxCPM2 voice is too fast for this scene: {words_per_minute:.1f} words/min "
+   "after pitch-preserving 0.85x slowdown."
+  )
+ return duration
 def write_music_bed(target,duration):
  # Original low-distraction instrumental bed: evolving four-chord harmony,
  # soft bass pulse, muted kick, brushed snare and restrained high-frequency ticks.
@@ -801,7 +825,7 @@ def main():
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
  cta=clean(os.environ.get("VIDEO_CTA","Subscribe for more.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
  is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
- if not MODEL.exists() or not Path(str(MODEL)+".json").exists(): raise SystemExit("French Piper voice model fr_FR-siwis-medium is missing.")
+ 
  if not hook or not script or not cta: raise SystemExit("Title, hook, script and CTA are required.")
  words=re.findall(r"\b[\wÀ-ÿ'-]+\b",hook+" "+script+" "+cta)
  total_word_count=len(words)
@@ -959,7 +983,7 @@ def main():
    ("rendered_clip_file","rendered_clip_sha256")
   ):
    item[hash_key]=sha256_file(OUT/item[file_key])
- meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"Piper fr_FR-siwis-medium, speaker_id 0","voice_attribution":"Piper French (France) fr_FR-siwis-medium neural voice.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Piper fr_FR-siwis-medium at native length_scale 1.18 with reduced stochastic variation (noise_scale 0.55, noise_w 0.65) and 550 ms sentence pauses; no post-generation time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied xfade transitions with synchronized audio crossfades"}
+ meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"VoxCPM2 original French male narrator, pitch-preserving 0.85x","voice_attribution":"Original VoxCPM2 French narration generated on CPU; no reference voice cloning.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"VoxCPM2 original French male narrator at 0.85x pitch-preserving time stretch; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion mixed under voice, final integrated loudness normalized after music mix","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied xfade transitions with synchronized audio crossfades"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
