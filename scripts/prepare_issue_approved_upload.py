@@ -19,7 +19,7 @@ def marker_value(body: str, marker: str) -> str:
     start = body.find(marker)
     if start < 0: raise ValueError("Missing canonical marker " + marker)
     start += len(marker)
-    ends = [x for x in (body.find(" -->", start), body.find("\\n-->", start)) if x >= 0]
+    ends = [x for x in (body.find(" -->", start), body.find("\n-->", start)) if x >= 0]
     if not ends: raise ValueError("Malformed canonical marker " + marker)
     end = min(ends)
     return body[start:end].strip()
@@ -77,21 +77,21 @@ def main() -> int:
     for name in ("clipo-video.mp4",) + required + ("subtitles.srt", "credits.txt"):
         if (source / name).is_file(): shutil.copy2(source / name, dest / name)
     shutil.copy2(briefs[0], dest / "source-brief.json")
-    (dest / "release-review.json").write_text(json.dumps(review, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (dest / "release-review.json").write_text(json.dumps(review, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     metadata_path = dest / "metadata.json"
-    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     metadata_hash, brief_hash = digest(metadata_path), digest(dest / "source-brief.json")
     now = dt.datetime.now(dt.timezone.utc).isoformat()
     (dest / "human-review.json").write_text(json.dumps({
         "approved": True, "reviewer": a.reviewer, "reviewed_at": review["reviewed_at"],
         "video_sha256": video_hash, "source_brief_sha256": brief_hash, "metadata_sha256": metadata_hash,
         "release_review": review, "confirmation": "Exact MP4 reviewed; all 50 release checklist items completed."
-    }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (dest / "approval.json").write_text(json.dumps({
         "technical_qa": "PASS", "score": qa["score"], "video_sha256": video_hash,
         "source_brief_sha256": brief_hash, "metadata_sha256": metadata_hash, "reviewer": a.reviewer,
         "reviewed_at": now, "approved_via": "human GitHub issue label", "source_run_id": run_id, "source_artifact": artifact
-    }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"release_path": str(dest), "video_sha256": video_hash, "source_run_id": run_id, "artifact": artifact}, indent=2))
     return 0
 
