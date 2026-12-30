@@ -527,7 +527,7 @@ def synthesize(text,target):
  run(["ffmpeg","-y","-v","error","-i",str(raw_target),"-filter:a","atempo=0.85","-c:a","pcm_s16le",str(target)])
  raw_target.unlink(missing_ok=True)
  with wave.open(str(target),"rb") as w: duration=w.getnframes()/w.getframerate()
- words=len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b",str(text)))
+ words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",str(text)))
  if duration<=0 or words*60.0/duration>150.0:
   raise RuntimeError("VoxCPM2 scene duration failed the 150 words/minute narration pace gate.")
  cache.mkdir(parents=True,exist_ok=True)
