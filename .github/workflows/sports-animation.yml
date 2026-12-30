@@ -58,29 +58,13 @@ jobs:
           MP4="$(find sports-animation/output -maxdepth 1 -name '*.mp4' -size +0c -print -quit)"
           test -n "$MP4"
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 "$MP4" | grep -E '^h264,1080,1920$'
-          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$MP4" | grep -q '^aac
-          test -n "$(find sports-animation/output -maxdepth 1 -name '*.jpg' -size +0c -print -quit)"
-      - name: Preserve private review artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ranked-arena-bruce-lee-review
-          path: |
-            sports-animation/output/*.mp4
-            sports-animation/output/*.jpg
-            sports-animation/output/*.json
-            sports-animation/output/*.srt
-          retention-days: 14
-      - name: Report review-only status
-        if: always()
-        run: |
-          echo "## Ranked Arena — Original Comics" >> "$GITHUB_STEP_SUMMARY"
-          echo "MP4 and review assets are stored as a temporary Actions artifact. No public release and no YouTube upload." >> "$GITHUB_STEP_SUMMARY"
-
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$MP4" | grep -q "^aac$"
           DURATION="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$MP4")"
           awk -v d="$DURATION" 'BEGIN { exit !(d >= 50 && d <= 65) }'
           test -n "$(find sports-animation/output -maxdepth 1 -name '*.srt' -size +0c -print -quit)"
           test -n "$(find sports-animation/output -maxdepth 1 -name '*.jpg' -size +0c -print -quit)"
       - name: Preserve private review artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ranked-arena-bruce-lee-review
@@ -89,6 +73,7 @@ jobs:
             sports-animation/output/*.jpg
             sports-animation/output/*.json
             sports-animation/output/*.srt
+          if-no-files-found: warn
           retention-days: 14
       - name: Report review-only status
         if: always()
