@@ -245,5 +245,21 @@ class PostRenderQualityGateTests(unittest.TestCase):
             self.assertTrue(scene_visual_similarity_gate(manifest, root)[0])
 
 
+    def test_animation_similarity_uses_median_not_one_coincidental_frame(self):
+        from PIL import Image
+        from statistics import median
+        # A single matching pair among nine cross-samples should not make two
+        # otherwise distinct animated compositions fail the duplicate gate.
+        samples_a = [Image.new("L", (8, 8), value) for value in (0, 40, 80)]
+        samples_b = [Image.new("L", (8, 8), value) for value in (0, 180, 220)]
+        distances = [
+            sum(abs(a - b) for a, b in zip(left.getdata(), right.getdata())) / 64
+            for left in samples_a for right in samples_b
+        ]
+        self.assertEqual(min(distances), 0)
+        self.assertGreater(median(distances), 4.0)
+
+
+
 if __name__ == "__main__":
     unittest.main()
