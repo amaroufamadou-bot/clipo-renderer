@@ -875,23 +875,14 @@ def main():
  full_voice=work/"voice-continuous.wav"
  full_narration=" ".join(phrase.strip() for _,phrase in segments)
  synthesize(full_narration,full_voice)
- # Apply at most one uniform, pitch-preserving correction to the complete take.
- # This is intentionally done before scene slicing: every scene inherits the
- # same timing, and the final MP4 still uses one continuous narration track.
+ # Preserve the VoxCPM2 waveform exactly. Do not apply a second global
+ # playback-speed correction: average WPM cannot represent natural phrase timing
+ # and can make individual clauses sound alternately dragged and rushed.
  with wave.open(str(full_voice),"rb") as source:
   source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
-  source_duration=source.getnframes()/source.getframerate()
- source_wpm=source_words*60.0/source_duration
- voice_factor=next_voice_atempo(1.0,source_wpm,target_wpm=160.0,minimum_atempo=0.75)
- if voice_factor is not None:
-  paced_voice=work/"voice-paced.wav"
-  run(["ffmpeg","-v","error","-y","-i",str(full_voice),"-filter:a",f"atempo={voice_factor:.3f}","-c:a","pcm_s16le",str(paced_voice)])
-  paced_voice.replace(full_voice)
-  print(f"Applied one continuous pitch-preserving pace correction: {voice_factor:.3f}x ({source_wpm:.1f} WPM before correction).",flush=True)
- with wave.open(str(full_voice),"rb") as source:
   final_duration=source.getnframes()/source.getframerate()
   final_wpm=source_words*60.0/final_duration
- print(f"Final continuous narration pace: {final_wpm:.1f} WPM.",flush=True)
+ print(f"Final continuous VoxCPM2 narration pace: {final_wpm:.1f} WPM; original waveform preserved.",flush=True)
  wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24)
  images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
