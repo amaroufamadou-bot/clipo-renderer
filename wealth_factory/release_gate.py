@@ -20,23 +20,37 @@ def _aware_timestamp(value: Any) -> bool:
 
 
 def validate_complete_release(brief: Any, review: Any, video_sha256: str) -> list[str]:
-    """Validate recorded clearance against the exact MP4; declarations still need honesty."""
-    errors = validate_release_policy(brief)
+    """Validate human-entered clearance declarations and checklist against exact MP4."""
     if not isinstance(brief, dict):
-        return errors
-    if isinstance(brief.get("originality_review"), dict) and brief["originality_review"].get("status") != "completed":
+        return validate_release_policy(brief)
+    if not isinstance(review, dict):
+        return validate_release_policy(brief) + ["A structured human release-review record is required."]
+
+    # Keep the source brief immutable in the artifact. The human review carries
+    # the completed factuality/originality/rights declarations used for release.
+    effective = dict(brief)
+    clearance = review.get("clearance")
+    if not isinstance(clearance, dict):
+        clearance = {}
+    for key in ("fact_check", "originality_review", "asset_rights", "rights_review"):
+        if key in clearance:
+            effective[key] = clearance[key]
+    plan = dict(brief.get("editorial_plan", {})) if isinstance(brief.get("editorial_plan"), dict) else {}
+    voice = dict(plan.get("voice_and_audio", {})) if isinstance(plan.get("voice_and_audio"), dict) else {}
+    if isinstance(clearance.get("voice_and_audio"), dict):
+        voice.update(clearance["voice_and_audio"])
+    plan["voice_and_audio"] = voice
+    effective["editorial_plan"] = plan
+
+    errors = validate_release_policy(effective)
+    if effective.get("originality_review", {}).get("status") != "completed":
         errors.append("Originality review status must be completed.")
-    rights_review = brief.get("rights_review")
-    if isinstance(rights_review, dict) and rights_review.get("status") != "completed":
+    if effective.get("rights_review", {}).get("status") != "completed":
         errors.append("Rights review status must be completed.")
-    plan = brief.get("editorial_plan")
-    voice = plan.get("voice_and_audio", {}) if isinstance(plan, dict) else {}
     for field in ("continuous_narration_checked", "silence_reviewed", "music_sfx_rights_reviewed"):
-        if not isinstance(voice, dict) or voice.get(field) is not True:
+        if voice.get(field) is not True:
             errors.append(f"Rendered audio review must explicitly set {field}=true.")
 
-    if not isinstance(review, dict):
-        return errors + ["A structured human release-review record is required."]
     if not isinstance(video_sha256, str) or len(video_sha256) != 64 or review.get("video_sha256") != video_sha256:
         errors.append("Human release review must identify the exact MP4 SHA-256.")
     if not isinstance(review.get("reviewer"), str) or not review["reviewer"].strip():
