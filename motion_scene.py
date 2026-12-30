@@ -247,6 +247,13 @@ def _speech_activity(audio_path, frame_count):
         return [True]*frame_count
 
 
+def shot_for_scene(index: int) -> int:
+    """Choose a stable shot sequence that forces adjacent scenes to change staging."""
+    if isinstance(index, bool) or not isinstance(index, int) or index < 1:
+        raise ValueError("scene index must be a positive integer")
+    return index - 1
+
+
 def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
     global ACTIVE_EMOTION, ACTIVE_SPEAKING
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
@@ -272,7 +279,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     low=phrase.lower()
     labels={"safety_fund":"BÂTIR SON FILET DE SÉCURITÉ","budget":"PILOTER SON BUDGET","subscription":"SUIVRE SES ABONNEMENTS","shopping":"LES PRIX EN ACTION","business":"DU CONTACT AU CLIENT","bank":"COMPRENDRE LA BANQUE","growth":"LA CROISSANCE EN ACTION","work":"LE MONDE DU TRAVAIL","risk":"SIGNAL DE RISQUE","public":"POLITIQUES PUBLIQUES","general":"EN CLAIR"}
     # Every beat gets a distinct shot language, not just a different title on the same backdrop.
-    shot=(index*5 + sum(ord(c) for c in phrase[:12])*3 + len(kind)*7)%12
+    shot=shot_for_scene(index)%12
     frames=max(1,int(math.ceil(duration*RATE)))
     speech_flags=_speech_activity(audio,frames)
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
