@@ -97,20 +97,20 @@ class SceneEditorTests(unittest.TestCase):
         self.assertIn("00:00:02,000 --> 00:00:03,000\nPremier", result)
 
     def test_subtitle_caption_edit_preserves_timecode_and_number(self):
-        raw = "1\\n00:00:00,000 --> 00:00:01,000\\nBonjour\\n"
+        raw = "1\n00:00:00,000 --> 00:00:01,000\nBonjour\n"
         edited = edit_subtitle_caption(raw, 1, "Bonjour à tous")
-        self.assertIn("1\\n00:00:00,000 --> 00:00:01,000\\nBonjour à tous", edited)
+        self.assertIn("1\n00:00:00,000 --> 00:00:01,000\nBonjour à tous", edited)
         self.assertIn("Dialogue: 0,0:00:00.00,0:00:01.00,Default", ass_from_srt(edited))
         self.assertIn("Bonjour à tous", ass_from_srt(edited))
 
     def test_subtitle_caption_edit_rejects_invalid_input(self):
-        raw = "1\\n00:00:00,000 --> 00:00:01,000\\nBonjour\\n"
-        for cue, text in ((2, "Absent"), (1, ""), (1, "x" * 181), (1, "a\\nb\\nc\\nd")):
+        raw = "1\n00:00:00,000 --> 00:00:01,000\nBonjour\n"
+        for cue, text in ((2, "Absent"), (1, ""), (1, "x" * 181), (1, "a\nb\nc\nd")):
             with self.subTest(cue=cue, text=text), self.assertRaises(ValueError):
                 edit_subtitle_caption(raw, cue, text)
 
     def test_subtitle_caption_edit_rejects_duplicate_cue_ids(self):
-        raw = "1\\n00:00:00,000 --> 00:00:01,000\\nA\\n\\n1\\n00:00:01,000 --> 00:00:02,000\\nB\\n"
+        raw = "1\n00:00:00,000 --> 00:00:01,000\nA\n\n1\n00:00:01,000 --> 00:00:02,000\nB\n"
         with self.assertRaises(ValueError):
             edit_subtitle_caption(raw, 1, "C")
 
