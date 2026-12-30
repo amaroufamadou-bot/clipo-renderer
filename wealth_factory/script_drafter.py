@@ -86,9 +86,15 @@ def build_source_grounded_draft(
             raise ValueError(f"Claim {cid} must link to at least one source.")
         if any(not isinstance(sid, str) or sid not in source_ids for sid in linked):
             raise ValueError(f"Claim {cid} references an unknown source.")
+        claim_type = claim.get("type", "general")
+        if claim_type in required_risk_types and not any(
+            source.get("primary") is True or source.get("source_type") in {"primary", "official"}
+            for source in sources if source.get("id") in linked
+        ):
+            raise ValueError(f"Claim {cid} is high-risk for domain {domain} and requires a primary or official source.")
         normalized_claims.append({
             "id": cid, "text": text,
-            "type": claim.get("type", "general"),
+            "type": claim_type,
             "source_ids": list(dict.fromkeys(linked)),
         })
 
