@@ -42,8 +42,8 @@ class HiResDraw:
     def paste(self, image, xy): self.image.paste(image, self._xy(xy), image if image.mode == "RGBA" else None)
     def textbbox(self, xy, value, **kw):
         return tuple(round(v/DRAW_SCALE) for v in self.draw.textbbox(self._xy(xy), value, **kw))
-INK=(245,247,250); BG=(28,49,70); GREEN=(247,143,54); MINT=(17,24,32)
-ORANGE=(247,143,54); RED=(211,79,73); BLUE=(48,78,108); SKIN=(238,184,148)
+INK=(255,255,255); BG=(48,63,75); GREEN=(245,171,82); MINT=(37,53,62)
+ORANGE=(245,171,82); RED=(211,79,73); BLUE=(48,63,75); SKIN=(238,184,148)
 def font_path(bold=False):
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
     candidates = []
@@ -169,8 +169,8 @@ def semantic(phrase, context=""):
 
 def draw_reference_layout(d, phrase, index, total, kind, category, t, title, context):
     """Anime-inspired editorial staging based on the user's vertical reference."""
-    ink=(245,247,250); cream=(16,34,53); burgundy=(247,143,54)
-    green=(247,143,54); mustard=(217,174,85); muted=(58,78,96)
+    ink=(255,255,255); cream=(48,63,75); burgundy=(245,171,82)
+    green=(245,171,82); mustard=(220,190,115); muted=(37,53,62)
     d.rectangle((0,0,SW,SH),fill=cream)
     for yy in range(18,SH,34):
         for xx in range(14,SW,34):
