@@ -51,6 +51,8 @@ class SceneEditorTests(unittest.TestCase):
             self.assertIn("Voir dans le montage", page)
             self.assertIn("NARRATION · 1.00 s", page)
             self.assertIn("<audio controls", page)
+            self.assertIn("data-play-scene=", page)
+            self.assertIn("Écouter la scène synchronisée", page)
             self.assertIn("Monter", page)
             self.assertIn("Descendre", page)
             self.assertIn("/export", page)
