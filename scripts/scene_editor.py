@@ -113,7 +113,7 @@ def reorder_srt(raw: str, original_manifest: list[dict], ordered_manifest: list[
 
 def subtitles_by_scene(raw: str, manifest: list[dict]) -> dict[str, list[tuple[str, str]]]:
     """Return subtitle timecodes and text grouped by their owning timeline scene."""
-    pattern = re.compile(r"^(\\d{2}:\\d{2}:\\d{2},\\d{3}) --> (\\d{2}:\\d{2}:\\d{2},\\d{3})$")
+    pattern = re.compile(r"^(\d{2}:\d{2}:\d{2},\d{3}) --> (\d{2}:\d{2}:\d{2},\d{3})$")
     def seconds(stamp: str) -> float:
         h, m, rest = stamp.split(":")
         sec, ms = rest.split(",")
