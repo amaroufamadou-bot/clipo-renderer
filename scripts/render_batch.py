@@ -6,6 +6,11 @@ import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from PIL import Image
 
+ 
+def words(text):
+    """Tokenize French narration consistently for subtitle validation."""
+    return re.findall(r"\b[\wÀ-ÿ'-]+\b", str(text))
+
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "batch-output"
 CACHE = ROOT / ".cache"
