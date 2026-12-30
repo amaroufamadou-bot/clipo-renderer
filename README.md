@@ -161,9 +161,9 @@ The exporter does not connect to platform accounts, upload, schedule, or publish
 
 ## Costs and limitations
 
-- The renderer uses Piper locally on the GitHub runner; it does not consume vidIQ or paid AI-video generation credits.
+- The cloud renderer uses VoxCPM2 for French narration on the GitHub-hosted runner; it does not use Piper and does not consume paid AI-video generation credits.
 - GitHub Actions quotas, concurrency, storage and artifact retention still apply.
-- The French Piper model and Wikimedia Commons lookups require outbound internet during the run.
+- VoxCPM2 model/package resolution and approved asset lookups require outbound internet during the run.
 - The renderer is procedural 2D motion design, not cinematic text-to-video generation.
 - Weekly Scout-driven editorial calendar generation with persistent topic history and ICS export is available. Scheduled batch rendering and public platform publishing are not enabled.
 
