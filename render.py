@@ -774,7 +774,7 @@ def split_continuous_voice(source,segments,work,transition=0.24):
  paths=[]; durations=[]
  with wave.open(str(source),"rb") as src:
   params=src.getparams(); frames=src.readframes(src.getnframes())
- frame_count=len(frames)//params.nframes
+ bytes_per_frame=params.nchannels*params.sampwidth\n frame_count=len(frames)//bytes_per_frame
  if frame_count<=0: raise RuntimeError("Continuous narration WAV is empty.")
  counts=[max(1,len(re.findall(r"\b[\wÀ-ÿ'-]+\b",phrase))) for _,phrase in segments]
  total=sum(counts); rate=params.framerate
@@ -789,7 +789,7 @@ def split_continuous_voice(source,segments,work,transition=0.24):
   if end<=start: raise RuntimeError(f"Invalid continuous voice split for scene {i+1}.")
   path=Path(work)/f"voice-{i+1:03d}.wav"
   with wave.open(str(path),"wb") as dst:
-   dst.setparams(params); dst.writeframes(frames[start*params.nframes:end*params.nframes])
+   dst.setparams(params._replace(nframes=0)); dst.writeframes(frames[start*bytes_per_frame:end*bytes_per_frame])
   paths.append(path); durations.append((end-start)/rate)
  return paths,durations
 
