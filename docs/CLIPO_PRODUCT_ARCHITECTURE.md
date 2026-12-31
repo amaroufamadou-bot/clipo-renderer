@@ -1,7 +1,7 @@
 # Clipo — product architecture and nomenclature
 
 Version: 0.2.0-alpha  
-Status: cloud workspace foundation implemented on `clipo-saas-shell`; awaiting full CI and deployed end-to-end verification.
+Status: cloud workspace foundation implemented on `clipo-saas-shell`; CI passes and latest Vercel preview is READY; authenticated end-to-end browser verification remains pending.
 
 ## 1. Product definition
 
