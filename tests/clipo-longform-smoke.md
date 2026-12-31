@@ -1,6 +1,6 @@
 # Comprendre le budget d'une petite entreprise
 
-## 1. Pourquoi le budget est un outil de pilotage
+## 1. Pourquoi le budget est un outil de pilotage — QA long format
 
 Un budget n'est pas simplement un tableau de chiffres préparé une fois par an. C'est une représentation concrète des décisions qu'une entreprise prévoit de prendre, des ressources dont elle dispose et des résultats qu'elle souhaite atteindre. Il permet de traduire une ambition en hypothèses mesurables. Pour une petite structure, cette discipline est particulièrement utile, car quelques dépenses imprévues ou un retard de paiement peuvent rapidement fragiliser la trésorerie.
 
