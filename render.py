@@ -809,9 +809,9 @@ def synthesize(text,target,chunks=None):
   raise ValueError("Narration chunks must preserve every source word exactly once.")
  model=load_voxcpm_model()
  controls=[
-  "(A French male narrator with a warm mature low-mid voice. Speak slowly, deliberately and naturally at about 150 words per minute. Clear metropolitan French diction, connected phrasing, brief natural breaths at sentence boundaries, never rushed. Calm, reassuring and expressive but restrained. Keep the same vocal identity and pitch.) ",
-  "(A warm French male documentary narrator. Measured, unhurried cadence around 145 to 155 words per minute. Articulate every word clearly, let complete sentences breathe naturally, smooth connected phrases, no robotic pauses and no rushed delivery. Stable warm low-mid register.) ",
-  "(A mature French male voice, calm and confident, narrating at a deliberate easy-to-follow pace near 150 words per minute. Give important ideas time to land, with natural intonation and brief sentence-level breaths. Clear consonants, consistent pitch and vocal identity.) ",
+  "(Narrateur français masculin, voix grave médium chaleureuse et naturelle. Débit posé, lent et régulier, environ 145 à 155 mots par minute. Articulation française métropolitaine nette, phrases liées, respiration brève et naturelle entre les phrases. Ne jamais précipiter les mots. Ton documentaire calme, vivant et rassurant. Garder la même identité vocale et la même hauteur de voix.) ",
+  "(Voix masculine française de documentaire, mature et chaleureuse. Rythme tranquille, mesuré et constant, autour de 150 mots par minute. Prendre le temps de prononcer chaque mot clairement. Laisser respirer les fins de phrases, sans pauses mécaniques ni accélération. Intonation expressive mais sobre, timbre stable.) ",
+  "(Narrateur français professionnel, voix posée et confiante. Parler à un rythme délibéré et facile à suivre, près de 150 mots par minute. Donner aux idées importantes le temps d'être comprises. Diction claire, liaison naturelle des mots, respirations courtes aux ponctuations, aucune précipitation.) ",
  ]
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
@@ -826,7 +826,7 @@ def synthesize(text,target,chunks=None):
     # across independently generated chunks.
     torch.manual_seed(base_seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed)
-    wav=model.generate(text=control+chunk,cfg_value=3.0,inference_timesteps=10)
+    wav=model.generate(text=control+chunk,cfg_value=1.5,inference_timesteps=10)
     samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
     samples=np.asarray(samples,dtype=np.float32).reshape(-1)
     if samples.size==0: raise RuntimeError("empty waveform")
