@@ -29,6 +29,18 @@ class WealthFactoryVisualIdentityTests(unittest.TestCase):
         self.assertNotRegex(triggers, r"(?m)^  push:")
         self.assertNotIn("github.event_name == 'push'", workflow)
 
+    def test_all_wealth_factory_production_paths_share_one_serial_queue(self):
+        workflows = (
+            ".github/workflows/wealth-factory-cloud.yml",
+            ".github/workflows/wealth-factory-market-cloud.yml",
+            ".github/workflows/wealth-factory-savings-cloud.yml",
+        )
+        for relative_path in workflows:
+            with self.subTest(workflow=relative_path):
+                source = (ROOT / relative_path).read_text(encoding="utf-8")
+                self.assertIn("group: wealth-factory-render-queue", source)
+                self.assertIn("cancel-in-progress: false", source)
+
 
 if __name__ == "__main__":
     unittest.main()
