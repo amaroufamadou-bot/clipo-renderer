@@ -8,8 +8,8 @@ class ParityAuditTests(unittest.TestCase):
         credits = []
         for line in audit.splitlines():
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-            if len(cells) == 7 and cells[2].isdigit() and cells[4] in {"Partial", "Implemented", "Missing"} and cells[5].isdigit():
-                credits.append(int(cells[5]))
+            if len(cells) == 5 and cells[1].isdigit() and cells[3] in {"Partial", "Implemented", "Missing"} and cells[4].isdigit():
+                credits.append(int(cells[4]))
         self.assertTrue(credits, "No capability rows found in parity audit")
         score = sum(credits)
         self.assertEqual(score, 57)
