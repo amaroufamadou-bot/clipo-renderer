@@ -144,7 +144,10 @@ The 57/100 Faceless comparison remains the previous portfolio audit baseline, no
 ## 8. Developer interfaces
 
 - REST: `POST /api/clipo-render` for short-form jobs and `POST /api/clipo-longform` for long-form jobs. Both require a Supabase bearer session, workspace membership, project ownership within that workspace and a server-side GitHub token. The browser never receives that GitHub token.
-- CLI: `python scripts/clipo_cli.py --help` exposes `render-longform`, `package` and `submit-longform`.
-- MCP: `python scripts/clipo_mcp.py` starts a newline-delimited JSON-RPC stdio server with `clipo_render_longform`, `clipo_package_video` and `clipo_submit_longform`.
+- CLI: `python scripts/clipo_cli.py --help` exposes `render-longform`, `package`, `submit-longform` and `plan-series`.
+- MCP: `python scripts/clipo_mcp.py` starts a newline-delimited JSON-RPC stdio server with `clipo_render_longform`, `clipo_package_video`, `clipo_submit_longform` and `clipo_plan_series`.
 - Cloud submission requires `CLIPO_API_URL`, `CLIPO_ACCESS_TOKEN`, `CLIPO_WORKSPACE_ID` and `CLIPO_PROJECT_ID` in the local environment. Secrets must never be committed or pasted into source files.
 - MCP and CLI operations create private review jobs or local export packages only. Neither interface has a publish tool; publication remains a separate future integration with explicit user approval.
+
+
+The series planner is intentionally review-first: it stores episode topics and dates in a local SQLite history, prevents duplicate topics within a project, exports an ICS calendar and marks every episode `PLANNED_NOT_REVIEWED`. It does not generate or publish episodes automatically.
