@@ -89,14 +89,17 @@ def composite_mascot(d,sprite,x,y,t,scale=1,pose=0):
         target_h=max(1,int(sprite.height*target_w/sprite.width))
     # A restrained idle loop gives the approved mascot life without altering its design:
     # breathing scale, a small body sway and a gentle vertical settle.
-    breath=1.0+0.012*math.sin(t*2.1+pose)
+    # Stronger but still natural acting: a visible breath, gentle weight shift,
+    # and a speech-synchronised micro-bounce. Uniform scaling preserves the approved design.
+    breath=1.0+0.022*math.sin(t*2.4+pose)
     animated_h=max(1,int(target_h*breath))
     animated_w=max(1,int(target_w*breath))
     sprite=sprite.resize((animated_w*DRAW_SCALE,animated_h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    angle=1.1*math.sin(t*1.7+pose)
+    angle=2.0*math.sin(t*1.8+pose)
     sprite=sprite.rotate(angle,resample=Image.Resampling.BICUBIC,expand=True)
-    bob=int(4*math.sin(t*3.0+pose))
-    sway=int(3*math.sin(t*1.4+pose))
+    talk_bob=2.5*math.sin(t*9.0+pose) if ACTIVE_SPEAKING else 0.0
+    bob=int(7*math.sin(t*3.2+pose)+talk_bob)
+    sway=int(5*math.sin(t*1.7+pose))
     rendered_w=max(1,round(sprite.width/DRAW_SCALE))
     rendered_h=max(1,round(sprite.height/DRAW_SCALE))
     cx=max(rendered_w//2+safe_margin,min(SW-rendered_w//2-safe_margin,int(x)+sway))
@@ -125,6 +128,12 @@ def _load_person_pose(pose):
 
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
     """Composite a cached approved transparent HD Student Hustler pose."""
+    # Keep the official mascot artwork intact while matching its approved pose
+    # to the emotional direction of the narration beat.
+    if ACTIVE_EMOTION == "hopeful":
+        pose = 2  # approved presenting pose
+    elif ACTIVE_EMOTION in ("worried", "sad"):
+        pose = 1  # approved pointing pose, used as an active explanatory gesture
     sprite=_load_person_pose(int(pose)%3)
     composite_mascot(d,sprite,x,y,t,scale,pose)
 
