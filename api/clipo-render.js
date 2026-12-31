@@ -91,7 +91,10 @@ module.exports = async function handler(req, res) {
       });
       if (!signedResponse.ok) return send(res, 403, { error: "Impossible de créer un lien temporaire pour cette piste audio. Vérifie que le fichier appartient à ton workspace." });
       const signed = await signedResponse.json();
-      const signedUrl = new URL(signed.signedURL || signed.signedUrl || "", base);
+      const rawSignedUrl = signed.signedURL || signed.signedUrl || "";
+      const signedUrl = /^https:\/\//i.test(rawSignedUrl)
+        ? new URL(rawSignedUrl)
+        : new URL(rawSignedUrl.startsWith("/object/sign/") ? "/storage/v1" + rawSignedUrl : rawSignedUrl, base);
       if (signedUrl.origin !== new URL(base).origin || !signedUrl.pathname.includes("/storage/v1/object/sign/media/")) return send(res, 502, { error: "Lien de stockage signé invalide." });
       brief.musicAsset.signedUrl = signedUrl.toString();
     }
