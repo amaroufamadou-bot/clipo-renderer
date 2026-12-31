@@ -131,9 +131,10 @@ class ClipoSeriesPlannerTests(unittest.TestCase):
             with patch("scripts.clipo_longform.render", side_effect=fake_render):
                 from scripts.clipo_series_worker import run_once
                 result = run_once(self.db, "worker-test", Path(output))
+            artifact_exists = Path(result["artifact_path"]).is_file()
         self.assertEqual(result["status"], "RENDERED_PENDING_REVIEW")
         self.assertEqual(result["publication_status"], "NOT_PUBLISHED")
-        self.assertTrue(Path(result["artifact_path"]).is_file())
+        self.assertTrue(artifact_exists)
         self.assertEqual(result["job"]["status"], "RENDERED_PENDING_REVIEW")
 
     def test_worker_failure_is_requeued_with_bounded_attempts(self):
