@@ -32,6 +32,18 @@ class VoicePacingTests(unittest.TestCase):
         self.assertEqual(count_narration_words(""), 0)
         self.assertEqual(count_narration_words("   \n\t "), 0)
 
+    def test_long_scene_text_is_split_only_at_sentence_boundaries(self):
+        text = "Une phrase assez longue pour ouvrir le sujet. Une deuxième phrase qui développe le point."
+        chunks = build_narration_chunks([text], min_words=8, max_words=12)
+        self.assertEqual(chunks, [
+            "Une phrase assez longue pour ouvrir le sujet.",
+            "Une deuxième phrase qui développe le point.",
+        ])
+        self.assertEqual(
+            sum(count_narration_words(chunk) for chunk in chunks),
+            count_narration_words(text),
+        )
+
     def make_voice(self, path, seconds=10, sample_rate=1000):
         with wave.open(str(path), "wb") as target:
             target.setnchannels(1)
