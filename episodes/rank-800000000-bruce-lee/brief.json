@@ -1,80 +1,61 @@
 {
-  "episode_id": "rank-800000000-bruce-lee",
-  "title": "BRUCE LEE — LE COMBAT DU RANG 5 000 000",
+  "episode_id": "rank-800000000-ren",
+  "title": "REN — LE COMBAT DU RANG 5 000 000",
   "pillar": "general",
   "domain": "history",
   "audience": "Public francophone amateur d’animation d’action, de tournois fictifs et de progression spectaculaire.",
-  "angle": "Une fiction d’arène classée où Bruce Lee, placé au dernier rang 800 000 000, doit vaincre des adversaires de rang supérieur pour remonter jusqu’au sommet.",
-  "hook": "Dans cette arène, chaque combattant affiche son rang au-dessus de sa tête. Bruce Lee commence tout en bas : 800 000 000e.",
+  "angle": "Une fiction d’arène classée où Ren, placé au dernier rang 800 000 000, doit vaincre des adversaires de rang supérieur pour remonter jusqu’au sommet.",
+  "hook": "Dans cette arène, chaque combattant affiche son rang au-dessus de sa tête. Ren commence tout en bas : 800 000 000e.",
   "cta": "Jusqu’où cette alliance les mènera-t-elle ?",
   "style": "explainer-2d",
-  "sources": [
-    {
-      "id": "bruce-lee-jeet-kune-do",
-      "title": "Jeet Kune Do",
-      "publisher": "Bruce Lee Official Website",
-      "url": "https://brucelee.com/jeet-kune-do",
-      "source_type": "official",
-      "primary": true,
-      "accessed_at": "2026-12-30"
-    }
-  ],
-  "claims": [
-    {
-      "id": "bruce-lee-identity",
-      "type": "general",
-      "text": "Le site officiel de Bruce Lee présente le Jeet Kune Do comme l’approche martiale développée par Bruce Lee, associée notamment à la simplicité, la directivité et la liberté. Le tournoi et les combats de cette vidéo sont une fiction, pas des événements réels.",
-      "source_ids": [
-        "bruce-lee-jeet-kune-do"
-      ]
-    }
-  ],
+  "sources": [],
+  "claims": [],
   "beats": [
     {
-      "narration": "Le classement annonce son adversaire : le numéro 5 000 000. Des milliers de places les séparent. Bruce entre dans l’arène sans reculer.",
+      "narration": "Le classement annonce son adversaire : le numéro 5 000 000. Des milliers de places les séparent. Ren entre dans l’arène sans reculer.",
       "claim_ids": [
-        "bruce-lee-identity"
+        "ren-lee-identity"
       ]
     },
     {
-      "narration": "Le gong sonne. Son adversaire attaque avec puissance. Bruce esquive, observe son rythme, puis riposte avec précision. Après un échange spectaculaire, il remporte le duel. Son rang vient de changer.",
+      "narration": "Le gong sonne. Son adversaire attaque avec puissance. Ren esquive, observe son rythme, puis riposte avec précision. Après un échange spectaculaire, il remporte le duel. Son rang vient de changer.",
       "claim_ids": [
-        "bruce-lee-identity"
+        "ren-lee-identity"
       ]
     },
     {
       "narration": "Une combattante s’avance : numéro 4 000. Elle a vu son courage. D’abord prudents, ils échangent quelques mots et découvrent qu’ils se respectent. Ils sympathisent et décident de s’allier pour la suite.",
       "claim_ids": [
-        "bruce-lee-identity"
+        "ren-lee-identity"
       ]
     },
     {
-      "narration": "Ensemble, ils regardent le classement. Le numéro 1 est encore loin. Mais Bruce n’est plus seul. Leur prochaine bataille commence maintenant.",
+      "narration": "Ensemble, ils regardent le classement. Le numéro 1 est encore loin. Mais Ren n’est plus seul. Leur prochaine bataille commence maintenant.",
       "claim_ids": [
-        "bruce-lee-identity"
+        "ren-lee-identity"
       ]
     }
   ],
   "fact_check": {
-    "status": "pending",
-    "note": "La vidéo est une fiction. Vérifier uniquement les éléments biographiques ou martiaux présentés ; le classement, l’arène et les combats sont inventés."
+    "status": "not_applicable",
+    "note": "Fiction intégrale : classement, arène, personnages et combats inventés. Aucun fait biographique réel n'est affirmé."
   },
   "originality_review": {
     "status": "pending",
-    "note": "Concept de tournoi fictif à classement visible au-dessus des combattants, avec progression de rang à chaque victoire. La vidéo ne raconte pas la biographie de Bruce Lee et ne reproduit pas les scènes du modèle fourni."
+    "note": "Personnage Ren et univers de tournoi originaux. Vérification humaine des ressemblances accidentelles et de la diversité éditoriale requise avant publication."
   },
   "asset_rights": [],
   "rights_review": {
     "status": "pending",
-    "note": "Rendu interne uniquement. Vérifier les droits de toute image, musique, police et ressource visuelle avant toute diffusion."
+    "note": "Rendu interne uniquement. Vérifier les licences commerciales de la voix, de la musique, des polices et des éléments visuels avant diffusion."
   },
   "editorial_plan": {
     "format": "EXPERIMENT",
     "viewer_promise": "Suivre un combattant placé au tout dernier rang et comprendre visuellement sa progression à travers des duels successifs.",
-    "distinctive_value": "Le récit repose sur une mécanique immédiatement lisible : un rang géant flotte au-dessus de chaque combattant et change après chaque victoire. Bruce Lee est le protagoniste d’un univers imaginaire, sans biographie racontée.",
-    "previous_video_comparison": "Ce projet n’est pas un portrait historique ni une vidéo explicative financière. C’est une fiction d’action en tournoi, construite autour d’un classement mondial et d’une montée spectaculaire depuis la dernière place.",
-    "visual_storytelling": "Format vertical 9:16. Animation 2D cartoon dynamique, personnages caricaturaux expressifs, contours noirs épais, décors d’arène détaillés, éclairage contrasté et couleurs franches inspirés de la référence sans reprendre ses plans. Bruce porte une tenue jaune et noire. Chaque combattant affiche un rang géant flottant au-dessus de sa tête. Montrer clairement 800 000 000 au-dessus de Bruce, 5 000 000 au-dessus de son adversaire, puis 4 000 au-dessus de la combattante. Le duel doit être animé en plusieurs échanges lisibles; après la victoire, montrer leur rencontre et leur alliance naissante.",
-    "source_citation_plan": "Aucune source à afficher à l’écran pendant la fiction. Conserver le lien officiel Bruce Lee dans le dossier de recherche ; signaler dans la description que le tournoi et les combats sont fictifs.",
+    "distinctive_value": "Le récit repose sur une mécanique immédiatement lisible : un rang géant flotte au-dessus de chaque combattant et change après chaque victoire. Ren est le protagoniste d’un univers imaginaire, sans biographie racontée.",
+    "previous_video_comparison": "Fiction d'action indépendante, centrée sur un héros original et un système de classement imaginaire.",
+    "visual_storytelling": "Format vertical 9:16. Animation 2D cartoon dynamique, personnages caricaturaux expressifs, contours noirs épais, décors d’arène détaillés, éclairage contrasté et couleurs franches inspirés de la référence sans reprendre ses plans. Ren porte une tenue jade et anthracite. Chaque combattant affiche un rang géant flottant au-dessus de sa tête. Montrer clairement 800 000 000 au-dessus de Ren, 5 000 000 au-dessus de son adversaire, puis 4 000 au-dessus de la combattante. Le duel doit être animé en plusieurs échanges lisibles; après la victoire, montrer leur rencontre et leur alliance naissante.",
+    "source_citation_plan": "Aucune source factuelle à citer : univers et tournoi entièrement fictifs. Ne pas mentionner Bruce Lee ni utiliser sa biographie, son nom ou sa ressemblance.",
     "financial_limits_and_risks": "Sans objet : fiction sportive et fantastique. Ne pas présenter les combats ou le classement comme des faits historiques.",
     "narrative_arc": [
       "HOOK",
@@ -105,19 +86,19 @@
       "human_review_required": true
     }
   },
-  "concept": "Dans un tournoi fictif où chaque combattant porte son rang au-dessus de la tête, Bruce Lee commence au rang 800 000 000. Il affronte le combattant classé 5 000 000 dans un duel spectaculaire. Après ce combat, il rencontre la combattante classée numéro 4 000 : d'abord méfiante, elle reconnaît son courage et ils sympathisent, nouant une alliance. Fin sur leur prochaine épreuve et l'objectif de remonter jusqu'au rang 1.",
+  "concept": "Dans un tournoi fictif où chaque combattant porte son rang au-dessus de la tête, Ren commence au rang 800 000 000. Il affronte le combattant classé 5 000 000 dans un duel spectaculaire. Après ce combat, il rencontre la combattante classée numéro 4 000 : d'abord méfiante, elle reconnaît son courage et ils sympathisent, nouant une alliance. Fin sur leur prochaine épreuve et l'objectif de remonter jusqu'au rang 1.",
   "story_beats": [
     {
       "time": "0-8s",
-      "beat": "Bruce Lee apparaît au rang 800 000 000 dans une immense arène; les spectateurs se moquent de son rang."
+      "beat": "Ren apparaît au rang 800 000 000 dans une immense arène; les spectateurs se moquent de son rang."
     },
     {
       "time": "8-18s",
-      "beat": "Le panneau annonce son adversaire : rang 5 000 000. L'adversaire le provoque; Bruce accepte le duel."
+      "beat": "Le panneau annonce son adversaire : rang 5 000 000. L'adversaire le provoque; Ren accepte le duel."
     },
     {
       "time": "18-39s",
-      "beat": "Combat animé et lisible en plusieurs échanges. Bruce esquive, observe le rythme, puis gagne avec une contre-attaque maîtrisée. Le classement s'actualise."
+      "beat": "Combat animé et lisible en plusieurs échanges. Ren esquive, observe le rythme, puis gagne avec une contre-attaque maîtrisée. Le classement s'actualise."
     },
     {
       "time": "39-52s",
@@ -130,23 +111,23 @@
   ],
   "characters": [
     {
-      "name": "Bruce Lee",
-      "role": "protagoniste fictif du tournoi",
+      "name": "Ren",
+      "role": "protagoniste fictif original",
       "rank": "800000000 au départ",
-      "visual": "silhouette athlétique, tenue jaune et noire, gestes martiaux rapides"
+      "visual": "cheveux courts asymétriques à mèche frontale, visage angulaire expressif, tenue jade et anthracite, pantalon graphite; silhouette origami propre et distincte"
     },
     {
       "name": "Combattant numéro 5000000",
       "role": "adversaire du duel",
       "rank": "5000000",
-      "visual": "combattant imposant, attitude provocatrice, tenue distincte"
+      "visual": "combattant imposant au visage carré, coiffure courte en pointes, tenue bleu nuit et ceinture rouge"
     },
     {
       "name": "Combattante numéro 4000",
-      "role": "alliée qui sympathise avec Bruce",
+      "role": "alliée qui sympathise avec Ren",
       "rank": "4000",
-      "visual": "combattante confiante et agile, design original et immédiatement reconnaissable"
+      "visual": "combattante agile au visage doux, longue coiffure attachée, tenue jade et ivoire"
     }
   ],
-  "editorial_note": "Fiction assumée : tournoi et combats imaginaires, ne pas présenter comme des faits historiques. La combattante numéro 4 000 devient une alliée par respect mutuel; pas de romance implicite."
+  "editorial_note": "Fiction originale : tournoi, classement, arène et personnages imaginaires. Ren est un personnage autonome, sans représentation ni référence à une personne réelle."
 }
