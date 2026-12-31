@@ -1,13 +1,19 @@
 name: Wealth Factory FR — Production vidéo
 
 on:
-  # Le déclenchement planifié est géré depuis la branche par défaut (main).
+  # Déclenchement manuel depuis GitHub Actions.
   workflow_dispatch:
     inputs:
       batch_json:
         description: "Lot JSON de 1 à 5 Shorts — laisser vide pour utiliser le lot français par défaut"
         required: false
         type: string
+  # Déclenchement de secours par commit, comme l'ancien pipeline.
+  push:
+    branches:
+      - wealth-factory-fr
+    paths:
+      - tests/smoke-trigger.txt
 
 permissions:
   contents: write
