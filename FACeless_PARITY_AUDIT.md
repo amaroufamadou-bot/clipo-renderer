@@ -25,20 +25,20 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 | Timeline/editor and scene editing | 10 | Wealth Factory local editor supports scene reordering with subtitle retiming, scene replacement/regeneration, subtitle cue editing, audio mixing, preview and reassembly; Ranked Arena remains a render-first workflow, not a hosted collaborative Studio | Partial | 7 |
 | Templates and branding | 5 | Separate Wealth Factory identity/mascot and Ranked Arena visual bible/character designs; project-specific styles exist, but the reusable template library remains limited | Partial | 4 |
 | Series planning and scheduling | 8 | Wealth Factory RSS-driven review-first calendar, cadence, SQLite history and ICS export; Ranked Arena has sequenced episode JSON/story canon but no automated recurring render queue | Partial | 4 |
-| Automatic publishing | 10 | Export handoff only; neither project has verified platform account connection, upload, or scheduled publication | Missing | 0 |
+| Automatic publishing | 10 | Wealth Factory has a human-approved, account-connected YouTube PRIVATE staging workflow: exact successful production artifact, named channel-owner approval, 50-point release gate, hash-bound review, OAuth upload and YouTube privacy confirmation. No verified live upload or public/scheduled publication; this is limited partial credit | Partial | 1 |
 | Multi-platform output | 5 | Seven Wealth Factory platform-specific packages (video, SRT, captions/metadata and checksums) are generated and covered by `tests/test_platform_export.py`; no direct publishing integrations | Partial | 4 |
 | Long-form production | 5 | Wealth Factory SHORT/LONG planning and render path exist, but end-to-end 5–10 minute production still needs validation. Ranked Arena's inspected render is 78.625 seconds vertical, so it does not establish long-form capability | Partial | 3 |
 | Natural-language AI editor/agent | 4 | No verified conversational editing agent across either project | Missing | 0 |
 | API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions across separate repositories; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
-| **Total** | **100** | | | **56 / 100** |
+| **Total** | **100** | | | **57 / 100** |
 
 ## Current estimate
 
-**56/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
+**57/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
 
 The score is now based on both Wealth Factory and Ranked Arena. It increased from 54 to 56 because Ranked Arena adds a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
 
-The first milestone is **60/100 (+4 points)**. This is not a statement that CLIPO is 56% of the quality of Faceless.so. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, direct publishing, a natural-language editing agent, and a multi-user SaaS layer.
+The first milestone is **60/100 (+3 points)**. This is not a statement that CLIPO is 56% of the quality of Faceless.so. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, direct publishing, a natural-language editing agent, and a multi-user SaaS layer.
 
 ## Ranked Arena verification record
 
@@ -64,6 +64,7 @@ Priority validation gates:
 3. **Visual storytelling:** verify semantic scene relevance and motion in Wealth Factory; verify full-body choreography, canonical character consistency, varied framing and detailed environments across the entire Ranked Arena episode. Sampled frames alone are insufficient.
 4. **Multi-platform packaging:** the seven Wealth Factory platform-specific packages are implemented and covered by a package-generation test; 4/5 is credited. The fifth point remains reserved for real account-connected publishing or an equivalent verified end-to-end distribution workflow.
 5. **Series automation:** distinguish a scheduled topic calendar from a scheduled render queue. Only a working render queue with retry/idempotency and human approval can earn additional credit.
+6. **Private YouTube staging:** the gated OAuth upload path is implemented and its policy is regression-tested, but no successful live credential-backed upload has been verified; keep this at 1/10 until that end-to-end proof exists.
 
 The Wealth Factory narration fix is a quality/reliability correction, not an automatic score increase. The Ranked Arena verification adds evidence for the two capabilities listed above; remaining points require new working features and validation.
 
