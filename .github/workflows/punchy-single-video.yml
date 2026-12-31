@@ -1,0 +1,116 @@
+name: Wealth Factory FR — Filet de sécurité punchy
+
+on:
+  push:
+    branches:
+      - wealth-factory-fr
+    paths:
+      - tests/punchy-trigger.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wealth-factory-fr-punchy
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Rendu punchy et contrôle qualité MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer FFmpeg et les polices
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng python3-pil
+          ffmpeg -version | head -n 1
+      - name: Installer les poses officielles Student Hustler HD
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from PIL import Image
+          import io
+          assets = Path("assets")
+          mapping = {
+              "student-hustler-standing-hd.webp": "student-hustler-standing-hd.png",
+              "student-hustler-pointing-hd.webp": "student-hustler-pointing-hd.png",
+              "student-hustler-presenting-hd.webp": "student-hustler-presenting-hd.png",
+          }
+          archives = list(assets.glob("*.zip"))
+          matches = []
+          for archive in archives:
+              with ZipFile(archive) as z:
+                  names = set(z.namelist())
+                  if all(any(n.endswith("/" + src) or n == src for n in names) for src in mapping.values()):
+                      matches.append(archive)
+          if len(matches) != 1:
+              raise SystemExit(f"Archive officielle unique requise ; trouvé : {[p.name for p in archives]}")
+          with ZipFile(matches[0]) as z:
+              names = set(z.namelist())
+              for target, source in mapping.items():
+                  hits = [n for n in names if n.endswith("/" + source) or n == source]
+                  if len(hits) != 1:
+                      raise SystemExit(f"Pose manquante ou dupliquée : {source}")
+                  with Image.open(io.BytesIO(z.read(hits[0]))) as im:
+                      im.load()
+                      if im.format != "PNG" or max(im.size) < 900 or min(im.size) < 250:
+                          raise SystemExit(f"Résolution incorrecte : {source} {im.size}")
+                      if "A" not in im.getbands() or im.getchannel("A").getbbox() is None:
+                          raise SystemExit(f"Transparence absente : {source}")
+                      out = io.BytesIO()
+                      im.convert("RGBA").save(out, format="WEBP", lossless=True, method=6)
+                  (assets / target).write_bytes(out.getvalue())
+          PY
+      - name: Installer Python et dépendances
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Vérifier le code et les tests
+        run: |
+          python -m pip install -r requirements.txt
+          python -m compileall -q render.py motion_scene.py scripts tests
+          python -m unittest discover -s tests -v
+      - name: Préparer le brief français
+        run: |
+          echo "BATCH_JSON<<CLIPO_EOF" >> "$GITHUB_ENV"
+          cat briefs/filet-securite-punchy.json >> "$GITHUB_ENV"
+          echo "CLIPO_EOF" >> "$GITHUB_ENV"
+      - name: Installer la synthèse vocale française
+        run: python -m pip install edge-tts
+      - name: Générer le Short Wealth Factory
+        env:
+          CLIPO_VOICE_ID: fr-FR-HenriNeural
+          CLIPO_VOICE_RATE: "+0%"
+          CLIPO_VOICE_PITCH: "+1Hz"
+        run: python scripts/render_batch.py
+      - name: Vérifier le décodage intégral du MP4
+        run: |
+          set -euo pipefail
+          VIDEO="batch-output/video-01/clipo-video.mp4"
+          test -s "$VIDEO"
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate,sample_rate -of json "$VIDEO"
+          ffmpeg -v error -i "$VIDEO" -f null -
+          echo "Décodage complet réussi."
+      - name: Conserver le MP4, les sous-titres et le rapport
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-filet-securite-punchy
+          path: |
+            batch-output/video-01/clipo-video.mp4
+            batch-output/video-01/thumbnail.jpg
+            batch-output/video-01/subtitles.srt
+            batch-output/video-01/metadata.json
+            batch-output/video-01/credits.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Résumé de production
+        if: always()
+        run: |
+          echo "## Wealth Factory — Filet de sécurité punchy" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f batch-output/index.json ]; then cat batch-output/index.json >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f batch-output/failures.json ]; then cat batch-output/failures.json >> "$GITHUB_STEP_SUMMARY"; fi
