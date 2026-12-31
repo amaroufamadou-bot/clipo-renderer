@@ -54,6 +54,14 @@ class VoicePacingTests(unittest.TestCase):
         self.assertEqual(len(set(prompts)), len(directions))
         self.assertTrue(all("exactement le même timbre" in p.lower() for p in prompts))
 
+    def test_manual_render_workflow_exposes_bounded_music_gain(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "render-video.yml").read_text(encoding="utf-8")
+        self.assertIn("CLIPO_MUSIC_GAIN: ${{ inputs.music_gain }}", workflow)
+        for gain in ('"0.000"', '"0.018"', '"0.080"'):
+            self.assertIn("- " + gain, workflow)
+        self.assertIn('default: "0.018"', workflow)
+        self.assertIn('between 0 and 0.08', (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8"))
+
     def test_unknown_voice_direction_fails_closed(self):
         with self.assertRaises(ValueError):
             voice_direction_prompt("celebrity-clone")
