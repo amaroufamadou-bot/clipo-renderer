@@ -21,9 +21,9 @@ function validateBrief(brief) {
   if (!Array.isArray(brief.scenes) || brief.scenes.length < 1 || brief.scenes.length > 80) return "Le storyboard doit contenir de 1 à 80 scènes.";
   for (const [index, scene] of brief.scenes.entries()) {
     if (!scene || typeof scene.text !== "string" || !scene.text.trim() || scene.text.length > 4000) return "Narration invalide pour la scène " + (index + 1) + ".";
-    if (typeof scene.visualPrompt !== "string" || scene.visualPrompt.length > 1000) return "Intention visuelle invalide pour la scène " + (index + 1) + ".";
+    if (scene.visualPrompt !== undefined && (typeof scene.visualPrompt !== "string" || scene.visualPrompt.length > 1000)) return "Intention visuelle invalide pour la scène " + (index + 1) + ".";
     if (!["cut", "fade", "dissolve", "slide"].includes(scene.transition || "cut")) return "Transition non prise en charge pour la scène " + (index + 1) + ".";
-    if (scene.duration !== undefined && (!Number.isFinite(Number(scene.duration)) || Number(scene.duration) < 1 || Number(scene.duration) > 180)) return "Durée invalide pour la scène " + (index + 1) + ".";
+    if (scene.duration !== undefined && scene.duration !== null && (!Number.isFinite(Number(scene.duration)) || Number(scene.duration) < 1 || Number(scene.duration) > 180)) return "Durée invalide pour la scène " + (index + 1) + ".";
   }
   if (wordCount(brief.hook + " " + brief.scenes.map(x => x.text).join(" ") + " " + brief.cta) < 30) return "Le script doit contenir au moins 30 mots.";
   if (brief.musicAsset) return "Le transfert de fichier musical vers le moteur cloud n'est pas encore disponible. Retire la piste musicale pour lancer ce rendu.";
