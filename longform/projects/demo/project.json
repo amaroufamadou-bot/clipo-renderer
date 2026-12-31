@@ -1,0 +1,15 @@
+{
+  "title": "Comprendre un modèle économique",
+  "topic": "Les bases d'un modèle économique rentable",
+  "script": "longform/projects/demo/script.md",
+  "narration": "longform/projects/demo/narration.wav",
+  "output_dir": "longform-output",
+  "language": "fr",
+  "width": 1920,
+  "height": 1080,
+  "fps": 25,
+  "voice": {
+    "fallback": "espeak-ng",
+    "speed": 145
+  }
+}
