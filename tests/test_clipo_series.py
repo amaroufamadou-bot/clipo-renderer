@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.clipo_series import (
-    plan_series, export_ical, approve_episode_for_render, enqueue_render_job,
+    plan_series, export_ical, attach_episode_script, approve_episode_for_render, enqueue_render_job,
     claim_next_render_job, complete_render_job, fail_render_job, review_render_job,
 )
 
@@ -62,17 +62,24 @@ class ClipoSeriesPlannerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan_series(self.db, "Série", "project", topics, "2027-01-01", 0)
 
+    def _long_script(self):
+        sentence = "Cette méthode aide à comprendre les décisions financières et à agir avec prudence."
+        paragraph = " ".join([sentence] * 15)
+        return "# Introduction\\n" + paragraph + "\\n# Méthode\\n" + paragraph + "\\n# Conclusion\\n" + paragraph
+
     def _approved_episode(self):
         plan = plan_series(self.db, "Queue", "project-q",
-                           ["Sujet un", "Sujet deux", "Sujet trois"], "2027-01-01")
+                           ["Sujet un", "Sujet deux", "Sujet trois"], "2027-01-01", video_format="LONG")
         episode_id = plan["episodes"][0]["id"]
+        attach_episode_script(self.db, "project-q", episode_id, self._long_script())
         approve_episode_for_render(self.db, "project-q", episode_id, "Éditrice")
         return episode_id
 
     def test_render_queue_requires_human_approval_and_is_idempotent(self):
         plan = plan_series(self.db, "Queue", "project-q",
-                           ["Sujet un", "Sujet deux", "Sujet trois"], "2027-01-01")
+                           ["Sujet un", "Sujet deux", "Sujet trois"], "2027-01-01", video_format="LONG")
         episode_id = plan["episodes"][0]["id"]
+        attach_episode_script(self.db, "project-q", episode_id, self._long_script())
         with self.assertRaisesRegex(ValueError, "human must approve"):
             enqueue_render_job(self.db, "project-q", episode_id, "idem-key-0001")
         approve_episode_for_render(self.db, "project-q", episode_id, "Éditrice")
