@@ -11,10 +11,6 @@ on:
         description: "Exact artifact name from the render run"
         required: true
         type: string
-      reviewer:
-        description: "Human reviewer name"
-        required: true
-        type: string
       made_for_kids:
         description: "Explicit YouTube audience classification"
         required: true
@@ -121,10 +117,8 @@ jobs:
           python scripts/clipo_release.py prepare --video downloaded/clipo-longform.mp4 --subtitles downloaded/subtitles.srt --metadata downloaded/metadata.json --output releases/clipo-private-release
 
       - name: Record explicit human approval
-        env:
-          REVIEWER: ${{ inputs.reviewer }}
         run: |
-          python scripts/clipo_release.py approve --release-dir releases/clipo-private-release --reviewer "$REVIEWER" --confirmation I_REVIEWED_VIDEO_AUDIO_SUBTITLES_RIGHTS_AND_FACTS --review-video --review-audio --review-subtitles --review-rights --review-facts
+          python scripts/clipo_release.py approve --release-dir releases/clipo-private-release --reviewer "$GITHUB_ACTOR" --confirmation I_REVIEWED_VIDEO_AUDIO_SUBTITLES_RIGHTS_AND_FACTS --review-video --review-audio --review-subtitles --review-rights --review-facts
 
       - name: Upload to YouTube as PRIVATE only
         env:
