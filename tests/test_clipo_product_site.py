@@ -27,7 +27,7 @@ class ClipoProductSiteTests(unittest.TestCase):
 
     def test_product_is_honest_about_unimplemented_saas_services(self):
         for marker in ("les médias restent locaux", "paiement",
-                       "publication connectée", "le moteur de rendu cloud n'est pas encore raccordé"):
+                       "publication connectée", "la génération et le rendu cloud ne sont pas encore raccordés"):
             with self.subTest(marker=marker):
                 self.assertIn(marker.lower(), self.html.lower())
 
