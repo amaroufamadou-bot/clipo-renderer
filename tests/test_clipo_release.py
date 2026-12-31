@@ -121,6 +121,7 @@ class ClipoReleaseGateTests(unittest.TestCase):
         receipt = upload_youtube_private(self.release, fake, lambda path: str(path))
         self.assertEqual(receipt["privacy_status"], "private")
         self.assertEqual(fake.videos().kwargs["body"]["status"]["privacyStatus"], "private")
+        self.assertIs(fake.videos().kwargs["notifySubscribers"], False)
         self.assertEqual(fake.videos().kwargs["body"]["status"]["containsSyntheticMedia"], True)
         self.assertTrue((self.release / "upload-receipt.json").is_file())
 
