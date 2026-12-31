@@ -83,7 +83,7 @@ def parse_chapters(raw: str) -> list[dict]:
     return balanced
 
 
-def narration_chunks(chapter_text: str, min_words: int = 25, max_words: int = 45) -> list[str]:
+def narration_chunks(chapter_text: str, min_words: int = 10, max_words: int = 20) -> list[str]:
     result: list[str] = []
     current: list[str] = []
     count = 0
