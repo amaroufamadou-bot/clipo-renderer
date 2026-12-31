@@ -98,8 +98,16 @@
    <div class="card"><div class="toolbar" style="justify-content:space-between"><div><b class="sectiontitle">Mes fichiers</b><div class="hint">Stockage local sans connexion ; stockage privé du workspace lorsque tu es connecté.</div></div><span class="tag" id="assetCount">0 fichier</span></div><div class="activity" id="assetList" style="margin-top:12px"><div class="empty">Aucun fichier. Importe un média pour commencer.</div></div></div>
   </section>
   <section class="page hidden" id="page-calendar">
-   <div class="pagehead"><div><div class="eyebrow">PLANIFICATION</div><h1>Calendrier éditorial</h1><p>Planifie les sujets et garde une vue sur les prochaines productions.</p></div><button class="btn primary" id="addCalendar">＋ Ajouter une idée</button></div>
-   <div class="card"><div class="tablewrap"><table class="table"><thead><tr><th>DATE</th><th>SUJET</th><th>PROJET</th><th>STATUT</th><th></th></tr></thead><tbody id="calendarRows"><tr><td colspan="5" class="muted">Aucune publication planifiée.</td></tr></tbody></table></div></div>
+   <div class="pagehead"><div><div class="eyebrow">PLANIFICATION</div><h1>Calendrier éditorial</h1><p>Planifie les sujets et garde une vue sur les prochaines productions.</p></div><div class="toolbar"><button class="btn" id="exportCalendar">Exporter ICS</button><button class="btn primary" id="addCalendar">＋ Ajouter une idée</button></div></div>
+   <div class="card" style="margin-bottom:16px"><h2 class="sectiontitle">Planifier une série récurrente</h2><form id="seriesPlanForm" class="formgrid">
+    <div class="field"><label for="seriesName">Nom de la série</label><input id="seriesName" required maxlength="100" placeholder="Ex. Les bases de l’investissement"></div>
+    <div class="field"><label for="seriesStart">Première date</label><input id="seriesStart" type="date" required></div>
+    <div class="field"><label for="seriesCadence">Cadence</label><select id="seriesCadence"><option value="1">Chaque jour</option><option value="2" selected>Tous les 2 jours</option><option value="7">Chaque semaine</option><option value="14">Toutes les 2 semaines</option></select></div>
+    <div class="field"><label for="seriesFormat">Format</label><select id="seriesFormat"><option value="short">Short · 9:16</option><option value="long">Long · 16:9</option></select></div>
+    <div class="field full"><label for="seriesTopics">Sujets de la série (un par ligne, 3 minimum)</label><textarea id="seriesTopics" rows="5" placeholder="Comprendre les intérêts composés&#10;Construire un budget d’investissement&#10;Éviter les frais inutiles"></textarea></div>
+    <div class="field full"><div class="toolbar"><button class="btn primary" type="submit">Planifier les épisodes</button><span class="hint">Les épisodes restent des idées à relire. Aucun rendu ni publication n’est lancé automatiquement.</span></div><div id="seriesPlanStatus" class="hint" role="status"></div></div>
+   </form></div>
+   <div class="card"><div class="tablewrap"><table class="table"><thead><tr><th>DATE</th><th>SUJET</th><th>PROJET / SÉRIE</th><th>STATUT</th><th></th></tr></thead><tbody id="calendarRows"><tr><td colspan="5" class="muted">Aucune publication planifiée.</td></tr></tbody></table></div></div>
   </section>
   <section class="page hidden" id="page-publish">
    <div class="pagehead"><div><div class="eyebrow">DISTRIBUTION</div><h1>Publication</h1><p>Prépare les livrables et garde la validation humaine avant diffusion.</p></div></div>
@@ -271,6 +279,46 @@ document.getElementById("renderCloud").addEventListener("click",async()=>{
 document.getElementById("exportProject").addEventListener("click",async()=>{const v=currentVideo();if(!v){alert("Choisis un brief.");return}const mix=state.audioMix||{musicAssetId:"",musicGain:12},asset=state.assets.find(a=>a.id===mix.musicAssetId),payload={...v,clipoExportVersion:1,audioMix:{musicAssetId:mix.musicAssetId||"",musicGain:Math.max(0,Math.min(35,Number(mix.musicGain)||0))},musicAsset:asset?{id:asset.id,name:asset.name,mimeType:asset.type,size:asset.size,storagePath:asset.storagePath||null}:null,subtitles:state.subtitles||"",exportedAt:new Date().toISOString(),exportNotice:"Le brief et les médias associés sont exportés séparément. Le rendu cloud Clipo n'est pas encore connecté."};download("clipo-brief-"+v.id+".json",JSON.stringify(payload,null,2),"application/json");if(asset){try{let blob=await readBlob(asset.id);if(!blob&&asset.storagePath&&cloudClient&&cloudUser){const url=await resolveAssetUrl(asset);const response=await fetch(url);if(!response.ok)throw Error("Téléchargement du média refusé.");blob=await response.blob()}if(!blob)throw Error("Média audio introuvable.");const safeName=asset.name.replace(/[^\p{L}\p{N}._-]+/gu,"_");download(safeName,blob,asset.type||"application/octet-stream")}catch(error){alert("Le brief est exporté, mais la musique doit être récupérée séparément : "+error.message)}}});
 document.getElementById("newProject").addEventListener("click",()=>{const name=prompt("Nom du projet ou de la chaîne :");if(!name?.trim())return;state.projects.push({id:id(),name:name.trim(),position:"Créateur indépendant",updatedAt:new Date().toISOString()});save()});
 document.getElementById("addCalendar").addEventListener("click",()=>{const title=prompt("Sujet à planifier :");if(!title?.trim())return;const date=prompt("Date prévue (AAAA-MM-JJ) :",new Date().toISOString().slice(0,10));if(!date)return;state.calendar.push({title:title.trim(),date,project:"Mon studio"});save()});
+document.getElementById("seriesPlanForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const name=document.getElementById("seriesName").value.trim(),start=document.getElementById("seriesStart").value;
+ const cadence=Number(document.getElementById("seriesCadence").value),format=document.getElementById("seriesFormat").value;
+ const topics=document.getElementById("seriesTopics").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const status=document.getElementById("seriesPlanStatus");
+ const normalized=topics.map(x=>x.normalize("NFKC").toLocaleLowerCase("fr").replace(/\s+/g," "));
+ if(!name||!start||topics.length<3||topics.length>100){status.textContent="Indique un nom, une date et entre 3 et 100 sujets.";return}
+ if(new Set(normalized).size!==normalized.length){status.textContent="La série contient des sujets en doublon.";return}
+ const existing=new Set(state.calendar.map(x=>(x.title||"").normalize("NFKC").toLocaleLowerCase("fr").replace(/\s+/g," ")));
+ if(normalized.some(x=>existing.has(x))){status.textContent="Un ou plusieurs sujets existent déjà dans le calendrier.";return}
+ const first=new Date(start+"T00:00:00Z");
+ if(Number.isNaN(first.getTime())){status.textContent="Date de départ invalide.";return}
+ const seriesProject=cloudWorkspace?.name||"Mon studio";
+ topics.forEach((topic,index)=>{
+  const date=new Date(first.getTime()+index*cadence*86400000).toISOString().slice(0,10);
+  state.calendar.push({id:id(),title:topic,date,project:seriesProject,series:name,format,status:"PLANNED_NOT_REVIEWED"});
+ });
+ save();document.getElementById("seriesPlanForm").reset();status.textContent=topics.length+" épisodes planifiés. Aucun rendu ni publication lancé.";
+});
+function icsEscape(value){return String(value||"").replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;")}
+function foldIcsLine(line){const encoder=new TextEncoder(),parts=[];let current="";for(const char of line){if(current&&encoder.encode(current+char).length>75){parts.push(current);current=" "+char}else current+=char}parts.push(current);return parts}
+document.getElementById("exportCalendar").addEventListener("click",()=>{
+ if(!state.calendar.length){alert("Ajoute au moins un sujet au calendrier.");return}
+ const now=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
+ const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Clipo//Editorial Calendar//FR","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+ state.calendar.forEach((item,index)=>{
+  const date=String(item.date||"").replace(/-/g,"");
+  if(!/^\d{8}$/.test(date))return;
+  const start=new Date(String(item.date)+"T00:00:00Z"),end=new Date(start.getTime()+86400000);
+  const endDate=end.toISOString().slice(0,10).replace(/-/g,"");
+  const uid=String(item.id||("calendar-"+index))+"@clipo.local";
+  const description="Projet : "+(item.project||"Mon studio")+"\\nSérie : "+(item.series||"—")+"\\nFormat : "+(item.format||"à définir")+"\\nStatut : planifié, non relu. Non rendu et non publié.";
+  lines.push("BEGIN:VEVENT","UID:"+uid,"DTSTAMP:"+now,"DTSTART;VALUE=DATE:"+date,"DTEND;VALUE=DATE:"+endDate,
+   "SUMMARY:"+icsEscape("Clipo — "+item.title),"DESCRIPTION:"+icsEscape(description),"STATUS:TENTATIVE","TRANSP:TRANSPARENT","END:VEVENT");
+ });
+ lines.push("END:VCALENDAR");
+ download("clipo-calendrier.ics",lines.flatMap(foldIcsLine).join("\r\n")+"\r\n","text/calendar;charset=utf-8");
+});
+
 document.getElementById("calendarRows").addEventListener("click",e=>{if(e.target.dataset.delCalendar!==undefined){state.calendar.splice(Number(e.target.dataset.delCalendar),1);save()}});
 document.getElementById("uploadBtn").addEventListener("click",()=>document.getElementById("mediaInput").click());
 document.getElementById("mediaInput").addEventListener("change",async e=>{
