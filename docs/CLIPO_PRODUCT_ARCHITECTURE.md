@@ -15,7 +15,7 @@ Clipo is a product in its own right. Wealth Factory, Ranked Arena and Léo & Mia
 |---|---|---|---|
 | Overview | Vue d'ensemble | Workspace activity and entry points | Live counters and recent activity; cloud-backed projects when signed in |
 | Creation | Créer une vidéo | Capture a structured production brief | Validated form; brief and scene data sync to the authenticated workspace |
-| Studio | Studio de montage | Scene ordering, preview and subtitle handling | Editable scene narration, duration (1–180 s), visual intent, transition, duplicate/delete/reorder; SRT/VTT import/export; local music-track preview with gain control and video playback sync. Audio mix and scene edits are persisted in the brief, but not yet passed into a cloud MP4 render. |
+| Studio | Studio de montage | Scene ordering, preview and subtitle handling | Editable scene narration, duration (1–180 s), visual intent, transition, duplicate/delete/reorder; SRT/VTT import/export; private short-form MP4 workflow with workspace-scoped music transfer; separate 16:9 long-form workflow (3–10 min) with native French narration and burned-in subtitles. Long-form custom music and true multitrack timeline remain unsupported. |
 | Projects | Projets & séries | Organize channels, brands and recurring formats | Local project records |
 | Library | Bibliothèque média | Store and inspect user media | Private workspace bucket upload and signed preview when connected; IndexedDB fallback locally |
 | Calendar | Calendrier éditorial | Plan content ideas | Local calendar records |
@@ -93,7 +93,7 @@ Release: id, artifact_id, platform, destination_id, privacy, scheduled_at, state
 - **Billing/usage service**: entitlement checks, usage ledger, invoices and cancellation.
 - **Observability**: job history, error codes, retries, latency and resource accounting.
 
-The current branch implements email/password identity, workspace creation, cloud persistence for projects/videos/briefs/scenes, and private media storage through Supabase RLS and Storage. `/api/config` returns only the public Supabase URL and publishable key; no service-role key or GitHub credential is sent to the browser. The app does not yet expose invitation/role-management screens, billing, platform OAuth or cloud rendering. The database RPC for cloud rendering intentionally rejects cloud jobs until the renderer bridge is secured. The source-research API now retrieves up to three HTTPS pages from an explicit institutional-domain allowlist, labels snapshots as not fact-checked, and requires reviewed claims to cite an exact retrieved URL. Script drafting offers three deterministic hook structures and stores the selected hook. The old `/api/queue` endpoint is a restricted GitHub Actions bridge, not a complete multi-user SaaS API; it must not be exposed as such.
+The current branch implements email/password identity, workspace creation, cloud persistence for projects/videos/briefs/scenes, and private media storage through Supabase RLS and Storage. `/api/config` returns only the public Supabase URL and publishable key; no service-role key or GitHub credential is sent to the browser. Workspace-scoped `/api/clipo-render` and `/api/clipo-longform` routes validate the Supabase session, membership and project before dispatching fixed workflows through a server-side GitHub token. The short workflow supports private music transfer; the separate long-form renderer produces 3–10 minute 16:9 MP4s using French VoxCPM2 narration and subtitle burn-in. These routes are implemented on this branch but are not production-usable until the Vercel deployment is updated and `CLIPO_GITHUB_TOKEN` is configured as an encrypted server environment variable. The long-form workflow uploads review-only artifacts and never publishes. `scripts/platform_export.py` creates review packages for seven vertical destinations and three landscape destinations; these are handoff packages, not native platform publishing. The app does not yet expose invitation/role-management screens, billing, platform OAuth or scheduled publishing. The database RPC for cloud rendering intentionally rejects jobs; the authenticated server routes are the current render bridge. The source-research API retrieves up to three HTTPS pages from an explicit institutional-domain allowlist, labels snapshots as not fact-checked, and requires reviewed claims to cite an exact retrieved URL. Script drafting offers three deterministic hook structures and stores the selected hook. The old `/api/queue` endpoint is a restricted GitHub Actions bridge, not a complete multi-user SaaS API; it must not be exposed as such.
 
 ## 7. Security and commercialization gates
 
@@ -128,3 +128,14 @@ A feature is not counted as complete because it appears in a mockup, README or r
 6. documented limits.
 
 The 57/100 Faceless comparison remains the previous portfolio audit baseline, not a score for this alpha. Do not raise it until a new audit verifies additional end-to-end capabilities.
+
+
+## 7. Long-form renderer (branch implementation)
+
+- Entry point: `scripts/clipo_longform.py`; workflow: `.github/workflows/clipo-longform-render.yml`; authenticated dispatch: `POST /api/clipo-longform`.
+- Input: French narration script, 450–1,500 words, optional Markdown H1/H2 chapter headings.
+- Output target: 3–10 minutes, 1920×1080, H.264/AAC MP4, SRT sidecar, burned-in captions, chapter metadata and QA full-decode.
+- Narration: VoxCPM2 French at native speed; each rendered narration chunk must pass the 125–150 WPM gate. No time-stretch or pitch manipulation.
+- Visuals: brand-neutral animated editorial cards with restrained camera motion. This is not yet a generative B-roll engine and must not be described as equivalent to Faceless's 18 visual styles.
+- Delivery: private GitHub Actions artifact, seven-day retention, human review required, no social publishing.
+- Known limitations: 3–10 minute range only; no long-form custom music upload yet; chapter visuals are typographic/editorial cards rather than generated scene imagery; no long-form job polling inside Studio until the cloud deployment and status service are completed.
