@@ -70,7 +70,7 @@ class ClipoSeriesPlannerTests(unittest.TestCase):
 
     def _approved_episode(self):
         plan = plan_series(self.db, "Queue", "project-q",
-                           ["Sujet un", "Sujet deux", "Sujet trois"], "2027-01-01", video_format="LONG")
+                           ["Sujet un", "Sujet deux", "Sujet trois"], "2025-01-01", video_format="LONG")
         episode_id = plan["episodes"][0]["id"]
         attach_episode_script(self.db, "project-q", episode_id, self._long_script())
         approve_episode_for_render(self.db, "project-q", episode_id, "Éditrice")
@@ -90,6 +90,19 @@ class ClipoSeriesPlannerTests(unittest.TestCase):
         self.assertEqual(first["status"], "QUEUED")
         with self.assertRaisesRegex(ValueError, "already bound"):
             enqueue_render_job(self.db, "project-q", episode_id, "idem-key-0002")
+
+    def test_future_series_episode_is_not_claimed_before_its_planned_date(self):
+        plan = plan_series(self.db, "Future", "project-future",
+                           ["Sujet un", "Sujet deux", "Sujet trois"], "2027-01-01", video_format="LONG")
+        episode_id = plan["episodes"][0]["id"]
+        attach_episode_script(self.db, "project-future", episode_id, self._long_script())
+        approve_episode_for_render(self.db, "project-future", episode_id, "Éditrice")
+        job = enqueue_render_job(self.db, "project-future", episode_id, "future-key-0001")
+        before_due = dt.datetime(2026, 12, 31, 23, 59, tzinfo=dt.timezone.utc)
+        self.assertIsNone(claim_next_render_job(self.db, "worker-early", now=before_due))
+        due = dt.datetime(2027, 1, 1, 0, 0, tzinfo=dt.timezone.utc)
+        claim = claim_next_render_job(self.db, "worker-due", now=due)
+        self.assertEqual(claim["id"], job["id"])
 
     def test_render_queue_claim_retry_and_human_review_gate(self):
         episode_id = self._approved_episode()
