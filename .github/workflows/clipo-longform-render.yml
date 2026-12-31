@@ -37,8 +37,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: clipo-longform-render
-  cancel-in-progress: true
+  group: clipo-longform-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   render:
