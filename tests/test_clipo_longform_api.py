@@ -27,7 +27,7 @@ class ClipoLongformApiTests(unittest.TestCase):
     def test_workflow_only_uploads_private_review_artifacts(self):
         workflow = (ROOT / ".github" / "workflows" / "clipo-longform-render.yml").read_text(encoding="utf-8")
         for marker in ("workflow_dispatch", "script_text", "clipo_longform.py",
-                       "clipo-longform-private-review", "retention-days: 7",
+                       "clipo-longform-private-review", "retention-days: 7", "subtitles.vtt", "chapters.txt", "verification-report.json", "verification-contact-sheet.jpg", "approval.json",
                        "No social platform is connected or published"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, workflow)
