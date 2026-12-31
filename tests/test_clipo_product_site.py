@@ -63,6 +63,26 @@ class ClipoProductSiteTests(unittest.TestCase):
         self.assertIn('req.method !== "GET"', api)
         self.assertIn('Cache-Control', api)
 
+    def test_runtime_config_handler_returns_only_public_values(self):
+        script = r"""
+const handler = require('./api/config.js');
+process.env.SUPABASE_URL = 'https://example.supabase.co';
+process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
+const res = {
+  headers: {}, setHeader(k, v) { this.headers[k] = v; },
+  status(code) { this.code = code; return this; },
+  json(body) { this.body = body; return this; }
+};
+handler({ method: 'GET' }, res);
+if (res.code !== 200 || Object.keys(res.body).sort().join(',') !== 'publishableKey,url') process.exit(1);
+if (res.body.publishableKey !== 'sb_publishable_test') process.exit(2);
+const denied = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; }, setHeader() {} };
+handler({ method: 'POST' }, denied);
+if (denied.code !== 405) process.exit(3);
+"""
+        result = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_module_bootstrap_javascript_syntax(self):
         scripts = re.findall(r'<script type="module">(.*?)</script>', self.html, flags=re.DOTALL)
         self.assertEqual(len(scripts), 1)
