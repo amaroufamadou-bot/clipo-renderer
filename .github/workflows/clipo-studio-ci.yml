@@ -1,0 +1,36 @@
+name: Clipo Studio product site checks
+on:
+  push:
+    branches: [clipo-saas-shell]
+    paths:
+      - "index.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "assets/clipo-icon.svg"
+      - "docs/CLIPO_PRODUCT_ARCHITECTURE.md"
+      - "tests/test_clipo_product_site.py"
+      - ".github/workflows/clipo-studio-ci.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "assets/clipo-icon.svg"
+      - "docs/CLIPO_PRODUCT_ARCHITECTURE.md"
+      - "tests/test_clipo_product_site.py"
+      - ".github/workflows/clipo-studio-ci.yml"
+permissions:
+  contents: read
+jobs:
+  product-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate Clipo Studio product shell
+        run: python -m unittest tests.test_clipo_product_site -v
