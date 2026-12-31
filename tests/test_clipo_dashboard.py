@@ -27,6 +27,22 @@ class ClipoDashboardTests(unittest.TestCase):
         self.assertIn(r').join("\n\n")+"\n"', html)
         self.assertNotIn(r"replace(/\\r/g", html)
 
+    def test_srt_parser_reads_real_srt_blocks_and_timestamps(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        parse_time = re.search(r"function parseTime\(t\)\{.*?\}", html).group(0)
+        start = html.index("function parseSubs")
+        end = html.index('\ndocument.getElementById("subtitleSelect")', start)
+        parse_subs = html[start:end]
+        script = parse_time + "\n" + parse_subs + r'''
+const cues = parseSubs("1\n00:00:00,500 --> 00:00:02,000\nBonjour le monde.\n\n2\n00:00:02,100 --> 00:00:04,000\nDeuxième phrase.\n");
+if (cues.length !== 2 || cues[0].text !== "Bonjour le monde." || Math.abs(cues[0].start - 0.5) > 0.001 || Math.abs(cues[1].end - 4) > 0.001) process.exit(1);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "subtitle-parser-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_dashboard_javascript_passes_node_syntax_check(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
