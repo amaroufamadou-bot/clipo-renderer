@@ -88,12 +88,19 @@ class VoicePacingTests(unittest.TestCase):
 
     def test_voxcpm_attempts_use_adaptive_native_token_budgets(self):
         self.assertEqual([voice_min_tokens_for_attempt(45, i) for i in range(1, 7)],
-                         [82, 92, 51, 86, 90, 85])
+                         [52, 59, 66, 72, 79, 86])
         self.assertGreater(voice_min_tokens_for_attempt(100, 1), voice_min_tokens_for_attempt(45, 1))
         with self.assertRaises(ValueError):
             voice_min_tokens_for_attempt(45, 0)
         with self.assertRaises(ValueError):
             voice_min_tokens_for_attempt(0, 1)
+
+    def test_short_and_longform_renderers_use_shorter_native_tts_chunks(self):
+        root = Path(__file__).resolve().parents[1]
+        render_source = (root / "render.py").read_text(encoding="utf-8")
+        longform_source = (root / "scripts" / "clipo_longform.py").read_text(encoding="utf-8")
+        self.assertIn("min_words=10,max_words=20", render_source)
+        self.assertIn("def narration_chunks(chapter_text: str, min_words: int = 10, max_words: int = 20)", longform_source)
 
     def test_synthesis_stops_after_first_compliant_native_take(self):
         import ast
