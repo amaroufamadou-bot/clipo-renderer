@@ -7,6 +7,16 @@ on:
         description: "Path to a reviewed, source-linked JSON brief in the repository"
         required: true
         type: string
+      voice_direction:
+        description: "French narration direction (same VoxCPM2 voice identity)"
+        required: true
+        default: documentary
+        type: choice
+        options:
+          - documentary
+          - pedagogical
+          - dynamic
+          - neutral
 
 
 permissions:
@@ -83,6 +93,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Render video
+        env:
+          CLIPO_VOICE_DIRECTION: ${{ inputs.voice_direction }}
         run: python render.py
 
       - name: Verify rendered video (release gate)
