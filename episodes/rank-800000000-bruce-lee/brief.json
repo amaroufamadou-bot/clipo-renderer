@@ -97,12 +97,14 @@
     },
     "voice_and_audio": {
       "language": "fr-FR",
-      "narrator_direction": "Une seule voix masculine française, stable du début à la fin, posée, claire et énergique sans surjeu. Diction précise, pauses brèves après les rangs et avant chaque retournement. Ne pas changer de voix entre personnages.",
+      "narrator_direction": "Voix française professionnelle, chaleureuse et naturelle. Débit natif vivant de 135 à 145 mots par minute, même timbre et même énergie sur chaque phrase, articulation nette et respirations courtes. Aucune accélération ou ralentissement artificiel.",
       "brand_pronunciation": "Ne pas ajouter de mention de marque ni de publicité Wealth Factory dans cette fiction.",
       "continuous_narration_checked": false,
       "silence_reviewed": false,
       "music_sfx_rights_reviewed": false,
-      "human_review_required": true
+      "human_review_required": true,
+      "pace_validation_policy": "Measure spoken WPM from the actual narration waveform only. Exclude the deliberate silent end-card hold from cadence validation; validate the final master duration separately.",
+      "subtitle_direction": "Sous-titres courts de quatre mots maximum, synchronisés dans chaque phrase à partir de la durée WAV réellement mesurée de cette phrase. Ne jamais calculer les temps depuis la durée totale ou les transitions vidéo."
     }
   },
   "concept": "Dans un tournoi fictif où chaque combattant porte son rang au-dessus de la tête, Ren commence au rang 800 000 000. Il affronte le combattant classé 5 000 000 dans un duel spectaculaire. Après ce combat, il rencontre la combattante classée numéro 4 000 : d'abord méfiante, elle reconnaît son courage et ils sympathisent, nouant une alliance. Fin sur leur prochaine épreuve et l'objectif de remonter jusqu'au rang 1.",
@@ -150,4 +152,3 @@
   ],
   "editorial_note": "Fiction originale : tournoi, classement, arène et personnages imaginaires. Ren est un personnage autonome, sans représentation ni référence à une personne réelle."
 }
-
