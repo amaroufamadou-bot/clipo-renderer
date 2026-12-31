@@ -270,7 +270,7 @@ jobs:
       - name: Report publication status
         if: always()
         env:
-          WF_INTERNAL_TEST: ${{ inputs.internal_test }}
+          WF_INTERNAL_TEST: ${{ github.event_name == 'issues' || inputs.internal_test }}
         run: |
           {
             echo "## Wealth Factory cloud production"
