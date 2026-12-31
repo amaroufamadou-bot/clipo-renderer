@@ -20,6 +20,7 @@ on:
       - "assets/clipo-icon.svg"
       - "docs/CLIPO_PRODUCT_ARCHITECTURE.md"
       - "tests/test_clipo_product_site.py"
+      - "tests/clipo_studio_browser_test.mjs"
       - ".github/workflows/clipo-studio-ci.yml"
 permissions:
   contents: read
