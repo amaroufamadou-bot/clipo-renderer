@@ -4,6 +4,7 @@ on:
     branches: [clipo-saas-shell]
     paths:
       - "index.html"
+      - "api/config.js"
       - "manifest.webmanifest"
       - "sw.js"
       - "assets/clipo-icon.svg"
