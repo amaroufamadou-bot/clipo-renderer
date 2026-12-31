@@ -96,7 +96,7 @@ jobs:
 
       - name: Validate Clipo export and prepare renderer inputs
         env:
-          BRIEF_PATH: ${{ env.CLIPO_BRIEF_PATH || (github.event_name == 'workflow_dispatch' && inputs.brief_path || 'tests/clipo-render-smoke.json') }}
+          BRIEF_PATH: ${{ inputs.brief_json != '' && 'output/clipo-brief.json' || (github.event_name == 'workflow_dispatch' && inputs.brief_path || 'tests/clipo-render-smoke.json') }}
           MUSIC_PATH: ${{ inputs.music_path || '' }}
         run: |
           python scripts/prepare_clipo_export.py \
