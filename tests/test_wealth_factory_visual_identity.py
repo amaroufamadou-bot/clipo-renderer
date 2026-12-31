@@ -21,6 +21,14 @@ class WealthFactoryVisualIdentityTests(unittest.TestCase):
                 brief = json.loads((ROOT / relative_path).read_text(encoding="utf-8"))
                 self.assertEqual(brief.get("style"), "explainer-2d")
 
+    def test_cloud_production_is_not_triggered_by_code_pushes(self):
+        workflow = (ROOT / ".github/workflows/wealth-factory-cloud.yml").read_text(encoding="utf-8")
+        triggers = workflow.split("permissions:", 1)[0]
+        self.assertIn("workflow_dispatch:", triggers)
+        self.assertIn("issues:", triggers)
+        self.assertNotRegex(triggers, r"(?m)^  push:")
+        self.assertNotIn("github.event_name == 'push'", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
