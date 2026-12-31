@@ -44,10 +44,12 @@ class PostRenderQualityGateTests(unittest.TestCase):
         self.assertTrue(ok)
 
     def test_mild_documentary_palette_variation_stays_within_tolerance(self):
+        # Each sampled frame remains below the sustained 15% brand-exclusion
+        # threshold; 26% across every frame is sustained drift, not mild variation.
         frames = [
-            {"forbidden_palette_share": {"cream": 0.26}},
-            {"forbidden_palette_share": {"beige": 0.26}},
-            {"forbidden_palette_share": {"mint": 0.26}},
+            {"forbidden_palette_share": {"cream": 0.06}},
+            {"forbidden_palette_share": {"beige": 0.06}},
+            {"forbidden_palette_share": {"mint": 0.06}},
         ]
         ok, detail = pale_palette_gate(frames)
         self.assertTrue(ok, detail)
