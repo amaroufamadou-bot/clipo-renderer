@@ -21,6 +21,8 @@ TOOLS = [
             "title": {"type": "string", "minLength": 1, "maxLength": 100},
             "script_path": {"type": "string"},
             "output_path": {"type": "string"},
+            "visual_style": {"type": "string", "enum": ["editorial", "illustration", "archive", "storytelling", "minimal"]},
+            "voice_direction": {"type": "string", "enum": ["documentary", "pedagogical", "dynamic", "neutral"]},
         }, "required": ["title", "script_path"]},
     },
     {
@@ -51,6 +53,8 @@ TOOLS = [
         "inputSchema": {"type": "object", "properties": {
             "title": {"type": "string", "minLength": 1, "maxLength": 100},
             "script_text": {"type": "string", "minLength": 1, "maxLength": 60000},
+            "visual_style": {"type": "string", "enum": ["editorial", "illustration", "archive", "storytelling", "minimal"]},
+            "voice_direction": {"type": "string", "enum": ["documentary", "pedagogical", "dynamic", "neutral"]},
         }, "required": ["title", "script_text"]},
     },
 ]
@@ -62,7 +66,7 @@ def call_tool(name: str, args: dict) -> dict:
         script = Path(args["script_path"])
         output = Path(args.get("output_path", "longform-output"))
         with contextlib.redirect_stdout(sys.stderr):
-            return render(args["title"], script, output)
+            return render(args["title"], script, output, None, args.get("visual_style", "editorial"), args.get("voice_direction", "documentary"))
     if name == "clipo_package_video":
         from scripts.platform_export import build_package
         return build_package(
@@ -87,7 +91,7 @@ def call_tool(name: str, args: dict) -> dict:
         api_url = os.environ.get("CLIPO_API_URL", "").strip()
         if not api_url:
             raise ValueError("Set CLIPO_API_URL to the deployed /api/clipo-longform endpoint.")
-        return submit_longform(api_url, args["title"], args["script_text"])
+        return submit_longform(api_url, args["title"], args["script_text"], args.get("voice_direction", "documentary"), args.get("visual_style", "editorial"))
     raise ValueError("Unknown Clipo MCP tool: " + name)
 
 
