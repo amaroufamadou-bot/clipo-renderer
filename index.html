@@ -245,7 +245,7 @@ document.getElementById("renderCloud").addEventListener("click",async()=>{
  if(error||!data.session?.access_token){status.textContent="Session expirée. Reconnecte-toi.";showAuth();return}
  const projectId=v.projectId||state.projects[0]?.id;
  if(!projectId){status.textContent="Aucun projet cloud associé à ce brief.";return}
- const payload={...v,clipoExportVersion:1,audioMix:{musicAssetId:"",musicGain:Math.max(0,Math.min(35,Number(mix.musicGain)||0))},musicAsset:null,subtitles:state.subtitles||""};
+ const payload={...v,cta:v.cta||"Abonne-toi pour la suite.",clipoExportVersion:1,audioMix:{musicAssetId:"",musicGain:Math.max(0,Math.min(35,Number(mix.musicGain)||0))},musicAsset:null,subtitles:state.subtitles||""};
  button.disabled=true;status.textContent="Validation du brief et lancement du moteur…";
  try{
   const response=await fetch("/api/clipo-render",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({workspaceId:cloudWorkspace.id,projectId,brief:payload})});
@@ -364,7 +364,7 @@ async function activateCloud(user){
  state.projects=(projects||[]).map(p=>({id:p.id,name:p.name,position:p.description||"Créateur indépendant",updatedAt:p.updated_at}));
  state.videos=videos.map(v=>{
   const brief=briefs.find(b=>b.video_id===v.id);
-  return {id:v.id,title:v.title,topic:v.idea,projectId:v.project_id,format:v.format==="16:9"?"long":"short",duration:v.duration_seconds,language:v.language==="en"?"English":"Français",audience:brief?.audience||"",voice:brief?.voice||"",visual:brief?.style||"",sources:Array.isArray(brief?.sources)?brief.sources:[],cta:brief?.cta||"",researchSnapshots:parseBriefExtras(brief?.constraints_text).researchSnapshots||[],claims:parseBriefExtras(brief?.constraints_text).claims||[],scriptDraft:parseBriefExtras(brief?.constraints_text).scriptDraft||"",scenes:scenes.filter(x=>x.video_id===v.id).map(x=>({text:x.title||x.narration,duration:Number(x.duration_seconds)})),createdAt:v.created_at,status:v.status};
+  return {id:v.id,title:v.title,topic:v.idea,projectId:v.project_id,format:v.format==="16:9"?"long":"short",duration:v.duration_seconds,language:v.language==="en"?"English":"Français",audience:brief?.audience||"",hook:brief?.hook||v.title||"",voice:brief?.voice||"documentary",visual:brief?.style||"Motion design éditorial",sources:Array.isArray(brief?.sources)?brief.sources:[],cta:brief?.cta||"Abonne-toi pour la suite.",researchSnapshots:parseBriefExtras(brief?.constraints_text).researchSnapshots||[],claims:parseBriefExtras(brief?.constraints_text).claims||[],scriptDraft:parseBriefExtras(brief?.constraints_text).scriptDraft||"",scenes:scenes.filter(x=>x.video_id===v.id).map(x=>({text:x.title||x.narration,duration:Number(x.duration_seconds),visualPrompt:x.visual_prompt||"",transition:x.transition||"cut"})),createdAt:v.created_at,status:v.status};
  });
  localStorage.setItem(KEY,JSON.stringify(state));renderAll();hideAuth();
 }
