@@ -18,7 +18,7 @@ jobs:
       cancel-in-progress: false
     name: Render and verify on GitHub-hosted runner
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -181,6 +181,26 @@ jobs:
 
       - name: Run cloud preflight
         run: python scripts/preflight.py --root .
+
+      - name: Record runner hardware for performance audit
+        run: |
+          python - <<'PY'
+          import os, platform
+          from pathlib import Path
+          print(f"Runner platform: {platform.platform()}")
+          print(f"Logical CPUs: {os.cpu_count()}")
+          try:
+              cpuinfo=Path("/proc/cpuinfo").read_text(errors="replace")
+              model=next((line.split(":",1)[1].strip() for line in cpuinfo.splitlines() if line.lower().startswith("model name")),"unknown")
+              print(f"CPU model: {model}")
+          except OSError as exc:
+              print(f"CPU model unavailable: {exc}")
+          try:
+              mem=Path("/proc/meminfo").read_text(errors="replace")
+              print(next(line for line in mem.splitlines() if line.startswith("MemTotal:")))
+          except (OSError, StopIteration):
+              print("Memory information unavailable")
+          PY
 
       - name: Render and run mandatory QA
         id: production
