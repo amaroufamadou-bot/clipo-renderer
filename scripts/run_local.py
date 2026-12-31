@@ -54,11 +54,16 @@ def require_environment() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Render and quality-check one Wealth Factory Short locally.")
     parser.add_argument("--input", required=True, type=Path, help="JSON file with title, hook, script, cta and optional style.")
+    parser.add_argument("--skip-preflight", action="store_true", help="Skip preflight only when the caller has already run it in this same job.")
+    parser.add_argument("--skip-tests", action="store_true", help="Skip unit tests only when the exact commit has already passed CI.")
     args = parser.parse_args()
 
     require_environment()
-    print("0/3 — Checking complete local prerequisites…", flush=True)
-    subprocess.run([sys.executable, "scripts/preflight.py", "--root", str(ROOT)], cwd=ROOT, check=True)
+    if args.skip_preflight:
+        print("0/3 — Preflight already completed by the calling workflow; not repeating it.", flush=True)
+    else:
+        print("0/3 — Checking complete local prerequisites…", flush=True)
+        subprocess.run([sys.executable, "scripts/preflight.py", "--root", str(ROOT)], cwd=ROOT, check=True)
     try:
         payload = json.loads(args.input.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -105,9 +110,12 @@ def main() -> int:
         "CLIPO_QA_PROFILE": str(ROOT / "quality" / "wealth-factory-reference.json"),
     })
 
-    print("1/3 — Running renderer tests…", flush=True)
-    subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"],
-                   cwd=ROOT, check=True)
+    if args.skip_tests:
+        print("1/3 — Unit tests already passed for this commit in CI; not repeating them in the render job.", flush=True)
+    else:
+        print("1/3 — Running renderer tests…", flush=True)
+        subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"],
+                       cwd=ROOT, check=True)
     print("2/3 — Rendering locally…", flush=True)
     subprocess.run([sys.executable, "render.py"], cwd=ROOT, env=env, check=True)
     print("3/3 — Running mandatory Wealth Factory QA…", flush=True)
