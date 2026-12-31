@@ -20,6 +20,11 @@ on:
         required: false
         default: ""
         type: string
+      brief_json:
+        description: "Validated Clipo Studio export JSON (server-dispatched)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -69,9 +74,29 @@ jobs:
           print('CPU PyTorch/TorchAudio matched:', torch.__version__, torchaudio.__version__)
           PY
 
+      - name: Materialize secure Studio brief input
+        if: ${{ inputs.brief_json != '' }}
+        env:
+          BRIEF_JSON: ${{ inputs.brief_json }}
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import json, os
+          raw = os.environ.get("BRIEF_JSON", "")
+          if not raw or len(raw.encode("utf-8")) > 60000:
+              raise SystemExit("Studio brief missing or larger than 60 KB.")
+          data = json.loads(raw)
+          if not isinstance(data, dict) or data.get("clipoExportVersion") != 1:
+              raise SystemExit("Invalid Clipo Studio export payload.")
+          with open("output/clipo-brief.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+              f.write("CLIPO_BRIEF_PATH=output/clipo-brief.json\\n")
+          PY
+
       - name: Validate Clipo export and prepare renderer inputs
         env:
-          BRIEF_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.brief_path || 'tests/clipo-render-smoke.json' }}
+          BRIEF_PATH: ${{ env.CLIPO_BRIEF_PATH || (github.event_name == 'workflow_dispatch' && inputs.brief_path || 'tests/clipo-render-smoke.json') }}
           MUSIC_PATH: ${{ inputs.music_path || '' }}
         run: |
           python scripts/prepare_clipo_export.py \
