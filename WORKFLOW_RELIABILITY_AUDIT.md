@@ -63,7 +63,7 @@ Ne pas annoncer « 0 % » sur un petit échantillon ni assimiler les annulations
 - Les taux ci-dessus sont des taux de workflow GitHub terminés, pas des taux de rejet éditorial ni des taux de vidéos publiables. Pour un taux par vidéo, compter chaque vidéo soumise dans le lot, y compris les échecs partiels, avec un identifiant unique et un rapport de QA.
 - Les nouveaux personnages Léo/Mia doivent encore passer une revue humaine du MP4 complet pour confirmer que le rendu est suffisamment proche de la référence.
 - Le dashboard CLIPO est un workspace local-first, pas encore un SaaS multi-utilisateur ni un éditeur multipiste.
-- Le score de parité Faceless.so reste à 57/100 tant que les nouvelles fonctions ne sont pas testées, déployées et validées ; objectif suivant : 65/100.
+- Le score de parité Faceless.so est désormais fixé à 58/100 dans `FACeless_PARITY_AUDIT.md` ; ce chiffre reste distinct de la fiabilité CI et n'augmente qu'après validation fonctionnelle.
 
 
 ## Contrôle complémentaire — 31 décembre 2026, 20:19 UTC
@@ -72,3 +72,13 @@ Ne pas annoncer « 0 % » sur un petit échantillon ni assimiler les annulations
 - **Wealth Factory cloud production #383** — toujours dans l'étape de rendu et de QA au dernier contrôle. Les étapes de validation du brief, installation, restauration de la référence vocale, installation du pack officiel de mascotte et préflight sont réussies. Aucun MP4 final n'est encore déclaré validé.
 - **CLIPO Studio PR #94** — reste ouverte et non fusionnée. Son ancien run de validation n'est pas une preuve suffisante pour fusionner ou créditer le point Studio ; il faut une CI actuelle sur la tête de PR et une vérification navigateur du déploiement correspondant.
 - **Score Faceless** — reste à 58/100. Le succès de 342 tests confirme la stabilité de la révision, mais n'ajoute pas en soi de fonctionnalité au score.
+
+
+## Contrôle complémentaire — 31 décembre 2026, 20:22 UTC
+
+- **Renderer tests #1142** — run `53032230445`, terminé avec succès ; le job `test` est vert. La compilation des sources Python et l'étape de tests unitaires sont terminées sans échec.
+- **Clipo code checks #1623** — run `53032230446`, terminé avec succès.
+- **Wealth Factory cloud production #383** — run `53031212053`, job `164207821631` toujours en cours à l'étape 11/15 « Render and run mandatory QA ». Aucun artefact n'est encore listé pour ce run ; aucun MP4 final n'est donc disponible pour inspection à ce contrôle. Les journaux du job ne sont pas accessibles via l'API d'artefacts de logs à cet instant.
+- **Déclenchement #385 / issue #118** — aucun job n'est retourné par la liste des jobs ; ce déclenchement ne constitue pas une preuve d'exécution ou de fonctionnalité.
+- **CLIPO Studio PR #94** — reste ouverte et non fusionnée. Sa tête est toujours l'ancien commit `ec52212294277ba37b9b58e9489b49a4568d7f06`, et la validation du déploiement courant en navigateur reste nécessaire.
+- **Score Faceless** — maintenu à **58/100**. Les contrôles CI verts attestent de la stabilité de la révision, mais n'ajoutent pas de capacité produit à eux seuls.
