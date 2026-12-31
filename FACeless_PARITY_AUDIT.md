@@ -24,23 +24,23 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 | Background music and sound design | 5 | Wealth Factory user-provided music import, separate voice/music gain controls, audio reassembly and QA; Ranked Arena includes a configured original synth-pulse bed and dialogue mix; no verified rights-cleared catalog or rich sound-effects editor | Partial | 4 |
 | Timeline/editor and scene editing | 10 | Wealth Factory local editor supports scene reordering with subtitle retiming, scene replacement/regeneration, subtitle cue editing, audio mixing, preview and reassembly; CLIPO Studio adds reorderable scene markers and project-specific timeline presets; browser subtitle correction/SRT export is implemented but its latest parser regression suite is still running | Partial | 7 |
 | Templates and branding | 5 | Separate Wealth Factory identity/mascot and Ranked Arena visual bible/character designs; CLIPO Studio now ships three usable project-specific scene templates (finance explainer, fight episode, immersive story) | Implemented | 5 |
-| Series planning and scheduling | 8 | Wealth Factory RSS-driven review-first calendar, cadence, SQLite history and ICS export; Ranked Arena has sequenced episode JSON/story canon but no automated recurring render queue | Partial | 4 |
+| Series planning and scheduling | 8 | Wealth Factory RSS-driven review-first calendar and ICS; Clipo adds a local SQLite LONG render queue with script hash binding, human pre-approval, planned-date gating, idempotency, worker leases, bounded retries, a render worker and post-render human review. The worker path is tested with a mocked renderer; a successful real MP4 through the worker and hosted scheduling are still unverified | Partial | 5 |
 | Automatic publishing | 10 | Wealth Factory has a human-approved, account-connected YouTube PRIVATE staging workflow: exact successful production artifact, named channel-owner approval, 50-point release gate, hash-bound review, OAuth upload and YouTube privacy confirmation. No verified live upload or public/scheduled publication; this is limited partial credit | Partial | 1 |
 | Multi-platform output | 5 | Seven Wealth Factory platform-specific packages (video, SRT, captions/metadata and checksums) are generated and covered by `tests/test_platform_export.py`; no direct publishing integrations | Partial | 4 |
 | Long-form production | 5 | Wealth Factory SHORT/LONG planning and render path exist, but end-to-end 5–10 minute production still needs validation. Ranked Arena's inspected render is 78.625 seconds vertical, so it does not establish long-form capability | Partial | 3 |
 | Natural-language AI editor/agent | 4 | No verified conversational editing agent across either project | Missing | 0 |
 | API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions across separate repositories; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
-| **Total** | **100** | | | **60 / 100** |
+| **Total** | **100** | | | **61 / 100** |
 
 ## Current estimate
 
-**60/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
+**61/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
 
 The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increased from 54 to 56 when Ranked Arena added a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). It was 57 after crediting the human-approved, OAuth-backed YouTube PRIVATE staging workflow as limited partial publishing capability (+1). It is now 58 after three project-specific scene templates (+1) were implemented and passed CI. Browser subtitle cue editing/corrected SRT export is implemented, but its latest functional parser regression test is pending; do not award its +1 until that run passes. The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once. The new Clipo Studio scene controls (timing, visual intent, transitions, duplicate/delete) and local music-track preview are implemented and covered by CI, but do not yet earn timeline/music parity points because they are not exported into a verified cloud-rendered MP4.
 
-The source-grounded script-authoring milestone is now credited (+2): the Clipo research endpoint, exact URL-to-claim traceability, three hook structures, cloud persistence and regression tests are implemented. The current score is 60/100. The hosted Studio deployment remains uncredited until authenticated browser testing and storage-isolation checks pass. This is not a statement that CLIPO is 60% of the quality of Faceless.so.
+The source-grounded script-authoring milestone remains credited (+2): the Clipo research endpoint, exact URL-to-claim traceability, three hook structures, cloud persistence and regression tests are implemented. A further +1 is now credited for the local review-gated long-form series queue: script hash binding, planned-date gating, idempotent enqueue, lease recovery, bounded retries, a one-job renderer worker and private human-review state. The worker's renderer is mocked in unit tests and its real MP4 path is not yet verified, so only partial credit is awarded. The current score is 61/100. The hosted Studio deployment remains uncredited until authenticated browser testing and storage-isolation checks pass. This is not a statement that CLIPO is 60% of the quality of Faceless.so.
 
-### Six remaining candidate points — five are required to reach 65/100
+### Next candidate points — evidence required before credit
 
 | Workstream | Target gain | Evidence required before credit |
 |---|---:|---|
@@ -52,7 +52,7 @@ The source-grounded script-authoring milestone is now credited (+2): the Clipo r
 | Long-form production | +1 | At least one end-to-end 5–10 minute video with continuous narration, subtitles and full decode QA |
 | Hosted Studio/API | +1 | Latest deployed dashboard, browser-tested workflow integration, secure user-scoped persistence and no client-side secrets |
 
-These are target gains, not awarded points. One Studio template point is included in the 58/100 score; the subtitle editor and hosted deployment are the two remaining +1 gates required for the 60/100 milestone. The total must be re-scored only after the evidence exists.
+These are target gains, not awarded points. One Studio template point is included in the 58/100 score; the subtitle editor and hosted deployment are the two remaining +1 gates required for the 60/100 milestone. The local series queue +1 is now awarded for the verified queue/worker control path; do not award the remaining long-form point until a real worker MP4 passes full QA. The total must be re-scored only after the evidence exists.
 
 ### CLIPO Studio dashboard prototype (31 December 2026)
 
