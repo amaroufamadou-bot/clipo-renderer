@@ -17,7 +17,6 @@ on:
     paths:
       - "episodes/06-filet-securite-2027/brief.json"
       - "episodes/resolutions-financieres-2027/brief.json"
-      - "render.py"
       - "episodes/rank-800000000-bruce-lee/brief.json"
   issues:
     types: [opened]
