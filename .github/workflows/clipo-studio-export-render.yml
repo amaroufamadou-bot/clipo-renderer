@@ -91,7 +91,7 @@ jobs:
           with open("output/clipo-brief.json", "w", encoding="utf-8") as f:
               json.dump(data, f, ensure_ascii=False)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
-              f.write("CLIPO_BRIEF_PATH=output/clipo-brief.json\\n")
+              f.write("CLIPO_BRIEF_PATH=output/clipo-brief.json\n")
           PY
 
       - name: Validate Clipo export and prepare renderer inputs
