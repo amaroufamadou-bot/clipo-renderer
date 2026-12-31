@@ -42,5 +42,6 @@
   },
   "musicAsset": null,
   "exportedAt": "2026-12-31T16:55:00Z",
-  "exportNotice": "Fixture de test Clipo, aucune donnée réelle."
+  "exportNotice": "Fixture de test Clipo, aucune donnée réelle.",
+  "subtitles": "1\n00:00:00,000 --> 00:00:02,000\nTon budget est un outil pour choisir.\n\n2\n00:00:02,000 --> 00:00:04,000\nCommence par noter tes revenus disponibles.\n"
 }
