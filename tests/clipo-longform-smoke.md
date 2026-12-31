@@ -1,6 +1,6 @@
 # Comprendre le budget d'une petite entreprise
 
-## 1. Pourquoi le budget est un outil de pilotage — QA long format · cadence native adaptative
+## 1. Pourquoi le budget est un outil de pilotage — QA long format
 
 Un budget n'est pas simplement un tableau de chiffres préparé une fois par an. C'est une représentation concrète des décisions qu'une entreprise prévoit de prendre, des ressources dont elle dispose et des résultats qu'elle souhaite atteindre. Il permet de traduire une ambition en hypothèses mesurables. Pour une petite structure, cette discipline est particulièrement utile, car quelques dépenses imprévues ou un retard de paiement peuvent rapidement fragiliser la trésorerie.
 
@@ -24,4 +24,18 @@ Surveillez également les dépenses qui dérivent progressivement. Un abonnement
 
 Préparez au minimum trois scénarios : prudent, central et ambitieux. Le scénario prudent aide à définir les dépenses qui peuvent être reportées. Le scénario central sert de référence pour le pilotage quotidien. Le scénario ambitieux montre les ressources supplémentaires nécessaires si la demande augmente. Ces scénarios doivent rester cohérents avec les moyens humains, financiers et opérationnels disponibles.
 
+## 4. Organiser une revue mensuelle concrète
+
+Prenons une petite entreprise de services qui prévoit cent prestations dans le mois, avec un prix moyen défini à partir de ses tarifs habituels. À la fin du mois, elle compare le nombre de prestations réellement réalisées, le montant facturé et les sommes effectivement encaissées. Si le chiffre d'affaires est inférieur à la prévision, elle ne doit pas conclure trop vite que ses prix sont trop bas. Le problème peut venir d'un nombre de demandes insuffisant, d'un taux de transformation faible ou d'une capacité de production mal planifiée.
+
+La revue doit donc suivre quelques indicateurs stables : volume de ventes, panier moyen, marge, charges fixes, factures clients en attente et solde de trésorerie prévisionnel. Chaque indicateur doit avoir une définition claire et une source vérifiable. Il est préférable de suivre cinq chiffres fiables que vingt indicateurs dont personne ne comprend le calcul.
+
+Pour chaque écart significatif, formulez une hypothèse, vérifiez-la avec les données disponibles, puis choisissez une action limitée et datée. Par exemple, relancer les factures échues, renégocier une dépense récurrente ou ajuster les créneaux disponibles. Au mois suivant, mesurez l'effet de cette action. Cette boucle évite de changer plusieurs paramètres en même temps sans savoir ce qui a réellement fonctionné.
+
+## 5. Transformer le budget en décisions suivies
+
 Enfin, transformez les constats en actions datées. Attribuez un responsable, une échéance et un indicateur de suivi à chaque décision importante. Un budget révisé régulièrement devient alors un outil de dialogue entre la stratégie et l'exécution. Il ne garantit pas la réussite, mais il réduit les décisions prises à l'aveugle et permet de réagir plus tôt lorsque la réalité s'écarte du plan.
+
+Gardez une trace des hypothèses qui ont changé et des raisons de ces changements. Une prévision n'a pas besoin de rester figée pour être utile. Au contraire, elle doit évoluer lorsque de nouvelles informations fiables apparaissent : un contrat signé, une hausse confirmée des coûts, un retard client ou une évolution de la capacité de l'équipe.
+
+La discipline essentielle consiste à séparer ce qui est constaté, ce qui est estimé et ce qui relève d'une décision. Cette distinction rend les échanges plus précis et permet de comparer les périodes sans réécrire l'histoire. Le budget devient alors un instrument de pilotage vivant, compréhensible par les personnes qui prennent les décisions et suffisamment simple pour être utilisé chaque mois.
