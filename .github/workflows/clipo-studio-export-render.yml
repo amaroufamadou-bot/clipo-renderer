@@ -31,7 +31,7 @@ permissions:
 
 concurrency:
   group: clipo-studio-export-render
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   render:
