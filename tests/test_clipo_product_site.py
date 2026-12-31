@@ -37,7 +37,7 @@ class ClipoProductSiteTests(unittest.TestCase):
         for marker in ('id="musicTrack"', 'id="musicGain"', 'id="musicPreview"',
                        'resolveAssetUrl(asset)', 'audio.play().catch',
                        'audioMix:state.audioMix', 'audio.pause()', 'audio.loop=true',
-                       'Le mixage n\'est pas encore intégré à l\'export MP4 cloud'):
+                       'transférée de façon temporaire et sécurisée', 'selectedMusic.storagePath'):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
