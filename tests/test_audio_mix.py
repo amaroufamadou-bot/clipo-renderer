@@ -37,7 +37,7 @@ class AudioMixIntegrationTests(unittest.TestCase):
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                 "-f", "lavfi", "-i",
-                "aevalsrc=if(between(t,2,4),0.7*sin(2*PI*440*t),0):s=48000:d=5",
+                "aevalsrc=0.7*sin(2*PI*440*t)*between(t\\,2\\,4):s=48000:d=5",
                 "-c:a", "pcm_s16le", str(voice),
             ], check=True, capture_output=True, text=True)
             subprocess.run([
