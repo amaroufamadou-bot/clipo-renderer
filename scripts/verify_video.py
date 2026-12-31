@@ -287,7 +287,7 @@ def scene_visual_similarity_gate(manifest, base_dir, duplicate_distance=4.0, max
               + (f"; layout examples: {layouts}" if layouts else ""))
     return ok, detail
 
-def pale_palette_gate(frame_data, max_sustained_share=0.27, window=3):
+def pale_palette_gate(frame_data, max_sustained_share=0.15, window=3):
     """Reject sustained pale styling without penalizing brief documentary shots.
 
     A global average wrongly rejects a video when a small number of legitimate
@@ -586,8 +586,8 @@ def main():
         check("Highlight clipping proxy",clipped<.38,f"{clipped*100:.1f}% near-white pixels","visual_quality")
         palette={k:mean(x["palette_share"][k] for x in frame_data) for k in ref["palette"]}
         brand_share=palette["navy"]+palette["anthracite"]+palette["orange"]
-        check("Wealth Factory palette resemblance",brand_share>=.20,
-              "navy/anthracite/orange mean coverage "+", ".join(f"{k}={v*100:.1f}%" for k,v in palette.items())+"; minimum 20%","brand_palette")
+        check("Wealth Factory palette resemblance",brand_share>=.30,
+              "navy/anthracite/orange mean coverage "+", ".join(f"{k}={v*100:.1f}%" for k,v in palette.items())+"; minimum 30%","brand_palette")
         check("Orange identity accent visible",palette["orange"]>=.003,
               f"orange palette coverage {palette['orange']*100:.2f}%","brand_palette")
         forbidden={k:mean(x["forbidden_palette_share"][k] for x in frame_data)
