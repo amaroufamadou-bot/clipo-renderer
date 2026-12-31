@@ -1,6 +1,13 @@
 name: Render Léo & Mia horror-adventure episode
 
 on:
+  push:
+    branches: [kids-story-animation]
+    paths:
+      - "kids-animation/examples/leo-mia-first-episode.json"
+      - "kids-animation/render_story_horror_3d.py"
+      - "kids-animation/audio/render_horror_audio.py"
+      - ".github/workflows/leo-mia-first-episode.yml"
   workflow_dispatch:
 
 permissions:
