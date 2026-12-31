@@ -794,10 +794,10 @@ def voice_direction_controls(direction=None):
  pacing = (
   "Parler lentement et posément, autour de 120 mots par minute, sans accélérer.",
   "Ralentir nettement le débit, articuler chaque groupe de mots et viser 115 à 125 mots par minute.",
-  "Adopter un débit calme et mesuré, environ 110 à 120 mots par minute, avec une diction naturelle.",
+  "Adopter un débit lent, calme et mesuré, environ 110 à 120 mots par minute, avec une diction naturelle.",
   "Prononcer plus lentement, sans précipitation, en respectant une cadence régulière proche de 115 mots par minute.",
   "Prendre le temps d'énoncer chaque idée, débit volontairement lent et posé, posément, sans accélération en fin de phrase.",
-  "Voix posée, articulation précise et débit très maîtrisé, viser environ 110 à 120 mots par minute.",
+  "Voix posée, articulation précise et débit lent très maîtrisé, viser environ 110 à 120 mots par minute.",
  )
  return [base + "(" + instruction + ") " for instruction in pacing]
 
