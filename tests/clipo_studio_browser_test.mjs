@@ -82,7 +82,13 @@ try {
   await page.locator("#projectSearch").fill("aucun résultat");
   assert.match(await page.locator("#projectRows").textContent(), /Aucun résultat/i);
   await page.locator("#projectSearch").fill("");
+  await page.locator("#projectName").fill("Ranked Arena");
+  await page.locator("#projectPosition").fill("Jeu vidéo et compétition");
+  await page.locator("#projectPlatform").selectOption("YouTube");
+  await page.locator("#projectForm button[type=submit]").click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("clipo.studio.v1") || "{}").projects.length === 2);
   await page.locator('.nav[data-page="create"]').click();
+  await page.locator("#briefProject").selectOption({ label: "Wealth Factory" });
   await page.locator("#videoTitle").fill("Test de création Clipo");
   await page.locator("#topic").fill("Comprendre un budget personnel avec des sources vérifiées");
   await page.locator("#sources").fill("https://www.insee.fr/fr/statistiques/e2e");
@@ -104,6 +110,9 @@ try {
   await page.locator("#briefForm button[type=submit]").click();
   await page.waitForSelector("#page-studio:not(.hidden)");
   await page.waitForSelector('[data-scene="0"]');
+  let savedBriefState = await page.evaluate(() => JSON.parse(localStorage.getItem("clipo.studio.v1")));
+  assert.equal(savedBriefState.videos[0].projectId, savedBriefState.projects.find(p => p.name === "Wealth Factory").id);
+  assert.notEqual(savedBriefState.videos[0].projectId, savedBriefState.projects.find(p => p.name === "Ranked Arena").id);
 
   await page.locator('[data-scene="0"]').fill("Narration de scène modifiée pour le test.");
   await page.locator('[data-duration="0"]').fill("9");
