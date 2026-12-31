@@ -95,10 +95,30 @@ class VoicePacingTests(unittest.TestCase):
             voice_min_tokens_for_attempt(0, 1)
 
     def test_synthesis_stops_after_first_compliant_native_take(self):
-        source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
-        self.assertIn("if narration_pace_is_acceptable(wpm):", source)
+        import ast
+
+        renderer = Path(__file__).resolve().parents[1] / "render.py"
+        source = renderer.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        synthesize = next(
+            node for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "synthesize"
+        )
+        compliant_branches = [
+            node for node in ast.walk(synthesize)
+            if isinstance(node, ast.If)
+            and isinstance(node.test, ast.Call)
+            and isinstance(node.test.func, ast.Name)
+            and node.test.func.id == "narration_pace_is_acceptable"
+        ]
+        self.assertTrue(compliant_branches, "Synthesis must validate the native take's measured cadence.")
+        self.assertTrue(
+            any(any(isinstance(child, ast.Break) for child in ast.walk(branch))
+                for branch in compliant_branches),
+            "Synthesis must stop after the first compliant native take.",
+        )
         self.assertIn("best_candidate=candidate; best_rate=wpm", source)
-        self.assertIn("break\n   except Exception as exc:", source)
         self.assertNotIn("132<=wpm<=142", source)
 
     def test_unknown_voice_direction_fails_closed(self):
