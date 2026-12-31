@@ -752,6 +752,17 @@ def narration_pace_is_acceptable(wpm, min_wpm=135, max_wpm=175):
   return False
  return math.isfinite(value) and min_wpm <= value <= max_wpm
 
+def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=1.5):
+ # Both spoken cadence and the exact final master-track cadence must pass.
+ try:
+  words=int(word_count); seconds=float(duration); hold=float(hold_seconds)
+ except (TypeError,ValueError,OverflowError):
+  return False
+ if words<=0 or not math.isfinite(seconds) or not math.isfinite(hold) or seconds<=0 or hold<0:
+  return False
+ return (narration_pace_is_acceptable(words*60.0/seconds)
+         and narration_pace_is_acceptable(words*60.0/(seconds+hold)))
+
 def synthesize(text,target):
  # Generate native VoxCPM2 candidates and keep only an actually measured, deliberate take.
  # No atempo, time-stretch, pitch shift, EQ, compression or inserted pauses are permitted.
@@ -787,7 +798,7 @@ def synthesize(text,target):
    effective_wpm=word_count*60.0/(duration+1.5)
    measured.append(round(wpm,1))
    print(f"Native VoxCPM2 cadence candidate {attempt}/{len(controls)}: {wpm:.1f} WPM; including final hold {effective_wpm:.1f} WPM.",flush=True)
-   if narration_pace_is_acceptable(wpm) and narration_pace_is_acceptable(effective_wpm):
+   if narration_pace_with_hold_is_acceptable(word_count,duration,1.5):
     distance=abs(wpm-160.0)
     if distance < best_distance:
      if best_candidate is not None:
