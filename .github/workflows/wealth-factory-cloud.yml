@@ -18,6 +18,9 @@ on:
       - "episodes/06-filet-securite-2027/brief.json"
       - "episodes/resolutions-financieres-2027/brief.json"
       - "episodes/rank-800000000-bruce-lee/brief.json"
+      - "render.py"
+      - ".github/workflows/wealth-factory-cloud.yml"
+      - "quality/wealth-factory-reference.json"
   issues:
     types: [opened]
 
