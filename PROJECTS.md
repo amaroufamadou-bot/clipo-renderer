@@ -73,3 +73,10 @@ The Faceless.so comparison is a single 100-point capability score for the Clipo 
 - Do not award points merely because a project exists, a feature is described in documentation, or a workflow starts.
 - Require source-code evidence, a successful workflow, an inspectable artifact and relevant QA before increasing a score.
 - Keep quality, voice naturalness, editorial originality, long-form readiness and commercial readiness separate from feature coverage.
+
+
+## CLIPO Studio reliability updates
+
+- Browser workspace state is recovered safely when local storage contains malformed or partial JSON; imported media remains in IndexedDB.
+- Subtitle edits are validated for timestamp order, overlaps and empty cues before SRT export. The serializer emits real SRT line breaks and has a dedicated regression test.
+- Local storage write failures are surfaced to the reviewer instead of silently appearing as successful saves.
