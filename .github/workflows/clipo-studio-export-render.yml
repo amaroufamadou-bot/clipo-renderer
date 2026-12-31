@@ -58,9 +58,16 @@ jobs:
       - name: Install free French renderer
         run: |
           python -m pip install --upgrade pip
+          python -m pip install torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements.txt
-          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install voxcpm soundfile huggingface_hub
+          python -m pip install -r requirements-tts.txt
+          python -m pip install --force-reinstall --no-deps torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python - <<'PY'
+          import torch, torchaudio
+          assert torch.__version__.split('+')[0] == torchaudio.__version__.split('+')[0]
+          assert '+cpu' in torch.__version__ and '+cpu' in torchaudio.__version__
+          print('CPU PyTorch/TorchAudio matched:', torch.__version__, torchaudio.__version__)
+          PY
 
       - name: Validate Clipo export and prepare renderer inputs
         env:
