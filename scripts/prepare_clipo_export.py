@@ -69,6 +69,9 @@ def load_export(path):
         raise ValueError("Le script est trop court : 30 mots minimum, accroche et CTA inclus.")
     if len(words) > 1200:
         raise ValueError("Le script dépasse 1 200 mots : découpe-le en plusieurs vidéos.")
+    subtitles = payload.get("subtitles") or ""
+    if not isinstance(subtitles, str) or len(subtitles) > 500000:
+        raise ValueError("Le fichier de sous-titres doit être du texte de 500 Ko maximum.")
     mix = payload.get("audioMix") or {}
     try:
         gain_percent = float(mix.get("musicGain", 12))
@@ -86,6 +89,7 @@ def load_export(path):
         "scenes": normalized,
         "music_gain": round(min(0.08, (gain_percent / 100.0) * 0.15), 4),
         "music_asset": payload.get("musicAsset"),
+        "subtitles": subtitles,
         "word_count": len(words),
     }
 
@@ -129,6 +133,10 @@ def main():
     }
     if music_path:
         values["CLIPO_MUSIC_BED"] = music_path
+    if payload["subtitles"].strip():
+        subtitle_path = scene_path.with_name("clipo-subtitles.srt")
+        subtitle_path.write_text(payload["subtitles"], encoding="utf-8")
+        values["CLIPO_SUBTITLE_OVERRIDE_PATH"] = str(subtitle_path)
     write_github_env(values, args.env)
     print(json.dumps({
         "title": payload["title"],
