@@ -854,8 +854,12 @@ def synthesize(text,target,chunks=None):
     candidate.unlink(missing_ok=True)
   except Exception as exc:
    candidate.unlink(missing_ok=True)
-   attempts.append(f"{type(exc).__name__}: {exc}")
-   print(f"Continuous VoxCPM2 take {attempt} failed: {type(exc).__name__}: {exc}",flush=True)
+   # A runtime/model/I/O exception is not a cadence miss. Repeating the full
+   # synthesis would reproduce the same failure and waste CPU; fail immediately.
+   raise RuntimeError(
+    f"VoxCPM2 failed during native take {attempt}/{MAX_NATIVE_TAKES}: "
+    f"{type(exc).__name__}: {exc}. No blind retry was attempted."
+   ) from exc
  if best is None:
   detail="; ".join(attempts[-3:]) if attempts else "all untouched full-length takes fell outside 125–150 WPM"
   raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside 125–150 WPM after {MAX_NATIVE_TAKES} native attempts: {detail}. No audio was slowed, altered or replaced.")
