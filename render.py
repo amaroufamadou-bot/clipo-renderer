@@ -779,19 +779,22 @@ def scene_narration_pace_is_acceptable(segments,durations,min_wpm=39,max_wpm=186
    return False,f"scene {index}: {rate:.1f} WPM outside {min_wpm}–{max_wpm}"
  return True,f"{len(rates)} scenes within {min_wpm}–{max_wpm} WPM; peak {max(rates):.1f} WPM"
 
-def build_narration_chunks(phrases,min_words=20,max_words=36):
- # VoxCPM2 can accelerate on long-form text. Group complete scene phrases into
- # short, coherent 20–36-word chunks; concatenate native waveforms afterwards.
+def build_narration_chunks(phrases,min_words=10,max_words=22):
+ # Split only at existing sentence boundaries, then group short complete sentences.
+ # Shorter text windows reduce long-form cadence drift without cutting a sentence in half.
  chunks=[]; current=[]; current_words=0
  for phrase in phrases:
   phrase=str(phrase or "").strip()
-  words=count_narration_words(phrase)
-  if not phrase or words<=0: continue
-  if current and current_words+words>max_words and current_words>=min_words:
-   chunks.append(" ".join(current)); current=[]; current_words=0
-  current.append(phrase); current_words+=words
-  if current_words>=max_words:
-   chunks.append(" ".join(current)); current=[]; current_words=0
+  if not phrase: continue
+  sentences=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",phrase) if part.strip()]
+  for sentence in sentences:
+   words=count_narration_words(sentence)
+   if words<=0: continue
+   if current and current_words+words>max_words and current_words>=min_words:
+    chunks.append(" ".join(current)); current=[]; current_words=0
+   current.append(sentence); current_words+=words
+   if current_words>=max_words:
+    chunks.append(" ".join(current)); current=[]; current_words=0
  if current: chunks.append(" ".join(current))
  return chunks
 
@@ -824,9 +827,10 @@ def synthesize(text,target,chunks=None):
    try:
     # Reuse the same deterministic seed and voice design for consistent identity
     # across independently generated chunks.
-    torch.manual_seed(base_seed)
-    if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed)
-    wav=model.generate(text=control+chunk,cfg_value=1.5,inference_timesteps=10)
+    attempt_seed=base_seed+attempt-1
+    torch.manual_seed(attempt_seed)
+    if torch.cuda.is_available(): torch.cuda.manual_seed_all(attempt_seed)
+    wav=model.generate(text=control+chunk,cfg_value=2.0,inference_timesteps=10)
     samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
     samples=np.asarray(samples,dtype=np.float32).reshape(-1)
     if samples.size==0: raise RuntimeError("empty waveform")
