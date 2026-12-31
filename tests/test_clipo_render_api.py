@@ -57,6 +57,11 @@ class ClipoRenderApiTests(unittest.TestCase):
         self.assertIn("selectedMusic.cloud", source)
         self.assertIn("Réimporte-la dans la bibliothèque cloud", source)
 
+    def test_concurrent_users_do_not_cancel_each_others_studio_renders(self):
+        source = (ROOT / ".github" / "workflows" / "clipo-studio-export-render.yml").read_text(encoding="utf-8")
+        self.assertIn("group: clipo-studio-export-render-${{ github.run_id }}", source)
+        self.assertIn("cancel-in-progress: false", source)
+
     def test_workflow_downloads_private_audio_without_redirects_and_caps_size(self):
         source = (ROOT / ".github" / "workflows" / "clipo-studio-export-render.yml").read_text(encoding="utf-8")
         self.assertIn("Download private Studio music asset", source)
