@@ -29,7 +29,7 @@ function validateBrief(brief, workspaceId) {
   if (brief.musicAsset !== null && brief.musicAsset !== undefined) {
     const asset = brief.musicAsset;
     const allowedAudio = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/ogg", "audio/flac"];
-    const safePath = typeof asset.storagePath === "string" && new RegExp("^" + workspaceId + "/[0-9a-f-]{36}/[0-9a-f-]{36}-[A-Za-z0-9._-]{1,100}$", "i").test(asset.storagePath);
+    const safePath = typeof asset.id === "string" && /^[0-9a-f-]{36}$/i.test(asset.id) && typeof asset.storagePath === "string" && new RegExp("^" + workspaceId + "/(?:[0-9a-f-]{36}|shared)/" + asset.id + "-[A-Za-z0-9._-]{1,100}$", "i").test(asset.storagePath);
     if (!safePath || typeof asset.mimeType !== "string" || !allowedAudio.includes(asset.mimeType.toLowerCase())) return "La piste doit être un fichier audio du workspace stocké dans la bibliothèque cloud.";
     if (!Number.isSafeInteger(Number(asset.size)) || Number(asset.size) < 1 || Number(asset.size) > 20 * 1024 * 1024) return "La piste musicale doit peser 20 Mo maximum.";
   }
