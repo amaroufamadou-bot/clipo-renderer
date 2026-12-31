@@ -994,7 +994,7 @@ def main():
  # Keep the approved narration as one uninterrupted take. Scene boundaries are
  # visual edit points only: do not inject ellipses or editorial silence into speech.
  full_narration=" ".join(phrase.strip() for _,phrase in segments)
- synthesize(full_narration,full_voice,chunks=build_narration_chunks([phrase for _,phrase in segments]))
+ synthesize(full_narration,full_voice)
  # Measure the native, unprocessed WAV here; scene splits use that exact accepted narration.
  with wave.open(str(full_voice),"rb") as source:
   source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
