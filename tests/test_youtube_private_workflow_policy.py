@@ -18,7 +18,7 @@ class YouTubePrivateWorkflowPolicyTests(unittest.TestCase):
 
     def test_workflow_only_accepts_successful_wealth_factory_artifacts(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('workflowName == "Wealth Factory cloud production"', workflow)
+        self.assertIn('d.get("workflowName") == "Wealth Factory cloud production"', workflow)
         self.assertIn('conclusion")', workflow)
         self.assertIn('assert d.get("conclusion") == "success"', workflow)
         self.assertIn('gh run download "$RUN_ID" -n "$ARTIFACT"', workflow)
@@ -27,7 +27,7 @@ class YouTubePrivateWorkflowPolicyTests(unittest.TestCase):
         uploader = UPLOADER.read_text(encoding="utf-8")
         self.assertIn('"privacyStatus":"private"', uploader)
         self.assertIn('get("privacyStatus")!="private"', uploader)
-        self.assertIn('"youtube.upload"', uploader)
+        self.assertIn('https://www.googleapis.com/auth/youtube.upload', uploader)
         self.assertIn('"PRIVATE — not publicly published"', uploader)
 
     def test_workflow_does_not_run_on_push_or_schedule(self):
