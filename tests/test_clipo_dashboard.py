@@ -89,7 +89,7 @@ if (valid.assets.length !== 1 || valid.notes !== "review" || !Array.isArray(vali
 const srt = serializeSrt([{start:0.5,end:2,text:"Bonjour"},{start:2.1,end:4,text:"Suite"}]);
 if (srt.split(String.fromCharCode(10)).length !== 8) process.exit(1);
 if (!srt.includes("00:00:00,500 --> 00:00:02,000")) process.exit(2);
-if (srt.includes("\\n")) process.exit(3);
+if (srt.includes("\n")) process.exit(3);
 '''
         with tempfile.TemporaryDirectory() as folder:
             script_path = Path(folder) / "srt-serializer-test.js"
@@ -103,9 +103,9 @@ if (srt.includes("\\n")) process.exit(3);
         end = html.index("function exportWorkspaceBackup", start)
         helpers = html[start:end]
         state_start = html.index("function defaultWorkspaceState")
-        state_end = html.index("\\nlet storedWorkspace", state_start)
+        state_end = html.index("\nlet storedWorkspace", state_start)
         state_helpers = html[state_start:state_end]
-        script = state_helpers + "\\n" + helpers + r'''
+        script = state_helpers + "\n" + helpers + r'''
 const current = {assets:[{id:"local-media"}],notes:"review",checks:{0:true},scenes:[{title:"Hook",time:"00:00"}],subtitleEdits:{a:[{start:0,end:1,text:"Hi"}]}};
 const backup = buildWorkspaceBackup(current);
 if (backup.format !== "clipo-workspace-settings" || backup.version !== 1) process.exit(1);
