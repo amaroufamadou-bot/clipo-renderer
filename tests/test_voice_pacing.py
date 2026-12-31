@@ -116,6 +116,14 @@ class VoicePacingTests(unittest.TestCase):
         )
         self.assertTrue(all(count_narration_words(chunk) <= 12 for chunk in chunks))
 
+    def test_short_final_cta_is_merged_into_previous_native_tts_chunk(self):
+        first = " ".join(["budget"] * 40) + "."
+        final = " ".join(["merci"] * 6) + "."
+        chunks = build_narration_chunks([first, final], min_words=20, max_words=45)
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(count_narration_words(chunks[0]), 46)
+        self.assertTrue(chunks[0].endswith(final))
+
     def test_narration_word_counter_rejects_empty_or_whitespace_text(self):
         self.assertEqual(count_narration_words(""), 0)
         self.assertEqual(count_narration_words("   \n\t "), 0)
