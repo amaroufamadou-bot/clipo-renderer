@@ -30,7 +30,7 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 | Long-form production | 5 | Wealth Factory SHORT/LONG planning and render path exist, but end-to-end 5–10 minute production still needs validation. Ranked Arena's inspected render is 78.625 seconds vertical, so it does not establish long-form capability | Partial | 3 |
 | Natural-language AI editor/agent | 4 | No verified conversational editing agent across either project | Missing | 0 |
 | API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions across separate repositories; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
-| **Total** | **100** | | | **57 / 100** |
+| **Total** | **100** | | | **58 / 100** |
 
 ## Current estimate
 
@@ -38,7 +38,7 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 
 The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increased from 54 to 56 when Ranked Arena added a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). It was 57 after crediting the human-approved, OAuth-backed YouTube PRIVATE staging workflow as limited partial publishing capability (+1). It is now 58 after three project-specific scene templates (+1) were implemented and passed CI. Browser subtitle cue editing/corrected SRT export is implemented, but its latest functional parser regression test is pending; do not award its +1 until that run passes. The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
 
-The next milestone is **60/100 (+2 points)**: +1 for verified subtitle correction/SRT export after the latest regression suite passes, and +1 for a current hosted Studio deployment manually tested in a browser. The current score is 58/100. The previous 65-point roadmap is retained as a longer-term target. This is not a statement that CLIPO is 57% of the quality of Faceless.so.
+The next milestone is **60/100 (+2 points)**: +1 for verified subtitle correction/SRT export after the latest regression suite passes, and +1 for the current hosted Studio deployment after manual browser testing. A Vercel preview for commit `a3de813b86abba5bd0597e136efa066877084133` is now READY at https://clipo-studio-demo-dosvk3fqo-amaroufamadou-4042s-projects.vercel.app, but authenticated browser testing is still pending, so no hosted-Studio point is awarded yet. The current score remains 58/100. This is not a statement that CLIPO is 58% of the quality of Faceless.so.
 
 ### Eight-point implementation path to 65/100
 
@@ -56,7 +56,7 @@ These are target gains, not awarded points. One Studio template point is include
 
 ### CLIPO Studio dashboard prototype (31 December 2026)
 
-A browser-based workspace is being developed on the `clipo-dashboard-v2` branch and draft PR #94. The implementation provides project navigation, public GitHub Actions status reads, local MP4/SRT/VTT/JSON import through IndexedDB, actual browser video playback, time-synchronised subtitle display, editable subtitle cue text and timings with corrected SRT export, three project-specific scene timeline presets, review notes, editable/reorderable scene markers and a manually completed QA checklist. It stores review state in the browser and does not upload media, hold GitHub credentials, launch workflows silently or publish content. This is a useful local-first review interface, but it is **not yet** an authenticated multi-user SaaS, cloud media store, secure workflow-dispatch API or full multipiste renderer. Its JavaScript syntax check and tests for the three timeline presets passed in run #52944372774. A real SRT parser test and the final subtitle export regression test are running in #52944563916 after a bug was found in the initial newline handling. Manual browser review of the latest commit is still pending. The first Vercel preview is READY but predates the final JavaScript fix; a fresh deployment was blocked by the Vercel team's free API deployment limit (100 deployments/day). Do not present that older preview as the validated current build. It earns no new parity points until the latest revision is deployed and manually tested. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, verified public/scheduled publishing, a natural-language editing agent, and a multi-user SaaS layer.
+The earlier `clipo-dashboard-v2` branch and PR #94 are a superseded local-first prototype. PR #95 now provides email/password auth, workspace creation, cloud persistence for projects/briefs/scenes and private media storage. The new Vercel preview is READY, but the deployed auth and media flows have not yet been manually exercised. The app still has no secure cloud-render bridge, multi-track timeline, billing or platform OAuth. No parity points are awarded merely for the deployment being READY; the authenticated browser workflow and storage isolation must pass end-to-end tests first.
 
 ## Ranked Arena verification record
 
