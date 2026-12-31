@@ -46,6 +46,22 @@ class ClipoProductSiteTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_cloud_auth_and_workspace_sync_are_wired(self):
+        for marker in ("signInWithPassword", "auth.signUp", "create_workspace",
+                       "syncCloudState", "workspace_members", "briefs", "scenes"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
+    def test_runtime_config_exposes_only_the_public_supabase_key(self):
+        api = (ROOT / "api" / "config.js").read_text(encoding="utf-8")
+        self.assertIn("SUPABASE_URL", api)
+        self.assertIn("SUPABASE_PUBLISHABLE_KEY", api)
+        self.assertIn("sb_publishable_", api)
+        self.assertNotIn("SERVICE_ROLE", api.upper())
+        self.assertNotIn("SUPABASE_SERVICE_KEY", api)
+        self.assertIn('req.method !== "GET"', api)
+        self.assertIn('Cache-Control', api)
+
     def test_product_nomenclature_and_release_gates_exist(self):
         doc = (ROOT / "docs" / "CLIPO_PRODUCT_ARCHITECTURE.md").read_text(encoding="utf-8")
         for marker in ("Workspace", "Render job", "Artifact", "Usage ledger",
