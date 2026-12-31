@@ -7,6 +7,24 @@ from pathlib import Path
 from motion_scene import semantic, _speech_activity, shot_for_scene, apply_editorial_framing
 
 
+class SceneTextLayoutTests(unittest.TestCase):
+    def test_long_french_headline_wraps_without_character_cutoff(self):
+        from motion_scene import wrap_display_text
+        phrase = "POURQUOI TON ARGENT DISPARAÎT AVANT LA FIN DU MOIS"
+        lines = wrap_display_text(phrase, 480, 22, 2, True)
+        self.assertGreaterEqual(len(lines), 1)
+        self.assertLessEqual(len(lines), 2)
+        self.assertTrue(all(line for line in lines))
+        self.assertTrue(lines[0].startswith("POURQUOI"))
+        self.assertTrue(lines[-1].endswith("…") or "MOIS" in lines[-1])
+
+    def test_scene_caption_uses_two_measured_lines(self):
+        from motion_scene import wrap_display_text, d_text_width
+        lines = wrap_display_text("LES ABONNEMENTS PEUVENT PESER SUR TON BUDGET", 270, 14, 2, True)
+        self.assertLessEqual(len(lines), 2)
+        self.assertTrue(all(d_text_width(line, 14, True) <= 270 for line in lines))
+
+
 class SemanticSceneTests(unittest.TestCase):
     def test_six_environments_are_visibly_distinct_and_phone_readable(self):
         environments = [
