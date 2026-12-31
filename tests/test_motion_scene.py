@@ -23,6 +23,9 @@ class SceneTextLayoutTests(unittest.TestCase):
         lines = wrap_display_text("LES ABONNEMENTS PEUVENT PESER SUR TON BUDGET", 270, 14, 2, True)
         self.assertLessEqual(len(lines), 2)
         self.assertTrue(all(d_text_width(line, 14, True) <= 270 for line in lines))
+        normalized = wrap_display_text("  BÂTIR   SON\n  FILET DE SÉCURITÉ  ", 270, 14, 2, True)
+        self.assertTrue(normalized)
+        self.assertFalse(any("  " in line for line in normalized))
 
 
 class SemanticSceneTests(unittest.TestCase):
