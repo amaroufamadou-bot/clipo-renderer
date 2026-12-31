@@ -763,6 +763,22 @@ def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=1.5)
  return (narration_pace_is_acceptable(words*60.0/seconds)
          and narration_pace_is_acceptable(words*60.0/(seconds+hold)))
 
+def scene_narration_pace_is_acceptable(segments,durations,min_wpm=39,max_wpm=186):
+ if not isinstance(segments,(list,tuple)) or not segments or len(segments)!=len(durations):
+  return False,"scene narration and audio-duration counts do not match"
+ rates=[]
+ for index,((_,phrase),duration) in enumerate(zip(segments,durations),1):
+  words=count_narration_words(phrase)
+  try: seconds=float(duration)
+  except (TypeError,ValueError): seconds=0
+  if words<=0 or not math.isfinite(seconds) or seconds<=0:
+   return False,f"scene {index}: missing narration or measurable audio duration"
+  rate=words*60.0/seconds
+  rates.append(rate)
+  if rate<min_wpm or rate>max_wpm:
+   return False,f"scene {index}: {rate:.1f} WPM outside {min_wpm}–{max_wpm}"
+ return True,f"{len(rates)} scenes within {min_wpm}–{max_wpm} WPM; peak {max(rates):.1f} WPM"
+
 def build_narration_chunks(phrases,min_words=20,max_words=36):
  # VoxCPM2 can accelerate on long-form text. Group complete scene phrases into
  # short, coherent 20–36-word chunks; concatenate native waveforms afterwards.
@@ -983,6 +999,10 @@ def main():
  if not narration_pace_is_acceptable(generated_wpm):
   raise RuntimeError(f"Native narration pre-render gate rejected {generated_wpm:.1f} WPM; expected 135–175. Visual rendering will not start.")
  wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=1.5)
+ scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,durations)
+ if not scene_pace_ok:
+  raise RuntimeError("Pre-render scene narration pace gate blocked visual rendering: "+scene_pace_detail)
+ print("Pre-render scene narration pace: "+scene_pace_detail,flush=True)
  with wave.open(str(full_voice),"rb") as source:
   final_duration=source.getnframes()/source.getframerate()
  final_wpm=source_words*60.0/final_duration
