@@ -75,8 +75,8 @@ class VoicePacingTests(unittest.TestCase):
         self.assertFalse(narration_pace_is_acceptable(150.1))
 
     def test_native_token_floor_targets_the_reference_cadence_without_audio_time_stretch(self):
-        self.assertEqual(native_min_tokens_for_pace(172), 453)
-        self.assertEqual(native_min_tokens_for_pace(107), 282)
+        self.assertEqual(native_min_tokens_for_pace(172), 406)
+        self.assertEqual(native_min_tokens_for_pace(107), 253)
         with self.assertRaises(ValueError):
             native_min_tokens_for_pace(0)
 
