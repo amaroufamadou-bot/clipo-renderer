@@ -3,7 +3,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from render import split_continuous_voice, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks
+from render import split_continuous_voice, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -38,6 +38,13 @@ class VoicePacingTests(unittest.TestCase):
             target.setsampwidth(2)
             target.setframerate(sample_rate)
             target.writeframes(b"\x01\x00" * seconds * sample_rate)
+
+    def test_scene_narration_pace_is_checked_before_visual_rendering(self):
+        segments = [("HOOK", "un deux trois quatre cinq six sept huit neuf dix")]
+        self.assertTrue(scene_narration_pace_is_acceptable(segments, [3.5])[0])
+        self.assertFalse(scene_narration_pace_is_acceptable(segments, [2.0])[0])
+        self.assertFalse(scene_narration_pace_is_acceptable(segments, [20.0])[0])
+        self.assertFalse(scene_narration_pace_is_acceptable(segments, [])[0])
 
     def test_final_track_pace_includes_the_silent_end_card_hold(self):
         self.assertTrue(narration_pace_with_hold_is_acceptable(126, 48.0, 1.5))
