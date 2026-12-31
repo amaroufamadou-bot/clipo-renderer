@@ -1,8 +1,8 @@
 {
   "episode_id": "3-indicateurs-marches-financiers-2027",
   "title": "Bourse : 3 indicateurs à comprendre avant d’acheter une action",
-  "pillar": "investing-education",
-  "domain": "finance de marchés",
+  "pillar": "financial-literacy",
+  "domain": "finance",
   "audience": "Jeunes adultes et débutants qui veulent mieux organiser leur argent, réduire le stress financier et construire des habitudes durables.",
   "angle": "Apprendre à lire le chiffre d'affaires, la marge bénéficiaire et le PER sans les confondre avec des signaux d'achat automatiques.",
   "hook": "Avant d’acheter une action, ne regarde pas seulement son prix. Trois indicateurs peuvent t’aider à comprendre l’entreprise.",
@@ -127,6 +127,7 @@
       "human_review_required": true,
       "subtitle_direction": "Sous-titres courts et lisibles, synchronisés sur la narration française réelle ; ne pas recouvrir la mascotte ni les informations importantes.",
       "retry_note": "Cadence renderer patch: use distinct native VoxCPM2 voice directions across retries; no time-stretch or post-generation speed changes."
-    }
+    },
+    "domain": "finance"
   }
 }
