@@ -97,6 +97,29 @@ if (srt.includes("\\n")) process.exit(3);
             result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_workspace_backup_round_trip_preserves_local_media_references(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        start = html.index("function buildWorkspaceBackup")
+        end = html.index("function exportWorkspaceBackup", start)
+        helpers = html[start:end]
+        script = r'''
+function loadWorkspaceState(raw) { return JSON.parse(raw); }
+''' + helpers + r'''
+const current = {assets:[{id:"local-media"}],notes:"review",checks:{0:true},scenes:[{title:"Hook",time:"00:00"}],subtitleEdits:{a:[{start:0,end:1,text:"Hi"}]}};
+const backup = buildWorkspaceBackup(current);
+if (backup.format !== "clipo-workspace-settings" || backup.version !== 1) process.exit(1);
+if (Object.prototype.hasOwnProperty.call(backup.workspace,"assets")) process.exit(2);
+const restored = parseWorkspaceBackup(JSON.stringify(backup), current);
+if (restored.assets[0].id !== "local-media" || restored.notes !== "review" || restored.scenes[0].title !== "Hook") process.exit(3);
+let rejected = false; try { parseWorkspaceBackup(JSON.stringify({...backup,version:99}),current); } catch (e) { rejected = true; }
+if (!rejected) process.exit(4);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "workspace-backup-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_dashboard_javascript_passes_node_syntax_check(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
