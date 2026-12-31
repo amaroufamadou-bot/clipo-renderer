@@ -104,22 +104,28 @@ def composite_mascot(d,sprite,x,y,t,scale=1,pose=0):
     d.paste(sprite,(cx-rendered_w//2,bottom-rendered_h))
 
 
-def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
-    """Composite one of the approved transparent HD Student Hustler poses."""
+@lru_cache(maxsize=3)
+def _load_person_pose(pose):
+    """Load each approved mascot pose once per render process, not once per frame."""
     root=Path(__file__).resolve().parent
     poses=(
         root/"assets"/"student-hustler-standing-hd.webp",
         root/"assets"/"student-hustler-pointing-hd.webp",
         root/"assets"/"student-hustler-presenting-hd.webp",
     )
-    missing=[str(path.relative_to(root)) for path in poses if not path.is_file()]
-    if missing:
-        raise RuntimeError("Official Wealth Factory mascot HD assets missing: "+", ".join(missing))
     source=poses[int(pose)%len(poses)]
+    if not source.is_file():
+        raise RuntimeError("Official Wealth Factory mascot HD asset missing: "+str(source.relative_to(root)))
     with Image.open(source) as opened:
         sprite=opened.convert("RGBA")
     if sprite.getchannel("A").getbbox() is None:
         raise RuntimeError("Official Wealth Factory mascot pose is fully transparent: "+source.name)
+    return sprite
+
+
+def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
+    """Composite a cached approved transparent HD Student Hustler pose."""
+    sprite=_load_person_pose(int(pose)%3)
     composite_mascot(d,sprite,x,y,t,scale,pose)
 
 def coin(d,x,y,r,t):
