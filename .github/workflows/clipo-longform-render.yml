@@ -1,0 +1,119 @@
+name: Clipo long-form 16:9 render
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Video title"
+        required: true
+        type: string
+      script_text:
+        description: "Full French narration script (450–1500 words)"
+        required: false
+        type: string
+      script_path:
+        description: "Repository Markdown script path when script_text is empty"
+        required: false
+        default: "tests/clipo-longform-smoke.md"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clipo-longform-render
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render and verify 16:9 long-form MP4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Cache VoxCPM2 model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: clipo-voxcpm2-cpu-v1
+
+      - name: Install free French renderer
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-tts.txt
+          python -m pip install --force-reinstall --no-deps torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Materialize private narration input
+        env:
+          SCRIPT_TEXT: ${{ inputs.script_text }}
+          SCRIPT_PATH: ${{ inputs.script_path }}
+          VIDEO_TITLE: ${{ inputs.title }}
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          raw = os.environ.get("SCRIPT_TEXT", "")
+          if raw:
+              if len(raw.encode("utf-8")) > 60000:
+                  raise SystemExit("Long-form script exceeds 60 KB.")
+              target = Path("output/longform-script.md")
+              target.write_text(raw, encoding="utf-8")
+          else:
+              relative = Path(os.environ.get("SCRIPT_PATH", "tests/clipo-longform-smoke.md"))
+              if relative.is_absolute() or ".." in relative.parts:
+                  raise SystemExit("Script path must remain inside the repository.")
+              target = Path.cwd() / relative
+              if not target.is_file():
+                  raise SystemExit("Long-form script path does not exist in the repository.")
+          title = os.environ.get("VIDEO_TITLE", "").strip()
+          if not title or len(title) > 100:
+              raise SystemExit("Title must contain 1–100 characters.")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write("CLIPO_LONGFORM_SCRIPT=" + str(target) + "\\n")
+              env.write("CLIPO_LONGFORM_TITLE=" + title.replace("\\n", " ") + "\\n")
+          PY
+
+      - name: Run Clipo long-form renderer
+        env:
+          CLIPO_VOICE_DIRECTION: documentary
+        run: |
+          python scripts/clipo_longform.py \\
+            --title "$CLIPO_LONGFORM_TITLE" \\
+            --script "$CLIPO_LONGFORM_SCRIPT" \\
+            --output output/longform
+
+      - name: Upload private MP4 and QA artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: clipo-longform-private-review-${{ github.run_number }}
+          path: |
+            output/longform/clipo-longform.mp4
+            output/longform/subtitles.srt
+            output/longform/metadata.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Report — private review only
+        if: always()
+        run: |
+          echo "## Clipo long-form render" >> "$GITHUB_STEP_SUMMARY"
+          echo "16:9 MP4 review artifact only. No social platform is connected or published by this workflow." >> "$GITHUB_STEP_SUMMARY"
+          if [ -f output/longform/metadata.json ]; then
+            cat output/longform/metadata.json >> "$GITHUB_STEP_SUMMARY"
+          fi
