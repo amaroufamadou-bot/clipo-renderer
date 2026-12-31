@@ -258,7 +258,8 @@ document.getElementById("renderCloud").addEventListener("click",async()=>{
  button.disabled=true;status.textContent=isLong?"Validation du script long format et lancement du moteur 16:9…":"Validation du brief et lancement du moteur…";
  try{
   const endpoint=isLong?"/api/clipo-longform":"/api/clipo-render";
-  const requestBody=isLong?{workspaceId:cloudWorkspace.id,projectId,title:v.title,script:String(v.scriptDraft||v.scenes.map(scene=>scene.text||"").join("\n\n")).trim()}:{workspaceId:cloudWorkspace.id,projectId,brief:payload};
+  const visualStyles={"Motion design éditorial":"editorial","Illustration 2D":"illustration","Documentaire / archives":"archive","Storytelling animé":"storytelling","Minimaliste typographique":"minimal"};
+  const requestBody=isLong?{workspaceId:cloudWorkspace.id,projectId,title:v.title,script:String(v.scriptDraft||v.scenes.map(scene=>scene.text||"").join("\n\n")).trim(),voiceDirection:v.voice||"documentary",visualStyle:visualStyles[v.visual]||"editorial"}:{workspaceId:cloudWorkspace.id,projectId,brief:payload};
   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(requestBody)});
   const result=await response.json().catch(()=>({error:"Réponse serveur illisible."}));
   if(!response.ok)throw new Error(result.error||"Le rendu n'a pas pu être lancé.");
