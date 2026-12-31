@@ -3,10 +3,20 @@ import unittest
 import wave
 from pathlib import Path
 
-from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt
 
 
 class VoicePacingTests(unittest.TestCase):
+    def test_supported_french_voice_directions_resolve_to_distinct_prompts(self):
+        directions = ("documentary", "pedagogical", "dynamic", "neutral")
+        prompts = [voice_direction_prompt(direction) for direction in directions]
+        self.assertEqual(len(set(prompts)), len(directions))
+        self.assertTrue(all("voix masculine française" in p.lower() or "voix de narrateur français" in p.lower() or "narrateur français" in p.lower() for p in prompts))
+
+    def test_unknown_voice_direction_fails_closed(self):
+        with self.assertRaises(ValueError):
+            voice_direction_prompt("celebrity-clone")
+
     def test_narration_word_counter_handles_french_text(self):
         self.assertEqual(
             count_narration_words("L'épargne de précaution protège ton budget en 2027."),
