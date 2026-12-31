@@ -1,0 +1,112 @@
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class ClipoDashboardTests(unittest.TestCase):
+    def test_dashboard_contains_real_local_media_and_project_workflows(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        for required in ("indexedDB.open", "createObjectURL", "parseSubs", "CHECKS", "github.com/amaroufamadou-bot/clipo-renderer/actions", "github.com/maroufamadou19-lab/leo-mia-horror/actions"):
+            with self.subTest(required=required):
+                self.assertIn(required, html)
+        self.assertNotIn("statut simulé", html.lower())
+        self.assertNotIn("aucun fichier vidéo n'est généré dans cette démo", html.lower())
+
+    def test_browser_editor_can_correct_and_export_subtitles_and_apply_project_templates(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        for required in ("renderCueEditor", "saveCueEdits", "exportSrt", "applySceneTemplate", 'value="wealth"', 'value="ranked"', 'value="leo"'):
+            with self.subTest(required=required):
+                self.assertIn(required, html)
+
+    def test_subtitle_parser_uses_real_newlines_and_srt_export_uses_line_breaks(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(r"replace(/\r/g", html)
+        self.assertIn(r"split(/\n\s*\n/)", html)
+        self.assertNotIn(r"replace(/\\r/g", html)
+
+    def test_srt_parser_reads_real_srt_blocks_and_timestamps(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        parse_time = re.search(r"function parseTime\(t\)\{.*?\}", html).group(0)
+        start = html.index("function parseSubs")
+        end = html.index('\ndocument.getElementById("subtitleSelect")', start)
+        parse_subs = html[start:end]
+        script = parse_time + "\n" + parse_subs + r'''
+const cues = parseSubs("1\n00:00:00,500 --> 00:00:02,000\nBonjour le monde.\n\n2\n00:00:02,100 --> 00:00:04,000\nDeuxième phrase.\n");
+if (cues.length !== 2 || cues[0].text !== "Bonjour le monde." || Math.abs(cues[0].start - 0.5) > 0.001 || Math.abs(cues[1].end - 4) > 0.001) process.exit(1);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "subtitle-parser-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_subtitle_export_validation_rejects_bad_timing_empty_text_and_overlaps(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        start = html.index("function validateCues")
+        end = html.index("function saveCueEdits", start)
+        function = html[start:end]
+        script = function + r'''
+const valid = [{start:0,end:2,text:"Bonjour"},{start:2,end:4,text:"Suite"}];
+if (validateCues(valid) !== "") process.exit(1);
+if (!validateCues([{start:-1,end:2,text:"Bonjour"}]).includes("horodatage invalide")) process.exit(2);
+if (!validateCues([{start:2,end:2,text:"Bonjour"}]).includes("horodatage invalide")) process.exit(3);
+if (!validateCues([{start:0,end:2,text:" " }]).includes("texte vide")) process.exit(4);
+if (!validateCues([{start:0,end:3,text:"A"},{start:2,end:4,text:"B"}]).includes("chevauchement")) process.exit(5);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "subtitle-validation-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_workspace_state_recovers_from_corrupt_or_partial_local_storage(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        start = html.index("function defaultWorkspaceState")
+        end = html.index("\nlet storedWorkspace", start)
+        helpers = html[start:end]
+        script = helpers + r'''
+const defaults = loadWorkspaceState("{");
+if (!Array.isArray(defaults.assets) || !Array.isArray(defaults.scenes) || !defaults.subtitleEdits) process.exit(1);
+const partial = loadWorkspaceState(JSON.stringify({assets:"broken",checks:[],notes:4,scenes:null,subtitleEdits:[]}));
+if (!Array.isArray(partial.assets) || Object.keys(partial.checks).length || partial.notes !== "" || !Array.isArray(partial.scenes) || Object.keys(partial.subtitleEdits).length) process.exit(2);
+const valid = loadWorkspaceState(JSON.stringify({assets:[{id:"a"}],notes:"review",subtitleEdits:{a:[]}}));
+if (valid.assets.length !== 1 || valid.notes !== "review" || !Array.isArray(valid.subtitleEdits.a)) process.exit(3);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "workspace-state-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_srt_serializer_emits_real_line_breaks(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        start = html.index("function stamp(")
+        end = html.index("\nfunction exportSrt", start)
+        helpers = html[start:end]
+        script = helpers + r'''
+const srt = serializeSrt([{start:0.5,end:2,text:"Bonjour"},{start:2.1,end:4,text:"Suite"}]);
+if (srt.split(String.fromCharCode(10)).length !== 8) process.exit(1);
+if (!srt.includes("00:00:00,500 --> 00:00:02,000")) process.exit(2);
+if (srt.includes("\\n")) process.exit(3);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "srt-serializer-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_dashboard_javascript_passes_node_syntax_check(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
+        self.assertEqual(len(scripts), 1)
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "dashboard.js"
+            script.write_text(scripts[0], encoding="utf-8")
+            result = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
