@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = (
+    ROOT / ".github/workflows/wealth-factory-cloud.yml",
     ROOT / ".github/workflows/wealth-factory-market-cloud.yml",
     ROOT / ".github/workflows/wealth-factory-savings-cloud.yml",
 )
