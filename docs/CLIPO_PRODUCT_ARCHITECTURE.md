@@ -1,0 +1,130 @@
+# Clipo — product architecture and nomenclature
+
+Version: 0.1.0-alpha  
+Status: product foundation and local-first studio UI; not a production SaaS.
+
+## 1. Product definition
+
+Clipo is a French-first faceless-video production workspace. A creator moves one video through a controlled lifecycle: brief → editorial plan → script → storyboard → assets → edit → quality review → export → optional publication.
+
+Clipo is a product in its own right. Wealth Factory, Ranked Arena and Léo & Mia are independent content projects that may use Clipo's production engine; their brands, characters, scripts, voices and assets must never be merged.
+
+## 2. Information architecture
+
+| Area | Screen | Responsibility | Current alpha capability |
+|---|---|---|---|
+| Overview | Vue d'ensemble | Workspace activity and entry points | Live local counters and recent activity |
+| Creation | Créer une vidéo | Capture a structured production brief | Validated form, local draft persistence |
+| Studio | Studio de montage | Scene ordering, preview and subtitle handling | Local storyboard editing, file preview, SRT/VTT import/export |
+| Projects | Projets & séries | Organize channels, brands and recurring formats | Local project records |
+| Library | Bibliothèque média | Store and inspect user media | Browser IndexedDB file storage and preview |
+| Calendar | Calendrier éditorial | Plan content ideas | Local calendar records |
+| Distribution | Publication | Prepare channel delivery and approval | Release checklist only; no live platform connection |
+| Settings | Paramètres | Workspace preferences and portability | Local settings and JSON backup |
+
+## 3. Domain nomenclature
+
+- **Workspace**: isolated creator environment, settings and membership boundary.
+- **Project**: channel, brand, or production universe inside a workspace.
+- **Series**: recurring editorial format belonging to one project.
+- **Video**: one production unit with one target format and release intent.
+- **Brief**: approved input contract for a video (topic, audience, sources, constraints, CTA).
+- **Script**: narration and dialogue text, versioned independently from the brief.
+- **Scene**: timed editorial unit with narration, visual direction, assets and transition intent.
+- **Asset**: source media with MIME type, provenance, rights metadata and storage reference.
+- **Timeline**: ordered tracks and clips; not yet implemented as a multitrack editor.
+- **Render job**: immutable request to a renderer, with idempotency key and lifecycle state.
+- **Artifact**: generated MP4, subtitles, thumbnail, metadata and QA report.
+- **Review**: human notes and explicit accept/reject decision tied to an artifact hash.
+- **Release**: exact approved artifact plus platform destination, privacy and publication schedule.
+- **Usage ledger**: auditable record of compute, storage and platform operations per workspace.
+- **Plan**: future billing entitlement; no plans or payments are active in this alpha.
+
+## 4. Video lifecycle states
+
+idea → brief_draft → brief_ready → script_draft → script_approved → storyboard_ready → queued → rendering → render_failed or artifact_ready → in_review → changes_requested or approved → export_ready → release_pending → scheduled or published
+
+Rules:
+1. A status may only advance when its acceptance gate has evidence.
+2. rendering is not artifact_ready.
+3. artifact_ready requires an MP4 file, successful full decode, media metadata, subtitle/thumbnail checks and a QA report.
+4. approved is tied to the exact artifact hash; a changed render returns to in_review.
+5. Publication requires a separate explicit confirmation for the exact artifact, destination and privacy setting.
+6. No silent auto-publication.
+
+## 5. Core records (target schema)
+
+### Workspace
+id, owner_id, name, plan_id, created_at, updated_at
+
+### Project
+id, workspace_id, name, slug, language, audience, niche, brand_kit_id, default_voice_id, visual_profile_id
+
+### Video
+id, project_id, title, brief_id, format, target_duration_seconds, lifecycle_state, created_at, updated_at
+
+### Brief
+id, video_id, topic, hook, audience, source_urls[], factual_constraints[], cta, approval_state, version
+
+### Scene
+id, video_id, ordinal, narration, visual_prompt, duration_ms, transition, asset_ids[], subtitle_cues[]
+
+### Asset
+id, workspace_id, project_id, filename, mime_type, bytes, storage_key, sha256, source_url, rights_status, created_at
+
+### RenderJob
+id, video_id, brief_version, scene_manifest_hash, renderer, status, idempotency_key, started_at, finished_at, error_code
+
+### Artifact
+id, render_job_id, kind, storage_key, sha256, duration_ms, width, height, fps, codec, qa_status
+
+### Review / Release
+Review: id, artifact_id, reviewer_id, decision, notes, reviewed_at  
+Release: id, artifact_id, platform, destination_id, privacy, scheduled_at, state, confirmed_at
+
+## 6. Service boundaries
+
+- **Web client**: navigation, forms, editor interactions, local preview and export.
+- **Application API**: authorization, workspace ownership, validation, audit logging and idempotent commands.
+- **Editorial service**: research dossier, script versions, storyboard and source traceability.
+- **Render orchestrator**: queues and monitors GitHub Actions jobs; no browser-held GitHub token.
+- **Media service**: private object storage, signed uploads/downloads and retention policies.
+- **Distribution service**: OAuth connections, private staging and explicit release approval.
+- **Billing/usage service**: entitlement checks, usage ledger, invoices and cancellation.
+- **Observability**: job history, error codes, retries, latency and resource accounting.
+
+The current alpha implements only the local browser client. It does not implement the application API, identity, durable cloud database, cloud media storage, billing, team membership or platform OAuth. The old /api/queue endpoint is a restricted GitHub Actions bridge, not a complete SaaS API; it must not be exposed as multi-user production infrastructure.
+
+## 7. Security and commercialization gates
+
+Before accepting paying customers:
+- Verified email, secure sessions, password reset and account deletion.
+- Workspace-level authorization on every read/write; no shared browser secret.
+- Durable database with migrations, backups and recovery tests.
+- Private object storage, signed URLs, upload limits, malware/content validation and retention.
+- Server-side GitHub credentials, least privilege, rate limits, idempotency and abuse controls.
+- Auditable usage ledger and enforceable quotas.
+- Terms, privacy notice, GDPR export/deletion, cookie policy and support contact.
+- Billing provider integration, invoices, taxes/VAT handling, cancellation and refunds.
+- Production monitoring, alerting, incident response and tested restore procedures.
+
+## 8. Delivery milestones
+
+- **M0 — Product shell (this branch)**: real navigation, working local brief/project/calendar flows, local media library, preview, storyboard reorder, subtitle import/export and workspace backup.
+- **M1 — Render control**: authenticated server-side queue, job status polling, cancellation/retry, artifact manifest and private downloads.
+- **M2 — Real editor**: persistent scene graph, multitrack timeline, clip trim/split, audio lanes, subtitle timing and undo/redo.
+- **M3 — SaaS foundation**: accounts, database, storage, workspace isolation, quotas, audit and monitoring.
+- **M4 — Commercial release**: billing, legal pages, support, platform OAuth, private staging and explicit publishing.
+- **M5 — Faceless parity**: research/script assistant, voice library, series automation, multi-platform packaging and natural-language editing agent.
+
+## 9. Acceptance policy
+
+A feature is not counted as complete because it appears in a mockup, README or roadmap. Each feature needs:
+1. working implementation;
+2. automated test;
+3. user-facing interaction test;
+4. persistence/error-path test where applicable;
+5. evidence from the deployed build or a generated artifact;
+6. documented limits.
+
+The 57/100 Faceless comparison remains the previous portfolio audit baseline, not a score for this alpha. Do not raise it until a new audit verifies additional end-to-end capabilities.
