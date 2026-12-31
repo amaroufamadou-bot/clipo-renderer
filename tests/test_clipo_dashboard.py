@@ -24,7 +24,6 @@ class ClipoDashboardTests(unittest.TestCase):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         self.assertIn(r"replace(/\r/g", html)
         self.assertIn(r"split(/\n\s*\n/)", html)
-        self.assertIn(r').join("\n\n")+"\n"', html)
         self.assertNotIn(r"replace(/\\r/g", html)
 
     def test_srt_parser_reads_real_srt_blocks_and_timestamps(self):
@@ -46,7 +45,7 @@ if (cues.length !== 2 || cues[0].text !== "Bonjour le monde." || Math.abs(cues[0
     def test_subtitle_export_validation_rejects_bad_timing_empty_text_and_overlaps(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         start = html.index("function validateCues")
-        end = html.index("\\nfunction saveCueEdits", start)
+        end = html.index("function saveCueEdits", start)
         function = html[start:end]
         script = function + r'''
 const valid = [{start:0,end:2,text:"Bonjour"},{start:2,end:4,text:"Suite"}];
@@ -77,6 +76,23 @@ if (valid.assets.length !== 1 || valid.notes !== "review" || !Array.isArray(vali
 '''
         with tempfile.TemporaryDirectory() as folder:
             script_path = Path(folder) / "workspace-state-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_srt_serializer_emits_real_line_breaks(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        start = html.index("function stamp(")
+        end = html.index("\\nfunction exportSrt", start)
+        helpers = html[start:end]
+        script = helpers + r'''
+const srt = serializeSrt([{start:0.5,end:2,text:"Bonjour"},{start:2.1,end:4,text:"Suite"}]);
+if (srt.split(String.fromCharCode(10)).length !== 7) process.exit(1);
+if (!srt.includes("00:00:00,500 --> 00:00:02,000")) process.exit(2);
+if (srt.includes("\\\\n")) process.exit(3);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "srt-serializer-test.js"
             script_path.write_text(script, encoding="utf-8")
             result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
