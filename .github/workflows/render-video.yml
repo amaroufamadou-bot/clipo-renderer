@@ -17,7 +17,22 @@ on:
           - pedagogical
           - dynamic
           - neutral
-
+      music_gain:
+        description: "Volume de la musique de fond (gain linéaire borné 0–0,08)"
+        required: true
+        default: "0.018"
+        type: choice
+        options:
+          - "0.000"
+          - "0.009"
+          - "0.018"
+          - "0.027"
+          - "0.036"
+          - "0.045"
+          - "0.054"
+          - "0.063"
+          - "0.072"
+          - "0.080"
 
 permissions:
   contents: write
@@ -95,6 +110,7 @@ jobs:
       - name: Render video
         env:
           CLIPO_VOICE_DIRECTION: ${{ inputs.voice_direction }}
+          CLIPO_MUSIC_GAIN: ${{ inputs.music_gain }}
         run: python render.py
 
       - name: Verify rendered video (release gate)
