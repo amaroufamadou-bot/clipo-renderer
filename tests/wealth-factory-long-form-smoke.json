@@ -14,5 +14,10 @@
   "sources_verified": true,
   "research_notes": "Les recommandations générales sont vérifiées dans les pages officielles Banque de France : calculer la capacité d’épargne à partir des revenus et dépenses régulières, ne pas épargner au point de mettre le budget dans le rouge, définir l’objectif et l’horizon, adapter le risque. Les Points conseil budget sont gratuits, confidentiels et accessibles sans condition. Les exemples chiffrés du script (1 800 €, 760 €, 280 €, etc.) sont fictifs et purement illustratifs, pas des moyennes statistiques. La validation humaine des sources avant publication reste requise. Validation humaine explicite des deux sources officielles confirmée par l’utilisateur le 31/12/2026.",
   "originality_angle": "Partir d’un budget fictif détaillé pour distinguer dépenses fixes, variables et occasionnelles ; montrer comment lisser une facture annuelle sans promettre une épargne automatique, puis orienter vers un Point conseil budget en cas de difficulté.",
-  "production_note": "Production réelle Wealth Factory — vidéo long format française 16:9. MP4 à conserver comme artefact privé pour contrôle éditorial ; aucune publication automatique par le workflow. Sujet : méthode réaliste pour reprendre le contrôle de son budget, avec exemples fictifs clairement signalés."
+  "production_note": "Production réelle Wealth Factory — vidéo long format française 16:9. MP4 à conserver comme artefact privé pour contrôle éditorial ; aucune publication automatique par le workflow. Sujet : méthode réaliste pour reprendre le contrôle de son budget, avec exemples fictifs clairement signalés.",
+  "parity_validation": {
+    "requested_at": "2026-12-31",
+    "purpose": "Verify end-to-end 5-10 minute 16:9 production for Clipo portfolio parity audit",
+    "release_policy": "private artifact only; no upload or publication"
+  }
 }
