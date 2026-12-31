@@ -831,7 +831,7 @@ def synthesize(text,target,chunks=None):
  for chunk_index,chunk in enumerate(chunks,1):
   words=count_narration_words(chunk)
   best_candidate=None; best_distance=float("inf"); best_rate=None
-  for attempt,control in enumerate(controls,1):
+  for attempt,control in enumerate(controls[:6],1):
    candidate=Path(target).with_name(Path(target).stem+f".chunk-{chunk_index:02d}-candidate-{attempt}.wav")
    try:
     # Reuse the same deterministic seed and voice design for consistent identity
@@ -986,7 +986,7 @@ def assemble_segment_wavs(paths,target,final_hold_seconds=1.5):
   params=first.getparams(); frames=[first.readframes(first.getnframes())]
  for path in paths[1:]:
   with wave.open(str(path),"rb") as src:
-   if src.getparams()[:4] != params[:4]: raise RuntimeError(f"Native narration format mismatch in {path}.")
+   if src.getparams()[:3] != params[:3] or src.getparams()[4:] != params[4:]: raise RuntimeError(f"Native narration format mismatch in {path}.")
    frames.append(src.readframes(src.getnframes()))
  silence_frames=int(round(final_hold_seconds*params.framerate))
  frames[-1]+=bytes(silence_frames*params.nchannels*params.sampwidth)
