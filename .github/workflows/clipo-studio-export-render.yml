@@ -32,8 +32,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: clipo-studio-export-render
-  cancel-in-progress: true
+  group: clipo-studio-export-render-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   render:
