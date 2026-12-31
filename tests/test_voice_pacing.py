@@ -69,8 +69,10 @@ class VoicePacingTests(unittest.TestCase):
         self.assertTrue(narration_pace_is_acceptable(145))
         self.assertTrue(narration_pace_is_acceptable(135))
         self.assertTrue(narration_pace_is_acceptable(150))
+        self.assertTrue(narration_pace_is_acceptable(175))
+        self.assertTrue(narration_pace_is_acceptable(186))
         self.assertFalse(narration_pace_is_acceptable(212.8))
-        self.assertFalse(narration_pace_is_acceptable(150.1))
+        self.assertFalse(narration_pace_is_acceptable(186.1))
         self.assertFalse(narration_pace_is_acceptable(124.9))
         self.assertFalse(narration_pace_is_acceptable(float("nan")))
 
