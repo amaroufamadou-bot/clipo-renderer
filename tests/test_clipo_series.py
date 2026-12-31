@@ -110,7 +110,7 @@ class ClipoSeriesPlannerTests(unittest.TestCase):
     def test_expired_render_lease_is_reclaimed_with_new_token(self):
         episode_id = self._approved_episode()
         job = enqueue_render_job(self.db, "project-q", episode_id, "lease-key-0001", max_attempts=2)
-        start = dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc)
+        start = dt.datetime(2025, 1, 1, tzinfo=dt.timezone.utc)
         first = claim_next_render_job(self.db, "worker-a", lease_seconds=30, now=start)
         with self.assertRaisesRegex(ValueError, "lease has expired"):
             fail_render_job(self.db, "project-q", job["id"], first["lease_token"], "late failure")
