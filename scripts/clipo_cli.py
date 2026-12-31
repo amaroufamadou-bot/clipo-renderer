@@ -14,13 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
-def submit_longform(api_url: str, title: str, script: str) -> dict:
+def submit_longform(api_url: str, title: str, script: str, voice_direction: str = "documentary", visual_style: str = "editorial") -> dict:
     token = os.environ.get("CLIPO_ACCESS_TOKEN", "").strip()
     workspace = os.environ.get("CLIPO_WORKSPACE_ID", "").strip()
     project = os.environ.get("CLIPO_PROJECT_ID", "").strip()
     if not token or not workspace or not project:
         raise ValueError("Set CLIPO_ACCESS_TOKEN, CLIPO_WORKSPACE_ID and CLIPO_PROJECT_ID in the environment.")
-    payload = json.dumps({"workspaceId": workspace, "projectId": project, "title": title, "script": script}).encode("utf-8")
+    payload = json.dumps({"workspaceId": workspace, "projectId": project, "title": title, "script": script, "voiceDirection": voice_direction, "visualStyle": visual_style}).encode("utf-8")
     request = urllib.request.Request(api_url, data=payload, method="POST", headers={
         "Authorization": "Bearer " + token,
         "Content-Type": "application/json",
@@ -46,6 +46,8 @@ def main() -> int:
     longform.add_argument("--script", required=True, type=Path)
     longform.add_argument("--output", type=Path, default=Path("longform-output"))
     longform.add_argument("--music", type=Path)
+    longform.add_argument("--style", choices=("editorial", "illustration", "archive", "storytelling", "minimal"), default="editorial")
+    longform.add_argument("--voice-direction", choices=("documentary", "pedagogical", "dynamic", "neutral"), default="documentary")
 
     package = commands.add_parser("package", help="Create review-only platform export packages.")
     package.add_argument("--video", required=True, type=Path)
@@ -71,12 +73,14 @@ def main() -> int:
     submit.add_argument("--api-url", required=True)
     submit.add_argument("--title", required=True)
     submit.add_argument("--script", required=True, type=Path)
+    submit.add_argument("--voice-direction", choices=("documentary", "pedagogical", "dynamic", "neutral"), default="documentary")
+    submit.add_argument("--visual-style", choices=("editorial", "illustration", "archive", "storytelling", "minimal"), default="editorial")
 
     args = parser.parse_args()
     try:
         if args.command == "render-longform":
             from scripts.clipo_longform import render
-            result = render(args.title, args.script, args.output, args.music)
+            result = render(args.title, args.script, args.output, args.music, args.style, args.voice_direction)
         elif args.command == "package":
             from scripts.platform_export import build_package
             result = build_package(args.video, args.subtitles, args.output, args.title, args.caption,
@@ -91,7 +95,7 @@ def main() -> int:
                 args.ics_output.parent.mkdir(parents=True, exist_ok=True)
                 args.ics_output.write_text(export_ical(result), encoding="utf-8")
         else:
-            result = submit_longform(args.api_url, args.title, args.script.read_text(encoding="utf-8-sig"))
+            result = submit_longform(args.api_url, args.title, args.script.read_text(encoding="utf-8-sig"), args.voice_direction, args.visual_style)
     except (OSError, ValueError, RuntimeError) as exc:
         raise SystemExit("CLIPO BLOCKED: " + str(exc)) from exc
     print(json.dumps(result, ensure_ascii=False, indent=2))
