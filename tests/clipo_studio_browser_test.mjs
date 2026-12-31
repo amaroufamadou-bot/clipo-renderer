@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { readFile } from "node:fs/promises";
+import { request as httpRequest } from "node:http";
 
 const base = process.env.CLIPO_E2E_URL || "http://127.0.0.1:8765/index.html";
 function makeWav(seconds = 2, sampleRate = 8000) {
@@ -21,7 +22,19 @@ let browser;
 try {
   let ready = false;
   for (let i = 0; i < 40; i++) {
-    try { const response = await fetch(base); if (response.ok) { ready = true; break; } } catch {}
+    try {
+      const reachable = await new Promise(resolve => {
+        const url = new URL(base);
+        const req = httpRequest({ hostname: url.hostname, port: url.port || 80, path: url.pathname, method: "GET" }, response => {
+          response.resume();
+          resolve(response.statusCode === 200);
+        });
+        req.setTimeout(1000, () => { req.destroy(); resolve(false); });
+        req.on("error", () => resolve(false));
+        req.end();
+      });
+      if (reachable) { ready = true; break; }
+    } catch {}
     await delay(250);
   }
   assert.ok(ready, "Clipo static server did not start");
