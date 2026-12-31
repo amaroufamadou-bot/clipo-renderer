@@ -88,6 +88,23 @@ def resolve_music_gain():
  if not 0.0<=gain<=0.08: raise ValueError("CLIPO_MUSIC_GAIN must be between 0 and 0.08.")
  return gain
 
+def build_scene_transition(previous_label, next_label, transition, offset, fps=FPS, duration=0.24):
+ # Preserve the editor's selected transition instead of silently turning every
+ # transition into a generic fade. A cut is represented by a one-frame blend.
+ effects = {"cut": "fade", "fade": "fade", "dissolve": "dissolve", "slide": "slideleft"}
+ selected = str(transition or "cut").strip().lower()
+ if selected not in effects:
+  raise ValueError("Unsupported scene transition: " + selected)
+ frame = 1.0 / max(1, int(fps))
+ transition_duration = frame if selected == "cut" else float(duration)
+ if not math.isfinite(transition_duration) or transition_duration <= 0 or transition_duration > 2.0:
+  raise ValueError("Scene transition duration must be greater than 0 and at most 2 seconds.")
+ start = float(offset)
+ if not math.isfinite(start) or start < 0:
+  raise ValueError("Scene transition offset must be a non-negative number.")
+ return f"[{previous_label}][{next_label}]xfade=transition={effects[selected]}:duration={transition_duration:.6f}:offset={start:.3f}[{next_label}_out]"
+
+
 def build_audio_mix_filter(voice_index, music_index, music_gain):
  # Split the narration signal: one copy is mixed at unity, the other drives
  # sidechain compression on the user-selected music bed.
@@ -1242,8 +1259,7 @@ def main():
   vnext=f"{j}:v"; vout=f"v{j}"
   offset=max(0.0,elapsed-transition)
   transition_name=scene_plan[j-1]["transition"] if scene_plan and j-1<len(scene_plan) else "dissolve"
-  effect={"cut":"fade","fade":"fade","dissolve":"fade","slide":"slideleft"}[transition_name]
-  filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
+  filters.append(build_scene_transition(vprev,vnext,transition_name,offset,fps=FPS,duration=transition).replace(f"[{vnext}_out]",f"[{vout}]"))
   vprev=vout; elapsed+=durations[j]-transition
  graph=";".join(filters)
  audio="volume=0.70"
