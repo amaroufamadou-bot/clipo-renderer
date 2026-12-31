@@ -1,17 +1,17 @@
 # CLIPO — audit de fiabilité des workflows vidéo
 
-**État au 31 décembre 2026, 09:40 UTC.** Ce document distingue les tests automatisés, les rendus terminés et les vidéos réellement inspectées. Un test vert n'est pas une preuve de qualité finale.
+**État au 31 décembre 2026, après les correctifs du 31 décembre.** Ce document distingue les tests automatisés, les rendus terminés et les vidéos réellement inspectées. Un test vert n'est pas une preuve de qualité finale.
 
 ## Incidents identifiés et correctifs
 
 | Projet / composant | Défaut observé | Correctif appliqué | Protection ajoutée |
 |---|---|---|---|
 | Wealth Factory | Voix trop rapide ; sous-titres décalés entre phrases ; fin audio/CTA incohérente | Synthèse par phrase, durée WAV mesurée, 4 mots max par cue, cible native 128–140 WPM, maintien final inclus dans la piste voix | Tests d'assemblage WAV, de cadence et de bornes de sous-titres |
-| Léo & Mia | Graphe FFmpeg de sidechain invalide sur la piste SFX | Compresseur sidechain alimenté par la piste narration comme détecteur pour la musique et les SFX | Test FFmpeg réel du mixage trois pistes, plus test de durée |
+| Léo & Mia | Le flux narration était consommé plusieurs fois comme entrée sidechain, ce qui cassait le graphe FFmpeg | Routage explicite par asplit=3 vers les détecteurs musique/SFX et le mixage voix | Test de contrat du graphe + exécution FFmpeg réelle du mixage trois pistes dans les tests CI |
 | Léo & Mia | Personnages trop plats, peu expressifs et visuellement éloignés de la planche de référence | Identités et palettes verrouillées, visages/yeux/sourcils/bouches expressifs, gestes et émotions par scène, brume/rayons/particules et cadrage plus dynamique | Tests d'images distinctes par émotion, tests de palette et d'identité |
 | Ranked Arena | QA cherchait l'ancien dossier `bruce-inspired` alors que le renderer générait `ren` | Le contrôle importe désormais la liste canonique `CHARACTERS` et valide les dossiers générés par cette source unique | Test de contrat renderer/workflow exécuté avant téléchargement du modèle vocal |
 | Ranked Arena | Diagnostics non conservés lorsqu'un contrôle final échouait | Étape d'upload des diagnostics déplacée après les contrôles | Artefact de diagnostic exécuté avec `if: failure()` après les gates |
-| CLIPO Studio | Échappement des apostrophes cassant les gestionnaires JavaScript | Gestionnaires de projet et de fichiers corrigés | Test `node --check` du script du dashboard et tests smoke fonctionnels |
+| CLIPO Studio | Échappement des apostrophes dans le bouton projet provoquant SyntaxError: Unexpected string | Remplacement du gestionnaire inline par un attribut data-project et délégation d'événement | node --check et tests smoke passés sur les runs #52942039737 et #52942039733 |
 
 ## Garde-fous obligatoires avant de déclarer une vidéo prête
 
@@ -27,13 +27,31 @@
 10. Artefact conservé même en cas d'échec QA, pour permettre un diagnostic reproductible.
 11. Aucun upload YouTube ou publication publique sans approbation humaine explicite.
 
-## Exécutions en cours
+## Exécutions en cours au dernier contrôle
 
-- Wealth Factory / épisode Ren (brief historiquement rangé sous `rank-800000000-bruce-lee`) : run #52941098311.
-- Wealth Factory / épisode filet de sécurité : run #52939741961.
-- Léo & Mia : run #52940542147 ; suite de tests terminée avec succès, rendu audio/vidéo en cours.
-- Ranked Arena : run #52940888086 ; installation des dépendances en cours, tests de contrat prévus avant le modèle vocal.
-- CLIPO Studio : PR draft #94 ; tests Python, smoke tests et syntaxe JavaScript passés sur le run #52940234845 ; revue manuelle navigateur et déploiement de la dernière révision encore en attente.
+- Wealth Factory / épisode Ren : run #52941098311, rendu/QA encore en cours ; aucun MP4 final validé.
+- Léo & Mia : run #52942351334 ; tests terminés avec succès, rendu lancé. Ce run contient le correctif FFmpeg asplit=3, le buffer SFX compact et jusqu'à sept tentatives natives Kokoro.
+- Ranked Arena : run #52940888086, rendu encore en cours ; aucun MP4 final validé.
+- CLIPO Studio : PR #94, tests automatisés réussis sur #52942039737 et #52942039733. La revue visuelle navigateur et le déploiement public restent à faire.
+
+## Mesure récente des échecs — fenêtres de 30 exécutions
+
+Les chiffres ci-dessous sont par workflow GitHub, non par vidéo individuelle. Les annulations volontaires sont exclues du dénominateur ; les petits échantillons ne permettent pas de promettre 0 %.
+
+| Projet / workflow | Succès | Échecs | Annulés | En cours | Échec parmi les exécutions terminées |
+|---|---:|---:|---:|---:|---:|
+| Wealth Factory — batch render | 7 | 0 | 7 | 0 | 0 % (7 terminées) |
+| Wealth Factory — tests renderer | 12 | 1 | 1 | 0 | 7,7 % (13 terminées) |
+| Wealth Factory — production cloud | 0 | 0 | 0 | 2 | Non mesurable |
+| Ranked Arena — génération épisode | 2 | 2 | 6 | 1 | 50 % (4 terminées) |
+| Ranked Arena — tests renderer | 12 | 2 | 5 | 0 | 14,3 % (14 terminées) |
+| Léo & Mia — génération épisode | 0 | 4 | 25 | 1 | 100 % (4 terminées) |
+
+Léo & Mia présente le signal d'alerte le plus élevé : les quatre exécutions terminées dans cette fenêtre ont échoué, pour trois causes techniques distinctes (génération TTS hors plage, SFX de test silencieux sur une durée trop courte, graphe sidechain FFmpeg invalide). Les correctifs correspondants sont maintenant dans le dépôt ; le dernier run #52942351334 a passé la suite de tests et doit encore réussir le rendu complet.
+
+Ranked Arena conserve deux échecs de génération à diagnostiquer et deux échecs de tests dans sa fenêtre. Le contrôle de planches de personnages qui échouait sur l'ancien nom bruce-inspired a été corrigé dans le workflow courant ; la confirmation exige la fin du run #52940888086.
+
+Le workflow Wealth Factory batch a sept succès et aucun échec technique dans la fenêtre ; les sept annulations sont des runs remplacés ou interrompus, pas des rendus ratés.
 
 ## Mesure du taux d'échec
 
@@ -42,6 +60,7 @@ Ne pas annoncer « 0 % » sur un petit échantillon ni assimiler les annulations
 ## Limites actuelles
 
 - Les vidéos des runs en cours ne sont pas encore validées tant que les artefacts MP4 n'ont pas été téléchargés et inspectés.
+- Les taux ci-dessus sont des taux de workflow GitHub terminés, pas des taux de rejet éditorial ni des taux de vidéos publiables. Pour un taux par vidéo, compter chaque vidéo soumise dans le lot, y compris les échecs partiels, avec un identifiant unique et un rapport de QA.
 - Les nouveaux personnages Léo/Mia doivent encore passer une revue humaine du MP4 complet pour confirmer que le rendu est suffisamment proche de la référence.
 - Le dashboard CLIPO est un workspace local-first, pas encore un SaaS multi-utilisateur ni un éditeur multipiste.
 - Le score de parité Faceless.so reste à 57/100 tant que les nouvelles fonctions ne sont pas testées, déployées et validées ; objectif suivant : 65/100.
