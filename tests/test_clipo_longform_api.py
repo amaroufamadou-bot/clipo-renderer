@@ -24,6 +24,11 @@ class ClipoLongformApiTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("CLIPO_LONGFORM_API_RUNTIME_OK", result.stdout)
 
+    def test_concurrent_users_do_not_cancel_each_others_longform_renders(self):
+        workflow = (ROOT / ".github" / "workflows" / "clipo-longform-render.yml").read_text(encoding="utf-8")
+        self.assertIn("group: clipo-longform-${{ github.run_id }}", workflow)
+        self.assertIn("cancel-in-progress: false", workflow)
+
     def test_workflow_only_uploads_private_review_artifacts(self):
         workflow = (ROOT / ".github" / "workflows" / "clipo-longform-render.yml").read_text(encoding="utf-8")
         for marker in ("workflow_dispatch", "script_text", "clipo_longform.py",
