@@ -815,7 +815,7 @@ def voice_min_tokens_for_attempt(word_count, attempt):
  # waveform gate remains strict; no candidate is time-stretched.
  words = int(word_count)
  index = int(attempt) - 1
- multipliers = (1.82, 2.04, 1.13, 1.91, 2.00, 1.87)
+ multipliers = (1.15, 1.30, 1.45, 1.60, 1.75, 1.90)
  if words <= 0 or index < 0 or index >= len(multipliers):
   raise ValueError("Voice token schedule requires a positive word count and attempt 1–6.")
  return max(2, math.ceil(words * multipliers[index]))
@@ -1112,7 +1112,7 @@ def main():
  source_words=sum(count_narration_words(phrase) for _,phrase in segments)
  full_voice=work/"voice-continuous.wav"
  narration=" ".join(phrase for _,phrase in segments)
- narration_chunks=build_narration_chunks([phrase for _,phrase in segments],min_words=20,max_words=45)
+ narration_chunks=build_narration_chunks([phrase for _,phrase in segments],min_words=10,max_words=20)
  synthesize(narration,full_voice,chunks=narration_chunks)
  wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.0,final_hold_seconds=0.0)
  generated_duration=sum(spoken_durations)
