@@ -151,4 +151,4 @@ The 57/100 Faceless comparison remains the previous portfolio audit baseline, no
 - MCP and CLI operations create private review jobs or local export packages only. Neither interface has a publish tool; publication remains a separate future integration with explicit user approval.
 
 
-The series planner is intentionally review-first: it stores episode topics and dates in a local SQLite history, prevents duplicate topics within a project, exports an ICS calendar and marks every episode `PLANNED_NOT_REVIEWED`. It does not generate or publish episodes automatically.
+The series planner is intentionally review-first: it stores episode topics and dates in a local SQLite history, prevents duplicate topics within a project, exports an ICS calendar and marks every episode `PLANNED_NOT_REVIEWED`. It does not generate or publish episodes automatically. The Studio calendar also supports local recurring series planning (3–100 topics with daily, two-day, weekly or fortnightly cadence) and ICS export; browser calendar entries remain local until a future cloud-calendar persistence layer is added.
