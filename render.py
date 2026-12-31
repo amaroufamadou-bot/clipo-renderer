@@ -792,12 +792,12 @@ def voice_direction_controls(direction=None):
  # delivery, not a slower-than-gate pace; never time-stretch or alter audio.
  base = voice_direction_prompt(direction)
  pacing = (
-  "Parler à une cadence conversationnelle mesurée, viser 130 à 140 mots par minute.",
-  "Articuler clairement chaque groupe de mots, cadence régulière autour de 135 mots par minute.",
-  "Adopter un rythme posé mais naturel, entre 130 et 140 mots par minute, sans accélérer.",
-  "Diction fluide et professionnelle, cadence stable proche de 135 mots par minute.",
-  "Marquer naturellement la ponctuation, garder un débit conversationnel maîtrisé de 130 à 140 mots par minute.",
-  "Voix posée, articulation précise et cadence équilibrée autour de 135 mots par minute.",
+  "Parler lentement mais naturellement, à une cadence conversationnelle mesurée de 130 à 140 mots par minute.",
+  "Articuler clairement chaque groupe de mots, ralentir légèrement et garder une cadence régulière autour de 135 mots par minute.",
+  "Adopter un rythme posé, parler sans précipitation, entre 130 et 140 mots par minute.",
+  "Diction fluide et professionnelle, ralentir le débit pour rester proche de 135 mots par minute.",
+  "Marquer naturellement la ponctuation, parler posément et garder un débit maîtrisé de 130 à 140 mots par minute.",
+  "Voix posée, articulation précise, ralentir sans traîner et conserver une cadence équilibrée autour de 135 mots par minute.",
  )
  return [base + "(" + instruction + ") " for instruction in pacing]
 
