@@ -34,6 +34,16 @@ Latest inspected workflow at registry update: [run #40 — successful](https://g
 - Sampled frames showed multiple environments (street, dojo and tournament arena), character dialogue overlays and distinct character designs.
 - This is evidence of a working short-form production path. It is not proof of a 5–10 minute long-form workflow, cinematic generative video, full artistic consistency across every frame, or human-approved final quality. Full playback and audio listening remain required before release.
 
+### 3. Léo & Mia — children's animated stories
+
+- Repository: [maroufamadou19-lab/leo-mia-horror](https://github.com/maroufamadou19-lab/leo-mia-horror) (separate private repository).
+- Scope: French-language stories for children aged 2–5, including gentle mysteries, adventures, learning and friendship.
+- Production: independent procedural 2D renderer, GitHub Actions, 16:9 1920×1080 at 24 fps, five-minute episode target, MP4 plus thumbnail and editorial description. No paid generation API or rented GPU.
+- Narration: approved French female storyteller MP3 supplied to the workflow; no forced Naomi voice. Continuous narration is mandatory, with a preflight check for short tracks and long silences.
+- Editorial controls: original story progression, age suitability, child safety, reassuring resolution, visual storytelling, music/audio rights and full human review.
+- Project instructions: [README.md](https://github.com/maroufamadou19-lab/leo-mia-horror/blob/main/README.md), [EDITORIAL_STANDARD.md](https://github.com/maroufamadou19-lab/leo-mia-horror/blob/main/EDITORIAL_STANDARD.md).
+- Verification: run [#52521374973](https://github.com/maroufamadou19-lab/leo-mia-horror/actions/runs/52521374973) generated a 300-second 1920×1080 H.264/AAC artifact. Inspection found a 78.8-second silent tail; the preflight detector has since been corrected and regression-tested, but a new clean render is still required.
+
 ## Shared engineering principles
 
 The projects may share:
