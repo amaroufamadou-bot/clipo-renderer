@@ -993,6 +993,9 @@ def assemble_segment_wavs(paths,target,final_hold_seconds=1.5):
    frames.append(src.readframes(src.getnframes()))
  silence_frames=int(round(final_hold_seconds*params.framerate))
  frames[-1]+=bytes(silence_frames*params.nchannels*params.sampwidth)
+ # The final scene clip and the master track must share the same end-card hold.
+ with wave.open(str(paths[-1]),"wb") as last:
+  last.setparams(params._replace(nframes=0)); last.writeframes(frames[-1])
  with wave.open(str(target),"wb") as dst:
   dst.setparams(params._replace(nframes=0))
   for block in frames: dst.writeframesraw(block)
