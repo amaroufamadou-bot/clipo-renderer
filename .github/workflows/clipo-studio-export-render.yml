@@ -12,7 +12,7 @@ on:
     inputs:
       brief_path:
         description: "Path to a Clipo Studio JSON export committed to this repository"
-        required: true
+        required: false
         default: "tests/clipo-render-smoke.json"
         type: string
       music_path:
