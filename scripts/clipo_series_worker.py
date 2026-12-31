@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -18,7 +19,8 @@ def run_once(db_path: Path, worker_id: str, output_root: Path,
     if not job:
         return {"status": "IDLE", "worker_id": worker_id}
     context = get_render_job_context(db_path, job["project_id"], job["id"])
-    output = output_root / job["project_id"] / job["id"]
+    project_key = hashlib.sha256(job["project_id"].encode("utf-8")).hexdigest()[:16]
+    output = output_root / project_key / job["id"]
     output.mkdir(parents=True, exist_ok=True)
     script_path = output / "approved-script.md"
     script_path.write_text(context["script_text"], encoding="utf-8")
