@@ -18,7 +18,7 @@ class ClipoDeveloperToolsTests(unittest.TestCase):
         result = subprocess.run([sys.executable, "scripts/clipo_cli.py", "--help"], cwd=ROOT,
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        for command in ("render-longform", "package", "submit-longform"):
+        for command in ("render-longform", "package", "submit-longform", "plan-series"):
             self.assertIn(command, result.stdout)
 
     def test_mcp_initialize_and_tool_discovery(self):
@@ -36,7 +36,7 @@ class ClipoDeveloperToolsTests(unittest.TestCase):
         self.assertEqual([x["id"] for x in responses], [1, 2, 3])
         self.assertEqual(responses[0]["result"]["serverInfo"]["name"], "clipo")
         names = {x["name"] for x in responses[1]["result"]["tools"]}
-        self.assertEqual(names, {"clipo_render_longform", "clipo_package_video", "clipo_submit_longform"})
+        self.assertEqual(names, {"clipo_render_longform", "clipo_package_video", "clipo_submit_longform", "clipo_plan_series"})
 
     def test_mcp_unknown_method_returns_json_rpc_error(self):
         message = {"jsonrpc": "2.0", "id": 9, "method": "unknown/method"}
