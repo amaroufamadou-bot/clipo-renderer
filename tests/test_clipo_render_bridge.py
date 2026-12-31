@@ -46,5 +46,17 @@ class ClipoRenderBridgeTests(unittest.TestCase):
                 load_export(path)
 
 
+    def test_browser_export_is_consumed_by_private_mp4_workflow(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        renderer = (ROOT / "render.py").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github" / "workflows" / "clipo-studio-export-render.yml").read_text(encoding="utf-8")
+        for marker in ("clipoExportVersion:1", "audioMix:", "musicAsset:asset?", "download(safeName,blob"):
+            self.assertIn(marker, html)
+        for marker in ("load_clipo_scene_plan", "visual_context=title", "resolve_music_gain", "volume={music_gain:.4f}"):
+            self.assertIn(marker, renderer)
+        for marker in ("scripts/prepare_clipo_export.py", "python render.py", "python scripts/verify_video.py", "actions/upload-artifact@v4"):
+            self.assertIn(marker, workflow)
+        self.assertNotIn("youtube", workflow.lower())
+
 if __name__ == "__main__":
     unittest.main()
