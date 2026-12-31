@@ -59,6 +59,31 @@ class ClipoLongformTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unsupported"):
                 MODULE.draw_card(root / "bad.png", "Clipo", "Test", "Texte", 1, 1, "unknown")
 
+    def test_vtt_chapters_and_contact_sheet_are_generated(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            srt = root / "subtitles.srt"
+            srt.write_text("1\\n00:00:00,000 --> 00:00:02,000\\nBonjour le monde.\\n\\n2\\n00:00:02,000 --> 00:00:04,000\\nDeuxième scène.\\n", encoding="utf-8")
+            vtt = root / "subtitles.vtt"
+            self.assertEqual(MODULE.write_vtt(srt, vtt), 2)
+            self.assertTrue(vtt.read_text(encoding="utf-8").startswith("WEBVTT\\n"))
+            self.assertIn("00:00:00.000 --> 00:00:02.000", vtt.read_text(encoding="utf-8"))
+            chapters = [{"title": "Introduction", "start_seconds": 0.0},
+                        {"title": "Conclusion", "start_seconds": 125.8}]
+            chapters_path = root / "chapters.txt"
+            MODULE.write_chapters(chapters, chapters_path)
+            self.assertEqual(chapters_path.read_text(encoding="utf-8").splitlines(),
+                             ["00:00:00 Introduction", "00:02:05 Conclusion"])
+            images = []
+            for index in range(3):
+                path = root / f"scene-{index}.png"
+                MODULE.draw_card(path, "Clipo", "Chapitre", "Exemple de scène.", index + 1, 3)
+                images.append(path)
+            contact = root / "contact-sheet.jpg"
+            MODULE.create_contact_sheet(images, contact, "Clipo QA")
+            self.assertTrue(contact.is_file())
+            self.assertGreater(contact.stat().st_size, 1000)
+
     def test_probe_requires_both_audio_and_video_streams(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "missing.mp4"
