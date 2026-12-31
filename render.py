@@ -784,9 +784,10 @@ def synthesize(text,target):
    if not math.isfinite(duration) or duration<=0:
     raise RuntimeError("empty or invalid waveform")
    wpm=word_count*60.0/duration
+   effective_wpm=word_count*60.0/(duration+1.5)
    measured.append(round(wpm,1))
-   print(f"Native VoxCPM2 cadence candidate {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
-   if narration_pace_is_acceptable(wpm):
+   print(f"Native VoxCPM2 cadence candidate {attempt}/{len(controls)}: {wpm:.1f} WPM; including final hold {effective_wpm:.1f} WPM.",flush=True)
+   if narration_pace_is_acceptable(wpm) and narration_pace_is_acceptable(effective_wpm):
     distance=abs(wpm-160.0)
     if distance < best_distance:
      if best_candidate is not None:
