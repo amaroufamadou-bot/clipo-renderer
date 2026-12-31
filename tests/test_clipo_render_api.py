@@ -36,7 +36,8 @@ class ClipoRenderApiTests(unittest.TestCase):
     def test_studio_passes_current_brief_and_supabase_session(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="renderCloud"', source)
-        self.assertIn('fetch("/api/clipo-render"', source)
+        self.assertIn('const endpoint=isLong?"/api/clipo-longform":"/api/clipo-render"', source)
+        self.assertIn('const requestBody=isLong?', source)
         self.assertIn('"Authorization":"Bearer "+data.session.access_token', source)
         self.assertIn("workspaceId:cloudWorkspace.id,projectId,brief:payload", source)
 
