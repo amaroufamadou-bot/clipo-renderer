@@ -3,7 +3,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from render import split_continuous_voice
+from render import split_continuous_voice, narration_pace_is_acceptable
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -13,6 +13,14 @@ class VoicePacingTests(unittest.TestCase):
             target.setsampwidth(2)
             target.setframerate(sample_rate)
             target.writeframes(b"\x01\x00" * seconds * sample_rate)
+
+    def test_native_narration_pace_gate_rejects_rushed_or_invalid_candidates(self):
+        self.assertTrue(narration_pace_is_acceptable(160))
+        self.assertTrue(narration_pace_is_acceptable(135))
+        self.assertTrue(narration_pace_is_acceptable(175))
+        self.assertFalse(narration_pace_is_acceptable(212.8))
+        self.assertFalse(narration_pace_is_acceptable(134.9))
+        self.assertFalse(narration_pace_is_acceptable(float("nan")))
 
     def test_only_final_cta_hold_extends_the_single_master_waveform(self):
         with tempfile.TemporaryDirectory() as temp:
