@@ -7,7 +7,7 @@ function send(res, status, body) {
   return res.status(status).setHeader("Cache-Control", "no-store").json(body);
 }
 function wordCount(value) {
-  return (String(value || "").match(/[\\p{L}\\p{N}]+(?:['’-][\\p{L}\\p{N}]+)*/gu) || []).length;
+  return (String(value || "").match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
 }
 function validateBrief(brief) {
   if (!brief || typeof brief !== "object" || Array.isArray(brief) || brief.clipoExportVersion !== 1) return "Export Clipo Studio version 1 attendu.";
@@ -53,7 +53,7 @@ module.exports = async function handler(req, res) {
   const githubToken = process.env.CLIPO_GITHUB_TOKEN;
   if (!supabaseUrl || !publishableKey || !githubToken) return send(res, 503, { error: "Configuration de rendu incomplète : SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY et CLIPO_GITHUB_TOKEN sont requis côté serveur." });
 
-  const accessToken = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const accessToken = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!accessToken || accessToken.length > 8192) return send(res, 401, { error: "Session Supabase requise." });
   const body = req.body && typeof req.body === "object" ? req.body : {};
   const { workspaceId, projectId, brief } = body;
@@ -66,7 +66,7 @@ module.exports = async function handler(req, res) {
   if (Buffer.byteLength(briefJson, "utf8") > MAX_BRIEF_BYTES) return send(res, 413, { error: "Brief trop volumineux (60 Ko maximum)." });
 
   try {
-    const base = supabaseUrl.replace(/\\/$/, "");
+    const base = supabaseUrl.replace(/\/$/, "");
     const users = await supabaseRequest(base + "/auth/v1/user", publishableKey, accessToken);
     if (!users || !users.id) return send(res, 401, { error: "Session Supabase invalide." });
     const membershipUrl = base + "/rest/v1/workspace_members?select=workspace_id&user_id=eq." + encodeURIComponent(users.id) + "&workspace_id=eq." + encodeURIComponent(workspaceId);
