@@ -18,7 +18,7 @@ class ClipoDeveloperToolsTests(unittest.TestCase):
         result = subprocess.run([sys.executable, "scripts/clipo_cli.py", "--help"], cwd=ROOT,
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        for command in ("render-longform", "package", "submit-longform", "plan-series"):
+        for command in ("render-longform", "package", "submit-longform", "plan-series", "release-prepare", "release-approve", "release-upload-private"):
             self.assertIn(command, result.stdout)
 
     def test_mcp_initialize_and_tool_discovery(self):
