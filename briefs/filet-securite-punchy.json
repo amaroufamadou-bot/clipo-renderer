@@ -1,13 +1,13 @@
 [
   {
-    "title": "Ton salaire s’arrête demain : tu tiens combien de temps ?",
-    "hook": "Si ton salaire s’arrête demain, combien de jours peux-tu tenir ?",
-    "script": "Une semaine ? Deux ? C’est là que beaucoup découvrent qu’ils n’ont aucune marge. Une panne, une facture imprévue, un mois sans revenu… et tout bascule. Ton filet de sécurité, ce n’est pas de l’argent qui dort : c’est du temps pour respirer et décider sans paniquer. Commence par noter tes dépenses essentielles : logement, nourriture, transport, factures. Mets de côté une première somme, même petite, puis automatise un virement dès que tu reçois ton revenu. Vise progressivement un à trois mois de dépenses, selon ta situation. Et surtout, garde cette réserve disponible, séparée de ton compte courant. La vraie richesse, c’est aussi de pouvoir encaisser un imprévu sans tout sacrifier.",
-    "cta": "Construis ta marge, pas tes excuses. Abonne-toi à Wealth Factory.",
+    "title": "Ton premier 1 000 € : pourquoi c’est si difficile",
+    "hook": "Pourquoi ton premier mille euros est-il tellement plus difficile à économiser que les suivants ?",
+    "script": "Parce qu’au début, chaque imprévu attaque directement ton effort. Tu pars de zéro, tu n’as pas encore d’habitude, et la moindre dépense semble effacer tes progrès. Alors oublie les méthodes miracles. Choisis un objectif précis : mille euros de réserve, pas mille euros à dépenser. Découpe-le en étapes de cent euros. Programme un virement automatique le jour où tu reçois ton argent, même si le montant est modeste. Sépare cette somme de ton compte courant et suis ta progression chaque semaine. Quand tu reçois un revenu supplémentaire, décide à l’avance quelle part va à ton objectif. Le premier mille euros ne te rend pas riche. Il te donne une marge, une habitude et la preuve que tu peux construire ton capital.",
+    "cta": "Commence par tes premiers cent euros. Abonne-toi à Wealth Factory pour bâtir la suite.",
     "style": "explainer-2d",
     "format": "short",
     "character_style": "student-hustler",
     "audience": "Jeunes actifs, étudiants et débutants en finances personnelles",
-    "series": "Wealth Factory — Sécurité financière"
+    "series": "Wealth Factory — Construire son capital"
   }
 ]
