@@ -66,6 +66,14 @@ class ClipoProductSiteTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
+    def test_calendar_has_recurring_series_planning_and_ics_export(self):
+        for marker in ('id="seriesPlanForm"', 'id="seriesTopics"', 'id="exportCalendar"',
+                       'topics.length<3', 'PLANNED_NOT_REVIEWED',
+                       'download("clipo-calendrier.ics"', 'STATUS:TENTATIVE',
+                       'Aucun rendu ni publication'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
     def test_pwa_manifest_and_service_worker_are_registered(self):
         self.assertIn('rel="manifest" href="/manifest.webmanifest"', self.html)
         manifest = json.loads((ROOT / "manifest.webmanifest").read_text(encoding="utf-8"))
