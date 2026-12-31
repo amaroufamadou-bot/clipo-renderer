@@ -12,7 +12,7 @@
     {
       "name": "La route oubliée",
       "setting": "foggy_forest",
-      "line": "On aurait dû rentrer avant la nuit…",
+      "line": "Le chemin qui traverse la forêt n'est presque plus visible. La nuit tombe derrière les collines et les branches se referment au-dessus de Léo et Mia. Léo avance d'un pas décidé, mais ses oreilles frémissent au moindre craquement. Mia serre sa petite lanterne. Elle voudrait rentrer, pourtant quelque chose l'intrigue : depuis dix minutes, les mêmes lucioles semblent les suivre.",
       "speaker": "Léo",
       "duration_seconds": 30,
       "characters": [
@@ -37,7 +37,7 @@
     {
       "name": "Trois coups dans les arbres",
       "setting": "haunted_forest",
-      "line": "Trois coups. Toujours trois. Et personne devant nous.",
+      "line": "Un coup sec résonne à gauche. Puis un deuxième, plus loin. Enfin un troisième, juste derrière eux. Mia s'immobilise et compte à voix basse. Ce n'est pas le vent : les coups reviennent toujours avec le même intervalle. Léo se retourne brusquement, mais ne voit que des troncs noirs. Une petite branche tombe à leurs pieds, alors qu'aucune feuille ne bouge.",
       "speaker": "Mia",
       "duration_seconds": 30,
       "characters": [
@@ -62,7 +62,7 @@
     {
       "name": "La maison sans fenêtres",
       "setting": "abandoned_house",
-      "line": "La porte était fermée… pourtant, elle vient de s'ouvrir.",
+      "line": "Au bout du sentier apparaît une maison étroite, sans une seule fenêtre éclairée. Léo remarque que la porte est entrouverte. Il se souvient pourtant l'avoir vue fermée lorsqu'ils sont passés devant, quelques minutes plus tôt. Mia découvre trois marques fraîches sur le bois, exactement comme les trois coups entendus dans la forêt. À l'intérieur, une lumière dorée glisse lentement sur le mur.",
       "speaker": "Léo",
       "duration_seconds": 30,
       "characters": [
@@ -87,7 +87,7 @@
     {
       "name": "La lanterne",
       "setting": "hallway",
-      "line": "La lumière avance toute seule. Ne la quitte pas des yeux.",
+      "line": "La lanterne de Mia vacille. Une seconde lumière apparaît au fond du couloir et avance sans qu'aucune main ne la porte. Léo veut courir vers elle, mais Mia lui demande d'attendre. Elle observe le sol : la lumière ne projette aucune ombre. Ils la suivent à distance, pas après pas, tandis qu'un vieux plancher gémit sous leurs pieds et qu'une porte se referme derrière eux.",
       "speaker": "Mia",
       "duration_seconds": 30,
       "characters": [
@@ -112,7 +112,7 @@
     {
       "name": "Le miroir fendu",
       "setting": "mirror_room",
-      "line": "Dans le miroir… notre reflet ne bouge pas comme nous.",
+      "line": "Dans une pièce poussiéreuse, un grand miroir est fendu du haut jusqu'en bas. Léo lève la patte : son reflet reste immobile. Mia essaie à son tour. Cette fois, le reflet tourne la tête vers un coin de la pièce où il n'y a personne. Les deux amis reculent. Sur la vitre, de la buée dessine lentement trois petits cercles, comme si quelqu'un respirait de l'autre côté.",
       "speaker": "Léo",
       "duration_seconds": 30,
       "characters": [
@@ -137,7 +137,7 @@
     {
       "name": "Sous la maison",
       "setting": "basement",
-      "line": "Quelque chose gratte sous les planches. Juste sous nos pieds.",
+      "line": "Un bruit de griffure vient du plancher. Léo s'approche, mais Mia remarque une vieille trappe dissimulée sous un tapis. Elle soulève le loquet avec précaution. Un escalier descend dans l'obscurité. Léo voudrait passer devant pour la protéger ; Mia lui rappelle qu'ils seront plus forts s'ils observent ensemble. Ils descendent lentement, éclairant chaque marche avant d'y poser la patte.",
       "speaker": "Mia",
       "duration_seconds": 30,
       "characters": [
@@ -162,7 +162,7 @@
     {
       "name": "Le couloir qui rétrécit",
       "setting": "underground_tunnel",
-      "line": "Le passage était plus large quand nous sommes entrés.",
+      "line": "Le passage souterrain semble se resserrer derrière eux. Les murs sont couverts de petits dessins : une maison, une forêt, un miroir et trois cercles. Mia comprend que ces symboles racontent leur propre trajet. Léo entend alors leurs prénoms chuchotés tout près de son oreille. Il se retourne, mais le tunnel est vide. Au loin, une porte claque et une poussière fine tombe du plafond.",
       "speaker": "Léo",
       "duration_seconds": 30,
       "characters": [
@@ -187,7 +187,7 @@
     {
       "name": "La silhouette",
       "setting": "graveyard",
-      "line": "Elle n'a pas de visage… mais elle connaît nos prénoms.",
+      "line": "Dans un ancien jardin funéraire, une silhouette immobile se tient entre deux statues. Elle n'a pas de visage, seulement une lueur pâle à l'endroit des yeux. Léo tremble, mais reste devant Mia. La silhouette ne s'approche pas. Elle répète les trois coups, puis montre du doigt une petite boîte posée au pied d'un arbre. Mia comprend que la présence veut leur faire découvrir quelque chose.",
       "speaker": "Mia",
       "duration_seconds": 30,
       "characters": [
@@ -212,7 +212,7 @@
     {
       "name": "Le secret des murmures",
       "setting": "mirror_room",
-      "line": "Ce n'est pas un monstre. C'est l'écho d'une promesse oubliée.",
+      "line": "La boîte contient une vieille clochette et une lettre presque effacée. Mia lit qu'autrefois, le gardien de la maison frappait trois fois pour guider les voyageurs perdus jusqu'à la sortie. Le miroir conservait le souvenir de ceux qui n'osaient plus rentrer chez eux. La silhouette n'était pas venue les piéger : elle cherchait quelqu'un capable d'entendre son signal et de retrouver la clochette.",
       "speaker": "Léo",
       "duration_seconds": 30,
       "characters": [
@@ -237,7 +237,7 @@
     {
       "name": "La forêt se tait",
       "setting": "moonlit_clearing",
-      "line": "La forêt est silencieuse… mais, derrière nous, trois coups résonnent encore.",
+      "line": "Les trois coups retentissent une dernière fois, puis la forêt devient silencieuse. Léo accroche la clochette à la porte et Mia replace la lettre dans sa boîte. La silhouette disparaît dans une lueur douce. Les deux amis retrouvent le sentier au lever du jour. Ils sont soulagés, mais en se retournant, ils voient une petite lumière s'allumer dans la maison. L'aventure n'est peut-être pas terminée.",
       "speaker": "Mia",
       "duration_seconds": 30,
       "characters": [
