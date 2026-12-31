@@ -151,14 +151,19 @@ def render_one(pair):
     script = str(item.get("script", "")).strip()
     cta = str(item.get("cta", "Abonne-toi pour comprendre.")).strip()
     style = str(item.get("style", "explainer-2d")).strip()
+    if style != "explainer-2d":
+        raise SystemExit(
+            f"Vidéo {idx}: style « {style} » refusé. Wealth Factory utilise exclusivement "
+            "la direction artistique canonique explainer-2d."
+        )
     video_format = str(item.get("format", "short")).strip().lower()
     character_style = str(item.get("character_style", "student-hustler")).strip().lower()
     if video_format != "short" or character_style != "student-hustler":
         raise SystemExit(f"Vidéo {idx}: seul le Short portrait Student Hustler est activé.")
     if not title or not hook or not cta or len(words(hook + " " + script + " " + cta)) < 30:
         raise SystemExit(f"Vidéo {idx}: titre, hook, CTA et au moins 30 mots requis.")
-    if style not in ("explainer-2d", "navy-gold", "editorial", "terminal", "cinematic"):
-        raise SystemExit(f"Vidéo {idx}: style non autorisé.")
+    if style != "explainer-2d":
+        raise SystemExit(f"Vidéo {idx}: seul le style canonique Wealth Factory « explainer-2d » est autorisé.")
 
     isolated_out = DEST / f"_work-video-{idx:02d}"
     target = DEST / f"video-{idx:02d}"
