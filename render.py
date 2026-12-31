@@ -771,37 +771,45 @@ def synthesize(text,target):
  best_candidate=None
  best_distance=float("inf")
  measured=[]
+ attempt_errors=[]
  for attempt,control in enumerate(controls,1):
-  seed=base_seed + attempt*7919
-  torch.manual_seed(seed)
-  if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
-  wav=model.generate(text=control+str(text),cfg_value=3.0,inference_timesteps=10)
   candidate=Path(target).with_name(Path(target).stem+f".candidate-{attempt}.wav")
-  sf.write(str(candidate),wav,sample_rate)
-  duration=float(sf.info(str(candidate)).duration)
-  if duration<=0:
-   candidate.unlink(missing_ok=True)
-   raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
-  wpm=word_count*60.0/duration
-  measured.append(round(wpm,1))
-  print(f"Native VoxCPM2 cadence candidate {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
-  if narration_pace_is_acceptable(wpm):
-   distance=abs(wpm-160.0)
-   if distance < best_distance:
-    if best_candidate is not None:
-     best_candidate.unlink(missing_ok=True)
-    best_candidate=candidate
-    best_distance=distance
-    chosen_wpm=wpm
+  try:
+   seed=base_seed + attempt*7919
+   torch.manual_seed(seed)
+   if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
+   wav=model.generate(text=control+str(text),cfg_value=3.0,inference_timesteps=10)
+   sf.write(str(candidate),wav,sample_rate)
+   duration=float(sf.info(str(candidate)).duration)
+   if not math.isfinite(duration) or duration<=0:
+    raise RuntimeError("empty or invalid waveform")
+   wpm=word_count*60.0/duration
+   measured.append(round(wpm,1))
+   print(f"Native VoxCPM2 cadence candidate {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
+   if narration_pace_is_acceptable(wpm):
+    distance=abs(wpm-160.0)
+    if distance < best_distance:
+     if best_candidate is not None:
+      best_candidate.unlink(missing_ok=True)
+     best_candidate=candidate
+     best_distance=distance
+     chosen_wpm=wpm
+    else:
+     candidate.unlink(missing_ok=True)
+    # Stop once the actual unprocessed voice is inside the preferred range.
+    if 150 <= wpm <= 165:
+     break
    else:
     candidate.unlink(missing_ok=True)
-   # Stop once the actual unprocessed voice is inside the preferred range.
-   if 150 <= wpm <= 165:
-    break
-  else:
+  except Exception as exc:
    candidate.unlink(missing_ok=True)
+   attempt_errors.append(f"candidate {attempt}: {type(exc).__name__}: {exc}")
+   print(f"VoxCPM2 candidate {attempt}/{len(controls)} failed; trying the next native take: {type(exc).__name__}: {exc}",flush=True)
  if best_candidate is None:
-  raise RuntimeError("VoxCPM2 could not produce a native narration inside 135–175 WPM after 3 deliberate-style attempts; measured candidates: "+", ".join(map(str,measured))+" WPM. No audio was slowed or altered.")
+  details=[]
+  if measured: details.append("measured "+", ".join(map(str,measured))+" WPM")
+  details.extend(attempt_errors)
+  raise RuntimeError("VoxCPM2 could not produce a native narration inside 135–175 WPM after 3 attempts; "+("; ".join(details) if details else "no valid candidates")+"; no audio was slowed or altered.")
  best_candidate.replace(Path(target))
  print(f"Accepted native VoxCPM2 narration: {chosen_wpm:.1f} WPM; original waveform preserved with no speed or pitch processing.",flush=True)
  return float(sf.info(str(target)).duration)
