@@ -12,14 +12,14 @@ import sys
 import textwrap
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from render import synthesize, count_narration_words, font_path  # noqa: E402
 
 WIDTH, HEIGHT, FPS = 1920, 1080, 30
-MIN_WORDS, MAX_WORDS = 375, 1500
+MIN_WORDS, MAX_WORDS = 450, 1500
 MIN_SECONDS, MAX_SECONDS = 180.0, 600.0
 
 
@@ -46,7 +46,8 @@ def parse_chapters(raw: str) -> list[dict]:
     if current:
         chapters.append({"title": current_title, "text": " ".join(current)})
     if len(chapters) <= 1:
-        all_sentences = sentences(" ".join(ch["text"] for ch in chapters))
+        source_text = " ".join(ch["text"] for ch in chapters) if chapters else raw
+        all_sentences = sentences(source_text)
         chapters = []
         bucket: list[str] = []
         count = 0
@@ -109,13 +110,8 @@ def stamp(seconds: float) -> str:
 
 
 def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total: int) -> None:
-    image = Image.new("RGB", (WIDTH, HEIGHT), (13, 22, 38))
-    pixels = image.load()
-    for y in range(HEIGHT):
-        blend = y / HEIGHT
-        color = tuple(int(a * (1 - blend) + b * blend) for a, b in zip((13, 22, 38), (31, 45, 62)))
-        for x in range(WIDTH):
-            pixels[x, y] = color
+    gradient = Image.linear_gradient("L").resize((WIDTH, HEIGHT))
+    image = ImageOps.colorize(gradient, black="#0d1626", white="#1f2d3e").convert("RGB")
     draw = ImageDraw.Draw(image, "RGBA")
     draw.rounded_rectangle((110, 100, WIDTH - 110, HEIGHT - 100), radius=42, outline=(120, 160, 190, 65), width=3)
     draw.rounded_rectangle((150, 150, 166, HEIGHT - 150), radius=8, fill=(64, 190, 176, 230))
