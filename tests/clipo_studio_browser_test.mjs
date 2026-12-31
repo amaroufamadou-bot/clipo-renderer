@@ -28,7 +28,8 @@ try {
   browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
   const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: "block" });
   const page = await context.newPage();
-  page.on("dialog", dialog => dialog.accept());
+  const dialogMessages = [];
+  page.on("dialog", dialog => { dialogMessages.push(dialog.message()); dialog.accept(); });
 
   await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({
     status: 200, contentType: "application/javascript",
@@ -119,8 +120,13 @@ try {
   await page.locator("#exportProject").click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("clipo.studio.v1") || "{}").exports >= 2);
   await delay(250);
-  assert.equal(downloads.length, 2, "Brief JSON and selected music must both be downloaded");
-  const [briefDownload, musicDownload] = downloads;
+  const names = downloads.map(item => item.suggestedFilename());
+  const briefDownload = downloads.find(item => item.suggestedFilename().endsWith(".json"));
+  const musicDownload = downloads.find(item => item.suggestedFilename() === "clipo-test-music.wav");
+  assert.ok(briefDownload, "Brief JSON missing from exports: " + names.join(", "));
+  assert.ok(musicDownload, "Selected music missing from exports: " + names.join(", ") + " dialogs=" + dialogMessages.join(" | "));
+  assert.equal(downloads.length, 2, "Expected exactly the brief JSON and selected music");
+  assert.deepEqual(dialogMessages, [], "Unexpected export warning dialog");
   const exportedBrief = JSON.parse(await readFile(await briefDownload.path(), "utf8"));
   assert.equal(exportedBrief.audioMix.musicAssetId, audioId);
   assert.equal(exportedBrief.audioMix.musicGain, 22);
