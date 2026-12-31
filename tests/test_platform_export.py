@@ -1,4 +1,6 @@
 import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -55,6 +57,50 @@ class PlatformExportTests(unittest.TestCase):
             self.assertTrue(metadata["human_review_required"])
             self.assertIn("Contenu éducatif.", metadata["caption"])
         self.assertTrue((self.output / "export-manifest.json").is_file())
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg integration tools are required")
+    def test_real_mp4_roundtrips_to_all_portrait_and_landscape_packages(self):
+        from scripts.platform_export import probe_video, sha256
+
+        cases = [
+            ("portrait", "720x1280", {"youtube_shorts", "tiktok", "instagram_reels", "facebook_reels", "pinterest_video", "snapchat_spotlight", "linkedin_video"}),
+            ("landscape", "1280x720", {"youtube_video", "facebook_video", "linkedin_video"}),
+        ]
+        for aspect, size, expected_platforms in cases:
+            with self.subTest(aspect=aspect):
+                source = self.root / f"{aspect}.mp4"
+                subprocess.run([
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "lavfi", "-i", f"color=c=black:s={size}:r=24:d=2",
+                    "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100:duration=2",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-shortest", "-threads", "1", str(source),
+                ], check=True, capture_output=True, text=True)
+                output = self.root / f"exports-{aspect}"
+                manifest = build_package(
+                    source, self.subtitles, output,
+                    "Clipo export QA", "Paquet de validation local.",
+                    ["clipo", "video"], "Contenu synthétique de test.", aspect=aspect,
+                )
+                self.assertEqual(set(manifest["platforms"]), expected_platforms)
+                self.assertEqual(manifest["upload_status"], "NOT_UPLOADED")
+                self.assertEqual(manifest["source_video_sha256"], sha256(source))
+                self.assertEqual(manifest["technical_profile"]["video_codec"], "h264")
+                self.assertEqual(manifest["technical_profile"]["audio_codec"], "aac")
+                self.assertGreater(manifest["technical_profile"]["duration_seconds"], 0)
+                for platform in expected_platforms:
+                    folder = output / platform
+                    copied = folder / "video.mp4"
+                    self.assertTrue(copied.is_file())
+                    self.assertEqual(sha256(copied), sha256(source))
+                    self.assertTrue((folder / "captions.srt").is_file())
+                    metadata_path = next(folder.glob("*.json"))
+                    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+                    self.assertEqual(metadata["video_sha256"], sha256(source))
+                    self.assertEqual(metadata["technical_profile"]["aspect"], aspect)
+                    self.assertTrue(metadata["human_review_required"])
+                    self.assertEqual(metadata["upload_status"], "NOT_UPLOADED")
+                    self.assertEqual(probe_video(copied)["video_codec"], "h264")
 
     @patch("scripts.platform_export.probe_video")
     def test_rejects_empty_or_malformed_srt(self, probe):
