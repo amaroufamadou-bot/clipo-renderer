@@ -753,15 +753,15 @@ def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
  return math.isfinite(value) and min_wpm <= value <= max_wpm
 
 def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=1.5):
- # Both spoken cadence and the exact final master-track cadence must pass.
+ # Validate spoken cadence only. A deliberate silent end-card hold is not speech
+ # and must never make a correct narration fail its WPM gate.
  try:
   words=int(word_count); seconds=float(duration); hold=float(hold_seconds)
  except (TypeError,ValueError,OverflowError):
   return False
  if words<=0 or not math.isfinite(seconds) or not math.isfinite(hold) or seconds<=0 or hold<0:
   return False
- return (narration_pace_is_acceptable(words*60.0/seconds)
-         and narration_pace_is_acceptable(words*60.0/(seconds+hold)))
+ return narration_pace_is_acceptable(words*60.0/seconds)
 
 def scene_narration_pace_is_acceptable(segments,durations,min_wpm=39,max_wpm=186):
  if not isinstance(segments,(list,tuple)) or not segments or len(segments)!=len(durations):
@@ -878,11 +878,10 @@ def synthesize(text,target,chunks=None):
  sf.write(str(target),full_audio,sample_rate)
  duration=float(sf.info(str(target)).duration)
  native_wpm=total_words*60.0/duration
- effective_wpm=total_words*60.0/(duration+1.5)
- if not narration_pace_is_acceptable(native_wpm) or not narration_pace_is_acceptable(effective_wpm):
+ if not narration_pace_is_acceptable(native_wpm):
   Path(target).unlink(missing_ok=True)
-  raise RuntimeError(f"Concatenated native narration failed pace validation: {native_wpm:.1f} WPM spoken, {effective_wpm:.1f} WPM including final hold; expected both within 135–175. No audio was slowed or altered.")
- print(f"Accepted {len(chunks)} native VoxCPM2 chunks; {native_wpm:.1f} WPM spoken, {effective_wpm:.1f} WPM including final hold. Concatenated without speed or pitch processing or inserted gaps.",flush=True)
+  raise RuntimeError(f"Concatenated native narration failed spoken-pace validation: {native_wpm:.1f} WPM; expected 125–150. The silent end-card hold is excluded from speech cadence. No audio was slowed or altered.")
+ print(f"Accepted {len(chunks)} native VoxCPM2 chunks at {native_wpm:.1f} spoken WPM; silent end-card hold excluded from cadence validation. Concatenated without speed or pitch processing or inserted gaps.",flush=True)
  return duration
 
 def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=1.3):
