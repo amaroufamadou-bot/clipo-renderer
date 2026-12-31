@@ -3,7 +3,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from render import split_continuous_voice, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words
+from render import split_continuous_voice, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -12,6 +12,21 @@ class VoicePacingTests(unittest.TestCase):
             count_narration_words("L'épargne de précaution protège ton budget en 2027."),
             8,
         )
+
+    def test_long_narration_is_grouped_into_short_complete_phrase_chunks(self):
+        phrases = [
+            "Première phrase avec cinq mots.",
+            "Deuxième phrase avec cinq mots.",
+            "Troisième phrase avec cinq mots.",
+            "Quatrième phrase avec cinq mots.",
+        ]
+        chunks = build_narration_chunks(phrases, min_words=8, max_words=12)
+        self.assertEqual(len(chunks), 2)
+        self.assertEqual(
+            sum(count_narration_words(chunk) for chunk in chunks),
+            count_narration_words(" ".join(phrases)),
+        )
+        self.assertTrue(all(count_narration_words(chunk) <= 12 for chunk in chunks))
 
     def test_narration_word_counter_rejects_empty_or_whitespace_text(self):
         self.assertEqual(count_narration_words(""), 0)
