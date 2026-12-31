@@ -48,6 +48,24 @@ TOOLS = [
         }, "required": ["series_name", "project_id", "topics", "start_date"]},
     },
     {
+        "name": "clipo_attach_series_script",
+        "description": "Attach a validated 450–1500 word long-form script to an episode. Editing the script resets human approval.",
+        "inputSchema": {"type": "object", "properties": {
+            "db_path": {"type": "string"}, "project_id": {"type": "string"},
+            "episode_id": {"type": "string"}, "script_text": {"type": "string", "maxLength": 60000},
+        }, "required": ["project_id", "episode_id", "script_text"]},
+    },
+    {
+        "name": "clipo_run_series_worker",
+        "description": "Render one approved LONG series episode with the local worker. Returns an MP4 pending human review; never publishes.",
+        "inputSchema": {"type": "object", "properties": {
+            "db_path": {"type": "string"}, "worker_id": {"type": "string"},
+            "output_root": {"type": "string"}, "lease_seconds": {"type": "integer"},
+            "visual_style": {"type": "string", "enum": ["editorial", "illustration", "archive", "storytelling", "minimal"]},
+            "voice_direction": {"type": "string", "enum": ["documentary", "pedagogical", "dynamic", "neutral"]},
+        }, "required": ["worker_id"]},
+    },
+    {
         "name": "clipo_approve_series_episode",
         "description": "Record named human approval before an episode can enter the render queue.",
         "inputSchema": {"type": "object", "properties": {
@@ -138,6 +156,16 @@ def call_tool(name: str, args: dict) -> dict:
             target.write_text(export_ical(plan), encoding="utf-8")
             plan["ics_output"] = str(target)
         return plan
+    if name == "clipo_attach_series_script":
+        from scripts.clipo_series import attach_episode_script
+        return attach_episode_script(Path(args.get("db_path", "clipo-series.sqlite3")),
+                                     args["project_id"], args["episode_id"], args["script_text"])
+    if name == "clipo_run_series_worker":
+        from scripts.clipo_series_worker import run_once
+        return run_once(Path(args.get("db_path", "clipo-series.sqlite3")),
+                        args["worker_id"], Path(args.get("output_root", "output/series")),
+                        args.get("visual_style", "editorial"), args.get("voice_direction", "documentary"),
+                        args.get("lease_seconds", 900))
     if name in {"clipo_approve_series_episode", "clipo_queue_series_render",
                 "clipo_claim_series_render", "clipo_complete_series_render",
                 "clipo_fail_series_render", "clipo_review_series_render"}:
