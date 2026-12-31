@@ -23,7 +23,14 @@ def run_once(db_path: Path, worker_id: str, output_root: Path,
     output = output_root / project_key / job["id"]
     output.mkdir(parents=True, exist_ok=True)
     script_path = output / "approved-script.md"
-    script_path.write_text(context["script_text"], encoding="utf-8")
+    script_text = context["script_text"]
+    actual_hash = hashlib.sha256(script_text.encode("utf-8")).hexdigest()
+    if actual_hash != context["script_sha256"]:
+        failed = fail_render_job(db_path, job["project_id"], job["id"], job["lease_token"],
+                                 "Attached script checksum mismatch.")
+        return {"status": failed["status"], "job_id": job["id"],
+                "error": "Attached script checksum mismatch.", "publication_status": "NOT_PUBLISHED"}
+    script_path.write_text(script_text, encoding="utf-8")
     try:
         if context["format"] != "LONG":
             raise ValueError("The series worker currently renders LONG episodes only.")
