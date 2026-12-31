@@ -49,7 +49,7 @@
      <div class="activityrow"><div class="fileicon">✳</div><div class="grow"><strong>Créer un brief</strong><small>Définir le sujet, le format et l'audience.</small></div><button class="btn small" data-go="create">Ouvrir</button></div>
      <div class="activityrow"><div class="fileicon">▤</div><div class="grow"><strong>Ouvrir le studio</strong><small>Préparer les scènes, sous-titres et médias.</small></div><button class="btn small" data-go="studio">Ouvrir</button></div>
      <div class="activityrow"><div class="fileicon">▧</div><div class="grow"><strong>Importer des médias</strong><small>Ajouter tes vidéos, sons et sous-titres.</small></div><button class="btn small" data-go="library">Ouvrir</button></div>
-    </div><div class="divider"></div><div class="notice"><strong>Transparence produit</strong><br>Cette version fournit un espace de travail local fonctionnel. Les comptes multi-utilisateurs, la synchronisation cloud, le paiement et la publication connectée ne sont pas encore activés.</div></div>
+    </div><div class="divider"></div><div class="notice"><strong>Transparence produit</strong><br>Les comptes et la synchronisation des projets, briefs et scènes sont disponibles après connexion. Les médias restent locaux ; le paiement et la publication connectée ne sont pas encore activés.</div></div>
    </div>
   </section>
   <section class="page hidden" id="page-create">
@@ -74,7 +74,7 @@
      <div class="activityrow"><div class="sceneindex">03</div><div class="grow"><strong>Storyboard</strong><small>Intention visuelle et durée de chaque scène.</small></div><span class="tag warn">À préparer</span></div>
      <div class="activityrow"><div class="sceneindex">04</div><div class="grow"><strong>Montage & audio</strong><small>Prévisualisation, sous-titres et pistes.</small></div><span class="tag warn">À préparer</span></div>
      <div class="activityrow"><div class="sceneindex">05</div><div class="grow"><strong>Export & contrôle</strong><small>MP4, SRT, miniature et vérification.</small></div><span class="tag warn">À préparer</span></div>
-    </div><div class="divider"></div><div class="notice"><strong>Ce que fait réellement ce bouton</strong><br>Il enregistre un brief structuré dans ton espace local. Il ne prétend pas lancer une génération IA ou un rendu cloud tant que le moteur sécurisé n'est pas raccordé.</div></div>
+    </div><div class="divider"></div><div class="notice"><strong>Ce que fait réellement ce bouton</strong><br>Il enregistre un brief structuré dans ton espace. S'il est connecté, il est synchronisé dans le cloud. La génération et le rendu cloud ne sont pas encore raccordés.</div></div>
    </div>
   </section>
   <section class="page hidden" id="page-studio">
@@ -112,7 +112,7 @@
    </div><div class="notice" style="margin-top:14px">Aucune publication ne peut être lancée depuis cette version. Les connexions de plateformes et l'approbation serveur restent à construire.</div></div></div>
   </section>
   <section class="page hidden" id="page-settings">
-   <div class="pagehead"><div><div class="eyebrow">CONFIGURATION</div><h1>Paramètres</h1><p>Préférences de l'espace et gestion des données locales.</p></div></div>
+   <div class="pagehead"><div><div class="eyebrow">CONFIGURATION</div><h1>Paramètres</h1><p>Préférences de l'espace et gestion des données.</p></div></div>
    <div class="grid two"><div class="card"><h2 class="sectiontitle">Préférences du studio</h2><div class="formgrid"><div class="field"><label>Nom de l'espace</label><input id="workspaceName" value="Mon studio"></div><div class="field"><label>Langue par défaut</label><select><option>Français</option><option>English</option></select></div></div><button class="btn primary" id="saveSettings" style="margin-top:15px">Enregistrer</button></div><div class="card"><h2 class="sectiontitle">Données et confidentialité</h2><p class="muted smalltext">Les briefs, projets, calendrier et préférences sont conservés dans le stockage local de ce navigateur. Les médias sont enregistrés dans IndexedDB lorsqu'il est disponible.</p><div class="toolbar"><button class="btn" id="backupData">Exporter mes données</button><button class="btn" id="clearData" style="color:var(--red)">Effacer les données locales</button></div><div class="divider"></div><span class="tag warn">Pas encore un compte SaaS</span></div></div>
   </section>
  </div>
@@ -161,7 +161,7 @@ function renderStudio(){renderStudioSelect();const v=currentVideo();const root=d
 document.getElementById("studioVideo").addEventListener("change",e=>{state.activeVideo=e.target.value;renderStudio()});
 document.getElementById("sceneList").addEventListener("click",e=>{const v=currentVideo();if(!v)return;const up=e.target.dataset.up,down=e.target.dataset.down;if(up!==undefined&&Number(up)>0){[v.scenes[up-1],v.scenes[up]]=[v.scenes[up],v.scenes[up-1]];renderStudio()}if(down!==undefined&&Number(down)<v.scenes.length-1){[v.scenes[down],v.scenes[Number(down)+1]]=[v.scenes[Number(down)+1],v.scenes[down]];renderStudio()}});
 document.getElementById("addScene").addEventListener("click",()=>{const v=currentVideo();if(!v)return;v.scenes.push({text:"Nouvelle scène",duration:5});renderStudio()});
-document.getElementById("saveScenes").addEventListener("click",()=>{const v=currentVideo();if(!v)return;document.querySelectorAll("[data-scene]").forEach(i=>v.scenes[Number(i.dataset.scene)].text=i.value);save();renderStudio();alert("Storyboard enregistré dans cet espace local.")});
+document.getElementById("saveScenes").addEventListener("click",()=>{const v=currentVideo();if(!v)return;document.querySelectorAll("[data-scene]").forEach(i=>v.scenes[Number(i.dataset.scene)].text=i.value);save();renderStudio();alert(cloudUser?"Storyboard enregistré et synchronisé dans le cloud.":"Storyboard enregistré dans cet espace local.")});
 function download(name,data,type){const blob=new Blob([data],{type});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);state.exports++;save()}
 document.getElementById("exportProject").addEventListener("click",()=>{const v=currentVideo();if(!v){alert("Choisis un brief.");return}download("clipo-brief-"+v.id+".json",JSON.stringify(v,null,2),"application/json")});
 document.getElementById("newProject").addEventListener("click",()=>{const name=prompt("Nom du projet ou de la chaîne :");if(!name?.trim())return;state.projects.push({id:id(),name:name.trim(),position:"Créateur indépendant",updatedAt:new Date().toISOString()});save()});
@@ -177,7 +177,7 @@ document.getElementById("assetList").addEventListener("click",async e=>{const ke
 document.getElementById("importSrt").addEventListener("click",()=>document.getElementById("srtInput").click());
 document.getElementById("srtInput").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;state.subtitles=await f.text();document.getElementById("subtitleStatus").textContent=f.name+" importé · "+state.subtitles.split(/\n\s*\n/).filter(x=>x.trim()).length+" blocs détectés";save()});
 document.getElementById("exportSrt").addEventListener("click",()=>{if(!state.subtitles){alert("Importe d'abord un fichier SRT ou VTT.");return}download("clipo-sous-titres.srt",state.subtitles,"text/plain")});
-document.getElementById("saveSettings").addEventListener("click",()=>{state.workspaceName=document.getElementById("workspaceName").value||"Mon studio";save();alert("Préférences enregistrées.")});
+document.getElementById("saveSettings").addEventListener("click",async()=>{state.workspaceName=document.getElementById("workspaceName").value||"Mon studio";if(cloudUser&&cloudWorkspace){const {error}=await cloudClient.from("workspaces").update({name:state.workspaceName}).eq("id",cloudWorkspace.id);if(error){alert("Impossible d'enregistrer le nom du workspace : "+error.message);return}cloudWorkspace.name=state.workspaceName}save();alert("Préférences enregistrées.")});
 document.getElementById("backupData").addEventListener("click",()=>download("clipo-workspace-backup.json",JSON.stringify(state,null,2),"application/json"));
 document.getElementById("clearData").addEventListener("click",()=>{if(!confirm("Effacer tous les projets, briefs et préférences de ce navigateur ? Cette action est irréversible."))return;localStorage.removeItem(KEY);state=structuredClone(defaults);save()});
 
@@ -194,6 +194,19 @@ function authMessage(message,type=""){
 }
 function showAuth(){document.getElementById("authOverlay").classList.remove("hidden");authMessage(cloudUser?"Connecté à "+cloudUser.email:"")}
 function hideAuth(){document.getElementById("authOverlay").classList.add("hidden")}
+
+function leaveCloud(){
+ cloudUser=null;cloudWorkspace=null;
+ const assets=state.assets,calendar=state.calendar,exports=state.exports,subtitles=state.subtitles;
+ const backup=localStorage.getItem("clipo.local-backup-before-cloud");
+ if(backup){try{state={...defaults,...JSON.parse(backup),assets,calendar,exports,subtitles};localStorage.removeItem("clipo.local-backup-before-cloud")}catch{state={...defaults,assets,calendar,exports,subtitles}}}
+ else state={...defaults,assets,calendar,exports,subtitles};
+ localStorage.setItem(KEY,JSON.stringify(state));renderAll();
+ document.getElementById("accountBtn").textContent="Se connecter";
+ document.getElementById("accountAvatar").textContent="CL";
+ setCloudStatus("Mode local");
+}
+
 async function activateCloud(user){
  cloudUser=user;
  document.getElementById("accountBtn").textContent="Mon compte";
@@ -269,7 +282,7 @@ window.addEventListener("clipo:supabase-ready",async()=>{
  try{
   const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
   if(data.session)await activateCloud(data.session.user);else setCloudStatus("Mode local · connexion disponible");
-  cloudClient.auth.onAuthStateChange((_event,session)=>{if(session&&!cloudUser)activateCloud(session.user).catch(e=>authMessage(e.message,"error"));if(!session){cloudUser=null;cloudWorkspace=null;document.getElementById("accountBtn").textContent="Se connecter";document.getElementById("accountAvatar").textContent="CL";setCloudStatus("Mode local")}});
+  cloudClient.auth.onAuthStateChange((event,session)=>{if(session&&!cloudUser)activateCloud(session.user).catch(e=>authMessage(e.message,"error"));if(event==="SIGNED_OUT")leaveCloud()});
  }catch(error){setCloudStatus("Cloud indisponible","error");console.error("[Clipo cloud]",error)}
 });
 window.addEventListener("clipo:supabase-error",()=>setCloudStatus("Cloud indisponible","error"));
@@ -297,7 +310,7 @@ document.getElementById("authSignUp").addEventListener("click",async()=>{
 document.getElementById("authSignOut").addEventListener("click",async()=>{
  if(!cloudClient||!cloudUser){authMessage("Aucun compte connecté.");return}
  const {error}=await cloudClient.auth.signOut();if(error){authMessage(error.message,"error");return}
- cloudUser=null;cloudWorkspace=null;document.getElementById("accountBtn").textContent="Se connecter";document.getElementById("accountAvatar").textContent="CL";setCloudStatus("Mode local");authMessage("Déconnexion effectuée.","success");
+ leaveCloud();authMessage("Déconnexion effectuée.","success");
 });
 
 renderAll();
