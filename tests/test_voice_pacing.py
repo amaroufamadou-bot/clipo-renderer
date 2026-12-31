@@ -81,7 +81,7 @@ class VoicePacingTests(unittest.TestCase):
 
     def test_adaptive_native_token_floor_corrects_only_the_measured_miss(self):
         base = native_min_tokens_for_pace(172)
-        self.assertEqual(adaptive_native_min_tokens(base, 138), base)
+        self.assertEqual(adaptive_native_min_tokens(base, 142), base)
         self.assertGreater(adaptive_native_min_tokens(base, 200), base)
         self.assertLess(adaptive_native_min_tokens(base, 120), base)
         with self.assertRaises(ValueError):
