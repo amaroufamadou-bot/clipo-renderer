@@ -80,3 +80,5 @@ The Faceless.so comparison is a single 100-point capability score for the Clipo 
 - Browser workspace state is recovered safely when local storage contains malformed or partial JSON; imported media remains in IndexedDB.
 - Subtitle edits are validated for timestamp order, overlaps and empty cues before SRT export. The serializer emits real SRT line breaks and has a dedicated regression test.
 - Local storage write failures are surfaced to the reviewer instead of silently appearing as successful saves.
+
+- CLIPO Studio now supports versioned JSON backup/restore for workspace settings (notes, checklist, scene markers and subtitle edits). Restoring does not overwrite the browser's media library; imported media blobs remain local in IndexedDB.
