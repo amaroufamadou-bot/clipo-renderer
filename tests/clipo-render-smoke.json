@@ -18,19 +18,19 @@
   "cta": "Abonne-toi pour découvrir d'autres méthodes simples et concrètes.",
   "scenes": [
     {
-      "text": "Commence par noter tes revenus réellement disponibles, sans compter une somme que tu n'as pas encore reçue. Cette base te permet de construire un budget qui correspond à ta situation actuelle.",
+      "text": "Commence par noter tes revenus réellement disponibles. Ne compte pas une somme que tu n'as pas encore reçue. Cette base te permet de construire un budget adapté à ta situation actuelle.",
       "duration": 12,
       "visualPrompt": "Carnet de budget ouvert sur un bureau, chiffres manuscrits, caméra en léger travelling avant.",
       "transition": "fade"
     },
     {
-      "text": "Classe ensuite tes dépenses en trois groupes : les dépenses indispensables, les dépenses variables et les envies. Cette séparation rend les arbitrages plus visibles et t'aide à repérer les postes que tu peux ajuster sans te mettre en difficulté.",
+      "text": "Classe ensuite tes dépenses en trois groupes. Distingue les dépenses indispensables, les dépenses variables et les envies. Cette séparation rend les arbitrages plus visibles. Elle t'aide à repérer les postes que tu peux ajuster sans te mettre en difficulté.",
       "duration": 15,
       "visualPrompt": "Trois colonnes graphiques distinctes qui se remplissent progressivement avec des pictogrammes de logement, transport et loisirs.",
       "transition": "slide"
     },
     {
-      "text": "Choisis enfin une priorité réaliste pour le mois. Prévois une petite marge pour les imprévus, vérifie tes dépenses chaque semaine et adapte ton plan si ta situation change. Le but n'est pas d'être parfait, mais de garder une vision claire.",
+      "text": "Choisis enfin une priorité réaliste pour le mois. Prévois une petite marge pour les imprévus. Vérifie tes dépenses chaque semaine et adapte ton plan si ta situation change. Le but n'est pas d'être parfait. Il s'agit de garder une vision claire.",
       "duration": 15,
       "visualPrompt": "Calendrier mensuel animé, une priorité mise en évidence, jauge de progression douce et checkmarks.",
       "transition": "dissolve"
