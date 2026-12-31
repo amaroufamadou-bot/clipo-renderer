@@ -919,7 +919,7 @@ def synthesize(text,target,chunks=None):
  assembled=[]; durations=[]; accepted_rates=[]; failures=[]
  for chunk_index,chunk in enumerate(chunks,1):
   words=count_narration_words(chunk)
-  best_candidate=None; best_distance=float("inf"); best_rate=None
+  best_candidate=None; best_rate=None
   for attempt,control in enumerate(controls[:6],1):
    candidate=Path(target).with_name(Path(target).stem+f".chunk-{chunk_index:02d}-candidate-{attempt}.wav")
    try:
@@ -938,13 +938,11 @@ def synthesize(text,target,chunks=None):
     wpm=words*60.0/duration
     print(f"VoxCPM2 chunk {chunk_index}/{len(chunks)}, take {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
     if narration_pace_is_acceptable(wpm):
-     distance=abs(wpm-137.0)
-     if distance<best_distance:
-      if best_candidate is not None: best_candidate.unlink(missing_ok=True)
-      best_candidate=candidate; best_distance=distance; best_rate=wpm
-     else:
-      candidate.unlink(missing_ok=True)
-     if 132<=wpm<=142: break
+     if best_candidate is not None: best_candidate.unlink(missing_ok=True)
+     best_candidate=candidate; best_rate=wpm
+     # The measured 125–150 WPM band is the release requirement. Stop at the
+     # first compliant native take rather than spending CPU optimizing a score.
+     break
     else:
      candidate.unlink(missing_ok=True)
    except Exception as exc:
