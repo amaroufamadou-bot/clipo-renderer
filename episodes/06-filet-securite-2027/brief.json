@@ -110,7 +110,7 @@
     ],
     "voice_and_audio": {
       "language": "fr-FR",
-      "narrator_direction": "Voix française professionnelle, chaleureuse et naturelle. Débit natif calme mais vivant, cible 128 à 142 mots par minute, articulation nette, phrases fluides, sans syllabes étirées ni accélération. Respecter les respirations naturelles. Ne jamais ralentir artificiellement la waveform.",
+      "narrator_direction": "Voix française professionnelle, chaleureuse et naturelle. Débit natif calme mais vivant, cible 128 à 142 mots par minute. Même timbre et même énergie sur chaque phrase, articulation nette, respirations courtes et naturelles. Aucune syllabe étirée, aucune accélération et aucun ralentissement artificiel.",
       "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action final.",
       "continuous_narration_checked": false,
       "silence_reviewed": false,
