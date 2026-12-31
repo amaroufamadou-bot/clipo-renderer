@@ -6,10 +6,25 @@ import wave
 from unittest.mock import patch
 from pathlib import Path
 
-from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, voice_direction_controls, voice_min_tokens, voice_min_tokens_for_attempt, load_clipo_scene_plan, resolve_music_gain, parse_clipo_subtitle_override
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, voice_direction_controls, voice_min_tokens, voice_min_tokens_for_attempt, load_clipo_scene_plan, resolve_music_gain, parse_clipo_subtitle_override, build_scene_transition
 
 
 class VoicePacingTests(unittest.TestCase):
+    def test_timeline_transition_choices_are_rendered_distinctly(self):
+        cut = build_scene_transition("v0", "1:v", "cut", 2.0)
+        fade = build_scene_transition("v0", "1:v", "fade", 2.0)
+        dissolve = build_scene_transition("v0", "1:v", "dissolve", 2.0)
+        slide = build_scene_transition("v0", "1:v", "slide", 2.0)
+        self.assertIn("duration=0.033333", cut)
+        self.assertIn("transition=fade", fade)
+        self.assertIn("transition=dissolve", dissolve)
+        self.assertIn("transition=slideleft", slide)
+        self.assertNotEqual(cut, fade)
+        self.assertNotEqual(fade, dissolve)
+        with self.assertRaises(ValueError):
+            build_scene_transition("v0", "1:v", "flash", 2.0)
+
+
     def test_clipo_scene_plan_preserves_visual_intent_duration_and_transition(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "scenes.json"
