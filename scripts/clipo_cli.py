@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Clipo command-line interface for long-form rendering, packaging and cloud submission."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+
+def submit_longform(api_url: str, title: str, script: str) -> dict:
+    token = os.environ.get("CLIPO_ACCESS_TOKEN", "").strip()
+    workspace = os.environ.get("CLIPO_WORKSPACE_ID", "").strip()
+    project = os.environ.get("CLIPO_PROJECT_ID", "").strip()
+    if not token or not workspace or not project:
+        raise ValueError("Set CLIPO_ACCESS_TOKEN, CLIPO_WORKSPACE_ID and CLIPO_PROJECT_ID in the environment.")
+    payload = json.dumps({"workspaceId": workspace, "projectId": project, "title": title, "script": script}).encode("utf-8")
+    request = urllib.request.Request(api_url, data=payload, method="POST", headers={
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            result = json.loads(response.read().decode("utf-8"))
+            if response.status not in (200, 202):
+                raise ValueError("Clipo API rejected the request: " + json.dumps(result, ensure_ascii=False))
+            return result
+    except urllib.error.HTTPError as exc:
+        detail = exc.read(2000).decode("utf-8", errors="replace")
+        raise ValueError(f"Clipo API returned HTTP {exc.code}: {detail}") from exc
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    longform = commands.add_parser("render-longform", help="Render a local 3–10 minute 16:9 MP4.")
+    longform.add_argument("--title", required=True)
+    longform.add_argument("--script", required=True, type=Path)
+    longform.add_argument("--output", type=Path, default=Path("longform-output"))
+    longform.add_argument("--music", type=Path)
+
+    package = commands.add_parser("package", help="Create review-only platform export packages.")
+    package.add_argument("--video", required=True, type=Path)
+    package.add_argument("--subtitles", required=True, type=Path)
+    package.add_argument("--output", required=True, type=Path)
+    package.add_argument("--title", required=True)
+    package.add_argument("--caption", required=True)
+    package.add_argument("--hashtag", action="append", default=[])
+    package.add_argument("--disclosure", default="")
+    package.add_argument("--aspect", choices=("portrait", "landscape"), default="portrait")
+
+    submit = commands.add_parser("submit-longform", help="Submit a script to the authenticated Clipo cloud API.")
+    submit.add_argument("--api-url", required=True)
+    submit.add_argument("--title", required=True)
+    submit.add_argument("--script", required=True, type=Path)
+
+    args = parser.parse_args()
+    try:
+        if args.command == "render-longform":
+            from scripts.clipo_longform import render
+            result = render(args.title, args.script, args.output, args.music)
+        elif args.command == "package":
+            from scripts.platform_export import build_package
+            result = build_package(args.video, args.subtitles, args.output, args.title, args.caption,
+                                   args.hashtag, args.disclosure, args.aspect)
+        else:
+            result = submit_longform(args.api_url, args.title, args.script.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise SystemExit("CLIPO BLOCKED: " + str(exc)) from exc
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
