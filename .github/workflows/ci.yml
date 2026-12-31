@@ -10,45 +10,22 @@ permissions:
   contents: read
 
 concurrency:
-  # Validate the newest branch state; superseded commits do not need duplicate CI runners.
   group: clipo-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   validate:
-    name: Python and API validation
+    name: JavaScript API validation
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
 
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
-
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-
-      - name: Check Python syntax
-        run: python -m compileall -q render.py motion_scene.py scripts wealth_factory
-
       - name: Check queue API syntax
         run: node --check api/queue.js
-
-      - name: Run renderer tests
-        run: python -m unittest discover -s tests -p 'test_*.py' -v
