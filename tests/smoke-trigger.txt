@@ -3,3 +3,5 @@ Wealth Factory FR punchy emergency-fund video — 2026-12-31T17:39:30+01:00
 Benjamin VoxCPM2 continuous narration; source-linked consumer-credit Short; trigger 2026-12-31T21:00:00+01:00
 
 CI fix: update subtitle test for the approved 54px lower-third phrase captions; trigger rerender.
+
+QA delivery: include thumbnail and downloadable MP4 artifact for manual visual/audio review; trigger 2026-12-31T21:15:00+01:00

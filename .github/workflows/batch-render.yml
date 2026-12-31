@@ -150,12 +150,43 @@ jobs:
               for source, ext in [
                   ("clipo-video.mp4", ".mp4"),
                   ("subtitles.srt", ".srt"),
+                  ("thumbnail.jpg", ".jpg"),
                   ("metadata.json", ".json"),
                   ("credits.txt", ".txt"),
               ]:
                   shutil.copy2(folder / source, out / (stem + ext))
           shutil.copy2(root / "index.json", out / "index.json")
           PY
+      - name: Vérifier les métadonnées et conserver le MP4 pour contrôle visuel
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          assets = Path("release-assets")
+          videos = list(assets.glob("*.mp4"))
+          if len(videos) != 1:
+              raise SystemExit(f"Un seul MP4 attendu pour ce lot : {len(videos)} trouvé(s).")
+          metadata = list(assets.glob("*.json"))
+          metadata = [p for p in metadata if p.name != "index.json"]
+          if len(metadata) != 1:
+              raise SystemExit(f"Un seul fichier de métadonnées attendu : {len(metadata)} trouvé(s).")
+          meta = json.loads(metadata[0].read_text(encoding="utf-8"))
+          if not str(meta.get("voice", "")).startswith("VoxCPM2") or "Benjamin" not in str(meta.get("voice", "")):
+              raise SystemExit("La voix Benjamin VoxCPM2 n'est pas confirmée dans les métadonnées.")
+          if not meta.get("sources") or not meta.get("description"):
+              raise SystemExit("Les sources et la description factuelle doivent accompagner le MP4.")
+          thumbnail = assets / metadata[0].name.replace(".json", ".jpg")
+          if not thumbnail.exists():
+              raise SystemExit("La miniature du Short manque dans le lot.")
+          print(f"MP4 prêt pour contrôle humain : {videos[0].name} ({meta.get('duration_seconds')}s).")
+          PY
+      - name: Conserver le MP4, la miniature et les rapports pour QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-fr-mp4-${{ github.run_number }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 30
       - name: Créer une Release brouillon non publique
         uses: softprops/action-gh-release@v2
         with:
