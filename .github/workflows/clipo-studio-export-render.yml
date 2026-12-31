@@ -1,0 +1,109 @@
+name: Clipo Studio export to MP4
+
+on:
+  push:
+    branches: [clipo-saas-shell]
+    paths:
+      - "tests/clipo-render-smoke.json"
+      - "scripts/prepare_clipo_export.py"
+      - "render.py"
+      - ".github/workflows/clipo-studio-export-render.yml"
+  workflow_dispatch:
+    inputs:
+      brief_path:
+        description: "Path to a Clipo Studio JSON export committed to this repository"
+        required: true
+        default: "tests/clipo-render-smoke.json"
+        type: string
+      music_path:
+        description: "Optional repository path to the music file exported from Clipo Studio"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clipo-studio-export-render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Render Clipo export to verified MP4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          ffmpeg -version | head -n 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Cache VoxCPM2 model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: clipo-voxcpm2-cpu-v1
+
+      - name: Install free French renderer
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install voxcpm soundfile huggingface_hub
+
+      - name: Validate Clipo export and prepare renderer inputs
+        env:
+          BRIEF_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.brief_path || 'tests/clipo-render-smoke.json' }}
+          MUSIC_PATH: ${{ inputs.music_path || '' }}
+        run: |
+          python scripts/prepare_clipo_export.py \
+            --brief "$BRIEF_PATH" \
+            --scene-plan output/clipo-scenes.json \
+            --env "$GITHUB_ENV" \
+            --music-path "$MUSIC_PATH"
+
+      - name: Run renderer regression tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Render MP4 from the Clipo scene plan
+        run: |
+          mkdir -p output
+          python render.py
+
+      - name: Verify MP4, audio, subtitles and visual contact sheet
+        run: python scripts/verify_video.py
+
+      - name: Upload private review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: clipo-studio-mp4-review-${{ github.run_number }}
+          path: |
+            output/clipo-video.mp4
+            output/subtitles.srt
+            output/metadata.json
+            output/verification-report.json
+            output/verification-contact-sheet.jpg
+            output/credits.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Report result — no publication
+        if: always()
+        run: |
+          echo "## Clipo Studio → MP4" >> "$GITHUB_STEP_SUMMARY"
+          echo "Ce workflow produit un MP4 privé de revue. Aucune publication YouTube ou diffusion publique n'est déclenchée." >> "$GITHUB_STEP_SUMMARY"
+          if [ -f output/verification-report.json ]; then
+            cat output/verification-report.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+          ls -lh output/ >> "$GITHUB_STEP_SUMMARY" || true
