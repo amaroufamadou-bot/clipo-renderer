@@ -749,6 +749,30 @@ def count_narration_words(text):
  # Python's Unicode-aware word class includes French accents and apostrophes.
  return len(re.findall(r"\b[\wÀ-ÿ'-]+\b", str(text or "")))
 
+NATIVE_TARGET_WPM = 138.0
+NATIVE_TOKENS_PER_WORD = 2.70
+
+def native_min_tokens_for_pace(word_count):
+ # Benchmark 53021039279 showed a 172-word script stopping around 200 WPM
+ # with min_len=2. The model stop head therefore needs a calibrated floor.
+ # VoxCPM2 min_len is a count of native audio tokens, not a time-stretch.
+ words=int(word_count)
+ if words<=0:
+  raise ValueError("Native token budget requires at least one narration word.")
+ return max(2,math.ceil(words*NATIVE_TOKENS_PER_WORD))
+
+def adaptive_native_min_tokens(base_min_len, measured_wpm, target_wpm=NATIVE_TARGET_WPM):
+ # If the first native take misses cadence, adjust the stop floor proportionally
+ # for the single permitted retry. Keep the adjustment bounded to avoid runaway
+ # durations; the waveform WPM gate remains authoritative.
+ base=int(base_min_len)
+ try: rate=float(measured_wpm); target=float(target_wpm)
+ except (TypeError,ValueError,OverflowError): raise ValueError("Cadence values must be numeric.")
+ if base<2 or not math.isfinite(rate) or not math.isfinite(target) or rate<=0 or target<=0:
+  raise ValueError("Native token adaptation requires positive finite values.")
+ factor=min(1.50,max(0.75,rate/target))
+ return max(2,math.ceil(base*factor))
+
 def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
  # This is a hard acceptance check on the native waveform; it never alters audio.
  try:
@@ -829,15 +853,19 @@ def synthesize(text,target,chunks=None):
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
  best=None; best_rate=None; attempts=[]
- # One valid native take is sufficient: the hard editorial gate is 125–150 WPM.
- # A single retry is reserved for an out-of-range first take; never synthesize six full scripts.
+ base_min_len=native_min_tokens_for_pace(total_words)
+ last_wpm=None
+ print(f"VoxCPM2 native length floor: {base_min_len} tokens for {total_words} words; target {NATIVE_TARGET_WPM:.0f} WPM.",flush=True)
+ # One valid native take is sufficient. The stop-head floor targets the cadence
+ # before synthesis; one bounded adaptive retry is reserved for a measured miss.
  for attempt in range(1,MAX_NATIVE_TAKES+1):
+  attempt_min_len=base_min_len if last_wpm is None else adaptive_native_min_tokens(base_min_len,last_wpm)
   candidate=Path(target).with_name(Path(target).stem+f".continuous-candidate-{attempt}.wav")
   try:
    torch.manual_seed(base_seed+attempt*17)
    if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed+attempt*17)
    inference_started=time.perf_counter()
-   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10,retry_badcase=True,retry_badcase_max_times=MAX_INTERNAL_BADCASE_TAKES)
+   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10,min_len=attempt_min_len,retry_badcase=True,retry_badcase_max_times=MAX_INTERNAL_BADCASE_TAKES)
    inference_seconds=time.perf_counter()-inference_started
    samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
    samples=np.asarray(samples,dtype=np.float32).reshape(-1)
@@ -846,11 +874,13 @@ def synthesize(text,target,chunks=None):
    duration=float(sf.info(str(candidate)).duration)
    if not math.isfinite(duration) or duration<=0: raise RuntimeError("invalid waveform duration")
    wpm=total_words*60.0/duration
-   print(f"Continuous VoxCPM2 take {attempt}/{MAX_NATIVE_TAKES}: {wpm:.1f} WPM; inference {inference_seconds:.1f}s.",flush=True)
+   attempts.append(f"take {attempt}: {wpm:.1f} WPM; min_len={attempt_min_len}; inference={inference_seconds:.1f}s")
+   print(f"Continuous VoxCPM2 take {attempt}/{MAX_NATIVE_TAKES}: {wpm:.1f} WPM; min_len={attempt_min_len}; inference {inference_seconds:.1f}s.",flush=True)
    if narration_pace_is_acceptable(wpm,min_wpm=125,max_wpm=150):
     best=candidate; best_rate=wpm
     break
    else:
+    last_wpm=wpm
     candidate.unlink(missing_ok=True)
   except Exception as exc:
    candidate.unlink(missing_ok=True)
@@ -861,7 +891,7 @@ def synthesize(text,target,chunks=None):
     f"{type(exc).__name__}: {exc}. No blind retry was attempted."
    ) from exc
  if best is None:
-  detail="; ".join(attempts[-3:]) if attempts else "all untouched full-length takes fell outside 125–150 WPM"
+  detail="; ".join(attempts[-3:]) if attempts else "no valid native take was produced"
   raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside 125–150 WPM after {MAX_NATIVE_TAKES} native attempts: {detail}. No audio was slowed, altered or replaced.")
  os.replace(best,target)
  duration=float(sf.info(str(target)).duration)
