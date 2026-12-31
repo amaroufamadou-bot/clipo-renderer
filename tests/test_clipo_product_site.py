@@ -52,10 +52,18 @@ class ClipoProductSiteTests(unittest.TestCase):
                 self.assertIn(marker, self.html)
 
     def test_product_is_honest_about_unimplemented_saas_services(self):
-        for marker in ("les médias restent locaux", "paiement",
-                       "publication connectée", "la génération et le rendu cloud ne sont pas encore raccordés"):
+        for marker in ("espace privé cloud", "paiement",
+                       "publication connectée", "workflows privés côté code",
+                       "configuration du secret serveur restent nécessaires"):
             with self.subTest(marker=marker):
                 self.assertIn(marker.lower(), self.html.lower())
+
+    def test_longform_mode_uses_private_16x9_render_endpoint(self):
+        for marker in ('value="180">3 minutes', 'value="600">10 minutes',
+                       'Le moteur long format produit un MP4 16:9',
+                       '"/api/clipo-longform"', '450||words>1500'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
 
     def test_pwa_manifest_and_service_worker_are_registered(self):
         self.assertIn('rel="manifest" href="/manifest.webmanifest"', self.html)
