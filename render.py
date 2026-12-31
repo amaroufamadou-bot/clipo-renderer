@@ -739,6 +739,11 @@ def load_voxcpm_model():
   )
  return _VOXCPM_MODEL
 
+def count_narration_words(text):
+ # Keep this tokenizer shared by the synthesis guard and regression tests.
+ # Python's Unicode-aware word class includes French accents and apostrophes.
+ return len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", str(text or "")))
+
 def narration_pace_is_acceptable(wpm, min_wpm=135, max_wpm=175):
  # This is a hard acceptance check on the native waveform; it never alters audio.
  try:
