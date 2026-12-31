@@ -62,6 +62,26 @@ try {
   }));
 
   await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.locator('.nav[data-page="projects"]').click();
+  await page.locator("#projectName").fill("Wealth Factory");
+  await page.locator("#projectPosition").fill("Finance et entrepreneuriat");
+  await page.locator("#projectPlatform").selectOption("YouTube");
+  await page.locator("#projectAudience").fill("Débutants");
+  await page.locator("#projectDescription").fill("Ton pédagogique et concret.");
+  await page.locator("#projectForm button[type=submit]").click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("clipo.studio.v1") || "{}").projects.length === 1);
+  let projectState = await page.evaluate(() => JSON.parse(localStorage.getItem("clipo.studio.v1")));
+  assert.equal(projectState.projects[0].name, "Wealth Factory");
+  assert.equal(projectState.projects[0].position, "Finance et entrepreneuriat");
+  assert.equal(projectState.projects[0].platform, "YouTube");
+  await page.locator("#projectName").fill("wealth factory");
+  await page.locator("#projectForm button[type=submit]").click();
+  assert.match(await page.locator("#projectFormStatus").textContent(), /déjà ce nom/i);
+  await page.locator("#projectSearch").fill("Débutants");
+  assert.equal(await page.locator("#projectRows tr").count(), 1);
+  await page.locator("#projectSearch").fill("aucun résultat");
+  assert.match(await page.locator("#projectRows").textContent(), /Aucun résultat/i);
+  await page.locator("#projectSearch").fill("");
   await page.locator('.nav[data-page="create"]').click();
   await page.locator("#videoTitle").fill("Test de création Clipo");
   await page.locator("#topic").fill("Comprendre un budget personnel avec des sources vérifiées");
