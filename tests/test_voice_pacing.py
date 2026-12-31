@@ -11,7 +11,7 @@ class VoicePacingTests(unittest.TestCase):
         directions = ("documentary", "pedagogical", "dynamic", "neutral")
         prompts = [voice_direction_prompt(direction) for direction in directions]
         self.assertEqual(len(set(prompts)), len(directions))
-        self.assertTrue(all("voix masculine française" in p.lower() or "voix de narrateur français" in p.lower() or "narrateur français" in p.lower() for p in prompts))
+        self.assertTrue(all("exactement le même timbre" in p.lower() for p in prompts))
 
     def test_unknown_voice_direction_fails_closed(self):
         with self.assertRaises(ValueError):
