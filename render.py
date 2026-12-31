@@ -812,12 +812,12 @@ def synthesize(text,target,chunks=None):
   raise ValueError("Narration chunks must preserve every source word exactly once.")
  model=load_voxcpm_model()
  controls=[
-  "(Voix de narrateur français professionnel, masculine, chaleureuse et naturelle. Débit conversationnel documentaire régulier, cible 150 à 160 mots par minute. Prononcer clairement sans traîner les syllabes, sans accélérer en fin de phrase. Liaisons naturelles, respiration brève aux ponctuations, intonation vivante et sobre. Garder exactement le même timbre.) ",
-  "(Narration française de vulgarisation, voix masculine mature et posée. Parler à un rythme naturel et intelligible, environ 155 mots par minute. Ne pas lire vite, ne pas ralentir artificiellement, ne pas étirer les voyelles. Faire de courtes pauses uniquement à la ponctuation. Diction nette, phrasé fluide et expressif.) ",
-  "(Narrateur documentaire français, voix grave médium, chaleureuse, articulation précise. Cadence modérée et constante proche de 150 mots par minute. Chaque phrase doit rester liée et fluide, avec une respiration courte après les points. Ni débit précipité ni lenteur théâtrale. Timbre stable.) ",
-  "(Voix masculine française naturelle, narration pédagogique professionnelle. Débit clair autour de 160 mots par minute, rythme humain régulier, consonnes nettes, voyelles non étirées, pauses courtes aux signes de ponctuation. Ton confiant, accessible et légèrement expressif.) ",
-  "(Narrateur français de documentaire, ton calme mais dynamique. Cadence de parole cible 145 à 155 mots par minute. Enchaîner les phrases naturellement, marquer les virgules et les points par de brèves respirations, sans accélérer ni ralentir la voix.) ",
-  "(Voix masculine française chaleureuse, narration fluide, diction précise. Rythme moyen d'environ 155 mots par minute, naturel et constant. Éviter les silences longs, les syllabes étirées et le ton monotone. Conserver la même identité vocale.) ",
+  "(Voix de narrateur français professionnel, masculine, chaleureuse et naturelle. Débit conversationnel documentaire régulier, cible 135 à 145 mots par minute. Prononcer clairement sans traîner les syllabes, sans accélérer en fin de phrase. Liaisons naturelles, respiration brève aux ponctuations, intonation vivante et sobre. Garder exactement le même timbre.) ",
+  "(Narration française de vulgarisation, voix masculine mature et posée. Parler à un rythme naturel et intelligible, environ 140 mots par minute. Ne pas lire vite, ne pas ralentir artificiellement, ne pas étirer les voyelles. Faire de courtes pauses uniquement à la ponctuation. Diction nette, phrasé fluide et expressif.) ",
+  "(Narrateur documentaire français, voix grave médium, chaleureuse, articulation précise. Cadence modérée et constante proche de 140 mots par minute. Chaque phrase doit rester liée et fluide, avec une respiration courte après les points. Ni débit précipité ni lenteur théâtrale. Timbre stable.) ",
+  "(Voix masculine française naturelle, narration pédagogique professionnelle. Débit clair autour de 145 mots par minute, rythme humain régulier, consonnes nettes, voyelles non étirées, pauses courtes aux signes de ponctuation. Ton confiant, accessible et légèrement expressif.) ",
+  "(Narrateur français de documentaire, ton calme mais dynamique. Cadence de parole cible 135 à 145 mots par minute. Enchaîner les phrases naturellement, marquer les virgules et les points par de brèves respirations, sans accélérer ni ralentir la voix.) ",
+  "(Voix masculine française chaleureuse, narration fluide, diction précise. Rythme moyen d'environ 140 mots par minute, naturel et constant. Éviter les silences longs, les syllabes étirées et le ton monotone. Conserver la même identité vocale.) ",
    "(Narrateur français professionnel, voix posée et articulée. Cadence mesurée de 140 à 150 mots par minute, sans ralentissement mécanique. Finir chaque phrase, respirer brièvement aux points et marquer les virgules naturellement. Énergie chaleureuse.) ",
    "(Voix masculine française de documentaire, débit modéré autour de 145 mots par minute. Ne pas précipiter les groupes de mots. Fins de phrases nettes, courte respiration naturelle après chaque point. Ton vivant et crédible.) ",
    "(Narration française claire, voix grave médium et chaleureuse. Rythme lent-normal, 140 à 150 mots par minute, articulation complète, pas de syllabes avalées. Laisser la ponctuation guider les respirations.) ",
@@ -849,13 +849,13 @@ def synthesize(text,target,chunks=None):
     wpm=words*60.0/duration
     print(f"VoxCPM2 chunk {chunk_index}/{len(chunks)}, take {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
     if narration_pace_is_acceptable(wpm):
-     distance=abs(wpm-140.0)
+     distance=abs(wpm-137.0)
      if distance<best_distance:
       if best_candidate is not None: best_candidate.unlink(missing_ok=True)
       best_candidate=candidate; best_distance=distance; best_rate=wpm
      else:
       candidate.unlink(missing_ok=True)
-     if 134<=wpm<=146: break
+     if 132<=wpm<=142: break
     else:
      candidate.unlink(missing_ok=True)
    except Exception as exc:
