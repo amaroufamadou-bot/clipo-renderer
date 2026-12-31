@@ -36,9 +36,9 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 
 **57/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
 
-The score is now based on both Wealth Factory and Ranked Arena. It increased from 54 to 56 because Ranked Arena adds a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
+The score is now based on both Wealth Factory and Ranked Arena. It increased from 54 to 56 when Ranked Arena added a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). It is now 57 because the existing human-approved, OAuth-backed YouTube PRIVATE staging workflow is explicitly credited as limited partial publishing capability (+1); live account execution and public/scheduled publication remain unverified. The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
 
-The first milestone is **60/100 (+3 points)**. This is not a statement that CLIPO is 56% of the quality of Faceless.so. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, direct publishing, a natural-language editing agent, and a multi-user SaaS layer.
+The first milestone is **60/100 (+3 points)**. This is not a statement that CLIPO is 57% of the quality of Faceless.so. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, verified public/scheduled publishing, a natural-language editing agent, and a multi-user SaaS layer.
 
 ## Ranked Arena verification record
 
