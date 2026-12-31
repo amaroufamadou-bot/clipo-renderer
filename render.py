@@ -763,68 +763,95 @@ def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=1.5)
  return (narration_pace_is_acceptable(words*60.0/seconds)
          and narration_pace_is_acceptable(words*60.0/(seconds+hold)))
 
-def synthesize(text,target):
- # Generate native VoxCPM2 candidates and keep only an actually measured, deliberate take.
+def build_narration_chunks(phrases,min_words=20,max_words=36):
+ # VoxCPM2 can accelerate on long-form text. Group complete scene phrases into
+ # short, coherent 20–36-word chunks; concatenate native waveforms afterwards.
+ chunks=[]; current=[]; current_words=0
+ for phrase in phrases:
+  phrase=str(phrase or "").strip()
+  words=count_narration_words(phrase)
+  if not phrase or words<=0: continue
+  if current and current_words+words>max_words and current_words>=min_words:
+   chunks.append(" ".join(current)); current=[]; current_words=0
+  current.append(phrase); current_words+=words
+  if current_words>=max_words:
+   chunks.append(" ".join(current)); current=[]; current_words=0
+ if current: chunks.append(" ".join(current))
+ return chunks
+
+def synthesize(text,target,chunks=None):
+ # Generate short native VoxCPM2 takes to prevent long-text cadence drift.
  # No atempo, time-stretch, pitch shift, EQ, compression or inserted pauses are permitted.
- token_pattern=r"\b[\wÀ-ÿ'-]+\b"
- word_count=len(re.findall(token_pattern,str(text)))
- if word_count==0: raise ValueError("Cannot synthesize an empty narration.")
+ import numpy as np
  import torch
  import soundfile as sf
+ total_words=count_narration_words(text)
+ if total_words==0: raise ValueError("Cannot synthesize an empty narration.")
+ if chunks is None: chunks=[str(text)]
+ chunks=[str(chunk).strip() for chunk in chunks if count_narration_words(chunk)>0]
+ if not chunks or sum(count_narration_words(chunk) for chunk in chunks)!=total_words:
+  raise ValueError("Narration chunks must preserve every source word exactly once.")
  model=load_voxcpm_model()
  controls=[
-  "(A French male narrator with a warm, mature, low-mid voice, speaking slowly and deliberately, at an unhurried measured pace of about 155 words per minute. Clear metropolitan French diction. Let each complete sentence breathe naturally, with connected phrasing and no pauses between individual words. Calm, reassuring, expressive but restrained. Keep the same vocal identity and pitch.) ",
-  "(A warm French male documentary narrator. Speak noticeably slowly, with a measured and relaxed cadence, around 150 to 160 words per minute. Articulate every word clearly; allow brief natural breaths only at sentence boundaries. Smooth connected phrases, never rushed, never robotic, no dramatic silences.) ",
-  "(A mature French male voice, calm and confident, narrating at a slow, steady, easy-to-follow pace near 150 words per minute. Give important ideas time to land, maintain fluid sentence rhythm and natural intonation. Clear consonants, warm low-mid register, consistent pitch.) ",
+  "(A French male narrator with a warm mature low-mid voice. Speak slowly, deliberately and naturally at about 150 words per minute. Clear metropolitan French diction, connected phrasing, brief natural breaths at sentence boundaries, never rushed. Calm, reassuring and expressive but restrained. Keep the same vocal identity and pitch.) ",
+  "(A warm French male documentary narrator. Measured, unhurried cadence around 145 to 155 words per minute. Articulate every word clearly, let complete sentences breathe naturally, smooth connected phrases, no robotic pauses and no rushed delivery. Stable warm low-mid register.) ",
+  "(A mature French male voice, calm and confident, narrating at a deliberate easy-to-follow pace near 150 words per minute. Give important ideas time to land, with natural intonation and brief sentence-level breaths. Clear consonants, consistent pitch and vocal identity.) ",
  ]
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
- best_candidate=None
- best_distance=float("inf")
- measured=[]
- attempt_errors=[]
- for attempt,control in enumerate(controls,1):
-  candidate=Path(target).with_name(Path(target).stem+f".candidate-{attempt}.wav")
-  try:
-   seed=base_seed + attempt*7919
-   torch.manual_seed(seed)
-   if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
-   wav=model.generate(text=control+str(text),cfg_value=3.0,inference_timesteps=10)
-   sf.write(str(candidate),wav,sample_rate)
-   duration=float(sf.info(str(candidate)).duration)
-   if not math.isfinite(duration) or duration<=0:
-    raise RuntimeError("empty or invalid waveform")
-   wpm=word_count*60.0/duration
-   effective_wpm=word_count*60.0/(duration+1.5)
-   measured.append(round(wpm,1))
-   print(f"Native VoxCPM2 cadence candidate {attempt}/{len(controls)}: {wpm:.1f} WPM; including final hold {effective_wpm:.1f} WPM.",flush=True)
-   if narration_pace_with_hold_is_acceptable(word_count,duration,1.5):
-    distance=abs(wpm-160.0)
-    if distance < best_distance:
-     if best_candidate is not None:
-      best_candidate.unlink(missing_ok=True)
-     best_candidate=candidate
-     best_distance=distance
-     chosen_wpm=wpm
+ assembled=[]; durations=[]; accepted_rates=[]; failures=[]
+ for chunk_index,chunk in enumerate(chunks,1):
+  words=count_narration_words(chunk)
+  best_candidate=None; best_distance=float("inf"); best_rate=None
+  for attempt,control in enumerate(controls,1):
+   candidate=Path(target).with_name(Path(target).stem+f".chunk-{chunk_index:02d}-candidate-{attempt}.wav")
+   try:
+    # Reuse the same deterministic seed and voice design for consistent identity
+    # across independently generated chunks.
+    torch.manual_seed(base_seed)
+    if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed)
+    wav=model.generate(text=control+chunk,cfg_value=3.0,inference_timesteps=10)
+    samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
+    samples=np.asarray(samples,dtype=np.float32).reshape(-1)
+    if samples.size==0: raise RuntimeError("empty waveform")
+    sf.write(str(candidate),samples,sample_rate)
+    duration=float(sf.info(str(candidate)).duration)
+    if not math.isfinite(duration) or duration<=0: raise RuntimeError("invalid waveform duration")
+    wpm=words*60.0/duration
+    print(f"VoxCPM2 chunk {chunk_index}/{len(chunks)}, take {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
+    if narration_pace_is_acceptable(wpm):
+     distance=abs(wpm-155.0)
+     if distance<best_distance:
+      if best_candidate is not None: best_candidate.unlink(missing_ok=True)
+      best_candidate=candidate; best_distance=distance; best_rate=wpm
+     else:
+      candidate.unlink(missing_ok=True)
+     if 145<=wpm<=165: break
     else:
      candidate.unlink(missing_ok=True)
-    # Stop once the actual unprocessed voice is inside the preferred range.
-    if 150 <= wpm <= 165:
-     break
-   else:
+   except Exception as exc:
     candidate.unlink(missing_ok=True)
-  except Exception as exc:
-   candidate.unlink(missing_ok=True)
-   attempt_errors.append(f"candidate {attempt}: {type(exc).__name__}: {exc}")
-   print(f"VoxCPM2 candidate {attempt}/{len(controls)} failed; trying the next native take: {type(exc).__name__}: {exc}",flush=True)
- if best_candidate is None:
-  details=[]
-  if measured: details.append("measured "+", ".join(map(str,measured))+" WPM")
-  details.extend(attempt_errors)
-  raise RuntimeError("VoxCPM2 could not produce a native narration inside 135–175 WPM after 3 attempts; "+("; ".join(details) if details else "no valid candidates")+"; no audio was slowed or altered.")
- best_candidate.replace(Path(target))
- print(f"Accepted native VoxCPM2 narration: {chosen_wpm:.1f} WPM; original waveform preserved with no speed or pitch processing.",flush=True)
- return float(sf.info(str(target)).duration)
+    failures.append(f"chunk {chunk_index}, take {attempt}: {type(exc).__name__}: {exc}")
+    print(f"VoxCPM2 chunk {chunk_index} take {attempt} failed; trying the next native take: {type(exc).__name__}: {exc}",flush=True)
+  if best_candidate is None:
+   detail="; ".join(failures[-3:]) if failures else "all native takes fell outside 135–175 WPM"
+   raise RuntimeError(f"VoxCPM2 could not produce an acceptable native take for narration chunk {chunk_index}/{len(chunks)} ({words} words): {detail}. No audio was slowed or altered.")
+  audio,_=sf.read(str(best_candidate),dtype="float32",always_2d=False)
+  assembled.append(np.asarray(audio,dtype=np.float32).reshape(-1))
+  durations.append(float(sf.info(str(best_candidate)).duration))
+  accepted_rates.append(float(best_rate))
+  best_candidate.unlink(missing_ok=True)
+  print(f"Accepted chunk {chunk_index}/{len(chunks)} at {best_rate:.1f} WPM.",flush=True)
+ full_audio=np.concatenate(assembled)
+ sf.write(str(target),full_audio,sample_rate)
+ duration=float(sf.info(str(target)).duration)
+ native_wpm=total_words*60.0/duration
+ effective_wpm=total_words*60.0/(duration+1.5)
+ if not narration_pace_is_acceptable(native_wpm) or not narration_pace_is_acceptable(effective_wpm):
+  Path(target).unlink(missing_ok=True)
+  raise RuntimeError(f"Concatenated native narration failed pace validation: {native_wpm:.1f} WPM spoken, {effective_wpm:.1f} WPM including final hold; expected both within 135–175. No audio was slowed or altered.")
+ print(f"Accepted {len(chunks)} native VoxCPM2 chunks; {native_wpm:.1f} WPM spoken, {effective_wpm:.1f} WPM including final hold. Concatenated without speed or pitch processing or inserted gaps.",flush=True)
+ return duration
 
 def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=1.3):
  # Preserve one continuous TTS take. Scene boundaries are visual-only: never add gaps between beats.
@@ -947,7 +974,7 @@ def main():
  # Keep the approved narration as one uninterrupted take. Scene boundaries are
  # visual edit points only: do not inject ellipses or editorial silence into speech.
  full_narration=" ".join(phrase.strip() for _,phrase in segments)
- synthesize(full_narration,full_voice)
+ synthesize(full_narration,full_voice,chunks=build_narration_chunks([phrase for _,phrase in segments]))
  # Measure the native, unprocessed WAV here; scene splits use that exact accepted narration.
  with wave.open(str(full_voice),"rb") as source:
   source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
