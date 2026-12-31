@@ -62,6 +62,25 @@ if (!validateCues([{start:0,end:3,text:"A"},{start:2,end:4,text:"B"}]).includes(
             result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_workspace_state_recovers_from_corrupt_or_partial_local_storage(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        start = html.index("function defaultWorkspaceState")
+        end = html.index("\\nlet storedWorkspace", start)
+        helpers = html[start:end]
+        script = helpers + r'''
+const defaults = loadWorkspaceState("{");
+if (!Array.isArray(defaults.assets) || !Array.isArray(defaults.scenes) || !defaults.subtitleEdits) process.exit(1);
+const partial = loadWorkspaceState(JSON.stringify({assets:"broken",checks:[],notes:4,scenes:null,subtitleEdits:[]}));
+if (!Array.isArray(partial.assets) || Object.keys(partial.checks).length || partial.notes !== "" || !Array.isArray(partial.scenes) || Object.keys(partial.subtitleEdits).length) process.exit(2);
+const valid = loadWorkspaceState(JSON.stringify({assets:[{id:"a"}],notes:"review",subtitleEdits:{a:[]}}));
+if (valid.assets.length !== 1 || valid.notes !== "review" || !Array.isArray(valid.subtitleEdits.a)) process.exit(3);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "workspace-state-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_dashboard_javascript_passes_node_syntax_check(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
