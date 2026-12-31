@@ -829,7 +829,7 @@ def voice_min_tokens_for_attempt(word_count, attempt):
  # waveform gate remains strict; no candidate is time-stretched.
  words = int(word_count)
  index = int(attempt) - 1
- multipliers = (1.15, 1.30, 1.45, 1.60, 1.75, 1.90)
+ multipliers = (2.00, 2.10, 2.20, 2.30, 2.40, 2.50)
  if words <= 0 or index < 0 or index >= len(multipliers):
   raise ValueError("Voice token schedule requires a positive word count and attempt 1–6.")
  return max(2, math.ceil(words * multipliers[index]))
