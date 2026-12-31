@@ -732,11 +732,13 @@ def load_voxcpm_model():
  if _VOXCPM_MODEL is None:
   import torch
   from voxcpm import VoxCPM
-  torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
+  cpu_threads=max(1, min(4, os.cpu_count() or 1))
+  torch.set_num_threads(cpu_threads)
   try:
    torch.set_num_interop_threads(1)
   except RuntimeError:
    pass  # Another imported CPU backend may already have initialized inter-op workers.
+  print(f"VoxCPM2 CPU thread configuration: intra-op={torch.get_num_threads()}, inter-op={torch.get_num_interop_threads()}, detected CPUs={os.cpu_count() or 1}.",flush=True)
   print("Loading approved VoxCPM2 French narrator on CPU…", flush=True)
   model_started=time.perf_counter()
   _VOXCPM_MODEL = VoxCPM.from_pretrained(
