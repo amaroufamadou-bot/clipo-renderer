@@ -749,8 +749,8 @@ def count_narration_words(text):
  # Python's Unicode-aware word class includes French accents and apostrophes.
  return len(re.findall(r"\b[\wÀ-ÿ'-]+\b", str(text or "")))
 
-NATIVE_TARGET_WPM = 138.0
-NATIVE_TOKENS_PER_WORD = 2.70
+NATIVE_TARGET_WPM = 142.0
+NATIVE_TOKENS_PER_WORD = 2.63
 
 def native_min_tokens_for_pace(word_count):
  # Benchmark 53021039279 showed a 172-word script stopping around 200 WPM
