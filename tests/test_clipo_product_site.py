@@ -48,7 +48,8 @@ class ClipoProductSiteTests(unittest.TestCase):
 
     def test_cloud_auth_and_workspace_sync_are_wired(self):
         for marker in ("signInWithPassword", "auth.signUp", "create_workspace",
-                       "syncCloudState", "workspace_members", "briefs", "scenes"):
+                       "syncCloudState", "workspace_members", "briefs", "scenes",
+                       'storage.from("media").upload', "createSignedUrl"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
