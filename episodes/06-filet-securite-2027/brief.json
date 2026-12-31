@@ -110,14 +110,13 @@
     ],
     "voice_and_audio": {
       "language": "fr-FR",
-      "narrator_direction": "Voix française professionnelle, chaleureuse et naturelle, référence de style Benjamin sans prétendre cloner sa voix. Cible de diction : 150 à 165 mots/minute, cadence calme et articulée, phrases fluides, intonation vivante mais sobre. Respirations courtes et naturelles entre phrases, aucune micro-pause artificielle entre groupes de mots. La voix doit être facile à comprendre dès la première écoute. Conserver intégralement la waveform native VoxCPM2 : aucun atempo, time-stretch, ralentissement, accélération, changement de pitch, EQ ou compression. Si le débit natif dépasse la plage QA, rejeter le rendu et revoir le prompt/script, ne jamais ralentir artificiellement.",
+      "narrator_direction": "Voix française professionnelle, chaleureuse et naturelle. Débit natif calme mais vivant, cible 130 à 145 mots par minute, articulation nette, phrases fluides, sans syllabes étirées ni accélération. Respecter les respirations naturelles. Ne jamais ralentir artificiellement la waveform.",
       "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action final.",
       "continuous_narration_checked": false,
       "silence_reviewed": false,
       "music_sfx_rights_reviewed": false,
-      "human_review_required": true
+      "human_review_required": true,
+      "subtitle_direction": "Sous-titres alignés sur les durées réellement mesurées des segments audio natifs, un segment de phrase par prise, sans calcul de durée proportionnel au nombre de mots. Les sous-titres suivent exactement le début et la fin de chaque prise."
     }
   }
 }
-
-
