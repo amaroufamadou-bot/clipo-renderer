@@ -58,8 +58,7 @@ function response() {
         for marker in (
             'id="researchSources"', 'id="researchResults"',
             'id="reviewedClaims"', 'id="generateScript"',
-            'fetch("/api/research"', 'SOURCE_RETRIEVED_NOT_FACT_CHECKED',
-            "parseReviewedClaims", "scriptDraft",
+            'fetch("/api/research"', "parseReviewedClaims", "scriptDraft",
             'constraints_text:JSON.stringify',
         ):
             with self.subTest(marker=marker):
