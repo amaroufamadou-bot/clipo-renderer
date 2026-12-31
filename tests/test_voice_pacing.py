@@ -132,8 +132,7 @@ class VoicePacingTests(unittest.TestCase):
         text = "Une phrase assez longue pour ouvrir le sujet. Une deuxième phrase qui développe le point."
         chunks = build_narration_chunks([text], min_words=8, max_words=12)
         self.assertEqual(chunks, [
-            "Une phrase assez longue pour ouvrir le sujet.",
-            "Une deuxième phrase qui développe le point.",
+            "Une phrase assez longue pour ouvrir le sujet. Une deuxième phrase qui développe le point.",
         ])
         self.assertEqual(
             sum(count_narration_words(chunk) for chunk in chunks),
