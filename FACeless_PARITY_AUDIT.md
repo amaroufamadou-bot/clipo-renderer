@@ -17,7 +17,7 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 | Capability | Weight | Current evidence across the Clipo portfolio | Status | Credit |
 |---|---:|---|---|---:|
 | Topic discovery and research | 8 | Wealth Factory RSS/Atom Scout, topic classification, freshness/deduplication, HTTPS source extraction, claim-to-source validation, official-source rules and research dossier; no autonomous factual verification | Partial | 7 |
-| Script authoring, structuring and validation | 10 | Wealth Factory structured briefs and tested deterministic drafting CLI with three hooks and source-linked narration beats; Ranked Arena has structured episode narration/dialogue JSON and story continuity, but no source-grounded research authoring or LLM script generation | Partial | 6 |
+| Script authoring, structuring and validation | 10 | Wealth Factory structured briefs and deterministic source-linked drafting; Clipo Studio now retrieves allowlisted institutional pages, binds reviewed claims to exact source URLs, drafts narration beats, offers three distinct safe hook structures and persists the selected hook. API, claim-traceability and hook regression tests pass. No LLM script generation or autonomous fact-checking | Partial | 8 |
 | Voice generation and voice choice | 10 | Two independent local French voice stacks: Wealth Factory VoxCPM2 and Ranked Arena Tiny-Voca with separate narrator M1 and character NM roles (F1 configured for female dialogue in episode 2); pacing/audio checks exist, but no human-validated naturalness benchmark or user-selectable voice library/voice cloning | Partial | 5 |
 | Visual generation and scene variety | 10 | Wealth Factory procedural topic-aware motion scenes, image/video assets and scene-level regeneration; Ranked Arena adds a separate procedural 2D character-rig renderer and fight choreography; Léo & Mia adds an independent 2D story-animation renderer for 16:9 children's narratives. Its inspected episode repeats some static compositions and still needs full visual QA. Full cinematic multi-model generation remains absent | Partial | 7 |
 | Captions and subtitles | 5 | SRT generation, validation, cue count/hash and export packaging in Wealth Factory; Ranked Arena run #40 also produced an SRT alongside the MP4 | Implemented | 5 |
@@ -30,25 +30,25 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 | Long-form production | 5 | Wealth Factory SHORT/LONG planning and render path exist, but end-to-end 5–10 minute production still needs validation. Ranked Arena's inspected render is 78.625 seconds vertical, so it does not establish long-form capability | Partial | 3 |
 | Natural-language AI editor/agent | 4 | No verified conversational editing agent across either project | Missing | 0 |
 | API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions across separate repositories; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
-| **Total** | **100** | | | **58 / 100** |
+| **Total** | **100** | | | **60 / 100** |
 
 ## Current estimate
 
-**58/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
+**60/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
 
-The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increased from 54 to 56 when Ranked Arena added a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). It was 57 after crediting the human-approved, OAuth-backed YouTube PRIVATE staging workflow as limited partial publishing capability (+1). It is now 58 after three project-specific scene templates (+1) were implemented and passed CI. Browser subtitle cue editing/corrected SRT export is implemented, but its latest functional parser regression test is pending; do not award its +1 until that run passes. The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
+The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increased from 54 to 56 when Ranked Arena added a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). It was 57 after crediting the human-approved, OAuth-backed YouTube PRIVATE staging workflow as limited partial publishing capability (+1). It is now 58 after three project-specific scene templates (+1) were implemented and passed CI. Browser subtitle cue editing/corrected SRT export is implemented, but its latest functional parser regression test is pending; do not award its +1 until that run passes. The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once. The new Clipo Studio scene controls (timing, visual intent, transitions, duplicate/delete) and local music-track preview are implemented and covered by CI, but do not yet earn timeline/music parity points because they are not exported into a verified cloud-rendered MP4.
 
-The next milestone is **60/100 (+2 points)**: +1 for verified subtitle correction/SRT export after the latest regression suite passes, and +1 for the current hosted Studio deployment after manual browser testing. A Vercel preview for commit `a3de813b86abba5bd0597e136efa066877084133` is now READY at https://clipo-studio-demo-dosvk3fqo-amaroufamadou-4042s-projects.vercel.app, but authenticated browser testing is still pending, so no hosted-Studio point is awarded yet. The current score remains 58/100. This is not a statement that CLIPO is 58% of the quality of Faceless.so.
+The source-grounded script-authoring milestone is now credited (+2): the Clipo research endpoint, exact URL-to-claim traceability, three hook structures, cloud persistence and regression tests are implemented. The current score is 60/100. The hosted Studio deployment remains uncredited until authenticated browser testing and storage-isolation checks pass. This is not a statement that CLIPO is 60% of the quality of Faceless.so.
 
-### Eight-point implementation path to 65/100
+### Six-point implementation path to 65/100
 
 | Workstream | Target gain | Evidence required before credit |
 |---|---:|---|
-| Grounded script authoring | +2 | Research-backed script drafting, multiple usable structures/hooks, claim/source traceability and regression tests |
+| Grounded script authoring | +2 | **Awarded** — research-backed deterministic script drafting, three hooks, claim/source traceability and regression tests |
 | Voice choice and validation | +1 | Selectable local voice profiles, per-project voice continuity, measured pacing and blind human listening review |
 | Visual character/scene quality | +1 | Stable character sheets, emotional acting and scene variation confirmed from a full-length MP4 and contact sheet |
-| Music and sound design | +1 | Editable music/SFX tracks, synchronized cues, loudness/ducking checks and documented rights provenance |
-| Timeline/editor | +1 | Working browser editor with persistent scene, subtitle and audio changes that can be exported into a verified render |
+| Music and sound design | +1 | Editable music/SFX tracks, synchronized cues, loudness/ducking checks and documented rights provenance; Studio preview is implemented, but render export/ducking remains unverified |
+| Timeline/editor | +1 | Working browser editor with persistent scene, subtitle and audio changes that can be exported into a verified render; scene controls are implemented, but export-to-render remains unverified |
 | Long-form production | +1 | At least one end-to-end 5–10 minute video with continuous narration, subtitles and full decode QA |
 | Hosted Studio/API | +1 | Latest deployed dashboard, browser-tested workflow integration, secure user-scoped persistence and no client-side secrets |
 
