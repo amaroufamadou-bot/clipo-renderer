@@ -786,7 +786,7 @@ def build_narration_chunks(phrases,min_words=10,max_words=22):
  for phrase in phrases:
   phrase=str(phrase or "").strip()
   if not phrase: continue
-  sentences=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",phrase) if part.strip()]
+  sentences=[part.strip() for part in re.split(r"(?<=[.!?])\s+",phrase) if part.strip()]
   for sentence in sentences:
    words=count_narration_words(sentence)
    if words<=0: continue
