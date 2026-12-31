@@ -61,7 +61,8 @@ class ClipoProductSiteTests(unittest.TestCase):
     def test_longform_mode_uses_private_16x9_render_endpoint(self):
         for marker in ('value="180">3 minutes', 'value="600">10 minutes',
                        'Le moteur long format produit un MP4 16:9',
-                       '"/api/clipo-longform"', '450||words>1500'):
+                       '"/api/clipo-longform"', '450||words>1500',
+                       'voiceDirection:v.voice||"documentary"', 'visualStyles={"Motion design éditorial":"editorial"'):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
