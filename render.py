@@ -733,6 +733,10 @@ def load_voxcpm_model():
   import torch
   from voxcpm import VoxCPM
   torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
+  try:
+   torch.set_num_interop_threads(1)
+  except RuntimeError:
+   pass  # Another imported CPU backend may already have initialized inter-op workers.
   print("Loading approved VoxCPM2 French narrator on CPU…", flush=True)
   model_started=time.perf_counter()
   _VOXCPM_MODEL = VoxCPM.from_pretrained(
@@ -751,6 +755,7 @@ def count_narration_words(text):
 
 NATIVE_TARGET_WPM = 142.0
 NATIVE_TOKENS_PER_WORD = 2.63
+NATIVE_MAX_TOKEN_MULTIPLIER = 1.50
 MAX_RAW_NARRATION_SECONDS = 75.0
 FINAL_HOLD_SECONDS = 1.3
 
@@ -771,6 +776,14 @@ def native_min_tokens_for_pace(word_count):
  if words<=0:
   raise ValueError("Native token budget requires at least one narration word.")
  return max(2,math.ceil(words*NATIVE_TOKENS_PER_WORD))
+
+def native_max_tokens_for_pace(word_count):
+ # Bound pathological stop-head runs. The previous implicit max_len could be
+ # text_token_count * 6 (thousands of autoregressive steps), even for a <75s
+ # narration. A 1.5x ceiling leaves room for the single cadence correction;
+ # the waveform duration/WPM gates still decide whether the take is accepted.
+ base = native_min_tokens_for_pace(word_count)
+ return max(base + 1, math.ceil(base * NATIVE_MAX_TOKEN_MULTIPLIER))
 
 def adaptive_native_min_tokens(base_min_len, measured_wpm, target_wpm=NATIVE_TARGET_WPM):
  # If the first native take misses cadence, adjust the stop floor proportionally
@@ -869,17 +882,20 @@ def synthesize(text,target,chunks=None):
  minimum_wpm=minimum_native_wpm_for_duration(total_words)
  target_wpm=max(NATIVE_TARGET_WPM,minimum_wpm)
  last_wpm=None
- print(f"VoxCPM2 native length floor: {base_min_len} tokens for {total_words} words; target {target_wpm:.1f} WPM; minimum accepted {minimum_wpm:.1f} WPM.",flush=True)
+ max_native_tokens=native_max_tokens_for_pace(total_words)
+ print(f"VoxCPM2 native length budget: min={base_min_len}, hard max={max_native_tokens} tokens for {total_words} words; target {target_wpm:.1f} WPM; minimum accepted {minimum_wpm:.1f} WPM.",flush=True)
  # One valid native take is sufficient. The stop-head floor targets the cadence
  # before synthesis; one bounded adaptive retry is reserved for a measured miss.
  for attempt in range(1,MAX_NATIVE_TAKES+1):
   attempt_min_len=base_min_len if last_wpm is None else adaptive_native_min_tokens(base_min_len,last_wpm,target_wpm=target_wpm)
+  if attempt_min_len > max_native_tokens:
+   raise RuntimeError(f"Adaptive minimum token floor {attempt_min_len} exceeds the safe generation ceiling {max_native_tokens}.")
   candidate=Path(target).with_name(Path(target).stem+f".continuous-candidate-{attempt}.wav")
   try:
    torch.manual_seed(base_seed+attempt*17)
    if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed+attempt*17)
    inference_started=time.perf_counter()
-   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10,min_len=attempt_min_len,retry_badcase=False,retry_badcase_max_times=0)
+   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10,min_len=attempt_min_len,max_len=max_native_tokens,retry_badcase=False,retry_badcase_max_times=0)
    inference_seconds=time.perf_counter()-inference_started
    samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
    samples=np.asarray(samples,dtype=np.float32).reshape(-1)
@@ -888,8 +904,8 @@ def synthesize(text,target,chunks=None):
    duration=float(sf.info(str(candidate)).duration)
    if not math.isfinite(duration) or duration<=0: raise RuntimeError("invalid waveform duration")
    wpm=total_words*60.0/duration
-   attempts.append(f"take {attempt}: {wpm:.1f} WPM; min_len={attempt_min_len}; inference={inference_seconds:.1f}s")
-   print(f"Continuous VoxCPM2 take {attempt}/{MAX_NATIVE_TAKES}: {wpm:.1f} WPM; min_len={attempt_min_len}; inference {inference_seconds:.1f}s.",flush=True)
+   attempts.append(f"take {attempt}: {wpm:.1f} WPM; min_len={attempt_min_len}; max_len={max_native_tokens}; inference={inference_seconds:.1f}s")
+   print(f"Continuous VoxCPM2 take {attempt}/{MAX_NATIVE_TAKES}: {wpm:.1f} WPM; min_len={attempt_min_len}; max_len={max_native_tokens}; inference {inference_seconds:.1f}s.",flush=True)
    if narration_pace_is_acceptable(wpm,min_wpm=minimum_wpm,max_wpm=150):
     best=candidate; best_rate=wpm
     break
