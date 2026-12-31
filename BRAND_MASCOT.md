@@ -24,7 +24,7 @@ Use the supplied artwork as-is. Do not redraw, approximate, reinterpret, recolou
 - Beige, cream, tan and mint are not brand palette colours and must not be used for generated backgrounds, panels, charts or decorative elements.
 
 ## Animation
-Animate the official supplied poses with restrained scale, position and opacity transitions. Do not deform the character or invent new anatomy. Any additional pose must come from an approved official asset.
+Animate the official supplied poses with clear but controlled position, scale and opacity transitions. Use the approved standing, pointing and presenting poses according to the spoken beat; add a visible breathing cycle, a modest weight shift and speech-synchronised micro-bounce. Use varied camera staging and responsive scene props so the mascot is acting within a designed environment, not standing on a static card. Do not deform the character, alter its face, recolour it, or invent new anatomy. Any additional pose must come from an approved official asset.
 
 ## Brand consistency
 The official asset pack is the source of truth. Any future mascot change requires explicit approval and an update to this guide, the renderer and regression tests together.
