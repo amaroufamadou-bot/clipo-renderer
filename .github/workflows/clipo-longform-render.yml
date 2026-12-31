@@ -64,9 +64,9 @@ jobs:
 
       - name: Materialize private narration input
         env:
-          SCRIPT_TEXT: ${{ inputs.script_text }}
-          SCRIPT_PATH: ${{ inputs.script_path }}
-          VIDEO_TITLE: ${{ inputs.title }}
+          SCRIPT_TEXT: ${{ inputs.script_text || '' }}
+          SCRIPT_PATH: ${{ inputs.script_path || 'tests/clipo-longform-smoke.md' }}
+          VIDEO_TITLE: ${{ inputs.title || 'Comprendre le budget d’une petite entreprise' }}
         run: |
           mkdir -p output
           python - <<'PY'
