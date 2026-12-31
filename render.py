@@ -811,21 +811,14 @@ def synthesize(text,target,chunks=None):
  chunks=[str(chunk).strip() for chunk in chunks if count_narration_words(chunk)>0]
  if not chunks or sum(count_narration_words(chunk) for chunk in chunks)!=total_words:
   raise ValueError("Narration chunks must preserve every source word exactly once.")
+ voice_reference=Path(os.environ.get("WEALTH_FACTORY_BENJAMIN_REFERENCE_WAV", "")).expanduser()
+ if not voice_reference.is_file():
+  raise RuntimeError("Approved Benjamin voice reference WAV is missing; refusing generic-voice fallback.")
+ reference_info=sf.info(str(voice_reference))
+ if not 5.0 <= float(reference_info.duration) <= 15.0 or reference_info.channels != 1:
+  raise RuntimeError(f"Approved Benjamin voice reference must be 5–15 seconds and mono; got {reference_info.duration:.2f}s/{reference_info.channels} channels.")
  model=load_voxcpm_model()
- controls=[
-  "(Narrateur français professionnel, voix masculine chaleureuse et naturelle. Pour cette prise, parler lentement, en phrases posées, à environ 90 à 100 mots par minute. Articuler chaque syllabe sans les étirer. Laisser de vraies respirations courtes entre les groupes de sens. Ne jamais accélérer en fin de phrase. Garder un timbre naturel et constant.) ",
-  "(Voix masculine française de documentaire, calme, claire et crédible. Débit volontairement lent, environ 95 mots par minute. Prononcer distinctement chaque mot, marquer une petite pause après chaque proposition et respecter toute la ponctuation. Pas de précipitation, pas de syllabes avalées, pas de ton théâtral.) ",
-  "(Narration française pédagogique, voix grave médium et chaleureuse. Rythme conversationnel lent, autour de 100 mots par minute. Faire avancer chaque phrase avec calme, détacher les idées importantes et laisser respirer les fins de phrase. Diction précise, timbre stable.) ",
-  "(Narrateur français professionnel, ton accessible et légèrement énergique. Parler à cadence mesurée, 100 à 105 mots par minute, sans débiter le texte. Une respiration naturelle entre les idées, articulation nette, voyelles normales et continuité fluide.) ",
-  "(Voix masculine française naturelle, narration posée et intelligible. Viser environ 105 mots par minute, comme une explication claire adressée à une personne. Respecter les virgules et les points, ne pas accélérer, ne pas étirer les mots. Garder la même identité vocale.) ",
-  "(Narrateur documentaire français, chaleureux et assuré. Débit lent-normal proche de 105 mots par minute, avec des groupes de mots bien séparés et des respirations brèves. Finir chaque phrase distinctement, sans précipiter la conclusion.) ",
-   "(Narrateur français professionnel, voix posée et articulée. Cadence mesurée de 140 à 150 mots par minute, sans ralentissement mécanique. Finir chaque phrase, respirer brièvement aux points et marquer les virgules naturellement. Énergie chaleureuse.) ",
-   "(Voix masculine française de documentaire, débit modéré autour de 145 mots par minute. Ne pas précipiter les groupes de mots. Fins de phrases nettes, courte respiration naturelle après chaque point. Ton vivant et crédible.) ",
-   "(Narration française claire, voix grave médium et chaleureuse. Rythme lent-normal, 140 à 150 mots par minute, articulation complète, pas de syllabes avalées. Laisser la ponctuation guider les respirations.) ",
-   "(Narrateur français de vulgarisation, cadence humaine confortable autour de 145 mots par minute. Détacher les idées importantes, finir les phrases avant d’enchaîner, respirations naturelles. Ne pas accélérer sur la conclusion.) ",
-   "(Voix masculine française naturelle, rythme stable et intelligible de 140 à 150 mots par minute. Prononcer chaque mot clairement, garder les voyelles naturelles, marquer légèrement les points et virgules, sans effet dramatique.) ",
-   "(Narrateur documentaire français, timbre stable et chaleureux. Débit conversationnel modéré proche de 145 mots par minute. Une idée à la fois, ponctuation respectée, articulation précise et énergie discrète.) ",
- ]
+ # Voice identity is conditioned on the approved Wealth Factory 309 reference WAV.
  # Keep one identical voice-direction prompt across every sentence; only the
  # deterministic native sampling seed varies when auditioning cadence.
  # Preserve the distinct native voice directions so retries actually vary the cadence prompt.
@@ -836,7 +829,7 @@ def synthesize(text,target,chunks=None):
  for chunk_index,chunk in enumerate(chunks,1):
   words=count_narration_words(chunk)
   best_candidate=None; best_distance=float("inf"); best_rate=None
-  for attempt,control in enumerate(controls[:6],1):
+  for attempt in range(1,13):
    candidate=Path(target).with_name(Path(target).stem+f".chunk-{chunk_index:02d}-candidate-{attempt}.wav")
    try:
     # Reuse the same deterministic seed and voice design for consistent identity
@@ -844,7 +837,7 @@ def synthesize(text,target,chunks=None):
     attempt_seed=base_seed+attempt*17
     torch.manual_seed(attempt_seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(attempt_seed)
-    wav=model.generate(text=control+chunk,cfg_value=2.0,inference_timesteps=10)
+    wav=model.generate(text=chunk,reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10)
     samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
     samples=np.asarray(samples,dtype=np.float32).reshape(-1)
     if samples.size==0: raise RuntimeError("empty waveform")
@@ -1186,7 +1179,7 @@ def main():
    ("rendered_clip_file","rendered_clip_sha256")
   ):
    item[hash_key]=sha256_file(OUT/item[file_key])
- meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous original VoxCPM2 French male narration take at its natural generated speed; no time-stretch, pitch change, voice effects or inserted scene-boundary silence; one 1.5s silent final CTA hold","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; Benjamin is the approved natural-voice reference, not a certified clone; original waveform preserved without speed or pitch processing.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Dry original VoxCPM2 narration; no EQ, compression, time-stretch, pitch change, transition SFX or percussion; static 0.70 gain trim to target approximately -16 LUFS without dynamic processing; very quiet sustained ambient chord bed only; transparent peak protection and one 1.5s final CTA hold.","subtitles":"Sentence-level captions with measured audio boundaries, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; no transition sound effects; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
+ meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous VoxCPM2 French narration conditioned on the approved Wealth Factory 309 Benjamin voice-reference WAV; no time-stretch, pitch change, voice effects or inserted scene-boundary silence; one 1.5s silent final CTA hold","voice_attribution":"VoxCPM2 voice-conditioned on the approved Wealth Factory 309 narration reference; the reference WAV is restored privately on the runner and is never committed or included in release artifacts.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Dry original VoxCPM2 narration; no EQ, compression, time-stretch, pitch change, transition SFX or percussion; static 0.70 gain trim to target approximately -16 LUFS without dynamic processing; very quiet sustained ambient chord bed only; transparent peak protection and one 1.5s final CTA hold.","subtitles":"Sentence-level captions with measured audio boundaries, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; no transition sound effects; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
