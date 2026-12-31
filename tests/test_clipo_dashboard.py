@@ -63,7 +63,7 @@ if (!validateCues([{start:0,end:3,text:"A"},{start:2,end:4,text:"B"}]).includes(
 
     def test_workspace_state_recovers_from_corrupt_or_partial_local_storage(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
-        start = html.index("function defaultWorkspaceState")
+        start = html.index("const WORKSPACE_SCHEMA_VERSION")
         end = html.index("\nlet storedWorkspace", start)
         helpers = html[start:end]
         script = helpers + r'''
@@ -102,7 +102,7 @@ if (srt.includes("\\n")) process.exit(3);
         start = html.index("function buildWorkspaceBackup")
         end = html.index("function exportWorkspaceBackup", start)
         helpers = html[start:end]
-        state_start = html.index("function defaultWorkspaceState")
+        state_start = html.index("const WORKSPACE_SCHEMA_VERSION")
         state_end = html.index("\nlet storedWorkspace", state_start)
         state_helpers = html[state_start:state_end]
         script = state_helpers + "\n" + helpers + r'''
