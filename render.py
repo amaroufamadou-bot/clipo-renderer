@@ -1056,6 +1056,7 @@ def main():
  print("Continuous Benjamin narration: "+scene_pace_detail,flush=True)
  print(f"One uninterrupted VoxCPM2 take: {generated_wpm:.1f} spoken WPM; measured scene boundaries; one 1.5s final CTA hold.",flush=True)
  images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
+ visual_started=time.perf_counter()
  for i,(kind,phrase) in enumerate(segments,1):
   wp=wavs[i-1]; ip=work/f"scene-{i:03d}.jpg"; images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
@@ -1071,11 +1072,13 @@ def main():
   photos_records.append({k:v for k,v in photo.items() if k!="path"} if photo else None)
   photos.append(photo.get("path") if photo else None)
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
+ print(f"TIMING visual_scene_generation_seconds={time.perf_counter()-visual_started:.2f}",flush=True)
  raw=sum(durations)
  if raw<20: raise SystemExit(f"Voiceover is too short ({raw:.1f}s): at least 20 seconds required.")
  if raw>75: raise SystemExit(f"Voiceover is too long ({raw:.1f}s): short-form limit is 75 seconds.")
  
  clips=[]; subs=[]; cursor=0.0; audio_cursor=0.0; transition=0.24
+ clip_render_started=time.perf_counter()
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
@@ -1140,6 +1143,7 @@ def main():
   else:
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur-(transition if i>1 else 0)
+ print(f"TIMING scene_clip_render_seconds={time.perf_counter()-clip_render_started:.2f}",flush=True)
  final=OUT/"clipo-video.mp4"
  (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  # Cinematic scene changes and matching audio crossfades.
@@ -1160,7 +1164,9 @@ def main():
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  voice_input=["-i",str(full_voice)]
  music_input=["-i",str(music_path)]
+ mux_started=time.perf_counter()
  run(["ffmpeg","-y",*all_inputs,*voice_input,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
+ print(f"TIMING final_mux_seconds={time.perf_counter()-mux_started:.2f}",flush=True)
  scene_manifest=[]
  for scene_index,((scene_kind,scene_text),scene_duration,photo_path,video_path,photo_record,video_record) in enumerate(zip(segments,durations,photos,footage,photos_records,footage_records),1):
   source_type="licensed_video" if video_path else ("licensed_photo" if photo_path else "original_animation")
