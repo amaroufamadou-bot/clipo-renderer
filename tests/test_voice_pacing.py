@@ -6,7 +6,7 @@ import wave
 from unittest.mock import patch
 from pathlib import Path
 
-from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, load_clipo_scene_plan, resolve_music_gain
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, load_clipo_scene_plan, resolve_music_gain, parse_clipo_subtitle_override
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -40,6 +40,13 @@ class VoicePacingTests(unittest.TestCase):
         with patch.dict(os.environ, {"CLIPO_MUSIC_GAIN": "0.5"}):
             with self.assertRaises(ValueError):
                 resolve_music_gain()
+
+    def test_clipo_subtitle_override_is_validated_against_voice_duration(self):
+        srt = "1\\n00:00:00,000 --> 00:00:01,000\\nBonjour Clipo\\n"
+        cues = parse_clipo_subtitle_override(srt, 5)
+        self.assertEqual(cues[2], "Bonjour Clipo")
+        with self.assertRaises(ValueError):
+            parse_clipo_subtitle_override("1\\n00:00:04,000 --> 00:00:06,000\\nTrop long\\n", 5)
 
     def test_supported_french_voice_directions_resolve_to_distinct_prompts(self):
         directions = ("documentary", "pedagogical", "dynamic", "neutral")
