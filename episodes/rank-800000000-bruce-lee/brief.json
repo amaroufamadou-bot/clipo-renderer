@@ -73,7 +73,7 @@
     "viewer_promise": "Suivre un combattant placé au tout dernier rang et comprendre visuellement sa progression à travers des duels successifs.",
     "distinctive_value": "Le récit repose sur une mécanique immédiatement lisible : un rang géant flotte au-dessus de chaque combattant et change après chaque victoire. Ren est le protagoniste d’un univers imaginaire, sans biographie racontée.",
     "previous_video_comparison": "Fiction d'action indépendante, centrée sur un héros original et un système de classement imaginaire.",
-    "visual_storytelling": "Format vertical 9:16. Animation 2D cartoon dynamique, personnages caricaturaux expressifs, contours noirs épais, décors d’arène détaillés, éclairage contrasté et couleurs franches inspirés de la référence sans reprendre ses plans. Ren porte une tenue jade et anthracite. Chaque combattant affiche un rang géant flottant au-dessus de sa tête. Montrer clairement 800 000 000 au-dessus de Ren, 5 000 000 au-dessus de son adversaire, puis 4 000 au-dessus de la combattante. Le duel doit être animé en plusieurs échanges lisibles; après la victoire, montrer leur rencontre et leur alliance naissante.",
+    "visual_storytelling": "Format vertical 9:16, mais chaque plan doit ressembler à un véritable plan d'animation d'action, pas à un diaporama. Garder Ren, Kai et Mei immédiatement reconnaissables : visages assez grands pour lire les émotions, yeux/sourcils/bouches animés, coiffures et silhouettes distinctes, tenues canoniques jade/anthracite pour Ren, bleu nuit/rouge pour Kai, jade/ivoire pour Mei. Le combat comporte anticipation, garde, déplacement latéral, esquive, pivot, contre-attaque, impact, recul et récupération, avec poses intermédiaires fluides et déplacements dans l'arène. Alterner gros plans de réaction, plans moyens de préparation et plans larges de chorégraphie. Les rangs 800 000 000, 5 000 000 et 4 000 apparaissent comme des panneaux/HUD intégrés au décor, animés et actualisés au moment juste. Ajouter gradins, cordes de ring, panneaux de classement, projecteurs, poussière, étincelles discrètes et profondeur avant-plan/arrière-plan. Les impacts sont synchronisés aux bruitages, avec ondes de choc localisées et éclats maîtrisés, jamais de flash plein écran agressif. Les personnages sont des créations originales : aucune ressemblance, image, nom de rôle ou imitation de Bruce Lee ou d'une autre personne réelle.",
     "source_citation_plan": "Aucune source factuelle à citer : univers et tournoi entièrement fictifs. Ne pas mentionner Bruce Lee ni utiliser sa biographie, son nom ou sa ressemblance.",
     "financial_limits_and_risks": "Sans objet : fiction sportive et fantastique. Ne pas présenter les combats ou le classement comme des faits historiques.",
     "narrative_arc": [
@@ -90,14 +90,14 @@
       "CASE_TURN"
     ],
     "narration_pacing": {
-      "target_words_per_minute": 115,
+      "target_words_per_minute": 134,
       "estimated_word_count": 105,
       "estimated_duration_seconds": 60,
-      "note": "Durée indicative ; conserver une diction posée et couper du texte plutôt que d’accélérer la voix."
+      "note": "Débit mesuré sur la narration réellement parlée ; ne pas accélérer artificiellement. Conserver les silences dramatiques courts, mais aucune pause involontaire."
     },
     "voice_and_audio": {
       "language": "fr-FR",
-      "narrator_direction": "Voix française professionnelle, chaleureuse et naturelle. Débit natif vivant de 135 à 145 mots par minute, même timbre et même énergie sur chaque phrase, articulation nette et respirations courtes. Aucune accélération ou ralentissement artificiel.",
+      "narrator_direction": "Voix française professionnelle, naturelle, énergique et expressive, mais sans précipitation. Débit natif cible 128 à 140 mots par minute, articulation nette, respirations courtes et même timbre d'une phrase à l'autre. Les dialogues de Ren et Mei restent sur leurs voix dédiées et ne sont pas confondus avec le narrateur.",
       "brand_pronunciation": "Ne pas ajouter de mention de marque ni de publicité Wealth Factory dans cette fiction.",
       "continuous_narration_checked": false,
       "silence_reviewed": false,
@@ -135,19 +135,19 @@
       "name": "Ren",
       "role": "protagoniste fictif original",
       "rank": "800000000 au départ",
-      "visual": "cheveux courts asymétriques à mèche frontale, visage angulaire expressif, tenue jade et anthracite, pantalon graphite; silhouette origami propre et distincte"
+      "visual": "Héros original, silhouette athlétique compacte, visage expressif lisible en gros plan, cheveux courts asymétriques à mèche frontale, tenue jade et anthracite, pantalon graphite et ceinture blanche. Gestuelle déterminée, regard concentré, émotions courage/effort/soulagement."
     },
     {
       "name": "Combattant numéro 5000000",
       "role": "adversaire du duel",
       "rank": "5000000",
-      "visual": "combattant imposant au visage carré, coiffure courte en pointes, tenue bleu nuit et ceinture rouge"
+      "visual": "Rival original plus imposant, visage carré, coiffure courte en pointes, gi bleu nuit, pantalon sombre et ceinture rouge. Attaques puissantes mais lisibles, expressions de défi puis de surprise."
     },
     {
       "name": "Combattante numéro 4000",
       "role": "alliée qui sympathise avec Ren",
       "rank": "4000",
-      "visual": "combattante agile au visage doux, longue coiffure attachée, tenue jade et ivoire"
+      "visual": "Mei, combattante agile, visage doux et expressif, longue coiffure attachée, gi jade et ivoire, ceinture rouge. Regard attentif, attitude calme, puis sourire confiant lorsqu'elle sympathise avec Ren."
     }
   ],
   "editorial_note": "Fiction originale : tournoi, classement, arène et personnages imaginaires. Ren est un personnage autonome, sans représentation ni référence à une personne réelle."
