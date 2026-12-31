@@ -7,6 +7,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class ClipoRenderApiTests(unittest.TestCase):
+    def test_code_checks_do_not_cancel_previous_validation_runs(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("group: clipo-ci-${{ github.run_id }}", workflow)
+        self.assertIn("cancel-in-progress: false", workflow)
+
     def test_api_javascript_syntax(self):
         node = shutil.which("node")
         if not node:
