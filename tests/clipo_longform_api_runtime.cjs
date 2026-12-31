@@ -35,7 +35,7 @@ function response() {
     body: { workspaceId, projectId, title: "Budget et trésorerie", script } }, valid);
   if (valid.code !== 202 || valid.body.accepted !== true || valid.body.wordCount !== 450) throw new Error("Valid long-form dispatch rejected: " + JSON.stringify(valid));
   if (githubCalls !== 1 || dispatchBody.ref !== "clipo-saas-shell" || dispatchBody.inputs.title !== "Budget et trésorerie" ||
-      dispatchBody.inputs.script_text !== script || dispatchBody.inputs.script_path !== "") throw new Error("Long-form dispatch payload is incorrect.");
+      dispatchBody.inputs.script_text !== script || dispatchBody.inputs.script_path !== "" || dispatchBody.inputs.voice_direction !== "documentary" || dispatchBody.inputs.visual_style !== "editorial") throw new Error("Long-form dispatch payload is incorrect.");
   if (JSON.stringify(dispatchBody).includes("ghs_server_only_test")) throw new Error("GitHub token leaked into dispatch input.");
 
   const tooShort = response();
