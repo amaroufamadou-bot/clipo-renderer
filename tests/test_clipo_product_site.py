@@ -1,0 +1,57 @@
+import json
+import re
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+class ClipoProductSiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
+
+    def test_product_information_architecture_is_present(self):
+        for label in ("Vue d'ensemble", "Créer une vidéo", "Studio de montage",
+                      "Projets & séries", "Bibliothèque média", "Calendrier éditorial",
+                      "Publication", "Paramètres"):
+            with self.subTest(label=label):
+                self.assertIn(label, self.html)
+
+    def test_core_workflows_have_real_interaction_handlers(self):
+        for marker in ('addEventListener("submit"', 'addEventListener("change"',
+                       'addEventListener("click"', "indexedDB.open",
+                       "createObjectURL", "exportSrt", "importSrt"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
+    def test_product_is_honest_about_unimplemented_saas_services(self):
+        for marker in ("pas encore un compte SaaS", "comptes multi-utilisateurs",
+                       "publication connectée", "ne prétend pas lancer une génération IA"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker.lower(), self.html.lower())
+
+    def test_pwa_manifest_and_service_worker_are_registered(self):
+        self.assertIn('rel="manifest" href="/manifest.webmanifest"', self.html)
+        manifest = json.loads((ROOT / "manifest.webmanifest").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["name"], "Clipo Studio")
+        self.assertEqual(manifest["start_url"], "/")
+        self.assertTrue((ROOT / "sw.js").exists())
+        self.assertTrue((ROOT / "assets" / "clipo-icon.svg").exists())
+
+    def test_javascript_syntax(self):
+        scripts = re.findall(r"<script>(.*?)</script>", self.html, flags=re.DOTALL)
+        self.assertEqual(len(scripts), 1)
+        result = subprocess.run(["node", "--check", "-"], input=scripts[0],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_product_nomenclature_and_release_gates_exist(self):
+        doc = (ROOT / "docs" / "CLIPO_PRODUCT_ARCHITECTURE.md").read_text(encoding="utf-8")
+        for marker in ("Workspace", "Render job", "Artifact", "Usage ledger",
+                       "Security and commercialization gates", "Acceptance policy"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, doc)
+
+if __name__ == "__main__":
+    unittest.main()
