@@ -113,7 +113,7 @@ class VoicePacingTests(unittest.TestCase):
                 self.assertEqual(master.getframerate(), 1000)
                 self.assertEqual(master.getnframes(), 7500)
                 frames = master.readframes(master.getnframes())
-            self.assertEqual(frames[-3000:], b"\\x00" * 3000)
+            self.assertEqual(frames[-3000:], b"\x00 * 3000)
 
     def test_invalid_final_cta_hold_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
