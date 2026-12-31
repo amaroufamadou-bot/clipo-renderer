@@ -796,13 +796,13 @@ def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=FINA
  # Validate spoken cadence only. A deliberate silent end-card hold is not speech
  # and must never make a correct narration fail its WPM gate.
  try:
-  words=int(word_count); seconds=float(duration); hold=float(hold_seconds)
+  words=int(word_count); seconds=float(duration); hold=float(hold_seconds); total=float(max_total_seconds)
  except (TypeError,ValueError,OverflowError):
   return False
- if words<=0 or not math.isfinite(seconds) or not math.isfinite(hold) or seconds<=0 or hold<0:
+ if words<=0 or not math.isfinite(seconds) or not math.isfinite(hold) or not math.isfinite(total) or seconds<=0 or hold<0 or total<=0:
   return False
- if seconds+hold>max_total_seconds: return False
- return narration_pace_is_acceptable(words*60.0/seconds,min_wpm=minimum_native_wpm_for_duration(words,max_total_seconds,hold))
+ if seconds+hold>total: return False
+ return narration_pace_is_acceptable(words*60.0/seconds,min_wpm=minimum_native_wpm_for_duration(words,total,hold))
 
 def scene_narration_pace_is_acceptable(segments,durations,min_wpm=39,max_wpm=186):
  if not isinstance(segments,(list,tuple)) or not segments or len(segments)!=len(durations):
