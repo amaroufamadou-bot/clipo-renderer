@@ -15,7 +15,7 @@ Clipo is a product in its own right. Wealth Factory, Ranked Arena and Léo & Mia
 |---|---|---|---|
 | Overview | Vue d'ensemble | Workspace activity and entry points | Live counters and recent activity; cloud-backed projects when signed in |
 | Creation | Créer une vidéo | Capture a structured production brief | Validated form; brief and scene data sync to the authenticated workspace |
-| Studio | Studio de montage | Scene ordering, preview and subtitle handling | Storyboard syncs to cloud; SRT/VTT import/export; no multitrack timeline yet |
+| Studio | Studio de montage | Scene ordering, preview and subtitle handling | Editable scene narration, duration (1–180 s), visual intent, transition, duplicate/delete/reorder; SRT/VTT import/export; local music-track preview with gain control and video playback sync. Audio mix and scene edits are persisted in the brief, but not yet passed into a cloud MP4 render. |
 | Projects | Projets & séries | Organize channels, brands and recurring formats | Local project records |
 | Library | Bibliothèque média | Store and inspect user media | Private workspace bucket upload and signed preview when connected; IndexedDB fallback locally |
 | Calendar | Calendrier éditorial | Plan content ideas | Local calendar records |
@@ -93,7 +93,7 @@ Release: id, artifact_id, platform, destination_id, privacy, scheduled_at, state
 - **Billing/usage service**: entitlement checks, usage ledger, invoices and cancellation.
 - **Observability**: job history, error codes, retries, latency and resource accounting.
 
-The current branch implements email/password identity, workspace creation, cloud persistence for projects/videos/briefs/scenes, and private media storage through Supabase RLS and Storage. `/api/config` returns only the public Supabase URL and publishable key; no service-role key or GitHub credential is sent to the browser. The app does not yet expose invitation/role-management screens, billing, platform OAuth or cloud rendering. The database RPC for cloud rendering intentionally rejects cloud jobs until the renderer bridge is secured. The old `/api/queue` endpoint is a restricted GitHub Actions bridge, not a complete multi-user SaaS API; it must not be exposed as such.
+The current branch implements email/password identity, workspace creation, cloud persistence for projects/videos/briefs/scenes, and private media storage through Supabase RLS and Storage. `/api/config` returns only the public Supabase URL and publishable key; no service-role key or GitHub credential is sent to the browser. The app does not yet expose invitation/role-management screens, billing, platform OAuth or cloud rendering. The database RPC for cloud rendering intentionally rejects cloud jobs until the renderer bridge is secured. The source-research API now retrieves up to three HTTPS pages from an explicit institutional-domain allowlist, labels snapshots as not fact-checked, and requires reviewed claims to cite an exact retrieved URL. Script drafting offers three deterministic hook structures and stores the selected hook. The old `/api/queue` endpoint is a restricted GitHub Actions bridge, not a complete multi-user SaaS API; it must not be exposed as such.
 
 ## 7. Security and commercialization gates
 
