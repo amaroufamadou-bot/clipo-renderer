@@ -9,14 +9,13 @@ permissions:
   actions: read
   issues: write
 
-concurrency:
-  # Serialize CPU-heavy Wealth Factory renders; never kill a render midway.
-  group: wealth-factory-render-queue
-  cancel-in-progress: false
-
 jobs:
   render-and-verify:
     if: github.event.issue.user.login == 'amaroufamadou-bot' && startsWith(github.event.issue.title, '[WF-SAVINGS-RENDER]')
+    concurrency:
+      # Only matching production jobs enter the shared queue; unrelated issue events skip immediately.
+      group: wealth-factory-render-queue
+      cancel-in-progress: false
     name: Render and verify on GitHub-hosted runner
     runs-on: ubuntu-latest
     timeout-minutes: 60
