@@ -174,5 +174,27 @@ if (setAssetProject("clip-1","leo") || state.assets[0].project !== "ranked") pro
             self.assertEqual(result.returncode, 0, result.stderr)
 
 
+    def test_workspace_state_migrates_legacy_data_to_current_schema(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        start = html.index("const WORKSPACE_SCHEMA_VERSION")
+        end = html.index("\\nlet storedWorkspace", start)
+        helpers = html[start:end]
+        script = helpers + r'''
+const legacy = loadWorkspaceState(JSON.stringify({assets:[{id:"old-media"}],notes:"keep",checks:{0:true},scenes:[{title:"Hook",time:"00:00"}]}));
+if (legacy.schemaVersion !== 3) process.exit(1);
+if (legacy.assets.length !== 1 || legacy.assets[0].id !== "old-media") process.exit(2);
+if (legacy.notes !== "keep" || legacy.scenes[0].title !== "Hook") process.exit(3);
+const current = loadWorkspaceState(JSON.stringify({schemaVersion:3,assets:[],notes:"current"}));
+if (current.schemaVersion !== 3 || current.notes !== "current") process.exit(4);
+const future = loadWorkspaceState(JSON.stringify({schemaVersion:99,assets:[{id:"future"}]}));
+if (future.schemaVersion !== 3 || future.assets.length !== 0) process.exit(5);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "workspace-migration-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
