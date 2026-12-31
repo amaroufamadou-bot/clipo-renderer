@@ -126,6 +126,35 @@ if (!Array.isArray(sanitized.assets) || Object.keys(sanitized.checks).length || 
             result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_library_exposes_project_assignment_for_each_asset(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-asset-project=', html)
+        self.assertIn('Affecter ', html)
+        self.assertIn('document.addEventListener("change"', html)
+
+    def test_asset_project_reassignment_is_validated_and_rolls_back_on_save_failure(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        start = html.index("function setAssetProject")
+        end = html.index("\\nfunction assetRow", start)
+        helper = html[start:end]
+        script = r'''
+const PROJECTS = [{id:"wealth"},{id:"ranked"},{id:"leo"}];
+const state = {assets:[{id:"clip-1",project:"wealth"}]};
+let saveAllowed = true;
+function save(){return saveAllowed}
+''' + helper + r'''
+if (!setAssetProject("clip-1","ranked") || state.assets[0].project !== "ranked") process.exit(1);
+if (setAssetProject("clip-1","unknown") || state.assets[0].project !== "ranked") process.exit(2);
+if (setAssetProject("missing","leo")) process.exit(3);
+saveAllowed = false;
+if (setAssetProject("clip-1","leo") || state.assets[0].project !== "ranked") process.exit(4);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "asset-project-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_dashboard_javascript_passes_node_syntax_check(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
