@@ -25,7 +25,7 @@ def main():
             if line:
                 voice="fr+m3" if speaker=="Léo" else "fr+f3"
                 raw=tmp/f"voice-{i}.wav"; clean=tmp/f"voice-{i}-processed.wav"
-                run([espeak,"-v",voice,"-s","132","-a","165","-p","38" if speaker=="Léo" else "52","-w",str(raw),line])
+                run([espeak,"-v",voice,"-s","158","-a","165","-p","38" if speaker=="Léo" else "52","-w",str(raw),line])
                 # Gentle pitch weight, restrained saturation and a short eerie room tail.
                 shifted_rate=22920 if speaker=="Léo" else 23640
                 run([ffmpeg,"-y","-loglevel","error","-i",str(raw),"-af",
