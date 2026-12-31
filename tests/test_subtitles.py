@@ -2,10 +2,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from render import ass_stamp, write_ass_subtitles
+from render import ass_stamp, subtitle_timeline_durations, write_ass_subtitles
 
 
 class NativeSubtitleTests(unittest.TestCase):
+
+    def test_subtitle_timeline_does_not_double_count_visual_crossfades(self):
+        clip_durations = [1.12, 1.24, 1.12]
+        timeline = subtitle_timeline_durations(clip_durations, transition=0.24)
+        self.assertEqual(timeline, [1.0, 1.0, 1.0])
+        self.assertAlmostEqual(sum(timeline), 3.0)
+
     def test_ass_timestamp_uses_centiseconds(self):
         self.assertEqual(ass_stamp("00:00:02,349"), "0:00:02.34")
 
