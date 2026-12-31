@@ -162,6 +162,59 @@ def probe(path: Path) -> dict:
             "height": int(video["height"]), "video_codec": video["codec_name"], "audio_codec": audio["codec_name"]}
 
 
+def write_vtt(srt_path: Path, output_path: Path) -> int:
+    raw = srt_path.read_text(encoding="utf-8-sig").strip()
+    blocks = re.split(r"\n\s*\n", raw) if raw else []
+    cues = []
+    for block in blocks:
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        timing = next((line for line in lines if "-->" in line), None)
+        if not timing:
+            continue
+        cues.append("\n".join([timing.replace(",", "."), *[line for line in lines if line != timing and not line.isdigit()]]))
+    output_path.write_text("WEBVTT\n\n" + "\n\n".join(cues) + "\n", encoding="utf-8")
+    return len(cues)
+
+
+def write_chapters(chapters: list[dict], output_path: Path) -> None:
+    def clock(seconds: float) -> str:
+        value = max(0, int(seconds))
+        hours, remainder = divmod(value, 3600)
+        minutes, seconds_part = divmod(remainder, 60)
+        return f"{hours:02d}:{minutes:02d}:{seconds_part:02d}"
+    lines = [f"{clock(item['start_seconds'])} {item['title']}" for item in chapters]
+    output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def create_contact_sheet(scene_paths: list[Path], output_path: Path, title: str) -> None:
+    if not scene_paths:
+        raise ValueError("Contact sheet requires at least one scene image.")
+    columns, thumb_w, thumb_h, row_h = 3, 600, 338, 390
+    rows = math.ceil(len(scene_paths) / columns)
+    sheet = Image.new("RGB", (columns * 620, rows * row_h + 100), "#101722")
+    draw = ImageDraw.Draw(sheet)
+    title_font = ImageFont.truetype(str(font_path(True)), 34)
+    label_font = ImageFont.truetype(str(font_path(True)), 20)
+    draw.text((40, 28), "CLIPO LONG-FORM QA  /  " + title[:70], font=title_font, fill="#f3f5f8")
+    for index, scene_path in enumerate(scene_paths):
+        x = 20 + (index % columns) * 620
+        y = 90 + (index // columns) * row_h
+        image = Image.open(scene_path).convert("RGB")
+        image.thumbnail((thumb_w, thumb_h))
+        sheet.paste(image, (x, y))
+        draw.text((x, y + thumb_h + 8), f"SCÈNE {index + 1:02d}", font=label_font, fill="#a6cfc9")
+    sheet.save(output_path, quality=88, optimize=True)
+
+
+def sha256(path: Path) -> str:
+    import hashlib
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def render(title: str, script_path: Path, output: Path, music_path: Path | None = None,
            visual_style: str = "editorial", voice_direction: str = "documentary") -> dict:
     if visual_style not in {"editorial", "illustration", "archive", "storytelling", "minimal"}:
@@ -246,14 +299,38 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
         raise RuntimeError(f"Rendered duration must be 3–10 minutes; got {media['duration_seconds']:.1f}s.")
     subprocess.run(["ffmpeg", "-v", "error", "-i", str(final), "-f", "null", "-"], check=True,
                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    vtt = output / "subtitles.vtt"
+    subtitle_cue_count = write_vtt(srt, vtt)
+    chapters_file = output / "chapters.txt"
+    write_chapters(chapter_records, chapters_file)
+    contact_sheet = output / "verification-contact-sheet.jpg"
+    scene_images = [work / f"scene-{idx:03d}.png" for idx in range(1, len(scenes) + 1)]
+    create_contact_sheet(scene_images, contact_sheet, title)
     metadata = {"title": title, "format": "long-form", "aspect_ratio": "16:9", "resolution": "1920x1080",
                 "duration_seconds": round(media["duration_seconds"], 3), "word_count": total_words,
                 "chapters": chapter_records, "scenes": len(scenes), "voice": "VoxCPM2 French; native speed; no time-stretch",
-                "voice_direction": voice_direction, "visual_style": visual_style,
+                "voice_direction": voice_direction, "visual_style": visual_style,\n                "subtitle_cues": subtitle_cue_count, "chapters_file": chapters_file.name,\n                "contact_sheet": contact_sheet.name,
                 "voice_wpm_range": "125–150", "subtitles": "SRT burned in and delivered separately",
                 "music": "user-supplied licensed file" if music_path else "none", "upload_status": "NOT_UPLOADED",
                 "human_review_required": True, **media}
-    (output / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    metadata_path = output / "metadata.json"
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    verification = {
+        "status": "PASS", "human_review_required": True, "video_sha256": sha256(final),
+        "metadata_sha256": sha256(metadata_path), "duration_seconds": round(media["duration_seconds"], 3),
+        "resolution": f"{WIDTH}x{HEIGHT}", "video_codec": media["video_codec"], "audio_codec": media["audio_codec"],
+        "checks": {"video_stream": True, "audio_stream": True, "full_decode": True,
+                   "duration_3_to_10_minutes": True, "narration_wpm_125_to_150": True,
+                   "subtitles_burned_in": True, "subtitle_sidecars": ["srt", "vtt"],
+                   "chapter_markers": True, "visual_contact_sheet": True},
+        "publication_status": "NOT_PUBLISHED"
+    }
+    (output / "verification-report.json").write_text(json.dumps(verification, ensure_ascii=False, indent=2), encoding="utf-8")
+    (output / "approval.json").write_text(json.dumps({
+        "approved": False, "reviewer": None, "reviewed_at": None, "privacy_status": "private",
+        "video_sha256": verification["video_sha256"], "metadata_sha256": verification["metadata_sha256"],
+        "note": "Human review required. This file is intentionally unapproved."
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(metadata, ensure_ascii=False, indent=2))
     return metadata
 
