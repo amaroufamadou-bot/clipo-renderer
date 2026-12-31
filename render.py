@@ -723,6 +723,19 @@ def ensure_curve_sequence(folder, seed=1):
 
 _VOXCPM_MODEL = None
 
+VOICE_DIRECTION_PROMPTS = {
+ "documentary": "(Voix de narrateur français professionnel, masculine, chaleureuse et naturelle. Débit conversationnel documentaire régulier, cible 135 à 145 mots par minute. Prononcer clairement sans traîner les syllabes, sans accélérer en fin de phrase. Liaisons naturelles, respiration brève aux ponctuations, intonation vivante et sobre. Garder exactement le même timbre.) ",
+ "pedagogical": "(Narration française pédagogique, voix masculine chaleureuse et accessible. Expliquer avec clarté, articulation nette, rythme conversationnel proche de 140 mots par minute. Marquer les idées importantes sans ton professoral, pauses courtes et naturelles. Garder exactement le même timbre.) ",
+ "dynamic": "(Narrateur français professionnel, voix masculine chaleureuse et énergique sans agressivité. Débit vivant et régulier proche de 145 mots par minute, articulation précise, intonation engageante, phrases fluides et pauses brèves. Ne pas crier ni accélérer artificiellement. Garder exactement le même timbre.) ",
+ "neutral": "(Voix masculine française naturelle, narration neutre et professionnelle. Diction précise, débit régulier proche de 140 mots par minute, intonation sobre, pauses naturelles à la ponctuation, sans emphase excessive ni monotonie. Garder exactement le même timbre.) ",
+}
+
+def voice_direction_prompt(direction=None):
+ direction = str(direction or os.environ.get("CLIPO_VOICE_DIRECTION", "documentary")).strip().lower()
+ if direction not in VOICE_DIRECTION_PROMPTS:
+  raise ValueError("Unsupported French voice direction: " + direction)
+ return VOICE_DIRECTION_PROMPTS[direction]
+
 def load_voxcpm_model():
  # Load the approved original French narrator once per render process.
  global _VOXCPM_MODEL
@@ -811,23 +824,7 @@ def synthesize(text,target,chunks=None):
  if not chunks or sum(count_narration_words(chunk) for chunk in chunks)!=total_words:
   raise ValueError("Narration chunks must preserve every source word exactly once.")
  model=load_voxcpm_model()
- controls=[
-  "(Voix de narrateur français professionnel, masculine, chaleureuse et naturelle. Débit conversationnel documentaire régulier, cible 135 à 145 mots par minute. Prononcer clairement sans traîner les syllabes, sans accélérer en fin de phrase. Liaisons naturelles, respiration brève aux ponctuations, intonation vivante et sobre. Garder exactement le même timbre.) ",
-  "(Narration française de vulgarisation, voix masculine mature et posée. Parler à un rythme naturel et intelligible, environ 140 mots par minute. Ne pas lire vite, ne pas ralentir artificiellement, ne pas étirer les voyelles. Faire de courtes pauses uniquement à la ponctuation. Diction nette, phrasé fluide et expressif.) ",
-  "(Narrateur documentaire français, voix grave médium, chaleureuse, articulation précise. Cadence modérée et constante proche de 140 mots par minute. Chaque phrase doit rester liée et fluide, avec une respiration courte après les points. Ni débit précipité ni lenteur théâtrale. Timbre stable.) ",
-  "(Voix masculine française naturelle, narration pédagogique professionnelle. Débit clair autour de 145 mots par minute, rythme humain régulier, consonnes nettes, voyelles non étirées, pauses courtes aux signes de ponctuation. Ton confiant, accessible et légèrement expressif.) ",
-  "(Narrateur français de documentaire, ton calme mais dynamique. Cadence de parole cible 135 à 145 mots par minute. Enchaîner les phrases naturellement, marquer les virgules et les points par de brèves respirations, sans accélérer ni ralentir la voix.) ",
-  "(Voix masculine française chaleureuse, narration fluide, diction précise. Rythme moyen d'environ 140 mots par minute, naturel et constant. Éviter les silences longs, les syllabes étirées et le ton monotone. Conserver la même identité vocale.) ",
-   "(Narrateur français professionnel, voix posée et articulée. Cadence mesurée de 140 à 150 mots par minute, sans ralentissement mécanique. Finir chaque phrase, respirer brièvement aux points et marquer les virgules naturellement. Énergie chaleureuse.) ",
-   "(Voix masculine française de documentaire, débit modéré autour de 145 mots par minute. Ne pas précipiter les groupes de mots. Fins de phrases nettes, courte respiration naturelle après chaque point. Ton vivant et crédible.) ",
-   "(Narration française claire, voix grave médium et chaleureuse. Rythme lent-normal, 140 à 150 mots par minute, articulation complète, pas de syllabes avalées. Laisser la ponctuation guider les respirations.) ",
-   "(Narrateur français de vulgarisation, cadence humaine confortable autour de 145 mots par minute. Détacher les idées importantes, finir les phrases avant d’enchaîner, respirations naturelles. Ne pas accélérer sur la conclusion.) ",
-   "(Voix masculine française naturelle, rythme stable et intelligible de 140 à 150 mots par minute. Prononcer chaque mot clairement, garder les voyelles naturelles, marquer légèrement les points et virgules, sans effet dramatique.) ",
-   "(Narrateur documentaire français, timbre stable et chaleureux. Débit conversationnel modéré proche de 145 mots par minute. Une idée à la fois, ponctuation respectée, articulation précise et énergie discrète.) ",
- ]
- # Keep one identical voice-direction prompt across every sentence; only the
- # deterministic native sampling seed varies when auditioning cadence.
- controls=[controls[0]]*6
+ controls=[voice_direction_prompt()]*6
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
  assembled=[]; durations=[]; accepted_rates=[]; failures=[]
