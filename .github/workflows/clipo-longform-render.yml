@@ -127,7 +127,12 @@ jobs:
           path: |
             output/longform/clipo-longform.mp4
             output/longform/subtitles.srt
+            output/longform/subtitles.vtt
+            output/longform/chapters.txt
             output/longform/metadata.json
+            output/longform/verification-report.json
+            output/longform/verification-contact-sheet.jpg
+            output/longform/approval.json
           if-no-files-found: error
           retention-days: 7
 
