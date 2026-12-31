@@ -812,9 +812,9 @@ def synthesize(text,target,chunks=None):
   raise ValueError("Narration chunks must preserve every source word exactly once.")
  model=load_voxcpm_model()
  controls=[
-  "(Narrateur français masculin, voix grave médium chaleureuse et naturelle. Débit posé, lent et régulier, environ 145 à 155 mots par minute. Articulation française métropolitaine nette, phrases liées, respiration brève et naturelle entre les phrases. Ne jamais précipiter les mots. Ton documentaire calme, vivant et rassurant. Garder la même identité vocale et la même hauteur de voix.) ",
-  "(Voix masculine française de documentaire, mature et chaleureuse. Rythme tranquille, mesuré et constant, autour de 150 mots par minute. Prendre le temps de prononcer chaque mot clairement. Laisser respirer les fins de phrases, sans pauses mécaniques ni accélération. Intonation expressive mais sobre, timbre stable.) ",
-  "(Narrateur français professionnel, voix posée et confiante. Parler à un rythme délibéré et facile à suivre, près de 150 mots par minute. Donner aux idées importantes le temps d'être comprises. Diction claire, liaison naturelle des mots, respirations courtes aux ponctuations, aucune précipitation.) ",
+  "(Narrateur français masculin, voix grave médium chaleureuse et naturelle. Débit très posé, environ 105 à 115 mots par minute, sans étirer artificiellement les syllabes. Articulation française métropolitaine nette, phrases liées, respiration brève et naturelle entre les phrases. Ne jamais précipiter les mots. Ton documentaire calme, vivant et rassurant. Garder la même identité vocale et la même hauteur de voix.) ",
+  "(Voix masculine française de documentaire, mature et chaleureuse. Rythme lent, mesuré et constant, autour de 110 mots par minute. Prendre le temps de prononcer chaque mot clairement, sans parler de façon robotique. Laisser respirer les fins de phrases, sans pauses mécaniques ni accélération. Intonation expressive mais sobre, timbre stable.) ",
+  "(Narrateur français professionnel, voix posée et confiante. Parler délibérément à un rythme tranquille, proche de 105 à 115 mots par minute. Donner aux idées importantes le temps d'être comprises. Diction claire, liaison naturelle des mots, respirations courtes aux ponctuations, aucune précipitation.) ",
  ]
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
