@@ -1,3 +1,23 @@
+# Clipo — plateforme de production vidéo
+
+Clipo is the product layer for a French-first faceless-video studio. The root entry point is the Clipo Studio web app; the rendering pipelines below are production engines used by the workspace, not the entire product.
+
+- **Open the app**: root route (PWA-ready local-first alpha).
+- **Product architecture and nomenclature**: [docs/CLIPO_PRODUCT_ARCHITECTURE.md](docs/CLIPO_PRODUCT_ARCHITECTURE.md).
+- **Product requirements and commercial gates**: [docs/COMMERCIAL_PRODUCT_REQUIREMENTS.md](docs/COMMERCIAL_PRODUCT_REQUIREMENTS.md).
+- **Current feature parity audit**: [FACeless_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md).
+- **Product foundation pull request**: https://github.com/amaroufamadou-bot/clipo-renderer/pull/95
+
+## Product status — M1 cloud foundation (branch under review)
+
+The web app now includes email/password sign-up and sign-in, automatic workspace creation, cloud persistence for projects, video briefs and storyboard scenes, and private media uploads with signed previews. The existing browser-local mode remains available when the cloud is not configured. Local media is kept separate from private workspace media.
+
+The cloud integration is being validated on the `clipo-saas-shell` branch and is **not yet merged or promoted to production**. The production alias still points to the repository's main branch. The current implementation does not yet include team invitation/role-management screens, cloud rendering, a multi-track timeline, billing or publishing OAuth. The database's cloud-render RPC deliberately rejects cloud jobs until a secure renderer is connected. Do not market these future capabilities as available.
+
+The Lovable Cloud database has row-level security enabled on all 30 public tables, and both `media` and `artifacts` storage buckets are private. The web client receives only the Supabase URL and publishable key through `/api/config`; no service-role key or GitHub credential is exposed. GitHub Actions remains the renderer; server-side orchestration, quotas, observability and artifact delivery still need implementation and end-to-end tests.
+
+---
+
 # Wealth Factory — GitHub-hosted video production
 
 This repository is the **Wealth Factory production project** within the wider Clipo multi-project portfolio. Clipo also includes **Ranked Arena** and **Léo & Mia** as separate production projects. They share engineering practices only; their brands, characters, scripts, voices and assets stay separate.

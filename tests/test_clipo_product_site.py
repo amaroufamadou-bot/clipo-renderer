@@ -1,0 +1,101 @@
+import json
+import re
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+class ClipoProductSiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
+
+    def test_product_information_architecture_is_present(self):
+        for label in ("Vue d'ensemble", "Créer une vidéo", "Studio de montage",
+                      "Projets & séries", "Bibliothèque média", "Calendrier éditorial",
+                      "Publication", "Paramètres"):
+            with self.subTest(label=label):
+                self.assertIn(label, self.html)
+
+    def test_core_workflows_have_real_interaction_handlers(self):
+        for marker in ('addEventListener("submit"', 'addEventListener("change"',
+                       'addEventListener("click"', "indexedDB.open",
+                       "createObjectURL", "exportSrt", "importSrt"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
+    def test_product_is_honest_about_unimplemented_saas_services(self):
+        for marker in ("les médias restent locaux", "paiement",
+                       "publication connectée", "la génération et le rendu cloud ne sont pas encore raccordés"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker.lower(), self.html.lower())
+
+    def test_pwa_manifest_and_service_worker_are_registered(self):
+        self.assertIn('rel="manifest" href="/manifest.webmanifest"', self.html)
+        manifest = json.loads((ROOT / "manifest.webmanifest").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["name"], "Clipo Studio")
+        self.assertEqual(manifest["start_url"], "/")
+        self.assertTrue((ROOT / "sw.js").exists())
+        self.assertTrue((ROOT / "assets" / "clipo-icon.svg").exists())
+
+    def test_javascript_syntax(self):
+        scripts = re.findall(r"<script>(.*?)</script>", self.html, flags=re.DOTALL)
+        self.assertEqual(len(scripts), 1)
+        result = subprocess.run(["node", "--check", "-"], input=scripts[0],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_cloud_auth_and_workspace_sync_are_wired(self):
+        for marker in ("signInWithPassword", "auth.signUp", "create_workspace",
+                       "syncCloudState", "workspace_members", "briefs", "scenes",
+                       'storage.from("media").upload', "createSignedUrl"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
+    def test_runtime_config_exposes_only_the_public_supabase_key(self):
+        api = (ROOT / "api" / "config.js").read_text(encoding="utf-8")
+        self.assertIn("SUPABASE_URL", api)
+        self.assertIn("SUPABASE_PUBLISHABLE_KEY", api)
+        self.assertIn("sb_publishable_", api)
+        self.assertNotIn("SERVICE_ROLE", api.upper())
+        self.assertNotIn("SUPABASE_SERVICE_KEY", api)
+        self.assertIn('req.method !== "GET"', api)
+        self.assertIn('Cache-Control', api)
+
+    def test_runtime_config_handler_returns_only_public_values(self):
+        script = r"""
+const handler = require('./api/config.js');
+process.env.SUPABASE_URL = 'https://example.supabase.co';
+process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
+const res = {
+  headers: {}, setHeader(k, v) { this.headers[k] = v; },
+  status(code) { this.code = code; return this; },
+  json(body) { this.body = body; return this; }
+};
+handler({ method: 'GET' }, res);
+if (res.code !== 200 || Object.keys(res.body).sort().join(',') !== 'publishableKey,url') process.exit(1);
+if (res.body.publishableKey !== 'sb_publishable_test') process.exit(2);
+const denied = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; }, setHeader() {} };
+handler({ method: 'POST' }, denied);
+if (denied.code !== 405) process.exit(3);
+"""
+        result = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_module_bootstrap_javascript_syntax(self):
+        scripts = re.findall(r'<script type="module">(.*?)</script>', self.html, flags=re.DOTALL)
+        self.assertEqual(len(scripts), 1)
+        result = subprocess.run(["node", "--check", "--input-type=module", "-"],
+                                input=scripts[0], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_product_nomenclature_and_release_gates_exist(self):
+        doc = (ROOT / "docs" / "CLIPO_PRODUCT_ARCHITECTURE.md").read_text(encoding="utf-8")
+        for marker in ("Workspace", "Render job", "Artifact", "Usage ledger",
+                       "Security and commercialization gates", "Acceptance policy"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, doc)
+
+if __name__ == "__main__":
+    unittest.main()
