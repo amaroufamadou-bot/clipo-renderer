@@ -88,7 +88,7 @@ class VoicePacingTests(unittest.TestCase):
 
     def test_voxcpm_attempts_use_adaptive_native_token_budgets(self):
         self.assertEqual([voice_min_tokens_for_attempt(45, i) for i in range(1, 7)],
-                         [28, 30, 31, 33, 34, 35])
+                         [90, 95, 100, 104, 108, 113])
         self.assertGreater(voice_min_tokens_for_attempt(100, 1), voice_min_tokens_for_attempt(45, 1))
         with self.assertRaises(ValueError):
             voice_min_tokens_for_attempt(45, 0)
