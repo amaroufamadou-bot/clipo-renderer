@@ -68,7 +68,6 @@ class VoicePacingTests(unittest.TestCase):
     def test_native_narration_pace_gate_rejects_rushed_or_invalid_candidates(self):
         self.assertTrue(narration_pace_is_acceptable(145))
         self.assertTrue(narration_pace_is_acceptable(135))
-        self.assertTrue(narration_pace_is_acceptable(150))
         self.assertTrue(narration_pace_is_acceptable(125))
         self.assertTrue(narration_pace_is_acceptable(150))
         self.assertFalse(narration_pace_is_acceptable(150.1))
