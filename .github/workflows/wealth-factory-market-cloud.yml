@@ -11,9 +11,9 @@ permissions:
 
 concurrency:
   # Isolate each immutable commit so a stale runner cannot hold up the next verified render.
-  group: wealth-factory-market-${{ github.event.issue.number }}
+  group: wealth-factory-render-queue
   # A newer explicitly requested episode supersedes an obsolete render still holding the runner.
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   render-and-verify:
