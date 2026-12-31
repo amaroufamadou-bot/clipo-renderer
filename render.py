@@ -1042,7 +1042,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
  Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
 
-def assemble_segment_wavs(paths,target,final_hold_seconds=1.5):
+def assemble_segment_wavs(paths,target,final_hold_seconds=FINAL_HOLD_SECONDS):
  if not paths: raise RuntimeError("No native narration segments to assemble.")
  with wave.open(str(paths[0]),"rb") as first:
   params=first.getparams(); frames=[first.readframes(first.getnframes())]
