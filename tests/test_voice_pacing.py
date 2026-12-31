@@ -94,6 +94,13 @@ class VoicePacingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             voice_min_tokens_for_attempt(0, 1)
 
+    def test_synthesis_stops_after_first_compliant_native_take(self):
+        source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
+        self.assertIn("if narration_pace_is_acceptable(wpm):", source)
+        self.assertIn("best_candidate=candidate; best_rate=wpm", source)
+        self.assertIn("break\\n    except Exception as exc:", source)
+        self.assertNotIn("132<=wpm<=142", source)
+
     def test_unknown_voice_direction_fails_closed(self):
         with self.assertRaises(ValueError):
             voice_direction_prompt("celebrity-clone")
