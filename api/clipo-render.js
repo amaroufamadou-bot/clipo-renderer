@@ -9,7 +9,7 @@ function send(res, status, body) {
 function wordCount(value) {
   return (String(value || "").match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
 }
-function validateBrief(brief) {
+function validateBrief(brief, workspaceId) {
   if (!brief || typeof brief !== "object" || Array.isArray(brief) || brief.clipoExportVersion !== 1) return "Export Clipo Studio version 1 attendu.";
   if (brief.format !== "short") return "Le moteur cloud accepte actuellement les formats Short uniquement.";
   if (typeof brief.title !== "string" || !brief.title.trim() || brief.title.length > 100) return "Titre requis (100 caractères maximum).";
@@ -26,7 +26,13 @@ function validateBrief(brief) {
     if (scene.duration !== undefined && scene.duration !== null && (!Number.isFinite(Number(scene.duration)) || Number(scene.duration) < 1 || Number(scene.duration) > 180)) return "Durée invalide pour la scène " + (index + 1) + ".";
   }
   if (wordCount(brief.hook + " " + brief.scenes.map(x => x.text).join(" ") + " " + brief.cta) < 30) return "Le script doit contenir au moins 30 mots.";
-  if (brief.musicAsset) return "Le transfert de fichier musical vers le moteur cloud n'est pas encore disponible. Retire la piste musicale pour lancer ce rendu.";
+  if (brief.musicAsset !== null && brief.musicAsset !== undefined) {
+    const asset = brief.musicAsset;
+    const allowedAudio = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/ogg", "audio/flac"];
+    const safePath = typeof asset.storagePath === "string" && new RegExp("^" + workspaceId + "/[0-9a-f-]{36}/[0-9a-f-]{36}-[A-Za-z0-9._-]{1,100}$", "i").test(asset.storagePath);
+    if (!safePath || typeof asset.mimeType !== "string" || !allowedAudio.includes(asset.mimeType.toLowerCase())) return "La piste doit être un fichier audio du workspace stocké dans la bibliothèque cloud.";
+    if (!Number.isSafeInteger(Number(asset.size)) || Number(asset.size) < 1 || Number(asset.size) > 20 * 1024 * 1024) return "La piste musicale doit peser 20 Mo maximum.";
+  }
   const gain = Number(brief.audioMix && brief.audioMix.musicGain !== undefined ? brief.audioMix.musicGain : 12);
   if (!Number.isFinite(gain) || gain < 0 || gain > 35) return "Volume musical hors limites.";
   if (typeof brief.subtitles !== "string" || brief.subtitles.length > 500000) return "Sous-titres invalides.";
@@ -60,7 +66,7 @@ module.exports = async function handler(req, res) {
   if (typeof workspaceId !== "string" || !/^[0-9a-f-]{36}$/i.test(workspaceId) || typeof projectId !== "string" || !/^[0-9a-f-]{36}$/i.test(projectId)) {
     return send(res, 400, { error: "Espace de travail ou projet invalide." });
   }
-  const validationError = validateBrief(brief);
+  const validationError = validateBrief(brief, workspaceId);
   if (validationError) return send(res, 400, { error: validationError });
   const briefJson = JSON.stringify(brief);
   if (Buffer.byteLength(briefJson, "utf8") > MAX_BRIEF_BYTES) return send(res, 413, { error: "Brief trop volumineux (60 Ko maximum)." });
@@ -76,10 +82,26 @@ module.exports = async function handler(req, res) {
     const projects = await supabaseRequest(projectUrl, publishableKey, accessToken);
     if (!Array.isArray(projects) || !projects.length) return send(res, 404, { error: "Projet introuvable dans cet espace de travail." });
 
+    if (brief.musicAsset) {
+      const storagePath = brief.musicAsset.storagePath.split("/").map(encodeURIComponent).join("/");
+      const signedResponse = await fetch(base + "/storage/v1/object/sign/media/" + storagePath, {
+        method: "POST",
+        headers: { apikey: publishableKey, Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ expiresIn: 7200 })
+      });
+      if (!signedResponse.ok) return send(res, 403, { error: "Impossible de créer un lien temporaire pour cette piste audio. Vérifie que le fichier appartient à ton workspace." });
+      const signed = await signedResponse.json();
+      const signedUrl = new URL(signed.signedURL || signed.signedUrl || "", base);
+      if (signedUrl.origin !== new URL(base).origin || !signedUrl.pathname.includes("/storage/v1/object/sign/media/")) return send(res, 502, { error: "Lien de stockage signé invalide." });
+      brief.musicAsset.signedUrl = signedUrl.toString();
+    }
+    const finalBriefJson = JSON.stringify(brief);
+    if (Buffer.byteLength(finalBriefJson, "utf8") > MAX_BRIEF_BYTES) return send(res, 413, { error: "Brief trop volumineux après ajout du média." });
+
     const dispatch = await fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
       method: "POST",
       headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + githubToken, "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: BRANCH, inputs: { brief_json: briefJson } })
+      body: JSON.stringify({ ref: BRANCH, inputs: { brief_json: finalBriefJson } })
     });
     if (dispatch.status !== 204) {
       const detail = (await dispatch.text()).slice(0, 400);
