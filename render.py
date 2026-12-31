@@ -61,6 +61,33 @@ def ffmpeg_font_path():
 def font(size,bold=False):
  return ImageFont.truetype(str(font_path(bold)),size)
 def clean(s): return re.sub(r"\s+"," ",s or "").strip()
+def load_clipo_scene_plan():
+ path=os.environ.get("CLIPO_SCENE_PLAN_PATH","").strip()
+ if not path: return []
+ plan=json.loads(Path(path).read_text(encoding="utf-8"))
+ if not isinstance(plan,list) or not plan or len(plan)>80:
+  raise ValueError("Clipo scene plan must be a non-empty list of at most 80 scenes.")
+ normalized=[]
+ for index,scene in enumerate(plan,1):
+  if not isinstance(scene,dict): raise ValueError(f"Clipo scene {index} must be an object.")
+  text_value=clean(scene.get("text") or scene.get("narration") or "")
+  if not text_value or len(text_value)>4000: raise ValueError(f"Clipo scene {index} has missing or oversized narration.")
+  prompt=clean(scene.get("visualPrompt") or scene.get("visual_prompt") or "")
+  if len(prompt)>1000: raise ValueError(f"Clipo scene {index} visual prompt is too long.")
+  transition=str(scene.get("transition") or "cut").strip().lower()
+  if transition not in ("cut","fade","dissolve","slide"): raise ValueError(f"Clipo scene {index} has an unsupported transition.")
+  duration=scene.get("duration")
+  if duration is not None and (isinstance(duration,bool) or not isinstance(duration,(int,float)) or not 1<=float(duration)<=180):
+   raise ValueError(f"Clipo scene {index} duration must be between 1 and 180 seconds.")
+  normalized.append({"text":text_value,"visualPrompt":prompt,"transition":transition,"requestedDuration":float(duration) if duration is not None else None})
+ return normalized
+
+def resolve_music_gain():
+ try: gain=float(os.environ.get("CLIPO_MUSIC_GAIN","0.018"))
+ except (TypeError,ValueError): raise ValueError("CLIPO_MUSIC_GAIN must be numeric.")
+ if not 0.0<=gain<=0.08: raise ValueError("CLIPO_MUSIC_GAIN must be between 0 and 0.08.")
+ return gain
+
 def split_script(script):
  # Keep complete thoughts together. The former 52-55 character limit split
  # French sentences into fragments ("ton mois.", "Sans réserve,") and created
@@ -1015,7 +1042,8 @@ def main():
  curve_dir=work/"curve"
  # Emergency-reserve explainers use their own scene illustrations, not an unrelated growth chart.
  if style!="explainer-2d" and not is_history and not is_savings_topic: make_curve_sequence(curve_dir,seed=len(script))
- beats=split_script(script)
+ scene_plan=load_clipo_scene_plan()
+ beats=[scene["text"] for scene in scene_plan] if scene_plan else split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
  # Synthesize each complete spoken beat separately and time it from its actual native WAV.
  # Subtitle boundaries now follow measured audio, never word-count estimates across a long take.
@@ -1045,7 +1073,8 @@ def main():
  for i,(kind,phrase) in enumerate(segments,1):
   wp=wavs[i-1]; ip=work/f"scene-{i:03d}.jpg"; images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
-  visual_context=title+" "+hook+" "+script
+  scene_spec=scene_plan[i-2] if scene_plan and 2<=i<=len(scene_plan)+1 else {}
+  visual_context=title+" "+hook+" "+(scene_spec.get("visualPrompt") or script)
   video=fetch_licensed_video(phrase,video_dir,i,visual_context) if (style!="explainer-2d" or is_savings_topic) else None
   if video:
    footage_credits.append({k:v for k,v in video.items() if k!="path"})
@@ -1090,7 +1119,7 @@ def main():
   audio_cursor+=dur
   if should_use_motion_scene(style,is_savings_topic,video_path):
    from motion_scene import render_motion_scene
-   render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script)
+   render_motion_scene(clip,wp,phrase,i,total,dur,kind,visual_context)
    clips.append(clip); cursor+=dur-transition
    continue
   # Explanatory scenes get a growing chart bar, animated by FFmpeg at render time.
@@ -1133,7 +1162,8 @@ def main():
  for j in range(1,len(clips)):
   vnext=f"{j}:v"; vout=f"v{j}"
   offset=max(0.0,elapsed-transition)
-  effect=["smoothleft","wipeleft","fade","slideup","circleopen"][j%5]
+  transition_name=scene_plan[j-1]["transition"] if scene_plan and j-1<len(scene_plan) else "dissolve"
+  effect={"cut":"fade","fade":"fade","dissolve":"fade","slide":"slideleft"}[transition_name]
   filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
   vprev=vout; elapsed+=durations[j]-transition
  graph=";".join(filters)
@@ -1141,7 +1171,8 @@ def main():
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
- filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume=0.018[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96[aout]"
+ music_gain=resolve_music_gain()
+ filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume={music_gain:.4f}[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96[aout]"
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  voice_input=["-i",str(full_voice)]
@@ -1159,6 +1190,9 @@ def main():
    "narration_sha256":hashlib.sha256(scene_text.encode("utf-8")).hexdigest(),
    "duration_seconds":round(scene_duration,2),
    "voice_duration_seconds":round(durations[scene_index-1],2),
+   "visual_prompt":(scene_plan[scene_index-2].get("visualPrompt","") if scene_plan and 2<=scene_index<=len(scene_plan)+1 else ""),
+   "requested_duration_seconds":(scene_plan[scene_index-2].get("requestedDuration") if scene_plan and 2<=scene_index<=len(scene_plan)+1 else None),
+   "transition":(scene_plan[scene_index-2].get("transition","cut") if scene_plan and 2<=scene_index<=len(scene_plan)+1 else "dissolve"),
    "visual_type":source_type,
    "source":source_record or ({"file":str(photo_path)} if photo_path else {"description":"Original Wealth Factory animated scene"}),
    "source_visual_file":Path(video_path).relative_to(OUT).as_posix() if video_path else (Path(photo_path).relative_to(OUT).as_posix() if photo_path else Path(images[scene_index-1]).relative_to(OUT).as_posix()),
