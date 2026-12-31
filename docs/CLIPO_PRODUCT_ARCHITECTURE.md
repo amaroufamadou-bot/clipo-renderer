@@ -145,10 +145,19 @@ The 57/100 Faceless comparison remains the previous portfolio audit baseline, no
 ## 8. Developer interfaces
 
 - REST: `POST /api/clipo-render` for short-form jobs and `POST /api/clipo-longform` for long-form jobs. Both require a Supabase bearer session, workspace membership, project ownership within that workspace and a server-side GitHub token. The browser never receives that GitHub token.
-- CLI: `python scripts/clipo_cli.py --help` exposes `render-longform`, `package`, `submit-longform` and `plan-series`.
+- CLI: `python scripts/clipo_cli.py --help` exposes `render-longform`, `package`, `submit-longform`, `plan-series`, `release-prepare`, `release-approve` and `release-upload-private`.
 - MCP: `python scripts/clipo_mcp.py` starts a newline-delimited JSON-RPC stdio server with `clipo_render_longform`, `clipo_package_video`, `clipo_submit_longform` and `clipo_plan_series`.
 - Cloud submission requires `CLIPO_API_URL`, `CLIPO_ACCESS_TOKEN`, `CLIPO_WORKSPACE_ID` and `CLIPO_PROJECT_ID` in the local environment. Secrets must never be committed or pasted into source files.
 - MCP and CLI operations create private review jobs or local export packages only. Neither interface has a publish tool; publication remains a separate future integration with explicit user approval.
 
 
 The series planner is intentionally review-first: it stores episode topics and dates in a local SQLite history, prevents duplicate topics within a project, exports an ICS calendar and marks every episode `PLANNED_NOT_REVIEWED`. It does not generate or publish episodes automatically. The Studio calendar also supports local recurring series planning (3–100 topics with daily, two-day, weekly or fortnightly cadence) and ICS export; browser calendar entries remain local until a future cloud-calendar persistence layer is added.
+
+
+## 9. Release approval and YouTube
+
+- `scripts/clipo_release.py` prepares a release folder with a full MP4 decode, H.264/AAC and aspect-ratio check, SRT timing check, SHA-256 hashes, verification report and an initially unapproved approval file.
+- A human reviewer must explicitly confirm video, audio, subtitles, media rights and factual accuracy. Approval binds the exact MP4, metadata and subtitle hashes.
+- The YouTube adapter hardcodes `privacyStatus=private`; it has no public/unlisted mode. It requires the three OAuth refresh-token secrets and verifies YouTube's returned privacy and disclosure fields.
+- `.github/workflows/clipo-private-youtube-upload.yml` is manual-only and requires the source review artifact, reviewer identity, explicit audience/synthetic-media classifications and all five review confirmations. It does not run from a normal render or push.
+- YouTube upload is not yet live until the customer configures `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` and `YOUTUBE_REFRESH_TOKEN` as repository secrets. No credentials are committed or pasted into source.
