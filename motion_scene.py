@@ -372,7 +372,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
         t=n/RATE; p=min(1.0,t/max(duration,0.1)); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
-        draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context)
+        # Do not render the legacy reference card here: the active scene compositor
+        # replaces the canvas immediately below. Drawing it first reloaded/resized
+        # the mascot on every frame and discarded the result, wasting substantial CPU.
         # Continue into the full animated scene compositor; the old early exit
         # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
