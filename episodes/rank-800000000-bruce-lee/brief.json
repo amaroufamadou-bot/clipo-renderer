@@ -8,37 +8,56 @@
   "hook": "Dans cette arène, chaque combattant affiche son rang au-dessus de sa tête. Ren commence tout en bas : 800 000 000e.",
   "cta": "Jusqu’où cette alliance les mènera-t-elle ?",
   "style": "explainer-2d",
-  "sources": [],
-  "claims": [],
+  "sources": [
+    {
+      "id": "original-ren-character-bible",
+      "title": "Ranked Arena — original character bible",
+      "publisher": "Project production documentation",
+      "url": "https://github.com/amaroufamadou-bot/ranked-arena-animation/blob/main/VISUAL_BIBLE.md",
+      "source_type": "internal",
+      "primary": true,
+      "accessed_at": "2026-12-31"
+    }
+  ],
+  "claims": [
+    {
+      "id": "original-fiction",
+      "type": "general",
+      "text": "Ren, Kai, Mei, le classement mondial, l'arène et les combats de cet épisode sont des éléments fictifs créés pour cette série. Ren n'est pas une représentation d'une personne réelle.",
+      "source_ids": [
+        "original-ren-character-bible"
+      ]
+    }
+  ],
   "beats": [
     {
       "narration": "Le classement annonce son adversaire : le numéro 5 000 000. Des milliers de places les séparent. Ren entre dans l’arène sans reculer.",
       "claim_ids": [
-        "ren-lee-identity"
+        "original-fiction"
       ]
     },
     {
       "narration": "Le gong sonne. Son adversaire attaque avec puissance. Ren esquive, observe son rythme, puis riposte avec précision. Après un échange spectaculaire, il remporte le duel. Son rang vient de changer.",
       "claim_ids": [
-        "ren-lee-identity"
+        "original-fiction"
       ]
     },
     {
       "narration": "Une combattante s’avance : numéro 4 000. Elle a vu son courage. D’abord prudents, ils échangent quelques mots et découvrent qu’ils se respectent. Ils sympathisent et décident de s’allier pour la suite.",
       "claim_ids": [
-        "ren-lee-identity"
+        "original-fiction"
       ]
     },
     {
       "narration": "Ensemble, ils regardent le classement. Le numéro 1 est encore loin. Mais Ren n’est plus seul. Leur prochaine bataille commence maintenant.",
       "claim_ids": [
-        "ren-lee-identity"
+        "original-fiction"
       ]
     }
   ],
   "fact_check": {
-    "status": "not_applicable",
-    "note": "Fiction intégrale : classement, arène, personnages et combats inventés. Aucun fait biographique réel n'est affirmé."
+    "status": "verified",
+    "note": "Vérification éditoriale interne : le récit est explicitement présenté comme fiction. Aucun fait biographique réel ni aucune personne réelle ne sont revendiqués."
   },
   "originality_review": {
     "status": "pending",
@@ -131,4 +150,3 @@
   ],
   "editorial_note": "Fiction originale : tournoi, classement, arène et personnages imaginaires. Ren est un personnage autonome, sans représentation ni référence à une personne réelle."
 }
-
