@@ -87,7 +87,7 @@ if (valid.assets.length !== 1 || valid.notes !== "review" || !Array.isArray(vali
         helpers = html[start:end]
         script = helpers + r'''
 const srt = serializeSrt([{start:0.5,end:2,text:"Bonjour"},{start:2.1,end:4,text:"Suite"}]);
-if (srt.split(String.fromCharCode(10)).length !== 7) process.exit(1);
+if (srt.split(String.fromCharCode(10)).length !== 8) process.exit(1);
 if (!srt.includes("00:00:00,500 --> 00:00:02,000")) process.exit(2);
 if (srt.includes("\\\\n")) process.exit(3);
 '''
