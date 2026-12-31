@@ -4,6 +4,12 @@ from scripts.verify_video import accepted_license_label, brightness_gate, determ
 
 
 class PostRenderQualityGateTests(unittest.TestCase):
+    def test_finance_overlay_uses_approved_gold_not_forbidden_mint(self):
+        from pathlib import Path
+        renderer = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
+        self.assertNotIn("0x65CFA8", renderer)
+        self.assertIn('fontcolor={gold}@0.94', renderer)
+
     def test_common_creative_commons_licence_labels_are_recognized(self):
         for label in ("CC BY 4.0", "CC BY-SA 4.0", "CC0 1.0", "Public Domain", "Attribution 4.0"):
             with self.subTest(label=label):
