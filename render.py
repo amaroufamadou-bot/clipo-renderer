@@ -788,18 +788,27 @@ def voice_direction_prompt(direction=None):
  return VOICE_DIRECTION_PROMPTS[direction]
 
 def voice_direction_controls(direction=None):
- # VoxCPM2 can overshoot its requested pace on short scene beats. Retry with
- # progressively clearer natural-language direction; never time-stretch audio.
+ # The native-waveform gate accepts 125–150 WPM. Ask for measured conversational
+ # delivery, not a slower-than-gate pace; never time-stretch or alter audio.
  base = voice_direction_prompt(direction)
  pacing = (
-  "Parler lentement et posément, autour de 120 mots par minute, sans accélérer.",
-  "Ralentir nettement le débit, articuler chaque groupe de mots et viser 115 à 125 mots par minute.",
-  "Adopter un débit lent, calme et mesuré, environ 110 à 120 mots par minute, avec une diction naturelle.",
-  "Prononcer plus lentement, sans précipitation, en respectant une cadence régulière proche de 115 mots par minute.",
-  "Prendre le temps d'énoncer chaque idée, débit volontairement lent et posé, posément, sans accélération en fin de phrase.",
-  "Voix posée, articulation précise et débit lent très maîtrisé, viser environ 110 à 120 mots par minute.",
+  "Parler à une cadence conversationnelle mesurée, viser 130 à 140 mots par minute.",
+  "Articuler clairement chaque groupe de mots, cadence régulière autour de 135 mots par minute.",
+  "Adopter un rythme posé mais naturel, entre 130 et 140 mots par minute, sans accélérer.",
+  "Diction fluide et professionnelle, cadence stable proche de 135 mots par minute.",
+  "Marquer naturellement la ponctuation, garder un débit conversationnel maîtrisé de 130 à 140 mots par minute.",
+  "Voix posée, articulation précise et cadence équilibrée autour de 135 mots par minute.",
  )
  return [base + "(" + instruction + ") " for instruction in pacing]
+
+def voice_min_tokens(word_count):
+ # VoxCPM2's stop head can terminate short French phrases too early. A minimum
+ # native token budget encourages a complete measured take; the waveform gate
+ # still rejects any candidate outside 125–150 WPM.
+ words = int(word_count)
+ if words <= 0:
+  raise ValueError("Voice token budget requires at least one word.")
+ return max(2, math.ceil(words * 2.6))
 
 def load_voxcpm_model():
  # Load the approved original French narrator once per render process.
@@ -904,7 +913,7 @@ def synthesize(text,target,chunks=None):
     attempt_seed=base_seed+attempt*17
     torch.manual_seed(attempt_seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(attempt_seed)
-    wav=model.generate(text=control+chunk,cfg_value=2.0,inference_timesteps=10)
+    wav=model.generate(text=control+chunk,cfg_value=2.0,inference_timesteps=10,min_len=voice_min_tokens(words))
     samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
     samples=np.asarray(samples,dtype=np.float32).reshape(-1)
     if samples.size==0: raise RuntimeError("empty waveform")
