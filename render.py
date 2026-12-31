@@ -1070,9 +1070,21 @@ def main():
    camera=f"zoompan=z='max(1.08-on*0.0012,1.0)':x='iw/2-(iw/zoom/2)-12*sin(on/29)':y='ih/2-(ih/zoom/2)+8*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   else:
    camera=f"zoompan=z='min(zoom+0.0012,1.08)':x='iw/2-(iw/zoom/2)+14*sin(on/24)':y='ih/2-(ih/zoom/2)+9*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
-  # Sentence-level captions use exact native WAV start/end boundaries.
+  # Keep each caption to four words max, but distribute it only inside its
+  # independently synthesized sentence using that sentence's measured WAV duration.
+  words=phrase.split()
+  chunks=[" ".join(words[k:k+4]) for k in range(0,len(words),4)]
+  if len(chunks)>1 and len(chunks[-1].split())==1:
+   chunks[-2]+=" "+chunks[-1]
+   chunks.pop()
   spoken_duration=dur-(1.5 if i==total else 0.0)
-  subs.extend([str(len(subs)//4+1),f"{stamp(audio_cursor)} --> {stamp(audio_cursor+spoken_duration)}",phrase.strip(),""])
+  elapsed=0.0
+  for chunk in chunks:
+   share=spoken_duration*len(chunk.split())/max(len(words),1)
+   cue_start=audio_cursor+elapsed
+   cue_end=audio_cursor+elapsed+share
+   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
+   elapsed+=share
   audio_cursor+=dur
   if should_use_motion_scene(style,is_savings_topic,video_path):
    from motion_scene import render_motion_scene
