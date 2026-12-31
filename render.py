@@ -88,6 +88,30 @@ def resolve_music_gain():
  if not 0.0<=gain<=0.08: raise ValueError("CLIPO_MUSIC_GAIN must be between 0 and 0.08.")
  return gain
 
+def parse_clipo_subtitle_override(source, max_duration):
+ blocks=re.split(r"\n\s*\n",str(source or "").strip())
+ cues=[]
+ def seconds(stamp):
+  match=re.fullmatch(r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})",stamp.strip())
+  if not match: raise ValueError("Invalid Clipo subtitle timestamp: "+stamp)
+  hours,minutes,secs,millis=map(int,match.groups())
+  return hours*3600+minutes*60+secs+millis/1000.0
+ for block in blocks:
+  lines=[line.strip("\ufeff") for line in block.splitlines() if line.strip()]
+  if not lines or lines[0].upper()=="WEBVTT" or lines[0].startswith("NOTE"): continue
+  time_index=next((i for i,line in enumerate(lines) if "-->" in line),-1)
+  if time_index<0: raise ValueError("Subtitle block is missing a timestamp.")
+  timing=lines[time_index].split("-->")
+  if len(timing)!=2: raise ValueError("Subtitle block has an invalid time range.")
+  start,end=seconds(timing[0]),seconds(timing[1].split()[0])
+  if start<0 or end<=start or end>float(max_duration)+0.25:
+   raise ValueError("Subtitle cue falls outside the rendered narration duration.")
+  caption=" ".join(lines[time_index+1:]).strip()
+  if not caption: raise ValueError("Subtitle cue text cannot be empty.")
+  cues.extend([str(len(cues)//4+1),f"{timing[0].strip().replace('.',',')} --> {timing[1].split()[0].strip().replace('.',',')}",caption,""])
+ if not cues: raise ValueError("Imported subtitle file contains no usable cues.")
+ return cues
+
 def split_script(script):
  # Keep complete thoughts together. The former 52-55 character limit split
  # French sentences into fragments ("ton mois.", "Sans réserve,") and created
@@ -1156,7 +1180,13 @@ def main():
    run(["ffmpeg","-y","-loop","1","-framerate",str(FPS),"-i",str(ip),"-i",str(wp),"-t",f"{dur:.3f}","-vf",camera,"-frames:v",str(frames),"-c:v","libx264","-preset","veryfast","-crf","19","-c:a","aac","-b:a","160k","-shortest",str(clip)])
   clips.append(clip); cursor+=dur-(transition if i>1 else 0)
  final=OUT/"clipo-video.mp4"
- (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
+ subtitle_override_path=os.environ.get("CLIPO_SUBTITLE_OVERRIDE_PATH","").strip()
+ if subtitle_override_path:
+  override_text=Path(subtitle_override_path).read_text(encoding="utf-8-sig")
+  subs=parse_clipo_subtitle_override(override_text,final_duration)
+  (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
+ else:
+  (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  # Cinematic scene changes and matching audio crossfades.
  filters=[]; vprev="0:v"; elapsed=durations[0]
  for j in range(1,len(clips)):
