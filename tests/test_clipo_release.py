@@ -63,6 +63,27 @@ class ClipoReleaseGateTests(unittest.TestCase):
             {"video": True, "audio": True, "subtitles": True, "rights": True, "facts": True}
         )
 
+    def test_private_youtube_workflow_is_manual_and_requires_all_review_checks(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" /
+                    "clipo-private-youtube-upload.yml").read_text(encoding="utf-8")
+        for marker in ("workflow_dispatch", "artifact_run_id", "confirm_review",
+                       "review_video", "review_audio", "review_subtitles", "review_rights", "review_facts",
+                       "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN",
+                       "upload-youtube-private", "No public upload is attempted"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, workflow)
+
+    def test_release_cli_syntax_and_commands(self):
+        root = Path(__file__).resolve().parents[1]
+        syntax = subprocess.run(["python", "-m", "py_compile", "scripts/clipo_release.py"], cwd=root,
+                                capture_output=True, text=True)
+        self.assertEqual(syntax.returncode, 0, syntax.stderr)
+        help_result = subprocess.run(["python", "scripts/clipo_release.py", "--help"], cwd=root,
+                                     capture_output=True, text=True)
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        for command in ("prepare", "approve", "validate", "upload-youtube-private"):
+            self.assertIn(command, help_result.stdout)
+
     def test_prepare_creates_pass_report_but_never_auto_approves(self):
         result = self.prepare()
         self.assertEqual(result["verification"]["status"], "PASS")
