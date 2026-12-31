@@ -25,6 +25,14 @@ class ClipoProductSiteTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
+    def test_studio_scene_editor_persists_timing_visuals_and_transitions(self):
+        for marker in ('data-duration=', 'data-visual=', 'data-transition=',
+                       'data-duplicate=', 'data-delete=', 'visualPrompt',
+                       'scene.visualPrompt||""', 'scene.transition)?scene.transition:"cut"',
+                       'duration_seconds:Math.max(1,Math.min(180,Number(scene.duration)||5))'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
     def test_product_is_honest_about_unimplemented_saas_services(self):
         for marker in ("les médias restent locaux", "paiement",
                        "publication connectée", "la génération et le rendu cloud ne sont pas encore raccordés"):
