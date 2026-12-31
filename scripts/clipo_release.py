@@ -97,14 +97,14 @@ def prepare_release(video: Path, subtitles: Path, metadata_path: Path, output: P
     shutil.copy2(metadata_path, output / "metadata.json")
     report = {
         "status": "PASS", "human_review_required": True, "video_sha256": sha256(output / "video.mp4"),
-        "metadata_sha256": sha256(output / "metadata.json"), "media": media, "subtitles": subtitles_check,
+        "metadata_sha256": sha256(output / "metadata.json"), "subtitles_sha256": sha256(output / "subtitles.srt"), "media": media, "subtitles": subtitles_check,
         "checks": ["video+audio streams", "H.264/AAC profile", "full decode", "resolution", "duration",
                    "ordered SRT", "metadata disclosures"], "publication_status": "NOT_PUBLISHED"
     }
     (output / "verification-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (output / "approval.json").write_text(json.dumps({
         "approved": False, "reviewer": None, "reviewed_at": None, "privacy_status": "private",
-        "video_sha256": report["video_sha256"], "metadata_sha256": report["metadata_sha256"],
+        "video_sha256": report["video_sha256"], "metadata_sha256": report["metadata_sha256"], "subtitles_sha256": report["subtitles_sha256"],
         "review_checks": {"video": False, "audio": False, "subtitles": False, "rights": False, "facts": False}
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"release_dir": str(output), "verification": report, "approval_required": True}
@@ -156,6 +156,8 @@ def validate_approval(release_dir: Path) -> tuple[dict, dict, Path]:
         raise ValueError("MP4 SHA-256 mismatch; the approved video has changed.")
     if approval.get("metadata_sha256") != sha256(release / "metadata.json"):
         raise ValueError("Metadata SHA-256 mismatch; the approved metadata has changed.")
+    if approval.get("subtitles_sha256") != sha256(release / "subtitles.srt") or report.get("subtitles_sha256") != sha256(release / "subtitles.srt"):
+        raise ValueError("Subtitle SHA-256 mismatch; the approved subtitles have changed.")
     if set(approval.get("review_checks", {})) != {"video", "audio", "subtitles", "rights", "facts"} or not all(approval["review_checks"].values()):
         raise ValueError("All five human review checks are mandatory.")
     if not isinstance(metadata.get("made_for_kids"), bool) or not isinstance(metadata.get("contains_synthetic_media"), bool):
@@ -181,10 +183,13 @@ def upload_youtube_private(release_dir: Path, youtube_client=None, media_factory
         media_factory = lambda path: MediaFileUpload(str(path), mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True)
     if media_factory is None:
         media_factory = lambda path: str(path)
+    tags = metadata.get("tags", [])
+    if not isinstance(tags, list):
+        raise ValueError("Metadata tags must be a list of strings.")
     body = {
         "snippet": {"title": str(metadata["title"]).strip()[:100],
                     "description": str(metadata.get("description", "")).strip()[:5000],
-                    "tags": [str(x)[:100] for x in metadata.get("tags", [])[:20]],
+                    "tags": [str(x)[:100] for x in tags[:20]],
                     "categoryId": str(metadata.get("category_id", "27")),
                     "defaultLanguage": str(metadata.get("default_language", "fr"))},
         "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": metadata["made_for_kids"],
