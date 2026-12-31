@@ -69,7 +69,7 @@ class ClipoReleaseGateTests(unittest.TestCase):
         for marker in ("workflow_dispatch", "artifact_run_id", "confirm_review",
                        "review_video", "review_audio", "review_subtitles", "review_rights", "review_facts",
                        "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN",
-                       "upload-youtube-private", "No public upload is attempted"):
+                       "upload-youtube-private", "no public upload is attempted"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, workflow)
 
@@ -94,7 +94,7 @@ class ClipoReleaseGateTests(unittest.TestCase):
 
     def test_human_approval_requires_all_five_checks_and_exact_confirmation(self):
         self.prepare()
-        with self.assertRaisesRegex(ValueError, "all five"):
+        with self.assertRaisesRegex(ValueError, "All five"):
             approve_release(self.release, "Reviewer", "I_REVIEWED_VIDEO_AUDIO_SUBTITLES_RIGHTS_AND_FACTS",
                             {"video": True, "audio": True, "subtitles": True, "rights": False, "facts": True})
         with self.assertRaisesRegex(ValueError, "Explicit"):
