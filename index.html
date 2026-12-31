@@ -217,7 +217,7 @@ function hideAuth(){document.getElementById("authOverlay").classList.add("hidden
 
 function leaveCloud(){
  cloudUser=null;cloudWorkspace=null;
- const assets=state.assets,calendar=state.calendar,exports=state.exports,subtitles=state.subtitles;
+ const assets=state.assets.filter(a=>!a.cloud),calendar=state.calendar,exports=state.exports,subtitles=state.subtitles;
  const backup=localStorage.getItem("clipo.local-backup-before-cloud");
  if(backup){try{state={...defaults,...JSON.parse(backup),assets,calendar,exports,subtitles};localStorage.removeItem("clipo.local-backup-before-cloud")}catch{state={...defaults,assets,calendar,exports,subtitles}}}
  else state={...defaults,assets,calendar,exports,subtitles};
