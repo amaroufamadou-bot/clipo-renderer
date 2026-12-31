@@ -145,3 +145,15 @@ jobs:
           for item in failures:
               print(f"- {item['title']} — {item['error']}")
           PY
+
+      - name: Conserver les rendus partiels et diagnostics même en cas d'échec
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-batch-diagnostics-${{ github.run_id }}
+          path: |
+            batch-output/**
+            work/batch-policy/**
+            release-assets/**
+          if-no-files-found: warn
+          retention-days: 14
