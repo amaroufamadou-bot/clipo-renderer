@@ -27,7 +27,7 @@ permissions:
 
 concurrency:
   # Isolate each immutable commit so a stale runner cannot hold up the next verified render.
-  group: wealth-factory-cloud-production-${{ github.ref }}
+  group: wealth-factory-cloud-production-${{ github.ref }}-${{ github.event_name == 'push' && ((contains(github.event.head_commit.message, 'REN') || contains(github.event.head_commit.message, 'Ren')) && 'ren' || 'filet') || inputs.brief_path }}
   # A newer explicitly requested episode supersedes an obsolete render still holding the runner.
   cancel-in-progress: true
 
