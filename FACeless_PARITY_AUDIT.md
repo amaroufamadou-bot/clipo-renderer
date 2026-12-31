@@ -1,6 +1,6 @@
 # CLIPO multi-project suite — feature parity audit vs Faceless.so
 
-Audit date: 2026-12-30  
+Audit date: 2026-12-31  
 Scope: the Clipo production portfolio across three separate repositories: Wealth Factory (`amaroufamadou-bot/clipo-renderer`), Ranked Arena (`amaroufamadou-bot/ranked-arena-animation`) and Léo & Mia (`maroufamadou19-lab/leo-mia-horror`), compared with Faceless.so public product capabilities.  
 Purpose: track functional coverage, not claim product equivalence, monetization readiness, or editorial quality.
 
@@ -38,7 +38,7 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 
 The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increased from 54 to 56 when Ranked Arena added a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). It is now 57 because the existing human-approved, OAuth-backed YouTube PRIVATE staging workflow is explicitly credited as limited partial publishing capability (+1); live account execution and public/scheduled publication remain unverified. The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
 
-The first milestone is **60/100 (+3 points)**. This is not a statement that CLIPO is 57% of the quality of Faceless.so. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, verified public/scheduled publishing, a natural-language editing agent, and a multi-user SaaS layer.
+The next user-approved milestone is **65/100 (+8 points)**. The current score remains 57/100 until additional features pass implementation, test, artifact and human-review gates. This is not a statement that CLIPO is 57% of the quality of Faceless.so. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, verified public/scheduled publishing, a natural-language editing agent, and a multi-user SaaS layer.
 
 ## Ranked Arena verification record
 
@@ -54,7 +54,7 @@ Verified artifact contents:
 
 This proves a working short-form production path. It does not prove a 5–10 minute long-form workflow, cinematic generative video, flawless character consistency across every frame, or human-approved final quality. The artifact remains a private GitHub Actions artifact; nothing was published to YouTube.
 
-## First milestone: 60/100
+## Next milestone: 65/100
 
 Points are awarded only after a working feature is committed and tested. A render starting, a README claim, or a passing technical proxy does not by itself increase the parity score.
 
