@@ -8,6 +8,7 @@ on:
       - "scripts/prepare_clipo_export.py"
       - "render.py"
       - "tests/test_voice_pacing.py"
+      - "tests/test_audio_mix.py"
       - ".github/workflows/clipo-studio-export-render.yml"
   workflow_dispatch:
     inputs:
