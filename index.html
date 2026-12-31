@@ -30,10 +30,10 @@
  <div class="navgroup"><div class="navlabel">Compte</div>
   <button class="nav" data-page="settings"><span class="ico">⚙</span>Paramètres</button>
  </div>
- <div class="sidebottom"><div class="statusline"><i class="dot"></i> Espace local actif</div><p class="footerhint">Clipo Studio · aperçu produit<br>Les données restent dans ce navigateur.</p></div>
+ <div class="sidebottom"><div class="statusline"><i class="dot" id="connectionDot"></i> <span id="connectionState">Espace local actif</span></div><p class="footerhint" id="storageHint">Clipo Studio · espace de travail<br>Connexion cloud disponible après identification.</p></div>
 </aside>
 <main class="main">
- <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn ghost mobilemenu" id="menuBtn">☰</button><span class="crumb">Clipo <span style="color:#565b68">/</span> <b id="crumb">Vue d'ensemble</b></span></div><div class="topright"><span class="pill"><i class="dot"></i> Mode aperçu</span><div class="avatar">CL</div></div></header>
+ <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn ghost mobilemenu" id="menuBtn">☰</button><span class="crumb">Clipo <span style="color:#565b68">/</span> <b id="crumb">Vue d'ensemble</b></span></div><div class="topright"><span class="pill" id="cloudBadge"><i class="dot"></i> Mode local</span><button class="btn small" id="accountBtn">Se connecter</button><div class="avatar" id="accountAvatar">CL</div></div></header>
  <div class="content">
   <section class="page" id="page-overview">
    <div class="pagehead"><div><div class="eyebrow">TABLEAU DE BORD</div><h1>Ton espace de création.</h1><p>Prépare, organise et révise tes vidéos depuis un seul endroit.</p></div><button class="btn primary" data-go="create">＋ Nouvelle vidéo</button></div>
@@ -118,19 +118,39 @@
  </div>
 </main>
 </div>
+
+<div class="auth-overlay hidden" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+ <div class="auth-card">
+  <div class="auth-head"><div><div class="eyebrow">CLIPO STUDIO · COMPTE</div><h2 id="authTitle">Ton espace de création</h2><p id="authIntro">Connecte-toi pour retrouver tes projets sur tes appareils.</p></div><button class="btn ghost" id="authClose" aria-label="Fermer">✕</button></div>
+  <div class="field"><label for="authName">Nom affiché (création de compte)</label><input id="authName" autocomplete="name" placeholder="Ton nom"></div>
+  <div class="field"><label for="authEmail">Adresse e-mail</label><input id="authEmail" type="email" autocomplete="email" required placeholder="toi@exemple.fr"></div>
+  <div class="field"><label for="authPassword">Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="8 caractères minimum"></div>
+  <div class="auth-actions"><button class="btn primary" id="authSignIn">Se connecter</button><button class="btn" id="authSignUp">Créer un compte</button></div>
+  <div class="auth-status" id="authStatus" role="status" aria-live="polite"></div>
+  <div class="divider"></div>
+  <button class="btn ghost small" id="authSignOut">Se déconnecter</button>
+  <p class="hint">Les projets et briefs cloud sont isolés par espace et protégés par les règles d’accès de la base. Les fichiers importés restent locaux dans cette version.</p>
+ </div>
+</div>
+<style>
+.auth-overlay{position:fixed;inset:0;z-index:50;background:#050609d9;backdrop-filter:blur(12px);display:grid;place-items:center;padding:18px}
+.auth-overlay.hidden{display:none!important}.auth-card{width:min(100%,470px);background:#191c24;border:1px solid #3a3e49;border-radius:20px;padding:24px;box-shadow:0 24px 80px #0009;display:grid;gap:14px}
+.auth-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.auth-head h2{font-size:22px;margin:6px 0}.auth-head p{font-size:12px;color:var(--muted);margin:0;line-height:1.5}.auth-actions{display:flex;gap:9px;flex-wrap:wrap}.auth-status{font-size:12px;line-height:1.5;color:#d4d8df;min-height:18px}.auth-status.error{color:#ff9b9b}.auth-status.success{color:var(--accent)}
+</style>
+
 <script>
 const KEY="clipo.studio.v1";
 const defaults={projects:[],videos:[],assets:[],calendar:[],exports:0,workspaceName:"Mon studio",activeVideo:"",subtitles:[]};
 let state=loadState(),mediaDb=null;
 function loadState(){try{const x=JSON.parse(localStorage.getItem(KEY)||"{}");return {...defaults,...x,projects:Array.isArray(x.projects)?x.projects:[],videos:Array.isArray(x.videos)?x.videos:[],assets:Array.isArray(x.assets)?x.assets:[],calendar:Array.isArray(x.calendar)?x.calendar:[]}}catch{return structuredClone(defaults)}}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll();if(cloudUser)syncCloudState()}
 function id(){return crypto.randomUUID?crypto.randomUUID():"c"+Date.now().toString(36)+Math.random().toString(36).slice(2)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function go(page){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));document.getElementById("page-"+page).classList.remove("hidden");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===page));document.getElementById("crumb").textContent=({overview:"Vue d'ensemble",create:"Créer une vidéo",studio:"Studio de montage",projects:"Projets & séries",library:"Bibliothèque média",calendar:"Calendrier éditorial",publish:"Publication",settings:"Paramètres"})[page];document.getElementById("sidebar").classList.remove("open");if(page==="studio")renderStudio();if(page==="library")renderAssets()}
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 document.getElementById("menuBtn").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
-document.getElementById("briefForm").addEventListener("submit",e=>{e.preventDefault();const video={id:id(),title:document.getElementById("videoTitle").value.trim(),topic:document.getElementById("topic").value.trim(),format:document.getElementById("format").value,duration:Number(document.getElementById("duration").value),language:document.getElementById("language").value,audience:document.getElementById("audience").value,voice:document.getElementById("voice").value,visual:document.getElementById("visual").value,sources:document.getElementById("sources").value.split(/\n/).map(x=>x.trim()).filter(Boolean),cta:document.getElementById("cta").value,scenes:[{text:"Accroche et promesse",duration:5},{text:"Développement — idée principale",duration:15},{text:"Exemple et conclusion",duration:10}],createdAt:new Date().toISOString(),status:"Brief enregistré"};state.videos.unshift(video);state.activeVideo=video.id;save();document.getElementById("briefForm").reset();go("studio")});
+document.getElementById("briefForm").addEventListener("submit",e=>{e.preventDefault();const video={id:id(),title:document.getElementById("videoTitle").value.trim(),topic:document.getElementById("topic").value.trim(),format:document.getElementById("format").value,duration:Number(document.getElementById("duration").value),language:document.getElementById("language").value,audience:document.getElementById("audience").value,voice:document.getElementById("voice").value,visual:document.getElementById("visual").value,sources:document.getElementById("sources").value.split(/\n/).map(x=>x.trim()).filter(Boolean),cta:document.getElementById("cta").value,scenes:[{text:"Accroche et promesse",duration:5},{text:"Développement — idée principale",duration:15},{text:"Exemple et conclusion",duration:10}],createdAt:new Date().toISOString(),status:"Brief enregistré"};if(!state.projects.length)state.projects.push({id:id(),name:"Mon premier projet",position:"Créateur indépendant",updatedAt:new Date().toISOString()});video.projectId=state.projects[0].id;state.videos.unshift(video);state.activeVideo=video.id;save();document.getElementById("briefForm").reset();go("studio")});
 function renderAll(){document.getElementById("statProjects").textContent=state.projects.length;document.getElementById("statDrafts").textContent=state.videos.length;document.getElementById("statAssets").textContent=state.assets.length;document.getElementById("statExports").textContent=state.exports;document.getElementById("workspaceName").value=state.workspaceName;renderRecent();renderProjects();renderCalendar();renderStudioSelect();renderAssets()}
 function renderRecent(){const root=document.getElementById("recent");const rows=[...state.videos.slice(0,5).map(v=>({title:v.title,meta:"Brief vidéo · "+v.format,icon:"✳"})),...state.assets.slice(0,3).map(a=>({title:a.name,meta:"Média importé",icon:"▧"}))];root.innerHTML=rows.length?rows.map(r=>'<div class="activityrow"><div class="fileicon">'+r.icon+'</div><div class="grow"><strong>'+esc(r.title)+'</strong><small>'+esc(r.meta)+'</small></div></div>').join(""):'<div class="empty">Aucune activité pour le moment. Crée ton premier brief vidéo.</div>'}
 function renderProjects(){const root=document.getElementById("projectRows");root.innerHTML=state.projects.length?state.projects.map(p=>'<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.position||"Créateur indépendant")+'</td><td>'+state.videos.filter(v=>v.projectId===p.id).length+'</td><td>'+new Date(p.updatedAt).toLocaleDateString("fr-FR")+'</td><td><span class="tag good">Actif</span></td></tr>').join(""):'<tr><td colspan="5" class="muted">Aucun projet créé. Utilise « Nouveau projet ».</td></tr>'}
@@ -160,7 +180,144 @@ document.getElementById("exportSrt").addEventListener("click",()=>{if(!state.sub
 document.getElementById("saveSettings").addEventListener("click",()=>{state.workspaceName=document.getElementById("workspaceName").value||"Mon studio";save();alert("Préférences enregistrées.")});
 document.getElementById("backupData").addEventListener("click",()=>download("clipo-workspace-backup.json",JSON.stringify(state,null,2),"application/json"));
 document.getElementById("clearData").addEventListener("click",()=>{if(!confirm("Effacer tous les projets, briefs et préférences de ce navigateur ? Cette action est irréversible."))return;localStorage.removeItem(KEY);state=structuredClone(defaults);save()});
+
+let cloudClient=null,cloudUser=null,cloudWorkspace=null,cloudSyncBusy=false,cloudSyncAgain=false;
+function setCloudStatus(label,mode="local"){
+ const badge=document.getElementById("cloudBadge"),stateEl=document.getElementById("connectionState"),dot=document.getElementById("connectionDot"),hint=document.getElementById("storageHint");
+ if(badge)badge.innerHTML='<i class="dot"></i> '+esc(label);
+ if(stateEl)stateEl.textContent=label;
+ if(dot)dot.style.background=mode==="cloud"?"var(--accent)":mode==="error"?"var(--red)":"#969baa";
+ if(hint)hint.textContent=mode==="cloud"?"Clipo Studio · synchronisation cloud active":"Clipo Studio · données locales sur cet appareil";
+}
+function authMessage(message,type=""){
+ const el=document.getElementById("authStatus");if(!el)return;el.textContent=message;el.className="auth-status "+type;
+}
+function showAuth(){document.getElementById("authOverlay").classList.remove("hidden");authMessage(cloudUser?"Connecté à "+cloudUser.email:"")}
+function hideAuth(){document.getElementById("authOverlay").classList.add("hidden")}
+async function activateCloud(user){
+ cloudUser=user;
+ document.getElementById("accountBtn").textContent="Mon compte";
+ document.getElementById("accountAvatar").textContent=(user.email||"CL").slice(0,2).toUpperCase();
+ setCloudStatus("Cloud connecté","cloud");
+ const {data:members,error:memberError}=await cloudClient.from("workspace_members").select("workspace_id,role").eq("user_id",user.id);
+ if(memberError)throw memberError;
+ let workspaceIds=(members||[]).map(x=>x.workspace_id);
+ if(!workspaceIds.length){
+  const {data:newId,error:createError}=await cloudClient.rpc("create_workspace",{p_name:"Mon studio"});
+  if(createError)throw createError;
+  workspaceIds=[newId];
+ }
+ const {data:workspaces,error:workspaceError}=await cloudClient.from("workspaces").select("id,name").in("id",workspaceIds).order("created_at",{ascending:true});
+ if(workspaceError)throw workspaceError;
+ cloudWorkspace=workspaces?.[0]||null;
+ if(!cloudWorkspace)throw new Error("Aucun espace de travail accessible.");
+ const hasLocal=state.projects.length||state.videos.length;
+ if(hasLocal&&!localStorage.getItem("clipo.local-backup-before-cloud"))localStorage.setItem("clipo.local-backup-before-cloud",JSON.stringify(state));
+ const {data:projects,error:projectError}=await cloudClient.from("projects").select("*").eq("workspace_id",cloudWorkspace.id).order("created_at",{ascending:false});
+ if(projectError)throw projectError;
+ const projectIds=(projects||[]).map(p=>p.id);
+ let videos=[],briefs=[],scenes=[];
+ if(projectIds.length){
+  const {data:v,error:videoError}=await cloudClient.from("videos").select("*").in("project_id",projectIds).order("created_at",{ascending:false});
+  if(videoError)throw videoError;videos=v||[];
+ }
+ const videoIds=videos.map(v=>v.id);
+ if(videoIds.length){
+  const [b,c]=await Promise.all([
+   cloudClient.from("briefs").select("*").in("video_id",videoIds),
+   cloudClient.from("scenes").select("*").in("video_id",videoIds).order("position")
+  ]);
+  if(b.error)throw b.error;if(c.error)throw c.error;briefs=b.data||[];scenes=c.data||[];
+ }
+ state.workspaceName=cloudWorkspace.name;
+ state.projects=(projects||[]).map(p=>({id:p.id,name:p.name,position:p.description||"Créateur indépendant",updatedAt:p.updated_at}));
+ state.videos=videos.map(v=>{
+  const brief=briefs.find(b=>b.video_id===v.id);
+  return {id:v.id,title:v.title,topic:v.idea,projectId:v.project_id,format:v.format==="16:9"?"long":"short",duration:v.duration_seconds,language:v.language==="en"?"English":"Français",audience:brief?.audience||"",voice:brief?.voice||"",visual:brief?.style||"",sources:Array.isArray(brief?.sources)?brief.sources:[],cta:brief?.cta||"",scenes:scenes.filter(x=>x.video_id===v.id).map(x=>({text:x.title||x.narration,duration:Number(x.duration_seconds)})),createdAt:v.created_at,status:v.status};
+ });
+ localStorage.setItem(KEY,JSON.stringify(state));renderAll();hideAuth();
+}
+async function syncCloudState(){
+ if(!cloudClient||!cloudUser||!cloudWorkspace)return;
+ if(cloudSyncBusy){cloudSyncAgain=true;return}
+ cloudSyncBusy=true;
+ try{
+  for(const p of state.projects){
+   const {error}=await cloudClient.from("projects").upsert({id:p.id,workspace_id:cloudWorkspace.id,name:p.name,description:p.position||"",color:"violet",created_by:cloudUser.id},{onConflict:"id"});
+   if(error)throw error;
+  }
+  for(const v of state.videos){
+   if(!v.projectId&&state.projects[0])v.projectId=state.projects[0].id;
+   if(!v.projectId)continue;
+   const {error:videoError}=await cloudClient.from("videos").upsert({id:v.id,project_id:v.projectId,title:v.title,idea:v.topic||"",status:"idea",platform:"tiktok",format:v.format==="long"?"16:9":"9:16",duration_seconds:Math.max(5,Math.min(3600,Number(v.duration)||45)),language:v.language==="English"?"en":"fr",created_by:cloudUser.id},{onConflict:"id"});
+   if(videoError)throw videoError;
+   const {error:briefError}=await cloudClient.from("briefs").upsert({video_id:v.id,subject:v.topic||"",hook:v.title||"",audience:v.audience||"",platform:"tiktok",format:v.format==="long"?"16:9":"9:16",duration_seconds:Math.max(5,Math.min(3600,Number(v.duration)||45)),language:v.language==="English"?"en":"fr",style:v.visual||"documentaire dynamique",voice:v.voice||"voix française naturelle",cta:v.cta||"",sources:v.sources||[],constraints_text:""},{onConflict:"video_id"});
+   if(briefError)throw briefError;
+   const {error:deleteError}=await cloudClient.from("scenes").delete().eq("video_id",v.id);
+   if(deleteError)throw deleteError;
+   if(v.scenes?.length){
+    const rows=v.scenes.map((scene,index)=>({video_id:v.id,position:index,title:scene.text||"Scène",narration:scene.text||"",visual_prompt:"",duration_seconds:Math.max(1,Number(scene.duration)||5),transition:"cut"}));
+    const {error:sceneError}=await cloudClient.from("scenes").insert(rows);if(sceneError)throw sceneError;
+   }
+  }
+  setCloudStatus("Cloud synchronisé","cloud");
+ }catch(error){setCloudStatus("Erreur de synchronisation","error");console.error("[Clipo cloud sync]",error)}
+ finally{cloudSyncBusy=false;if(cloudSyncAgain){cloudSyncAgain=false;syncCloudState()}}
+}
+window.addEventListener("clipo:supabase-ready",async()=>{
+ cloudClient=window.clipoSupabase;
+ try{
+  const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
+  if(data.session)await activateCloud(data.session.user);else setCloudStatus("Mode local · connexion disponible");
+  cloudClient.auth.onAuthStateChange((_event,session)=>{if(session&&!cloudUser)activateCloud(session.user).catch(e=>authMessage(e.message,"error"));if(!session){cloudUser=null;cloudWorkspace=null;document.getElementById("accountBtn").textContent="Se connecter";document.getElementById("accountAvatar").textContent="CL";setCloudStatus("Mode local")}});
+ }catch(error){setCloudStatus("Cloud indisponible","error");console.error("[Clipo cloud]",error)}
+});
+window.addEventListener("clipo:supabase-error",()=>setCloudStatus("Cloud indisponible","error"));
+document.getElementById("accountBtn").addEventListener("click",showAuth);
+document.getElementById("authClose").addEventListener("click",hideAuth);
+document.getElementById("authSignIn").addEventListener("click",async()=>{
+ if(!cloudClient){authMessage("Le service cloud n'est pas configuré sur cet aperçu.","error");return}
+ const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+ if(!email||!password){authMessage("Saisis ton e-mail et ton mot de passe.","error");return}
+ authMessage("Connexion…");
+ const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
+ if(error){authMessage(error.message,"error");return}
+ try{await activateCloud(data.user)}catch(e){authMessage(e.message,"error")}
+});
+document.getElementById("authSignUp").addEventListener("click",async()=>{
+ if(!cloudClient){authMessage("Le service cloud n'est pas configuré sur cet aperçu.","error");return}
+ const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value,name=document.getElementById("authName").value.trim();
+ if(!email||password.length<8){authMessage("Saisis un e-mail et un mot de passe de 8 caractères minimum.","error");return}
+ authMessage("Création du compte…");
+ const {data,error}=await cloudClient.auth.signUp({email,password,options:{data:{display_name:name||email.split("@")[0]}}});
+ if(error){authMessage(error.message,"error");return}
+ if(data.session){try{await activateCloud(data.user)}catch(e){authMessage(e.message,"error")}}
+ else authMessage("Compte créé. Vérifie ton e-mail pour confirmer l'inscription.","success");
+});
+document.getElementById("authSignOut").addEventListener("click",async()=>{
+ if(!cloudClient||!cloudUser){authMessage("Aucun compte connecté.");return}
+ const {error}=await cloudClient.auth.signOut();if(error){authMessage(error.message,"error");return}
+ cloudUser=null;cloudWorkspace=null;document.getElementById("accountBtn").textContent="Se connecter";document.getElementById("accountAvatar").textContent="CL";setCloudStatus("Mode local");authMessage("Déconnexion effectuée.","success");
+});
+
 renderAll();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+</script>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+try {
+ const response = await fetch("/api/config", { headers: { "Accept": "application/json" }, cache: "no-store" });
+ if (!response.ok) throw new Error("Configuration cloud indisponible");
+ const config = await response.json();
+ if (!config.url || !config.publishableKey) throw new Error("Configuration Supabase incomplète");
+ window.clipoSupabase = createClient(config.url, config.publishableKey, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+ });
+ window.dispatchEvent(new Event("clipo:supabase-ready"));
+} catch (error) {
+ console.warn("[Clipo] Mode local : backend cloud non configuré.", error);
+ window.dispatchEvent(new Event("clipo:supabase-error"));
+}
 </script>
 </body></html>
