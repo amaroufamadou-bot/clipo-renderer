@@ -825,6 +825,9 @@ def synthesize(text,target,chunks=None):
    "(Voix masculine française naturelle, rythme stable et intelligible de 140 à 150 mots par minute. Prononcer chaque mot clairement, garder les voyelles naturelles, marquer légèrement les points et virgules, sans effet dramatique.) ",
    "(Narrateur documentaire français, timbre stable et chaleureux. Débit conversationnel modéré proche de 145 mots par minute. Une idée à la fois, ponctuation respectée, articulation précise et énergie discrète.) ",
  ]
+ # Keep one identical voice-direction prompt across every sentence; only the
+ # deterministic native sampling seed varies when auditioning cadence.
+ controls=[controls[0]]*6
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
  assembled=[]; durations=[]; accepted_rates=[]; failures=[]
