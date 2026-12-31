@@ -45,7 +45,11 @@ class AudioMixIntegrationTests(unittest.TestCase):
                 "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000:duration=5",
                 "-c:a", "pcm_s16le", str(music),
             ], check=True, capture_output=True, text=True)
-            graph = build_audio_mix_filter(0, 1, 0.04)
+            graph = build_audio_mix_filter(0, 1, 0.04).replace("[ducked]", "[ducked_src]")
+            graph = graph.replace(
+                "[voice_mix][ducked_src]amix",
+                "[ducked_src]asplit=2[ducked][ducked_mix];[voice_mix][ducked_mix]amix",
+            )
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                 "-i", str(voice), "-i", str(music),
