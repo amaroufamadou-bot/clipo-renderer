@@ -139,3 +139,12 @@ The 57/100 Faceless comparison remains the previous portfolio audit baseline, no
 - Visuals: brand-neutral animated editorial cards with restrained camera motion. This is not yet a generative B-roll engine and must not be described as equivalent to Faceless's 18 visual styles.
 - Delivery: private GitHub Actions artifact, seven-day retention, human review required, no social publishing.
 - Known limitations: 3–10 minute range only; no long-form custom music upload yet; chapter visuals are typographic/editorial cards rather than generated scene imagery; no long-form job polling inside Studio until the cloud deployment and status service are completed.
+
+
+## 8. Developer interfaces
+
+- REST: `POST /api/clipo-render` for short-form jobs and `POST /api/clipo-longform` for long-form jobs. Both require a Supabase bearer session, workspace membership, project ownership within that workspace and a server-side GitHub token. The browser never receives that GitHub token.
+- CLI: `python scripts/clipo_cli.py --help` exposes `render-longform`, `package` and `submit-longform`.
+- MCP: `python scripts/clipo_mcp.py` starts a newline-delimited JSON-RPC stdio server with `clipo_render_longform`, `clipo_package_video` and `clipo_submit_longform`.
+- Cloud submission requires `CLIPO_API_URL`, `CLIPO_ACCESS_TOKEN`, `CLIPO_WORKSPACE_ID` and `CLIPO_PROJECT_ID` in the local environment. Secrets must never be committed or pasted into source files.
+- MCP and CLI operations create private review jobs or local export packages only. Neither interface has a publish tool; publication remains a separate future integration with explicit user approval.
