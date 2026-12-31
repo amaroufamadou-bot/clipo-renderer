@@ -109,6 +109,8 @@ class VoicePacingTests(unittest.TestCase):
             target = root / "master.wav"
             duration = assemble_segment_wavs(paths, target, final_hold_seconds=1.5)
             self.assertAlmostEqual(duration, 7.5, places=2)
+            with wave.open(str(paths[-1]), "rb") as final_scene:
+                self.assertAlmostEqual(final_scene.getnframes() / final_scene.getframerate(), 4.5, places=2)
             with wave.open(str(target), "rb") as master:
                 self.assertEqual(master.getframerate(), 1000)
                 self.assertEqual(master.getnframes(), 7500)
