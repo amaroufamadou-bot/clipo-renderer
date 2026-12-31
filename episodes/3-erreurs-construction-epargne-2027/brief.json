@@ -71,15 +71,6 @@
         "mesquestionsdargent-epargne-precaution",
         "mesquestionsdargent-resolutions-budget"
       ]
-    },
-    {
-      "id": "investing-horizon-risk",
-      "type": "general",
-      "text": "Un choix de placement doit tenir compte de l'objectif, de l'horizon de placement, de la situation financière et de la tolérance au risque ; la diversification répartit les risques sans les supprimer.",
-      "source_ids": [
-        "amf-diversification",
-        "amf-objectif-epargne"
-      ]
     }
   ],
   "beats": [
