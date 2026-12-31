@@ -64,3 +64,11 @@ Ne pas annoncer « 0 % » sur un petit échantillon ni assimiler les annulations
 - Les nouveaux personnages Léo/Mia doivent encore passer une revue humaine du MP4 complet pour confirmer que le rendu est suffisamment proche de la référence.
 - Le dashboard CLIPO est un workspace local-first, pas encore un SaaS multi-utilisateur ni un éditeur multipiste.
 - Le score de parité Faceless.so reste à 57/100 tant que les nouvelles fonctions ne sont pas testées, déployées et validées ; objectif suivant : 65/100.
+
+
+## Contrôle complémentaire — 31 décembre 2026, 20:19 UTC
+
+- **Renderer tests #1141** — succès sur le commit `da28d56726f59033cd10e5dd9cc9a14a423dbf0d` ; 342 tests exécutés, tous réussis. Le contrôle de cadence vocale est donc vert sur cette révision. Le run #1138 en échec est antérieur et ne représente pas l'état du dernier commit.
+- **Wealth Factory cloud production #383** — toujours dans l'étape de rendu et de QA au dernier contrôle. Les étapes de validation du brief, installation, restauration de la référence vocale, installation du pack officiel de mascotte et préflight sont réussies. Aucun MP4 final n'est encore déclaré validé.
+- **CLIPO Studio PR #94** — reste ouverte et non fusionnée. Son ancien run de validation n'est pas une preuve suffisante pour fusionner ou créditer le point Studio ; il faut une CI actuelle sur la tête de PR et une vérification navigateur du déploiement correspondant.
+- **Score Faceless** — reste à 58/100. Le succès de 342 tests confirme la stabilité de la révision, mais n'ajoute pas en soi de fonctionnalité au score.
