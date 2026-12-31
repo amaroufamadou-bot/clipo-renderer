@@ -69,6 +69,47 @@ def main() -> int:
     series.add_argument("--format", choices=("short", "long"), default="short")
     series.add_argument("--ics-output", type=Path)
 
+    approve_episode = commands.add_parser("approve-series-episode", help="Human-approve one planned episode for rendering.")
+    approve_episode.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
+    approve_episode.add_argument("--project-id", required=True)
+    approve_episode.add_argument("--episode-id", required=True)
+    approve_episode.add_argument("--reviewer", required=True)
+
+    queue_episode = commands.add_parser("queue-series-render", help="Idempotently enqueue a human-approved episode.")
+    queue_episode.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
+    queue_episode.add_argument("--project-id", required=True)
+    queue_episode.add_argument("--episode-id", required=True)
+    queue_episode.add_argument("--idempotency-key", required=True)
+    queue_episode.add_argument("--max-attempts", type=int, default=3)
+
+    claim_job = commands.add_parser("claim-series-render", help="Claim the next queued render job with a bounded lease.")
+    claim_job.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
+    claim_job.add_argument("--worker-id", required=True)
+    claim_job.add_argument("--lease-seconds", type=int, default=900)
+
+    complete_job = commands.add_parser("complete-series-render", help="Attach a completed MP4 artifact for human review.")
+    complete_job.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
+    complete_job.add_argument("--project-id", required=True)
+    complete_job.add_argument("--job-id", required=True)
+    complete_job.add_argument("--lease-token", required=True)
+    complete_job.add_argument("--artifact-path", required=True)
+
+    fail_job = commands.add_parser("fail-series-render", help="Record a failed render and queue a bounded retry.")
+    fail_job.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
+    fail_job.add_argument("--project-id", required=True)
+    fail_job.add_argument("--job-id", required=True)
+    fail_job.add_argument("--lease-token", required=True)
+    fail_job.add_argument("--error", required=True)
+
+    review_job = commands.add_parser("review-series-render", help="Approve a rendered artifact for private staging or request revision.")
+    review_job.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
+    review_job.add_argument("--project-id", required=True)
+    review_job.add_argument("--job-id", required=True)
+    review_job.add_argument("--reviewer", required=True)
+    decision = review_job.add_mutually_exclusive_group(required=True)
+    decision.add_argument("--approve", action="store_true")
+    decision.add_argument("--reject", action="store_true")
+
     release_prepare = commands.add_parser("release-prepare", help="Create a technical QA release package (not approved).")
     release_prepare.add_argument("--video", required=True, type=Path)
     release_prepare.add_argument("--subtitles", required=True, type=Path)
@@ -110,6 +151,24 @@ def main() -> int:
             if args.ics_output:
                 args.ics_output.parent.mkdir(parents=True, exist_ok=True)
                 args.ics_output.write_text(export_ical(result), encoding="utf-8")
+        elif args.command == "approve-series-episode":
+            from scripts.clipo_series import approve_episode_for_render
+            result = approve_episode_for_render(args.db, args.project_id, args.episode_id, args.reviewer)
+        elif args.command == "queue-series-render":
+            from scripts.clipo_series import enqueue_render_job
+            result = enqueue_render_job(args.db, args.project_id, args.episode_id, args.idempotency_key, args.max_attempts)
+        elif args.command == "claim-series-render":
+            from scripts.clipo_series import claim_next_render_job
+            result = claim_next_render_job(args.db, args.worker_id, args.lease_seconds)
+        elif args.command == "complete-series-render":
+            from scripts.clipo_series import complete_render_job
+            result = complete_render_job(args.db, args.project_id, args.job_id, args.lease_token, args.artifact_path)
+        elif args.command == "fail-series-render":
+            from scripts.clipo_series import fail_render_job
+            result = fail_render_job(args.db, args.project_id, args.job_id, args.lease_token, args.error)
+        elif args.command == "review-series-render":
+            from scripts.clipo_series import review_render_job
+            result = review_render_job(args.db, args.project_id, args.job_id, args.reviewer, args.approve)
         elif args.command == "release-prepare":
             from scripts.clipo_release import prepare_release
             result = prepare_release(args.video, args.subtitles, args.metadata, args.output)
