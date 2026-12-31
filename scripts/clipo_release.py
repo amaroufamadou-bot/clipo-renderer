@@ -196,7 +196,7 @@ def upload_youtube_private(release_dir: Path, youtube_client=None, media_factory
         "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": metadata["made_for_kids"],
                    "containsSyntheticMedia": metadata["contains_synthetic_media"]}
     }
-    request = youtube_client.videos().insert(part="snippet,status", body=body, media_body=media_factory(video))
+    request = youtube_client.videos().insert(part="snippet,status", body=body, media_body=media_factory(video), notifySubscribers=False)
     response = None
     while response is None:
         _, response = request.next_chunk()
