@@ -30,15 +30,15 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 | Long-form production | 5 | Wealth Factory SHORT/LONG planning and render path exist, but end-to-end 5–10 minute production still needs validation. Ranked Arena's inspected render is 78.625 seconds vertical, so it does not establish long-form capability | Partial | 3 |
 | Natural-language AI editor/agent | 4 | No verified conversational editing agent across either project | Missing | 0 |
 | API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions across separate repositories; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
-| **Total** | **100** | | | **57 / 100** |
+| **Total** | **100** | | | **58 / 100** |
 
 ## Current estimate
 
 **58/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
 
-The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increased from 54 to 56 when Ranked Arena added a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). It was 57 after crediting the human-approved, OAuth-backed YouTube PRIVATE staging workflow as limited partial publishing capability (+1). It is now 58 after three project-specific scene templates (+1) were implemented and passed CI. Browser subtitle cue editing/corrected SRT export is implemented, but its latest functional parser regression test is pending; do not award its +1 until that run passes. The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
+The authoritative portfolio score in this audit is **58/100**. The table total and this section must remain aligned. The 58 points include the second independent local voice stack and procedural 2D character-animation pipeline in Ranked Arena (+2), the human-approved YouTube PRIVATE staging workflow (+1), and three project-specific scene templates (+1), alongside previously verified capabilities. Browser subtitle cue editing and corrected SRT export remain uncredited until the full parser/export regression suite passes. Shared subtitle, GitHub Actions and artifact capabilities are counted only once.
 
-The next milestone is **60/100 (+2 points)**: +1 for verified subtitle correction/SRT export after the latest regression suite passes, and +1 for a current hosted Studio deployment manually tested in a browser. The current score is 58/100. The previous 65-point roadmap is retained as a longer-term target. This is not a statement that CLIPO is 57% of the quality of Faceless.so.
+The next milestone is **60/100 (+2 points)**: +1 for verified subtitle correction/SRT export after the latest regression suite passes, and +1 for a current hosted Studio deployment manually tested in a browser. The next strategic target is **65/100**, requiring at least five additional evidence-backed points after reaching 60. Do not award points for planned or unverified capabilities. This is not a statement that CLIPO is 57% of the quality of Faceless.so.
 
 ### Eight-point implementation path to 65/100
 
