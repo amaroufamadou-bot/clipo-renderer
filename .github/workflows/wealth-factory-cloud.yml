@@ -12,21 +12,11 @@ on:
         required: true
         default: true
         type: boolean
+  # Only an explicitly updated episode brief triggers a full production render.
+  # Renderer and test changes are validated by the fast CI workflows instead.
   push:
     paths:
       - "episodes/06-filet-securite-2027/brief.json"
-      - "render.py"
-      - "motion_scene.py"
-      - "scripts/run_local.py"
-      - "scripts/prepare_approved_episode.py"
-      - "scripts/preflight.py"
-      - "wealth_factory/editorial.py"
-      - "wealth_factory/editorial_quality.py"
-      - "wealth_factory/domain_profiles.py"
-      - "wealth_factory/cadence.py"
-      - "wealth_factory/originality.py"
-      - "requirements.txt"
-      - "requirements-tts.txt"
   issues:
     types: [opened]
 
@@ -36,7 +26,7 @@ permissions:
 
 concurrency:
   # Isolate each immutable commit so a stale runner cannot hold up the next verified render.
-  group: wealth-factory-cloud-production-${{ github.sha }}
+  group: wealth-factory-cloud-production
   cancel-in-progress: false
 
 jobs:
