@@ -42,7 +42,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return send(res, 405, { error: "Méthode non autorisée." });
   }
-  const allowedOrigin = process.env.CLIPO_APP_ORIGIN;
+  const allowedOrigin = process.env.CLIPO_APP_ORIGIN || (req.headers.host ? "https://" + req.headers.host : "");
   const origin = req.headers.origin || "";
   if (origin && (!allowedOrigin || origin !== allowedOrigin)) return send(res, 403, { error: "Origine non autorisée." });
   if (allowedOrigin) res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
