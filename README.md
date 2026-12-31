@@ -8,13 +8,13 @@ Clipo is the product layer for a French-first faceless-video studio. The root en
 - **Current feature parity audit**: [FACeless_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md).
 - **Product foundation pull request**: https://github.com/amaroufamadou-bot/clipo-renderer/pull/95
 
-## Product status — M0 alpha
+## Product status — M1 cloud foundation (branch under review)
 
-The current web application provides a structured navigation, local briefs, projects, series, storyboard scene ordering, local media import and preview, subtitle import/export, calendar entries and workspace JSON backup. It is installable as a PWA where browser support permits.
+The web app now includes email/password sign-up and sign-in, automatic workspace creation, cloud persistence for projects, video briefs and storyboard scenes, and private media uploads with signed previews. The existing browser-local mode remains available when the cloud is not configured. Local media is kept separate from private workspace media.
 
-This is **not yet a commercial multi-user SaaS**. Authentication, cloud database/sync, private cloud media storage, multi-track editing, secure multi-user render orchestration, billing and publishing OAuth are not implemented. Do not promise them to customers or count them as delivered capabilities. The precise target schema, lifecycle states, service boundaries, security requirements and release gates are in the architecture document.
+The cloud integration is being validated on the `clipo-saas-shell` branch and is **not yet merged or promoted to production**. The production alias still points to the repository's main branch. The current implementation does not yet include team invitation/role-management screens, cloud rendering, a multi-track timeline, billing or publishing OAuth. The database's cloud-render RPC deliberately rejects cloud jobs until a secure renderer is connected. Do not market these future capabilities as available.
 
-The app keeps workspace metadata in the current browser and imported media in browser IndexedDB. Browser-local data is not automatically synchronized, backed up remotely or shared with another device. A GitHub Actions workflow remains the rendering infrastructure; the website must never expose its GitHub credential.
+The Lovable Cloud database has row-level security enabled on all 30 public tables, and both `media` and `artifacts` storage buckets are private. The web client receives only the Supabase URL and publishable key through `/api/config`; no service-role key or GitHub credential is exposed. GitHub Actions remains the renderer; server-side orchestration, quotas, observability and artifact delivery still need implementation and end-to-end tests.
 
 ---
 
