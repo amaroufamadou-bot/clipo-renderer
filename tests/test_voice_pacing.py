@@ -1,12 +1,46 @@
+import json
+import os
 import tempfile
 import unittest
 import wave
+from unittest.mock import patch
 from pathlib import Path
 
-from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, load_clipo_scene_plan, resolve_music_gain
 
 
 class VoicePacingTests(unittest.TestCase):
+    def test_clipo_scene_plan_preserves_visual_intent_duration_and_transition(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "scenes.json"
+            path.write_text(json.dumps([{
+                "text": "Une scène de démonstration.",
+                "visualPrompt": "Plan rapproché, carnet ouvert.",
+                "duration": 8,
+                "transition": "slide",
+            }]), encoding="utf-8")
+            with patch.dict(os.environ, {"CLIPO_SCENE_PLAN_PATH": str(path)}):
+                plan = load_clipo_scene_plan()
+        self.assertEqual(plan[0]["text"], "Une scène de démonstration.")
+        self.assertEqual(plan[0]["visualPrompt"], "Plan rapproché, carnet ouvert.")
+        self.assertEqual(plan[0]["requestedDuration"], 8.0)
+        self.assertEqual(plan[0]["transition"], "slide")
+
+    def test_clipo_scene_plan_rejects_unsupported_transition(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "scenes.json"
+            path.write_text(json.dumps([{"text": "Scène", "transition": "flash"}]), encoding="utf-8")
+            with patch.dict(os.environ, {"CLIPO_SCENE_PLAN_PATH": str(path)}):
+                with self.assertRaises(ValueError):
+                    load_clipo_scene_plan()
+
+    def test_music_gain_is_bounded_and_configurable(self):
+        with patch.dict(os.environ, {"CLIPO_MUSIC_GAIN": "0.024"}):
+            self.assertEqual(resolve_music_gain(), 0.024)
+        with patch.dict(os.environ, {"CLIPO_MUSIC_GAIN": "0.5"}):
+            with self.assertRaises(ValueError):
+                resolve_music_gain()
+
     def test_supported_french_voice_directions_resolve_to_distinct_prompts(self):
         directions = ("documentary", "pedagogical", "dynamic", "neutral")
         prompts = [voice_direction_prompt(direction) for direction in directions]
