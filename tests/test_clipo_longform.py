@@ -48,6 +48,17 @@ class ClipoLongformTests(unittest.TestCase):
     def test_subtitle_timestamp_formatter_handles_hour_boundary(self):
         self.assertEqual(MODULE.stamp(3661.234), "01:01:01,234")
 
+    def test_five_visual_styles_render_landscape_cards(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for style in ("editorial", "illustration", "archive", "storytelling", "minimal"):
+                path = root / (style + ".png")
+                MODULE.draw_card(path, "Clipo QA", "Chapitre test", "Une scène de démonstration éditoriale.", 1, 5, style)
+                image = MODULE.Image.open(path)
+                self.assertEqual(image.size, (1920, 1080))
+            with self.assertRaisesRegex(ValueError, "Unsupported"):
+                MODULE.draw_card(root / "bad.png", "Clipo", "Test", "Texte", 1, 1, "unknown")
+
     def test_probe_requires_both_audio_and_video_streams(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "missing.mp4"
