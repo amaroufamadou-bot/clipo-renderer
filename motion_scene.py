@@ -87,54 +87,29 @@ def composite_mascot(d,sprite,x,y,t,scale=1,pose=0):
     if target_w>SW-2*safe_margin:
         target_w=SW-2*safe_margin
         target_h=max(1,int(sprite.height*target_w/sprite.width))
-    # A restrained idle loop gives the approved mascot life without altering its design:
-    # breathing scale, a small body sway and a gentle vertical settle.
-    # Stronger but still natural acting: a visible breath, gentle weight shift,
-    # and a speech-synchronised micro-bounce. Uniform scaling preserves the approved design.
-    breath=1.0+0.022*math.sin(t*2.4+pose)
-    animated_h=max(1,int(target_h*breath))
-    animated_w=max(1,int(target_w*breath))
-    sprite=sprite.resize((animated_w*DRAW_SCALE,animated_h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    angle=2.0*math.sin(t*1.8+pose)
-    sprite=sprite.rotate(angle,resample=Image.Resampling.BICUBIC,expand=True)
-    talk_bob=2.5*math.sin(t*9.0+pose) if ACTIVE_SPEAKING else 0.0
-    bob=int(7*math.sin(t*3.2+pose)+talk_bob)
-    sway=int(5*math.sin(t*1.7+pose))
-    rendered_w=max(1,round(sprite.width/DRAW_SCALE))
-    rendered_h=max(1,round(sprite.height/DRAW_SCALE))
-    cx=max(rendered_w//2+safe_margin,min(SW-rendered_w//2-safe_margin,int(x)+sway))
-    bottom=max(rendered_h+safe_margin,min(SH-safe_margin,int(y)+bob))
-    d.paste(sprite,(cx-rendered_w//2,bottom-rendered_h))
+    sprite=sprite.resize((target_w*DRAW_SCALE,target_h*DRAW_SCALE),Image.Resampling.LANCZOS)
+    bob=int(2*math.sin(t*3.2+pose))
+    cx=max(target_w//2+safe_margin,min(SW-target_w//2-safe_margin,int(x)))
+    bottom=max(target_h+safe_margin,min(SH-safe_margin,int(y)+bob))
+    d.paste(sprite,(cx-target_w//2,bottom-target_h))
 
 
-@lru_cache(maxsize=3)
-def _load_person_pose(pose):
-    """Load each approved mascot pose once per render process, not once per frame."""
+def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
+    """Composite one of the approved transparent HD Student Hustler poses."""
     root=Path(__file__).resolve().parent
     poses=(
         root/"assets"/"student-hustler-standing-hd.webp",
         root/"assets"/"student-hustler-pointing-hd.webp",
         root/"assets"/"student-hustler-presenting-hd.webp",
     )
+    missing=[str(path.relative_to(root)) for path in poses if not path.is_file()]
+    if missing:
+        raise RuntimeError("Official Wealth Factory mascot HD assets missing: "+", ".join(missing))
     source=poses[int(pose)%len(poses)]
-    if not source.is_file():
-        raise RuntimeError("Official Wealth Factory mascot HD asset missing: "+str(source.relative_to(root)))
     with Image.open(source) as opened:
         sprite=opened.convert("RGBA")
     if sprite.getchannel("A").getbbox() is None:
         raise RuntimeError("Official Wealth Factory mascot pose is fully transparent: "+source.name)
-    return sprite
-
-
-def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
-    """Composite a cached approved transparent HD Student Hustler pose."""
-    # Keep the official mascot artwork intact while matching its approved pose
-    # to the emotional direction of the narration beat.
-    if ACTIVE_EMOTION == "hopeful":
-        pose = 2  # approved presenting pose
-    elif ACTIVE_EMOTION in ("worried", "sad"):
-        pose = 1  # approved pointing pose, used as an active explanatory gesture
-    sprite=_load_person_pose(int(pose)%3)
     composite_mascot(d,sprite,x,y,t,scale,pose)
 
 def coin(d,x,y,r,t):
@@ -192,37 +167,6 @@ def semantic(phrase, context=""):
         return contextual
     return category
 
-def wrap_display_text(value, max_width, font_size=22, max_lines=2, bold=True):
-    """Wrap scene labels by measured pixel width instead of truncating by character count."""
-    words=str(value).split()
-    if not words:
-        return []
-    chosen=[]
-    current=""
-    for word in words:
-        candidate=(current+" "+word).strip()
-        if d_text_width(candidate,font_size,bold) <= max_width:
-            current=candidate
-        else:
-            if current:
-                chosen.append(current)
-            current=word
-    if current:
-        chosen.append(current)
-    if len(chosen)>max_lines:
-        chosen=chosen[:max_lines]
-        last=chosen[-1]
-        while last and d_text_width(last+"…",font_size,bold)>max_width:
-            last=last.rsplit(" ",1)[0] if " " in last else last[:-1]
-        chosen[-1]=last.rstrip()+"…"
-    return chosen
-
-
-def d_text_width(value, font_size=22, bold=True):
-    box=font( font_size, bold).getbbox(str(value))
-    return max(0,box[2]-box[0]) / DRAW_SCALE
-
-
 def draw_reference_layout(d, phrase, index, total, kind, category, t, title, context):
     """Anime-inspired editorial staging based on the user's vertical reference."""
     ink=(255,255,255); cream=(48,63,75); burgundy=(245,171,82)
@@ -234,11 +178,10 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
     rounded(d,(25,24,208,64),(28,48,62),green,15,2)
     text(d,("THE BIG PICTURE" if "guerre" in context.lower() or "histoire" in context.lower() else "KEY TAKEAWAY"),(39,35),15,green)
     words=phrase.split()
-    headline=" ".join(words[:10]).upper()
-    headline_lines=wrap_display_text(headline,480,22,2,True)
-    for line_no,line in enumerate(headline_lines):
-        text(d,line,(26,88+line_no*27),22,ink)
-    d.rectangle((27,149,165,156),fill=burgundy)
+    headline=" ".join(words[:6]).upper()
+    if len(headline)>28: headline=" ".join(words[:4]).upper()
+    text(d,headline[:34],(26,91),25,ink)
+    d.rectangle((27,132,165,139),fill=burgundy)
     text(d,f"{index:02d} / {total:02d}",(450,35),13,(105,98,87))
     rounded(d,(24,174,516,598),(22,35,49),muted,25,3)
     d.ellipse((355,205,474,324),fill=(217,174,85))
@@ -277,10 +220,9 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         text(d,"IDEA",(166,325),24,burgundy)
     rounded(d,(25,755,350,905),(22,35,49),muted,20,2)
     text(d,{"ACCROCHE":"HOOK","CONTEXTE":"CONTEXT","CONCEPT":"CONCEPT","EXEMPLE":"EXAMPLE","MÉCANISME":"MECHANISM","EXPLICATION":"EXPLANATION","CONSÉQUENCE":"CONSEQUENCE","À RETENIR":"KEY TAKEAWAY","APPEL À L'ACTION":"CALL TO ACTION"}.get(kind,kind.upper())[:22],(45,778),13,green)
-    caption=" ".join(words[6:15]) if len(words)>6 else phrase
-    caption_lines=wrap_display_text(caption,270,14,2,True)
-    for line_no,line in enumerate(caption_lines):
-        text(d,line,(45,810+line_no*22),14,ink,True)
+    caption=" ".join(words[6:13]) if len(words)>6 else phrase
+    if len(caption)>29: caption=caption[:26].rsplit(" ",1)[0]+"…"
+    text(d,caption,(45,814),15,ink,True)
     d.rectangle((45,875,325,882),fill=(232,226,211))
     d.rectangle((45,875,45+int(280*index/max(total,1)),882),fill=burgundy)
     person(d,425,660,t,.78,index,BLUE)
@@ -380,16 +322,14 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
     # Never leave FFmpeg stderr unread while streaming raw frames into stdin:
     # a full PIPE can deadlock both processes on long scenes.
     proc=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{SW*DRAW_SCALE}x{SH*DRAW_SCALE}","-r",str(RATE),"-i","-","-i",str(audio),
-      "-vf",f"zoompan=z='1.0+0.025*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
+      "-vf",f"zoompan=z='1.0+0.004*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=1:s={SW*DRAW_SCALE}x{SH*DRAW_SCALE}:fps={RATE},format=yuv420p","-map","0:v","-map","1:a","-frames:v",str(frames),
       "-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-c:a","aac","-b:a","160k","-shortest",str(out)],
       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     for n in range(frames):
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
-        t=n/RATE; p=min(1.0,t/max(duration,0.1)); pulse=1+.06*math.sin(t*7)
+        t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
-        # Do not render the legacy reference card here: the active scene compositor
-        # replaces the canvas immediately below. Drawing it first reloaded/resized
-        # the mascot on every frame and discarded the result, wasting substantial CPU.
+        draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context)
         # Continue into the full animated scene compositor; the old early exit
         # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
@@ -921,9 +861,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     xx=180+k*58
                     d.line((xx,450,xx,510),fill=INK,width=3)
                 person(d,270,610,t,.92,index,GREEN); tag(d,"LIEN LOGIQUE",150,690,t,ORANGE)
-        # Camera motion is already rendered by FFmpeg's per-frame zoompan filter.
-        # Avoid a second full-resolution resize/crop in Python on every frame: it
-        # added CPU cost without adding a distinct camera move to the finished clip.
+        # Alternate the visual stage framing so adjacent beats change composition,
+        # not merely their background colour or animated accents.
+        im=apply_editorial_framing(im,index)
         # Subtle editorial lighting gives the flat vector stage more depth.
         glow=Image.new("RGBA",im.size,(0,0,0,0)); gd=HiResDraw(glow)
         gx=int((SW*.22)+(SW*.56)*(0.5+0.5*math.sin(t*.42+index)))
