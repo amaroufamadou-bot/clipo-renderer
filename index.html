@@ -92,7 +92,7 @@
   <section class="page hidden" id="page-library">
    <div class="pagehead"><div><div class="eyebrow">RESSOURCES</div><h1>Bibliothèque média</h1><p>Centralise tes MP4, audios, images, sous-titres et fichiers de référence.</p></div><button class="btn primary" id="uploadBtn">＋ Importer des fichiers</button></div>
    <input type="file" id="mediaInput" accept="video/*,audio/*,image/*,.srt,.vtt,.json" multiple hidden>
-   <div class="card"><div class="toolbar" style="justify-content:space-between"><div><b class="sectiontitle">Mes fichiers</b><div class="hint">Stockage local du navigateur · pas de transfert serveur.</div></div><span class="tag" id="assetCount">0 fichier</span></div><div class="activity" id="assetList" style="margin-top:12px"><div class="empty">Aucun fichier. Importe un média pour commencer.</div></div></div>
+   <div class="card"><div class="toolbar" style="justify-content:space-between"><div><b class="sectiontitle">Mes fichiers</b><div class="hint">Stockage local sans connexion ; stockage privé du workspace lorsque tu es connecté.</div></div><span class="tag" id="assetCount">0 fichier</span></div><div class="activity" id="assetList" style="margin-top:12px"><div class="empty">Aucun fichier. Importe un média pour commencer.</div></div></div>
   </section>
   <section class="page hidden" id="page-calendar">
    <div class="pagehead"><div><div class="eyebrow">PLANIFICATION</div><h1>Calendrier éditorial</h1><p>Planifie les sujets et garde une vue sur les prochaines productions.</p></div><button class="btn primary" id="addCalendar">＋ Ajouter une idée</button></div>
@@ -129,7 +129,7 @@
   <div class="auth-status" id="authStatus" role="status" aria-live="polite"></div>
   <div class="divider"></div>
   <button class="btn ghost small" id="authSignOut">Se déconnecter</button>
-  <p class="hint">Les projets et briefs cloud sont isolés par espace et protégés par les règles d’accès de la base. Les fichiers importés restent locaux dans cette version.</p>
+  <p class="hint">Les projets et briefs cloud sont isolés par espace et protégés par les règles d’accès de la base. Les fichiers connectés sont stockés dans un bucket privé, avec accès limité aux membres du workspace.</p>
  </div>
 </div>
 <style>
@@ -168,12 +168,32 @@ document.getElementById("newProject").addEventListener("click",()=>{const name=p
 document.getElementById("addCalendar").addEventListener("click",()=>{const title=prompt("Sujet à planifier :");if(!title?.trim())return;const date=prompt("Date prévue (AAAA-MM-JJ) :",new Date().toISOString().slice(0,10));if(!date)return;state.calendar.push({title:title.trim(),date,project:"Mon studio"});save()});
 document.getElementById("calendarRows").addEventListener("click",e=>{if(e.target.dataset.delCalendar!==undefined){state.calendar.splice(Number(e.target.dataset.delCalendar),1);save()}});
 document.getElementById("uploadBtn").addEventListener("click",()=>document.getElementById("mediaInput").click());
-document.getElementById("mediaInput").addEventListener("change",async e=>{for(const f of e.target.files){const asset={id:id(),name:f.name,type:f.type,size:f.size,createdAt:new Date().toISOString()};try{await storeBlob(asset.id,f)}catch{}state.assets.unshift(asset)}save();e.target.value=""});
+document.getElementById("mediaInput").addEventListener("change",async e=>{
+ for(const f of e.target.files){
+  const asset={id:id(),name:f.name,type:f.type||"application/octet-stream",size:f.size,createdAt:new Date().toISOString(),cloud:false};
+  try{await storeBlob(asset.id,f)}catch(error){console.warn("[Clipo local media]",error)}
+  if(cloudClient&&cloudUser&&cloudWorkspace){
+   const safeName=f.name.replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-100)||"media";
+   const projectId=state.projects[0]?.id||null;
+   const path=cloudWorkspace.id+"/"+(projectId||"shared")+"/"+asset.id+"-"+safeName;
+   const kind=f.type.startsWith("video/")?"video":f.type.startsWith("audio/")?"audio":f.type.startsWith("image/")?"image":/\.srt$|\.vtt$/i.test(f.name)?"subtitle":"document";
+   const {error:uploadError}=await cloudClient.storage.from("media").upload(path,f,{upsert:false,contentType:f.type||"application/octet-stream"});
+   if(uploadError){console.error("[Clipo media upload]",uploadError);alert("Le fichier "+f.name+" reste local : "+uploadError.message)}
+   else{
+    const {error:rowError}=await cloudClient.from("assets").insert({id:asset.id,workspace_id:cloudWorkspace.id,project_id:projectId,name:f.name,storage_bucket:"media",storage_path:path,mime_type:asset.type,size_bytes:f.size,kind,metadata:{source:"clipo-studio-web"},created_by:cloudUser.id});
+    if(rowError){await cloudClient.storage.from("media").remove([path]);console.error("[Clipo asset record]",rowError);alert("Le fichier "+f.name+" reste local : "+rowError.message)}
+    else{asset.cloud=true;asset.storagePath=path}
+   }
+  }
+  state.assets.unshift(asset);
+ }
+ save();e.target.value="";
+});
 function openDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open("clipo-media-v1",1);req.onupgradeneeded=()=>req.result.createObjectStore("files");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function storeBlob(key,file){if(!("indexedDB"in window))throw Error("IndexedDB indisponible");mediaDb=mediaDb||await openDb();return new Promise((resolve,reject)=>{const tx=mediaDb.transaction("files","readwrite");tx.objectStore("files").put(file,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 async function readBlob(key){mediaDb=mediaDb||await openDb();return new Promise((resolve,reject)=>{const tx=mediaDb.transaction("files","readonly"),r=tx.objectStore("files").get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function renderAssets(){const root=document.getElementById("assetList");document.getElementById("assetCount").textContent=state.assets.length+" fichier(s)";if(!state.assets.length){root.innerHTML='<div class="empty">Aucun fichier. Importe un média pour commencer.</div>';return}root.innerHTML=state.assets.map(a=>'<div class="activityrow"><div class="fileicon">'+(a.type.startsWith("video")?"▶":a.type.startsWith("audio")?"♫":a.type.startsWith("image")?"▧":"▤")+'</div><div class="grow"><strong>'+esc(a.name)+'</strong><small>'+esc(a.type||"Fichier")+' · '+(a.size/1048576).toFixed(2)+' Mo</small></div><button class="btn small" data-preview="'+a.id+'">Prévisualiser</button><button class="btn small" data-remove="'+a.id+'">Retirer</button></div>').join("")}
-document.getElementById("assetList").addEventListener("click",async e=>{const key=e.target.dataset.preview;if(key){const a=state.assets.find(x=>x.id===key);try{const blob=await readBlob(key);if(!blob)throw Error();const url=URL.createObjectURL(blob);const p=document.getElementById("videoPreview");p.innerHTML=a.type.startsWith("video")?'<video controls src="'+url+'"></video>':a.type.startsWith("image")?'<img style="max-width:100%;max-height:100%;object-fit:contain" src="'+url+'">':'<div class="placeholder">Fichier chargé : '+esc(a.name)+'</div>';go("studio")}catch{alert("Le fichier n'est pas disponible dans ce navigateur. Réimporte-le.")}}if(e.target.dataset.remove){const key=e.target.dataset.remove;state.assets=state.assets.filter(a=>a.id!==key);try{mediaDb=mediaDb||await openDb();mediaDb.transaction("files","readwrite").objectStore("files").delete(key)}catch{}save()}});
+document.getElementById("assetList").addEventListener("click",async e=>{const key=e.target.dataset.preview;if(key){const a=state.assets.find(x=>x.id===key);try{let url=null;try{const blob=await readBlob(key);if(blob)url=URL.createObjectURL(blob)}catch{}if(!url&&a.storagePath&&cloudClient&&cloudUser){const {data,error}=await cloudClient.storage.from("media").createSignedUrl(a.storagePath,600);if(error)throw error;url=data.signedUrl}if(!url)throw Error();const p=document.getElementById("videoPreview");p.innerHTML=a.type.startsWith("video")?'<video controls src="'+url+'"></video>':a.type.startsWith("image")?'<img style="max-width:100%;max-height:100%;object-fit:contain" src="'+url+'">':'<div class="placeholder">Fichier chargé : '+esc(a.name)+'</div>';go("studio")}catch{alert("Le fichier n'est pas disponible. Vérifie la connexion ou réimporte-le.")}}if(e.target.dataset.remove){const key=e.target.dataset.remove,a=state.assets.find(x=>x.id===key);if(a?.cloud&&cloudClient&&cloudUser){const {error:rowError}=await cloudClient.from("assets").delete().eq("id",key);if(rowError){alert("Suppression cloud impossible : "+rowError.message);return}const {error:storageError}=await cloudClient.storage.from("media").remove([a.storagePath]);if(storageError){alert("La référence a été supprimée, mais le fichier distant reste à nettoyer.");console.error(storageError)}}state.assets=state.assets.filter(x=>x.id!==key);try{mediaDb=mediaDb||await openDb();mediaDb.transaction("files","readwrite").objectStore("files").delete(key)}catch{}save()}});
 document.getElementById("importSrt").addEventListener("click",()=>document.getElementById("srtInput").click());
 document.getElementById("srtInput").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;state.subtitles=await f.text();document.getElementById("subtitleStatus").textContent=f.name+" importé · "+state.subtitles.split(/\n\s*\n/).filter(x=>x.trim()).length+" blocs détectés";save()});
 document.getElementById("exportSrt").addEventListener("click",()=>{if(!state.subtitles){alert("Importe d'abord un fichier SRT ou VTT.");return}download("clipo-sous-titres.srt",state.subtitles,"text/plain")});
@@ -242,6 +262,10 @@ async function activateCloud(user){
   ]);
   if(b.error)throw b.error;if(c.error)throw c.error;briefs=b.data||[];scenes=c.data||[];
  }
+ const localAssets=state.assets;
+ const {data:cloudAssets,error:assetError}=await cloudClient.from("assets").select("*").eq("workspace_id",cloudWorkspace.id).order("created_at",{ascending:false});
+ if(assetError)throw assetError;
+ state.assets=[...(cloudAssets||[]).map(a=>({id:a.id,name:a.name,type:a.mime_type,size:Number(a.size_bytes),createdAt:a.created_at,storagePath:a.storage_path,cloud:true})),...localAssets.filter(a=>!(cloudAssets||[]).some(c=>c.id===a.id))];
  state.workspaceName=cloudWorkspace.name;
  state.projects=(projects||[]).map(p=>({id:p.id,name:p.name,position:p.description||"Créateur indépendant",updatedAt:p.updated_at}));
  state.videos=videos.map(v=>{
