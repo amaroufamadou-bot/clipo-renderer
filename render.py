@@ -750,7 +750,7 @@ def narration_pace_is_acceptable(wpm, min_wpm=135, max_wpm=175):
 def synthesize(text,target):
  # Generate native VoxCPM2 candidates and keep only an actually measured, deliberate take.
  # No atempo, time-stretch, pitch shift, EQ, compression or inserted pauses are permitted.
- token_pattern=r"\\b[\\wÀ-ÿ'-]+\\b"
+ token_pattern=r"\b[\wÀ-ÿ'-]+\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0: raise ValueError("Cannot synthesize an empty narration.")
  import torch
