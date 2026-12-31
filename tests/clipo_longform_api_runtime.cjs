@@ -32,16 +32,21 @@ function response() {
 (async () => {
   const valid = response();
   await handler({ method: "POST", headers: { host: "localhost:3000", origin: "http://localhost:3000", authorization: "Bearer user-session" },
-    body: { workspaceId, projectId, title: "Budget et trésorerie", script } }, valid);
+    body: { workspaceId, projectId, title: "Budget et trésorerie", script, voiceDirection: "dynamic", visualStyle: "archive" } }, valid);
   if (valid.code !== 202 || valid.body.accepted !== true || valid.body.wordCount !== 450) throw new Error("Valid long-form dispatch rejected: " + JSON.stringify(valid));
   if (githubCalls !== 1 || dispatchBody.ref !== "clipo-saas-shell" || dispatchBody.inputs.title !== "Budget et trésorerie" ||
-      dispatchBody.inputs.script_text !== script || dispatchBody.inputs.script_path !== "" || dispatchBody.inputs.voice_direction !== "documentary" || dispatchBody.inputs.visual_style !== "editorial") throw new Error("Long-form dispatch payload is incorrect.");
+      dispatchBody.inputs.script_text !== script || dispatchBody.inputs.script_path !== "" || dispatchBody.inputs.voice_direction !== "dynamic" || dispatchBody.inputs.visual_style !== "archive") throw new Error("Long-form dispatch payload is incorrect.");
   if (JSON.stringify(dispatchBody).includes("ghs_server_only_test")) throw new Error("GitHub token leaked into dispatch input.");
 
   const tooShort = response();
   await handler({ method: "POST", headers: { host: "localhost:3000", origin: "http://localhost:3000", authorization: "Bearer user-session" },
     body: { workspaceId, projectId, title: "Short", script: "bonjour ".repeat(449) } }, tooShort);
   if (tooShort.code !== 400 || githubCalls !== 1) throw new Error("Short script must be rejected before dispatch.");
+
+  const invalidStyle = response();
+  await handler({ method: "POST", headers: { host: "localhost:3000", origin: "http://localhost:3000", authorization: "Bearer user-session" },
+    body: { workspaceId, projectId, title: "Budget", script, visualStyle: "unsafe-style" } }, invalidStyle);
+  if (invalidStyle.code !== 400 || githubCalls !== 1) throw new Error("Unsupported visual style must be rejected before dispatch.");
 
   const wrongOrigin = response();
   await handler({ method: "POST", headers: { host: "localhost:3000", origin: "https://attacker.example", authorization: "Bearer user-session" },
