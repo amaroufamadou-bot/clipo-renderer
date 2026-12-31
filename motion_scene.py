@@ -167,6 +167,37 @@ def semantic(phrase, context=""):
         return contextual
     return category
 
+def wrap_display_text(value, max_width, font_size=22, max_lines=2, bold=True):
+    """Wrap scene labels by measured pixel width instead of truncating by character count."""
+    words=str(value).split()
+    if not words:
+        return []
+    chosen=[]
+    current=""
+    for word in words:
+        candidate=(current+" "+word).strip()
+        if d_text_width(candidate,font_size,bold) <= max_width:
+            current=candidate
+        else:
+            if current:
+                chosen.append(current)
+            current=word
+    if current:
+        chosen.append(current)
+    if len(chosen)>max_lines:
+        chosen=chosen[:max_lines]
+        last=chosen[-1]
+        while last and d_text_width(last+"…",font_size,bold)>max_width:
+            last=last.rsplit(" ",1)[0] if " " in last else last[:-1]
+        chosen[-1]=last.rstrip()+"…"
+    return chosen
+
+
+def d_text_width(value, font_size=22, bold=True):
+    box=font( font_size, bold).getbbox(str(value))
+    return max(0,box[2]-box[0]) / DRAW_SCALE
+
+
 def draw_reference_layout(d, phrase, index, total, kind, category, t, title, context):
     """Anime-inspired editorial staging based on the user's vertical reference."""
     ink=(255,255,255); cream=(48,63,75); burgundy=(245,171,82)
@@ -178,10 +209,11 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
     rounded(d,(25,24,208,64),(28,48,62),green,15,2)
     text(d,("THE BIG PICTURE" if "guerre" in context.lower() or "histoire" in context.lower() else "KEY TAKEAWAY"),(39,35),15,green)
     words=phrase.split()
-    headline=" ".join(words[:6]).upper()
-    if len(headline)>28: headline=" ".join(words[:4]).upper()
-    text(d,headline[:34],(26,91),25,ink)
-    d.rectangle((27,132,165,139),fill=burgundy)
+    headline=" ".join(words[:10]).upper()
+    headline_lines=wrap_display_text(headline,480,22,2,True)
+    for line_no,line in enumerate(headline_lines):
+        text(d,line,(26,88+line_no*27),22,ink)
+    d.rectangle((27,149,165,156),fill=burgundy)
     text(d,f"{index:02d} / {total:02d}",(450,35),13,(105,98,87))
     rounded(d,(24,174,516,598),(22,35,49),muted,25,3)
     d.ellipse((355,205,474,324),fill=(217,174,85))
@@ -220,9 +252,10 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         text(d,"IDEA",(166,325),24,burgundy)
     rounded(d,(25,755,350,905),(22,35,49),muted,20,2)
     text(d,{"ACCROCHE":"HOOK","CONTEXTE":"CONTEXT","CONCEPT":"CONCEPT","EXEMPLE":"EXAMPLE","MÉCANISME":"MECHANISM","EXPLICATION":"EXPLANATION","CONSÉQUENCE":"CONSEQUENCE","À RETENIR":"KEY TAKEAWAY","APPEL À L'ACTION":"CALL TO ACTION"}.get(kind,kind.upper())[:22],(45,778),13,green)
-    caption=" ".join(words[6:13]) if len(words)>6 else phrase
-    if len(caption)>29: caption=caption[:26].rsplit(" ",1)[0]+"…"
-    text(d,caption,(45,814),15,ink,True)
+    caption=" ".join(words[6:15]) if len(words)>6 else phrase
+    caption_lines=wrap_display_text(caption,270,14,2,True)
+    for line_no,line in enumerate(caption_lines):
+        text(d,line,(45,810+line_no*22),14,ink,True)
     d.rectangle((45,875,325,882),fill=(232,226,211))
     d.rectangle((45,875,45+int(280*index/max(total,1)),882),fill=burgundy)
     person(d,425,660,t,.78,index,BLUE)
