@@ -4,8 +4,8 @@
   "pillar": "personal-finance",
   "audience": "Jeunes adultes et débutants qui veulent mieux organiser leur argent et anticiper les dépenses imprévues.",
   "angle": "Transformer une résolution financière de nouvelle année en une démarche réaliste : mesurer ses dépenses essentielles, choisir un premier palier d'épargne de précaution et automatiser une somme soutenable.",
-  "hook": "En 2027, commence par te protéger des imprévus financiers.",
-  "cta": "Abonne-toi à Wealth Factory pour progresser.",
+  "hook": "En 2027, ta première victoire financière, ce n’est pas de gagner plus. C’est de ne plus être pris au dépourvu.",
+  "cta": "Construis ta sécurité financière, étape par étape. Abonne-toi à Wealth Factory.",
   "style": "editorial",
   "sources": [
     {
@@ -56,19 +56,19 @@
   ],
   "beats": [
     {
-      "narration": "Une panne ou une facture imprévue peut déséquilibrer ton mois. Sans réserve, tu risques d'emprunter ou de sacrifier un projet.",
+      "narration": "Une panne, une facture ou une baisse de revenus peut faire basculer ton budget. Sans réserve, le moindre imprévu devient une urgence et peut t'obliger à emprunter.",
       "claim_ids": [
         "precaution-purpose"
       ]
     },
     {
-      "narration": "Première étape : calcule tes dépenses indispensables. Deuxième étape : choisis un objectif réaliste, même modeste. La Banque de France conseille d'évaluer sa capacité d'épargne et d'épargner régulièrement, sans mettre son budget dans le rouge.",
+      "narration": "Commence simplement : regarde ce qui entre, puis tes dépenses indispensables. Choisis ensuite une somme réaliste à mettre de côté. La Banque de France recommande d'épargner régulièrement, sans déséquilibrer ton budget.",
       "claim_ids": [
         "capacity-to-save"
       ]
     },
     {
-      "narration": "Troisième étape : programme un virement automatique après tes revenus. Même une petite somme compte. Garde cette réserve disponible et sans risque : elle sert aux imprévus, pas à chercher du rendement. Commence progressivement, puis augmente quand ton budget le permet.",
+      "narration": "Programme un petit virement après tes revenus. Garde cette épargne disponible et sûre : elle est là pour les coups durs, pas pour chercher du rendement. Commence petit, tiens le rythme, puis augmente quand tu le peux.",
       "claim_ids": [
         "regular-automatic-saving",
         "precaution-purpose"
@@ -110,7 +110,7 @@
     ],
     "voice_and_audio": {
       "language": "fr-FR",
-      "narrator_direction": "Voix française professionnelle et naturelle, dans le style conversationnel validé (référence Benjamin, sans prétendre cloner sa voix). Conserver strictement la vitesse et la hauteur d'origine de VoxCPM2 : aucun atempo, time-stretch, ralentissement, accélération, EQ ou compression de voix. Articulation nette ; respirations et pauses uniquement naturelles en fin de phrase, aucune micro-pause artificielle au milieu d'une proposition. Pas de SFX ni de percussion ; seulement un fond harmonique très discret, nettement sous la voix. Ne jamais modifier la durée de la voix pour atteindre une cible.",
+      "narrator_direction": "Voix française professionnelle, chaleureuse et naturelle, référence de style Benjamin sans prétendre cloner sa voix. Cible de diction : 150 à 165 mots/minute, cadence calme et articulée, phrases fluides, intonation vivante mais sobre. Respirations courtes et naturelles entre phrases, aucune micro-pause artificielle entre groupes de mots. La voix doit être facile à comprendre dès la première écoute. Conserver intégralement la waveform native VoxCPM2 : aucun atempo, time-stretch, ralentissement, accélération, changement de pitch, EQ ou compression. Si le débit natif dépasse la plage QA, rejeter le rendu et revoir le prompt/script, ne jamais ralentir artificiellement.",
       "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action final.",
       "continuous_narration_checked": false,
       "silence_reviewed": false,
@@ -119,4 +119,3 @@
     }
   }
 }
-
