@@ -282,7 +282,7 @@ window.addEventListener("clipo:supabase-ready",async()=>{
  try{
   const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
   if(data.session)await activateCloud(data.session.user);else setCloudStatus("Mode local · connexion disponible");
-  cloudClient.auth.onAuthStateChange((event,session)=>{if(session&&!cloudUser)activateCloud(session.user).catch(e=>authMessage(e.message,"error"));if(event==="SIGNED_OUT")leaveCloud()});
+  cloudClient.auth.onAuthStateChange((event,session)=>{if(session&&!cloudUser)activateCloud(session.user).catch(e=>{cloudUser=null;cloudWorkspace=null;setCloudStatus("Cloud indisponible","error");authMessage(e.message,"error")});if(event==="SIGNED_OUT")leaveCloud()});
  }catch(error){setCloudStatus("Cloud indisponible","error");console.error("[Clipo cloud]",error)}
 });
 window.addEventListener("clipo:supabase-error",()=>setCloudStatus("Cloud indisponible","error"));
@@ -295,7 +295,7 @@ document.getElementById("authSignIn").addEventListener("click",async()=>{
  authMessage("Connexion…");
  const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
  if(error){authMessage(error.message,"error");return}
- try{await activateCloud(data.user)}catch(e){authMessage(e.message,"error")}
+ try{await activateCloud(data.user)}catch(e){cloudUser=null;cloudWorkspace=null;setCloudStatus("Cloud indisponible","error");authMessage(e.message,"error")}
 });
 document.getElementById("authSignUp").addEventListener("click",async()=>{
  if(!cloudClient){authMessage("Le service cloud n'est pas configuré sur cet aperçu.","error");return}
@@ -310,7 +310,7 @@ document.getElementById("authSignUp").addEventListener("click",async()=>{
 document.getElementById("authSignOut").addEventListener("click",async()=>{
  if(!cloudClient||!cloudUser){authMessage("Aucun compte connecté.");return}
  const {error}=await cloudClient.auth.signOut();if(error){authMessage(error.message,"error");return}
- leaveCloud();authMessage("Déconnexion effectuée.","success");
+ authMessage("Déconnexion effectuée.","success");
 });
 
 renderAll();
