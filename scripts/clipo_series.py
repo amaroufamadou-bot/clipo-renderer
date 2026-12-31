@@ -6,6 +6,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import re
 import sqlite3
 import uuid
 from pathlib import Path
