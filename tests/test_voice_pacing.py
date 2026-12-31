@@ -69,15 +69,16 @@ class VoicePacingTests(unittest.TestCase):
         self.assertIn('default: "0.018"', workflow)
         self.assertIn('between 0 and 0.08', (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8"))
 
-    def test_voice_synthesis_retries_with_six_distinct_slower_directions(self):
+    def test_voice_synthesis_retries_with_six_distinct_natural_cadence_directions(self):
         controls = voice_direction_controls("documentary")
         self.assertEqual(len(controls), 6)
         self.assertEqual(len(set(controls)), 6)
         self.assertTrue(all("même timbre" in prompt.lower() for prompt in controls))
-        self.assertTrue(all(any(token in prompt.lower() for token in ("130", "135", "cadence")) for prompt in controls))
+        self.assertTrue(all(any(token in prompt.lower() for token in ("135", "140", "cadence")) for prompt in controls))
+        self.assertTrue(all("ralentir" not in prompt.lower() and "lentement" not in prompt.lower() for prompt in controls))
 
     def test_voice_min_token_budget_targets_measured_native_pace(self):
-        self.assertEqual(voice_min_tokens(14), 37)
+        self.assertEqual(voice_min_tokens(14), 19)
         self.assertGreater(voice_min_tokens(30), voice_min_tokens(14))
         with self.assertRaises(ValueError):
             voice_min_tokens(0)
