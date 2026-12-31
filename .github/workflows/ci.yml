@@ -10,8 +10,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: clipo-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep each commit's validation isolated; a newer push must not cancel an audit already running.
+  group: clipo-ci-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   validate:
