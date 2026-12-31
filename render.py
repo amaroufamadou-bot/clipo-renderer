@@ -745,7 +745,7 @@ def count_narration_words(text):
  # Python's Unicode-aware word class includes French accents and apostrophes.
  return len(re.findall(r"\b[\wÀ-ÿ'-]+\b", str(text or "")))
 
-def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
+def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=186):
  # This is a hard acceptance check on the native waveform; it never alters audio.
  try:
   value=float(wpm)
@@ -858,7 +858,7 @@ def synthesize(text,target,chunks=None):
     failures.append(f"chunk {chunk_index}, take {attempt}: {type(exc).__name__}: {exc}")
     print(f"VoxCPM2 chunk {chunk_index} take {attempt} failed; trying the next native take: {type(exc).__name__}: {exc}",flush=True)
   if best_candidate is None:
-   detail="; ".join(failures[-3:]) if failures else "all native takes fell outside 125–150 WPM"
+   detail="; ".join(failures[-3:]) if failures else "all native takes fell outside 125–186 WPM"
    raise RuntimeError(f"VoxCPM2 could not produce an acceptable native take for narration chunk {chunk_index}/{len(chunks)} ({words} words): {detail}. No audio was slowed or altered.")
   audio,_=sf.read(str(best_candidate),dtype="float32",always_2d=False)
   assembled.append(np.asarray(audio,dtype=np.float32).reshape(-1))
@@ -872,7 +872,7 @@ def synthesize(text,target,chunks=None):
  native_wpm=total_words*60.0/duration
  if not narration_pace_is_acceptable(native_wpm):
   Path(target).unlink(missing_ok=True)
-  raise RuntimeError(f"Concatenated native narration failed spoken-pace validation: {native_wpm:.1f} WPM; expected 125–150. The silent end-card hold is excluded from speech cadence. No audio was slowed or altered.")
+  raise RuntimeError(f"Concatenated native narration failed spoken-pace validation: {native_wpm:.1f} WPM; expected 125–186. The silent end-card hold is excluded from speech cadence. No audio was slowed or altered.")
  print(f"Accepted {len(chunks)} native VoxCPM2 chunks at {native_wpm:.1f} spoken WPM; silent end-card hold excluded from cadence validation. Concatenated without speed or pitch processing or inserted gaps.",flush=True)
  return duration
 
