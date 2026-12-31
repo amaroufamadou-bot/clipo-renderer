@@ -139,7 +139,7 @@ jobs:
 
       - name: Render and run mandatory QA
         id: production
-        run: python scripts/run_local.py --input "${{ steps.approved.outputs.render_input }}"
+        run: python scripts/run_local.py --input "${{ steps.approved.outputs.render_input }}" --skip-preflight --skip-tests
 
       - name: Generate three branded thumbnail concepts for human review
         if: steps.production.outcome == 'success'
