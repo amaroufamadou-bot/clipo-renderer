@@ -20,7 +20,8 @@ Never put a GitHub token in `index.html`, browser storage, a public environment 
 - Output: private GitHub Actions review artifact, retained for 7 days.
 - No YouTube upload or public publication is triggered.
 - Current engine scope: Short 9:16. Long-form requests are rejected rather than silently converted.
-- A selected music asset is not yet transferred to the cloud renderer; the API rejects that case with an explicit message. Music preview and volume controls remain local until secure asset transfer is implemented.
+- A selected cloud-library music asset is transferred through a short-lived Supabase signed URL created server-side after workspace membership and path validation. The workflow accepts only HTTPS Supabase Storage URLs, blocks redirects, enforces an audio MIME type and a 20 MB limit, and never prints the signed URL. Local-only assets must first be re-imported into the cloud library.
+- The selected music gain is passed to the renderer within the validated 0–35% Studio range. The renderer applies its own bounded mix gain and peak limiter.
 
 ## Validation checklist
 
