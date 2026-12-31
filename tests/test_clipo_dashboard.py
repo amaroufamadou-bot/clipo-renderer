@@ -22,10 +22,10 @@ class ClipoDashboardTests(unittest.TestCase):
 
     def test_subtitle_parser_uses_real_newlines_and_srt_export_uses_line_breaks(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
-        self.assertIn(r"replace(/\\r/g", html)
-        self.assertIn(r"split(/\\n\\s*\\n/)", html)
-        self.assertIn(r').join("\\n\\n")+"\\n"', html)
-        self.assertNotIn(r"replace(/\\\\r/g", html)
+        self.assertIn(r"replace(/\r/g", html)
+        self.assertIn(r"split(/\n\s*\n/)", html)
+        self.assertIn(r').join("\n\n")+"\n"', html)
+        self.assertNotIn(r"replace(/\\r/g", html)
 
     def test_dashboard_javascript_passes_node_syntax_check(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
