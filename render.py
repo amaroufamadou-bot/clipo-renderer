@@ -724,7 +724,7 @@ def ensure_curve_sequence(folder, seed=1):
 
 _VOXCPM_MODEL = None
 MAX_NATIVE_TAKES = 2
-MAX_INTERNAL_BADCASE_TAKES = 0
+MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE = 1
 
 def load_voxcpm_model():
  # Load the approved original French narrator once per render process.
@@ -895,7 +895,7 @@ def synthesize(text,target,chunks=None):
    torch.manual_seed(base_seed+attempt*17)
    if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed+attempt*17)
    inference_started=time.perf_counter()
-   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10,min_len=attempt_min_len,max_len=max_native_tokens,retry_badcase=False,retry_badcase_max_times=0)
+   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10,min_len=attempt_min_len,max_len=max_native_tokens,retry_badcase=False,retry_badcase_max_times=MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE)
    inference_seconds=time.perf_counter()-inference_started
    samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
    samples=np.asarray(samples,dtype=np.float32).reshape(-1)
