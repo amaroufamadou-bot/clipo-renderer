@@ -28,8 +28,16 @@ class ClipoProductSiteTests(unittest.TestCase):
     def test_studio_scene_editor_persists_timing_visuals_and_transitions(self):
         for marker in ('data-duration=', 'data-visual=', 'data-transition=',
                        'data-duplicate=', 'data-delete=', 'visualPrompt',
-                       'scene.visualPrompt||""', 'scene.transition)?scene.transition:"cut"',
+                       'scene.visualPrompt||""', 'transition:["cut","fade","dissolve","slide"].includes(scene.transition)',
                        'duration_seconds:Math.max(1,Math.min(180,Number(scene.duration)||5))'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
+    def test_studio_audio_preview_selects_and_persists_music_track(self):
+        for marker in ('id="musicTrack"', 'id="musicGain"', 'id="musicPreview"',
+                       'resolveAssetUrl(asset)', 'audio.play().catch',
+                       'audioMix:state.audioMix', 'audio.pause()', 'audio.loop=true',
+                       'Le mixage n\'est pas encore intégré à l\'export MP4 cloud'):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
