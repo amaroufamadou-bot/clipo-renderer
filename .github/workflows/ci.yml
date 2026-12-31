@@ -2,8 +2,6 @@ name: Clipo code checks
 
 on:
   push:
-    branches:
-      - main
   pull_request:
 
 permissions:
