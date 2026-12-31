@@ -6,7 +6,7 @@ from pathlib import Path
 from kinetic_motion import apply_camera_move, ease_out_cubic
 
 SW, SH, RATE = 540, 960, 30
-DRAW_SCALE = 2
+DRAW_SCALE = max(1, min(2, int(os.environ.get("CLIPO_RENDER_SCALE", "1"))))
 ACTIVE_EMOTION = "warm"
 ACTIVE_SPEAKING = True
 ACTIVE_SCENE_INDEX = 0

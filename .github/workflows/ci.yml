@@ -2,7 +2,7 @@ name: Wealth Factory FR — CI
 
 on:
   push:
-    branches: ["wealth-factory-fr"]
+    branches: ["wealth-factory-fr", "wealth-factory-long-form"]
     paths:
       - "render.py"
       - "motion_scene.py"
@@ -13,6 +13,7 @@ on:
       - "WEALTH_FACTORY_EDITORIAL.md"
       - "WEALTH_FACTORY_ANALYTICS_BASELINE_2026-12-28.md"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/long-form-render.yml"
   pull_request:
     paths:
       - "render.py"

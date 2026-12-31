@@ -1,0 +1,55 @@
+{
+  "library": "Wealth Factory Original Audio",
+  "generator": "scripts/build_audio_library.py",
+  "license": "Original procedural compositions and sound effects; no third-party recordings or samples.",
+  "assets": [
+    {
+      "file": "music-finance-dynamic.wav",
+      "role": "quiet_vintage_piano_finance_background_music",
+      "bpm": 82,
+      "license": "original procedural composition"
+    },
+    {
+      "file": "music-explainer-focus.wav",
+      "role": "calm_explanation_background_music",
+      "bpm": 84
+    },
+    {
+      "file": "music-suspense-reveal.wav",
+      "role": "suspense_reveal_background_music",
+      "bpm": 96
+    },
+    {
+      "file": "ambience-bed.wav",
+      "role": "legacy_unused_continuous_ambience",
+      "mix_db": -22
+    },
+    {
+      "file": "transition-whoosh.wav",
+      "role": "soft_chapter_transition_only",
+      "mix_db": -20,
+      "duration_seconds": 0.62
+    },
+    {
+      "file": "impact-deep.wav",
+      "role": "legacy_unused_effect",
+      "mix_db": -8
+    },
+    {
+      "file": "chapter-sting.wav",
+      "role": "legacy_unused_effect",
+      "mix_db": -14
+    },
+    {
+      "file": "editorial-click.wav",
+      "role": "legacy_unused_effect",
+      "mix_db": -18
+    },
+    {
+      "file": "short-riser.wav",
+      "role": "legacy_unused_effect",
+      "mix_db": -16
+    }
+  ],
+  "target": "Narration foreground; quiet original piano bed ducked under speech; one soft tonal whoosh at each of three chapter cards; no continuous ambience or sentence-level SFX."
+}
