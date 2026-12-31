@@ -77,6 +77,7 @@ try {
   await page.locator('[data-visual="0"]').fill("Plan rapproché sur un carnet de budget, mouvement lent de caméra.");
   await page.locator('[data-transition="0"]').selectOption("fade");
   await page.locator("#saveScenes").click();
+  dialogMessages.length = 0;
   let state = await page.evaluate(() => JSON.parse(localStorage.getItem("clipo.studio.v1")));
   let scene = state.videos[0].scenes[0];
   assert.equal(scene.text, "Narration de scène modifiée pour le test.");
