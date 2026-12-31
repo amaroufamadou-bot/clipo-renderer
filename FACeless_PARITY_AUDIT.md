@@ -40,6 +40,20 @@ The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increa
 
 The next user-approved milestone is **65/100 (+8 points)**. The current score remains 57/100 until additional features pass implementation, test, artifact and human-review gates. This is not a statement that CLIPO is 57% of the quality of Faceless.so.
 
+### Eight-point implementation path to 65/100
+
+| Workstream | Target gain | Evidence required before credit |
+|---|---:|---|
+| Grounded script authoring | +2 | Research-backed script drafting, multiple usable structures/hooks, claim/source traceability and regression tests |
+| Voice choice and validation | +1 | Selectable local voice profiles, per-project voice continuity, measured pacing and blind human listening review |
+| Visual character/scene quality | +1 | Stable character sheets, emotional acting and scene variation confirmed from a full-length MP4 and contact sheet |
+| Music and sound design | +1 | Editable music/SFX tracks, synchronized cues, loudness/ducking checks and documented rights provenance |
+| Timeline/editor | +1 | Working browser editor with persistent scene, subtitle and audio changes that can be exported into a verified render |
+| Long-form production | +1 | At least one end-to-end 5–10 minute video with continuous narration, subtitles and full decode QA |
+| Hosted Studio/API | +1 | Latest deployed dashboard, browser-tested workflow integration, secure user-scoped persistence and no client-side secrets |
+
+These are target gains, not awarded points. The total must be re-scored only after the evidence exists.
+
 ### CLIPO Studio dashboard prototype (31 December 2026)
 
 A browser-based workspace is being developed on the `clipo-dashboard-v2` branch and draft PR #94. The implementation provides project navigation, public GitHub Actions status reads, local MP4/SRT/VTT/JSON import through IndexedDB, actual browser video playback, time-synchronised subtitle display, review notes, editable/reorderable scene markers and a manually completed QA checklist. It stores review state in the browser and does not upload media, hold GitHub credentials, launch workflows silently or publish content. This is a useful local-first review interface, but it is **not yet** an authenticated multi-user SaaS, cloud media store, secure workflow-dispatch API or full multipiste renderer. Its JavaScript syntax check, dashboard smoke tests and Python/API checks passed in draft PR #94 (latest completed test run #52940234845 and code-check run #52940234833). Manual browser review of the latest commit is still pending. The first Vercel preview is READY but predates the final JavaScript fix; a fresh deployment was blocked by the Vercel team's free API deployment limit (100 deployments/day). Do not present that older preview as the validated current build. It earns no new parity points until the latest revision is deployed and manually tested. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, verified public/scheduled publishing, a natural-language editing agent, and a multi-user SaaS layer.
@@ -47,12 +61,12 @@ A browser-based workspace is being developed on the `clipo-dashboard-v2` branch 
 ## Ranked Arena verification record
 
 Repository: [amaroufamadou-bot/ranked-arena-animation](https://github.com/amaroufamadou-bot/ranked-arena-animation)  
-Latest inspected run at audit time: [run #40 — successful](https://github.com/amaroufamadou-bot/ranked-arena-animation/actions/runs/52833884302).
+Last completed successful baseline at audit time: [run #40 — successful](https://github.com/amaroufamadou-bot/ranked-arena-animation/actions/runs/52833884302). A newer run #52940888086 is in progress with the canonical Ren/Kai/Mei QA path and a pre-model workflow-contract test.
 
 Verified artifact contents:
 - MP4: 78.625 seconds, H.264 video, AAC audio, 1080×1920, 24 fps.
 - SRT subtitles and QA report present.
-- Three generated character sheets (Bruce-inspired, Kai and Mei) present and PNG/dimension validation passed.
+- Three generated character sheets (Ren, Kai and Mei) present and PNG/dimension validation passed.
 - Sampled frames show distinct street, dojo and tournament-arena settings, character designs, rank panels and dialogue overlays.
 - The QA report describes frame-by-frame 2D fighter choreography. Sampled-frame inspection confirms scene and pose variation, but full playback and human review are still required before release.
 
