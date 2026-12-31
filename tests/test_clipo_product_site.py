@@ -27,7 +27,7 @@ class ClipoProductSiteTests(unittest.TestCase):
 
     def test_product_is_honest_about_unimplemented_saas_services(self):
         for marker in ("les médias restent locaux", "paiement",
-                       "publication connectée", "le moteur sécurisé n'est pas raccordé"):
+                       "publication connectée", "le moteur de rendu cloud n'est pas encore raccordé"):
             with self.subTest(marker=marker):
                 self.assertIn(marker.lower(), self.html.lower())
 
@@ -61,6 +61,13 @@ class ClipoProductSiteTests(unittest.TestCase):
         self.assertNotIn("SUPABASE_SERVICE_KEY", api)
         self.assertIn('req.method !== "GET"', api)
         self.assertIn('Cache-Control', api)
+
+    def test_module_bootstrap_javascript_syntax(self):
+        scripts = re.findall(r'<script type="module">(.*?)</script>', self.html, flags=re.DOTALL)
+        self.assertEqual(len(scripts), 1)
+        result = subprocess.run(["node", "--check", "--input-type=module", "-"],
+                                input=scripts[0], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_product_nomenclature_and_release_gates_exist(self):
         doc = (ROOT / "docs" / "CLIPO_PRODUCT_ARCHITECTURE.md").read_text(encoding="utf-8")
