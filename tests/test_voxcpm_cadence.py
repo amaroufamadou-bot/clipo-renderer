@@ -33,8 +33,8 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
     def test_native_synthesis_has_no_hidden_internal_retry_loop(self):
         source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
         self.assertIn("MAX_NATIVE_TAKES = 2", source)
-        self.assertIn("MAX_INTERNAL_BADCASE_TAKES = 0", source)
-        self.assertIn("retry_badcase=False,retry_badcase_max_times=0", source)
+        self.assertIn("MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE = 1", source)
+        self.assertIn("retry_badcase=False,retry_badcase_max_times=MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE", source)
         self.assertNotIn("retry_badcase=True", source)
 
 
