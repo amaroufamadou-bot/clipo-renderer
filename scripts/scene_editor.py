@@ -128,9 +128,9 @@ def subtitles_by_scene(raw: str, manifest: list[dict]) -> dict[str, list[tuple[s
         duration = float(scene["duration_seconds"])
         bounds.append((cursor, cursor + duration, str(scene["scene_id"])))
         cursor += duration
-    for block in re.split(r"\n\s*\n", raw.strip()):
+    for block in re.split(r"\\n\\s*\\n", raw.strip()):
         lines = block.splitlines()
-        if len(lines) < 3:
+        if len(lines) < 3 or not lines[0].strip().isdigit():
             raise ValueError("Invalid SRT block; subtitle preview unavailable.")
         match = pattern.match(lines[1].strip())
         if not match:
@@ -139,7 +139,9 @@ def subtitles_by_scene(raw: str, manifest: list[dict]) -> dict[str, list[tuple[s
         owners = [item for item in bounds if item[0] - 0.02 <= start < item[1] + 0.02]
         if len(owners) != 1 or end > owners[0][1] + 0.08:
             raise ValueError("Subtitle crosses a scene boundary; subtitle preview unavailable.")
-        grouped[owners[0][2]].append((f"{srt_timestamp(start)} → {srt_timestamp(end)}", "\n".join(lines[2:])))
+        # SRT cue IDs are global; preserve them rather than restarting at each scene.
+        cue_number = int(lines[0].strip())
+        grouped[owners[0][2]].append((cue_number, f"{srt_timestamp(start)} → {srt_timestamp(end)}", "\\n".join(lines[2:])))
     return grouped
 
 
@@ -275,7 +277,7 @@ def render_page(folder: Path, message: str = "", error: bool = False) -> str:
         caption_items = subtitle_tracks.get(str(scene["scene_id"]), [])
         caption_html = (
             '<div class="subtitle-track"><strong>SOUS-TITRES</strong>' + ''.join(
-                f'<form class="caption-edit" action="/subtitles" method="post" enctype="multipart/form-data"><input type="hidden" name="cue_number" value="{cue_number}"><time>{html.escape(stamp)}</time><textarea name="caption" rows="2" maxlength="180" required>{html.escape(text)}</textarea><button type="submit">Enregistrer le sous-titre</button></form>' for cue_number, (stamp, text) in enumerate(caption_items, 1)
+                f'<form class="caption-edit" action="/subtitles" method="post" enctype="multipart/form-data"><input type="hidden" name="cue_number" value="{cue_number}"><time>{html.escape(stamp)}</time><textarea name="caption" rows="2" maxlength="180" required>{html.escape(text)}</textarea><button type="submit">Enregistrer le sous-titre</button></form>' for cue_number, stamp, text in caption_items
             ) + '</div>' if caption_items else '<div class="subtitle-track unavailable">Aucun sous-titre sur cette scène</div>'
         )
         audio_preview = (
