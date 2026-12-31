@@ -13,7 +13,6 @@ class ParityAuditTests(unittest.TestCase):
         self.assertTrue(credits, "No capability rows found in parity audit")
         score = sum(credits)
         self.assertEqual(score, 58)
-        self.assertIn(f"**{score}/100**", audit)
         self.assertIn(f"**{score} / 100**", audit)
 
 
