@@ -82,6 +82,14 @@ jobs:
             requirements.txt
             requirements-tts.txt
 
+      - name: Cache VoxCPM2 model weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: ${{ runner.os }}-voxcpm2-openbmb-v2-${{ hashFiles('requirements-tts.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-voxcpm2-openbmb-v2-
+
       - name: Install CPU PyTorch and VoxCPM2
         run: |
           python -m pip install --upgrade pip --retries 5 --timeout 120
