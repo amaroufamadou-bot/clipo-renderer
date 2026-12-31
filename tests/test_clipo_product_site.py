@@ -26,8 +26,8 @@ class ClipoProductSiteTests(unittest.TestCase):
                 self.assertIn(marker, self.html)
 
     def test_product_is_honest_about_unimplemented_saas_services(self):
-        for marker in ("pas encore un compte SaaS", "comptes multi-utilisateurs",
-                       "publication connectée", "ne prétend pas lancer une génération IA"):
+        for marker in ("les médias restent locaux", "paiement",
+                       "publication connectée", "le moteur sécurisé n'est pas raccordé"):
             with self.subTest(marker=marker):
                 self.assertIn(marker.lower(), self.html.lower())
 
