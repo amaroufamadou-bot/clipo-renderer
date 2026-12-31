@@ -1,4 +1,4 @@
-export default function handler(req, res) {
+module.exports = function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -17,4 +17,4 @@ export default function handler(req, res) {
   // This endpoint intentionally exposes only Supabase's public URL and publishable key.
   // Never add a service-role key, secret key, OAuth secret, or GitHub token here.
   return res.status(200).json({ url, publishableKey });
-}
+};
