@@ -65,7 +65,7 @@ class ClipoSeriesPlannerTests(unittest.TestCase):
     def _long_script(self):
         sentence = "Cette méthode aide à comprendre les décisions financières et à agir avec prudence."
         paragraph = " ".join([sentence] * 15)
-        return "# Introduction\\n" + paragraph + "\\n# Méthode\\n" + paragraph + "\\n# Conclusion\\n" + paragraph
+        return "# Introduction\n" + paragraph + "\n# Méthode\n" + paragraph + "\n# Conclusion\n" + paragraph
 
     def _approved_episode(self):
         plan = plan_series(self.db, "Queue", "project-q",
