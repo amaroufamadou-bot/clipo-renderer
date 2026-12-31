@@ -3,7 +3,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, MAX_NATIVE_TAKES
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -64,6 +64,13 @@ class VoicePacingTests(unittest.TestCase):
         self.assertFalse(narration_pace_with_hold_is_acceptable(126, 61.0, 1.5))
         self.assertFalse(narration_pace_with_hold_is_acceptable(126, 40.0, 1.5))
         self.assertFalse(narration_pace_with_hold_is_acceptable(0, 48.0, 1.5))
+
+    def test_native_voice_retry_budget_is_capped_without_relaxing_cadence_gate(self):
+        self.assertEqual(MAX_NATIVE_TAKES, 2)
+        self.assertTrue(narration_pace_is_acceptable(125))
+        self.assertTrue(narration_pace_is_acceptable(150))
+        self.assertFalse(narration_pace_is_acceptable(124.9))
+        self.assertFalse(narration_pace_is_acceptable(150.1))
 
     def test_native_narration_pace_gate_rejects_rushed_or_invalid_candidates(self):
         self.assertTrue(narration_pace_is_acceptable(145))
