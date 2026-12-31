@@ -30,7 +30,7 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 | Long-form production | 5 | Wealth Factory SHORT/LONG planning and render path exist, but end-to-end 5–10 minute production still needs validation. Ranked Arena's inspected render is 78.625 seconds vertical, so it does not establish long-form capability | Partial | 3 |
 | Natural-language AI editor/agent | 4 | No verified conversational editing agent across any single project | Missing | 0 |
 | API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions across separate repositories; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
-| **Total** | **100** | | | **58 / 100** |
+| **Total** | **100** | | | **57 / 100** |
 
 ## Current estimate
 
