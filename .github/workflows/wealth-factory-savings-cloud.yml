@@ -97,19 +97,49 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-voxcpm2-openbmb-v2-
 
-      - name: Install CPU PyTorch and VoxCPM2
+      - name: Install only missing Python dependencies
         run: |
-          python -m pip install --upgrade pip --retries 5 --timeout 120
-          python -m pip install torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu --retries 5 --timeout 120
-          python -m pip install -r requirements.txt --retries 5 --timeout 120
-          python -m pip install -r requirements-tts.txt --retries 5 --timeout 120
-          # requirements-tts.txt resolves against the already-installed CPU build;
-          # do not force-reinstall the large PyTorch wheels on every cache miss.
           python - <<'PY'
+          import importlib.util
+          import subprocess
+          import sys
+
+          def has_all(modules):
+              return all(importlib.util.find_spec(name) is not None for name in modules)
+
+          try:
+              import torch
+              torch_ok = torch.__version__.startswith("2.8.0") and torch.version.cuda is None
+          except Exception:
+              torch_ok = False
+
+          if not torch_ok:
+              subprocess.run([
+                  sys.executable, "-m", "pip", "install",
+                  "torch==2.8.0+cpu", "torchaudio==2.8.0+cpu",
+                  "--index-url", "https://download.pytorch.org/whl/cpu",
+                  "--retries", "5", "--timeout", "120",
+              ], check=True)
+          else:
+              print(f"Reusing cached CPU PyTorch {torch.__version__}")
+
+          if not has_all(("PIL", "googleapiclient", "google.auth")):
+              subprocess.run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt",
+                              "--retries", "5", "--timeout", "120"], check=True)
+          else:
+              print("Reusing cached renderer/API dependencies")
+
+          if not has_all(("voxcpm", "soundfile")):
+              subprocess.run([sys.executable, "-m", "pip", "install", "-r", "requirements-tts.txt",
+                              "--retries", "5", "--timeout", "120"], check=True)
+          else:
+              print("Reusing cached VoxCPM2/audio dependencies")
+
           import torch
           assert torch.__version__.startswith("2.8.0"), torch.__version__
-          assert not torch.cuda.is_available(), "CPU-only runner unexpectedly exposes CUDA"
-          print(f"Verified single-install CPU PyTorch: {torch.__version__}")
+          assert torch.version.cuda is None, "Expected CPU-only PyTorch"
+          print(f"Verified CPU PyTorch: {torch.__version__}")
+          PY
           PY
 
       - name: Retrieve and validate the approved mascot pack
