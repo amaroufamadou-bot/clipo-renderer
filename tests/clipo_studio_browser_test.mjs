@@ -114,10 +114,13 @@ try {
   assert.equal(state.audioMix.musicGain, 22);
   assert.equal(await page.locator("#musicPreview").evaluate(el => el.volume), 0.22);
 
-  const briefDownloadPromise = page.waitForEvent("download");
-  const musicDownloadPromise = page.waitForEvent("download");
+  const downloads = [];
+  page.on("download", item => downloads.push(item));
   await page.locator("#exportProject").click();
-  const [briefDownload, musicDownload] = await Promise.all([briefDownloadPromise, musicDownloadPromise]);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("clipo.studio.v1") || "{}").exports >= 2);
+  await delay(250);
+  assert.equal(downloads.length, 2, "Brief JSON and selected music must both be downloaded");
+  const [briefDownload, musicDownload] = downloads;
   const exportedBrief = JSON.parse(await readFile(await briefDownload.path(), "utf8"));
   assert.equal(exportedBrief.audioMix.musicAssetId, audioId);
   assert.equal(exportedBrief.audioMix.musicGain, 22);
