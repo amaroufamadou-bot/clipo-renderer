@@ -14,6 +14,7 @@ CLIPO Studio réunit les trois projets indépendants du portefeuille dans une in
 - **Revue** : notes locales, repères horodatés éditables et réorganisation des repères par glisser-déposer.
 - **Contrôle qualité** : checklist humaine persistée localement. Les coches ne sont jamais présentées comme une approbation automatique.
 - **Exports de revue** : téléchargement d'un compte-rendu texte avec les notes et les repères.
+- **Schéma de workspace versionné** : migration automatique des anciens états vers le schéma v3, validation des données locales et repli sûr sur un état vierge si une sauvegarde provient d'une version future incompatible.
 
 ## Utilisation
 
