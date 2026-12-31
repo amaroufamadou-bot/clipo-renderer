@@ -812,9 +812,12 @@ def synthesize(text,target,chunks=None):
   raise ValueError("Narration chunks must preserve every source word exactly once.")
  model=load_voxcpm_model()
  controls=[
-  "(Narrateur français masculin, voix grave médium chaleureuse et naturelle. Débit très posé, environ 105 à 115 mots par minute, sans étirer artificiellement les syllabes. Articulation française métropolitaine nette, phrases liées, respiration brève et naturelle entre les phrases. Ne jamais précipiter les mots. Ton documentaire calme, vivant et rassurant. Garder la même identité vocale et la même hauteur de voix.) ",
-  "(Voix masculine française de documentaire, mature et chaleureuse. Rythme lent, mesuré et constant, autour de 110 mots par minute. Prendre le temps de prononcer chaque mot clairement, sans parler de façon robotique. Laisser respirer les fins de phrases, sans pauses mécaniques ni accélération. Intonation expressive mais sobre, timbre stable.) ",
-  "(Narrateur français professionnel, voix posée et confiante. Parler délibérément à un rythme tranquille, proche de 105 à 115 mots par minute. Donner aux idées importantes le temps d'être comprises. Diction claire, liaison naturelle des mots, respirations courtes aux ponctuations, aucune précipitation.) ",
+  "(Voix de narrateur français professionnel, masculine, chaleureuse et naturelle. Débit conversationnel documentaire régulier, cible 150 à 160 mots par minute. Prononcer clairement sans traîner les syllabes, sans accélérer en fin de phrase. Liaisons naturelles, respiration brève aux ponctuations, intonation vivante et sobre. Garder exactement le même timbre.) ",
+  "(Narration française de vulgarisation, voix masculine mature et posée. Parler à un rythme naturel et intelligible, environ 155 mots par minute. Ne pas lire vite, ne pas ralentir artificiellement, ne pas étirer les voyelles. Faire de courtes pauses uniquement à la ponctuation. Diction nette, phrasé fluide et expressif.) ",
+  "(Narrateur documentaire français, voix grave médium, chaleureuse, articulation précise. Cadence modérée et constante proche de 150 mots par minute. Chaque phrase doit rester liée et fluide, avec une respiration courte après les points. Ni débit précipité ni lenteur théâtrale. Timbre stable.) ",
+  "(Voix masculine française naturelle, narration pédagogique professionnelle. Débit clair autour de 160 mots par minute, rythme humain régulier, consonnes nettes, voyelles non étirées, pauses courtes aux signes de ponctuation. Ton confiant, accessible et légèrement expressif.) ",
+  "(Narrateur français de documentaire, ton calme mais dynamique. Cadence de parole cible 145 à 155 mots par minute. Enchaîner les phrases naturellement, marquer les virgules et les points par de brèves respirations, sans accélérer ni ralentir la voix.) ",
+  "(Voix masculine française chaleureuse, narration fluide, diction précise. Rythme moyen d'environ 155 mots par minute, naturel et constant. Éviter les silences longs, les syllabes étirées et le ton monotone. Conserver la même identité vocale.) ",
  ]
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
@@ -827,7 +830,7 @@ def synthesize(text,target,chunks=None):
    try:
     # Reuse the same deterministic seed and voice design for consistent identity
     # across independently generated chunks.
-    attempt_seed=base_seed+attempt-1
+    attempt_seed=base_seed+attempt*17
     torch.manual_seed(attempt_seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(attempt_seed)
     wav=model.generate(text=control+chunk,cfg_value=2.0,inference_timesteps=10)
@@ -846,7 +849,7 @@ def synthesize(text,target,chunks=None):
       best_candidate=candidate; best_distance=distance; best_rate=wpm
      else:
       candidate.unlink(missing_ok=True)
-     if 145<=wpm<=165: break
+     if 148<=wpm<=162: break
     else:
      candidate.unlink(missing_ok=True)
    except Exception as exc:
