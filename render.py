@@ -1,4 +1,5 @@
 # Wealth Factory cloud renderer: preserve the approved VoxCPM2 voice and phone-first frame geometry.
+# Cadence regression fix for resolutions-financieres-2027: vary native voice directions across retries.
 # Trigger a fresh verified production after fixing GitHub issue permissions.
 #!/usr/bin/env python3
 """Wealth Factory French narration renderer using the approved VoxCPM2 voice."""
