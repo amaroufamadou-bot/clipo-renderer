@@ -42,11 +42,11 @@ class VoicePacingTests(unittest.TestCase):
                 resolve_music_gain()
 
     def test_clipo_subtitle_override_is_validated_against_voice_duration(self):
-        srt = "1\\n00:00:00,000 --> 00:00:01,000\\nBonjour Clipo\\n"
+        srt = "1\n00:00:00,000 --> 00:00:01,000\nBonjour Clipo\n"
         cues = parse_clipo_subtitle_override(srt, 5)
         self.assertEqual(cues[2], "Bonjour Clipo")
         with self.assertRaises(ValueError):
-            parse_clipo_subtitle_override("1\\n00:00:04,000 --> 00:00:06,000\\nTrop long\\n", 5)
+            parse_clipo_subtitle_override("1\n00:00:04,000 --> 00:00:06,000\nTrop long\n", 5)
 
     def test_supported_french_voice_directions_resolve_to_distinct_prompts(self):
         directions = ("documentary", "pedagogical", "dynamic", "neutral")
