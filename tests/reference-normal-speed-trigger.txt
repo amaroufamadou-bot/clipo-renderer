@@ -1,0 +1,1 @@
+Trigger dedicated reference-video re-export at normal speaking pace. Target speed factor: 0.88.
