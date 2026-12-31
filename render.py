@@ -987,6 +987,8 @@ def main():
  title=clean(os.environ.get("VIDEO_TITLE","Finance"))
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
  cta=clean(os.environ.get("VIDEO_CTA","Subscribe for more.")); style=os.environ.get("VIDEO_STYLE","explainer-2d")
+ if style != "explainer-2d":
+  raise SystemExit("Wealth Factory production is locked to the canonical explainer-2d visual identity.")
  is_history=any(k in (title+" "+hook+" "+script).lower() for k in ("seconde guerre mondiale","1939–1945","1939-1945","world war ii","shoah","résistance"))
  
  if not hook or not script or not cta: raise SystemExit("Title, hook, script and CTA are required.")
