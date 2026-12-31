@@ -1,6 +1,10 @@
 name: Clipo long-form 16:9 render
 
 on:
+  push:
+    branches: [clipo-saas-shell]
+    paths:
+      - "tests/clipo-longform-smoke.md"
   workflow_dispatch:
     inputs:
       title:
