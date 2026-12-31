@@ -34,6 +34,18 @@ TOOLS = [
         }, "required": ["video_path", "subtitles_path", "output_path", "title", "caption"]},
     },
     {
+        "name": "clipo_plan_series",
+        "description": "Plan a recurring Clipo series in local SQLite history and export an importable ICS calendar. Episodes remain planned and unpublished.",
+        "inputSchema": {"type": "object", "properties": {
+            "series_name": {"type": "string"}, "project_id": {"type": "string"},
+            "topics": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 100},
+            "start_date": {"type": "string", "description": "YYYY-MM-DD"},
+            "cadence_days": {"type": "integer", "minimum": 1, "maximum": 365},
+            "format": {"type": "string", "enum": ["SHORT", "LONG"]},
+            "db_path": {"type": "string"}, "ics_output": {"type": "string"},
+        }, "required": ["series_name", "project_id", "topics", "start_date"]},
+    },
+    {
         "name": "clipo_submit_longform",
         "description": "Submit a 450–1500 word script to the authenticated Clipo cloud renderer. Requires CLIPO_API_URL, CLIPO_ACCESS_TOKEN, CLIPO_WORKSPACE_ID and CLIPO_PROJECT_ID environment variables. Creates a private review job only.",
         "inputSchema": {"type": "object", "properties": {
@@ -58,6 +70,18 @@ def call_tool(name: str, args: dict) -> dict:
             args["title"], args["caption"], args.get("hashtags", []),
             args.get("disclosure", ""), args.get("aspect", "portrait"),
         )
+    if name == "clipo_plan_series":
+        from scripts.clipo_series import plan_series, export_ical
+        plan = plan_series(Path(args.get("db_path", "clipo-series.sqlite3")),
+                           args["series_name"], args["project_id"], args["topics"],
+                           args["start_date"], args.get("cadence_days", 2),
+                           args.get("format", "SHORT"))
+        if args.get("ics_output"):
+            target = Path(args["ics_output"])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(export_ical(plan), encoding="utf-8")
+            plan["ics_output"] = str(target)
+        return plan
     if name == "clipo_submit_longform":
         import os
         api_url = os.environ.get("CLIPO_API_URL", "").strip()
