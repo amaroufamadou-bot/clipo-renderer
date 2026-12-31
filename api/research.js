@@ -76,7 +76,7 @@ function extract(html, url) {
     .replace(/<(script|style|noscript|svg|nav|footer|header|form)[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")).trim();
-  const excerpt = (description || readable).slice(0, MAX_EXCERPT);
+  const excerpt = (description && description.length >= 120 ? description : readable).slice(0, MAX_EXCERPT);
   if (excerpt.length < 120) throw new Error("La page ne contient pas assez de texte exploitable.");
   return { title: title || publisher, publisher, excerpt, url, sha256: crypto.createHash("sha256").update(html).digest("hex"), retrievedAt: new Date().toISOString(), status: "SOURCE_RETRIEVED_NOT_FACT_CHECKED" };
 }
