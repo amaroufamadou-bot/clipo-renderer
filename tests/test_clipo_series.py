@@ -2,7 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.clipo_series import plan_series, export_ical
+from scripts.clipo_series import (
+    plan_series, export_ical, approve_episode_for_render, enqueue_render_job,
+    claim_next_render_job, complete_render_job, fail_render_job, review_render_job,
+)
 
 
 class ClipoSeriesPlannerTests(unittest.TestCase):
@@ -57,6 +60,59 @@ class ClipoSeriesPlannerTests(unittest.TestCase):
             plan_series(self.db, "Série", "project", topics, "01-01-2027")
         with self.assertRaises(ValueError):
             plan_series(self.db, "Série", "project", topics, "2027-01-01", 0)
+
+    def _approved_episode(self):
+        plan = plan_series(self.db, "Queue", "project-q",
+                           ["Sujet un", "Sujet deux", "Sujet trois"], "2027-01-01")
+        episode_id = plan["episodes"][0]["id"]
+        approve_episode_for_render(self.db, "project-q", episode_id, "Éditrice")
+        return episode_id
+
+    def test_render_queue_requires_human_approval_and_is_idempotent(self):
+        plan = plan_series(self.db, "Queue", "project-q",
+                           ["Sujet un", "Sujet deux", "Sujet trois"], "2027-01-01")
+        episode_id = plan["episodes"][0]["id"]
+        with self.assertRaisesRegex(ValueError, "human must approve"):
+            enqueue_render_job(self.db, "project-q", episode_id, "idem-key-0001")
+        approve_episode_for_render(self.db, "project-q", episode_id, "Éditrice")
+        first = enqueue_render_job(self.db, "project-q", episode_id, "idem-key-0001")
+        second = enqueue_render_job(self.db, "project-q", episode_id, "idem-key-0001")
+        self.assertEqual(first["id"], second["id"])
+        self.assertEqual(first["status"], "QUEUED")
+        with self.assertRaisesRegex(ValueError, "already bound"):
+            enqueue_render_job(self.db, "project-q", episode_id, "idem-key-0002")
+
+    def test_render_queue_claim_retry_and_human_review_gate(self):
+        episode_id = self._approved_episode()
+        job = enqueue_render_job(self.db, "project-q", episode_id, "retry-key-0001", max_attempts=2)
+        claim = claim_next_render_job(self.db, "worker-a", lease_seconds=60)
+        self.assertEqual(claim["id"], job["id"])
+        self.assertEqual(claim["attempts"], 1)
+        failed = fail_render_job(self.db, "project-q", job["id"], claim["lease_token"], "temporary renderer error")
+        self.assertEqual(failed["status"], "QUEUED")
+        claim2 = claim_next_render_job(self.db, "worker-b", lease_seconds=60)
+        self.assertEqual(claim2["attempts"], 2)
+        done = complete_render_job(self.db, "project-q", job["id"], claim2["lease_token"], "artifacts/review.mp4")
+        self.assertEqual(done["status"], "RENDERED_PENDING_REVIEW")
+        approved = review_render_job(self.db, "project-q", job["id"], "Responsable", True)
+        self.assertEqual(approved["status"], "APPROVED_PRIVATE")
+        with self.assertRaisesRegex(ValueError, "Only a rendered artifact"):
+            review_render_job(self.db, "project-q", job["id"], "Responsable", True)
+
+    def test_render_queue_rejects_cross_project_claim_completion(self):
+        episode_id = self._approved_episode()
+        job = enqueue_render_job(self.db, "project-q", episode_id, "scope-key-0001")
+        claim = claim_next_render_job(self.db, "worker-a")
+        with self.assertRaisesRegex(ValueError, "invalid, expired or belongs"):
+            complete_render_job(self.db, "other-project", job["id"], claim["lease_token"], "review.mp4")
+
+    def test_render_queue_exhausts_bounded_retries(self):
+        episode_id = self._approved_episode()
+        job = enqueue_render_job(self.db, "project-q", episode_id, "exhaust-key-01", max_attempts=1)
+        claim = claim_next_render_job(self.db, "worker-a")
+        failed = fail_render_job(self.db, "project-q", job["id"], claim["lease_token"], "fatal render error")
+        self.assertEqual(failed["status"], "FAILED")
+        self.assertIsNone(claim_next_render_job(self.db, "worker-b"))
 
     def test_requires_at_least_three_unique_topics(self):
         with self.assertRaisesRegex(ValueError, "3–100"):
