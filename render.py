@@ -770,6 +770,22 @@ def final_video_duration_from_segments(durations,transition=0.24):
  if not values: return 0.0
  return sum(values)-overlap*(len(values)-1)
 
+def subtitle_timeline_durations(clip_durations, transition=0.24):
+ # Each split voice clip carries half of each adjacent visual crossfade on
+ # both sides. Those overlaps are useful for seamless clip audio, but they
+ # must not be counted twice on the global subtitle timeline.
+ values=[float(duration) for duration in clip_durations]
+ try: overlap=float(transition)
+ except (TypeError,ValueError,OverflowError): raise ValueError("Scene transition must be numeric.")
+ if any(not math.isfinite(value) or value<=0 for value in values) or not math.isfinite(overlap) or overlap<0:
+  raise ValueError("Scene durations and transition must be finite and non-negative.")
+ half=overlap/2
+ timeline=[value-(half if index>0 else 0)-(half if index<len(values)-1 else 0)
+           for index,value in enumerate(values)]
+ if any(value<=0 for value in timeline):
+  raise ValueError("Scene duration is too short after removing crossfade overlap.")
+ return timeline
+
 def minimum_native_wpm_for_duration(word_count,max_total_seconds=MAX_RAW_NARRATION_SECONDS,hold_seconds=FINAL_HOLD_SECONDS):
  words=int(word_count)
  try: total=float(max_total_seconds); hold=float(hold_seconds)
@@ -1123,6 +1139,7 @@ def main():
  if final_duration>MAX_RAW_NARRATION_SECONDS: raise SystemExit(f"Voiceover is too long ({final_duration:.1f}s): short-form limit is {MAX_RAW_NARRATION_SECONDS:.0f} seconds.")
  
  clips=[]; subs=[]; cursor=0.0; audio_cursor=0.0; transition=0.24
+ timeline_durations=subtitle_timeline_durations(durations,transition)
  clip_render_started=time.perf_counter()
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
@@ -1141,7 +1158,7 @@ def main():
   if len(chunks)>1 and len(chunks[-1].split())==1:
    chunks[-2]+=" "+chunks[-1]
    chunks.pop()
-  spoken_duration=dur-(FINAL_HOLD_SECONDS if i==total else 0.0)
+  spoken_duration=timeline_durations[i-1]-(FINAL_HOLD_SECONDS if i==total else 0.0)
   elapsed=0.0
   for chunk in chunks:
    share=spoken_duration*len(chunk.split())/max(len(words),1)
@@ -1149,7 +1166,7 @@ def main():
    cue_end=audio_cursor+elapsed+share
    subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
-  audio_cursor+=dur
+  audio_cursor+=timeline_durations[i-1]
   if should_use_motion_scene(style,is_savings_topic,video_path):
    from motion_scene import render_motion_scene
    render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script)
