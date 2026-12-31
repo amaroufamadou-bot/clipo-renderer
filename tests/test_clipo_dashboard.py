@@ -135,7 +135,7 @@ if (!Array.isArray(sanitized.assets) || Object.keys(sanitized.checks).length || 
     def test_asset_project_reassignment_is_validated_and_rolls_back_on_save_failure(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         start = html.index("function setAssetProject")
-        end = html.index("\\nfunction assetRow", start)
+        end = html.index("\nfunction assetRow", start)
         helper = html[start:end]
         script = r'''
 const PROJECTS = [{id:"wealth"},{id:"ranked"},{id:"leo"}];
