@@ -105,7 +105,10 @@ jobs:
           import sys
 
           def has_all(modules):
-              return all(importlib.util.find_spec(name) is not None for name in modules)
+              try:
+                  return all(importlib.util.find_spec(name) is not None for name in modules)
+              except (ImportError, ModuleNotFoundError, ValueError):
+                  return False
 
           try:
               import torch
