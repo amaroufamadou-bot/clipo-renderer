@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clipo cloud renderer: polished French narration + animated editorial motion design."""
 from __future__ import annotations
-import json, os, re, subprocess, sys, wave, math, hashlib, shutil
+import json, os, re, subprocess, sys, wave, math, hashlib, shutil, time
 from pathlib import Path
 from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
@@ -501,53 +501,301 @@ def make_curve_sequence(folder, seed=1):
   d.text((58,ch-58),"PÉRIODE 1",font=font(14,True),fill=(240,240,240,175))
   d.text((cw-145,ch-58),"PÉRIODE 12",font=font(14,True),fill=(240,240,240,175))
   im.save(folder/f"curve-{frame:03d}.png")
-def synthesize(text,target):
- # Natural French neural narration via Edge TTS. Cache includes voice and prosody.
- import asyncio
- import edge_tts
- cache=ROOT/".cache"/"clipo-voice"
- voice=os.environ.get("CLIPO_VOICE_ID","fr-FR-HenriNeural")
- rate=os.environ.get("CLIPO_VOICE_RATE","-4%")
- pitch=os.environ.get("CLIPO_VOICE_PITCH","-1Hz")
- key=hashlib.sha256(json.dumps([text,voice,rate,pitch,"edge-tts-v1"],ensure_ascii=False).encode("utf-8")).hexdigest()
- cached=cache/(key+".wav")
- target=Path(target); target.parent.mkdir(parents=True,exist_ok=True)
- if cached.is_file() and cached.stat().st_size>44:
-  shutil.copy2(cached,target)
-  with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
- mp3=target.with_suffix(".edge.mp3")
- async def generate():
-  communicate=edge_tts.Communicate(text,voice=voice,rate=rate,pitch=pitch)
-  await communicate.save(str(mp3))
- asyncio.run(generate())
- run(["ffmpeg","-y","-i",str(mp3),"-ac","1","-ar","24000","-c:a","pcm_s16le",str(target)])
- mp3.unlink(missing_ok=True)
- cache.mkdir(parents=True,exist_ok=True)
- shutil.copy2(target,cached)
- with wave.open(str(target),"rb") as w: return w.getnframes()/w.getframerate()
+_VOXCPM_MODEL = None
+MAX_NATIVE_TAKES = 2
+MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE = 1
+
+def load_voxcpm_model():
+ # Load the approved original French narrator once per render process.
+ global _VOXCPM_MODEL
+ if _VOXCPM_MODEL is None:
+  import torch
+  from voxcpm import VoxCPM
+  cpu_threads=max(1, min(4, os.cpu_count() or 1))
+  torch.set_num_threads(cpu_threads)
+  try:
+   torch.set_num_interop_threads(1)
+  except RuntimeError:
+   pass  # Another imported CPU backend may already have initialized inter-op workers.
+  print(f"VoxCPM2 CPU thread configuration: intra-op={torch.get_num_threads()}, inter-op={torch.get_num_interop_threads()}, detected CPUs={os.cpu_count() or 1}.",flush=True)
+  print("Loading approved VoxCPM2 French narrator on CPU…", flush=True)
+  model_started=time.perf_counter()
+  _VOXCPM_MODEL = VoxCPM.from_pretrained(
+   "openbmb/VoxCPM2",
+   load_denoiser=False,
+   optimize=False,
+   device="cpu",
+  )
+  print(f"VoxCPM2 model ready in {time.perf_counter()-model_started:.1f}s.",flush=True)
+ return _VOXCPM_MODEL
+
+def count_narration_words(text):
+ # Keep this tokenizer shared by the synthesis guard and regression tests.
+ # Python's Unicode-aware word class includes French accents and apostrophes.
+ return len(re.findall(r"\b[\wÀ-ÿ'-]+\b", str(text or "")))
+
+NATIVE_TARGET_WPM = 142.0
+NATIVE_TOKENS_PER_WORD = 2.36
+NATIVE_MAX_TOKEN_MULTIPLIER = 1.50
+MAX_RAW_NARRATION_SECONDS = 75.0
+FINAL_HOLD_SECONDS = 1.5
+
+def final_video_duration_from_segments(durations,transition=0.24):
+ values=[float(duration) for duration in durations]
+ try: overlap=float(transition)
+ except (TypeError,ValueError,OverflowError): raise ValueError("Scene transition must be numeric.")
+ if any(not math.isfinite(value) or value<=0 for value in values) or not math.isfinite(overlap) or overlap<0:
+  raise ValueError("Scene durations and transition must be finite and non-negative.")
+ if not values: return 0.0
+ return sum(values)-overlap*(len(values)-1)
+
+def subtitle_timeline_durations(clip_durations, transition=0.24):
+ # Each split voice clip carries half of each adjacent visual crossfade on
+ # both sides. Those overlaps are useful for seamless clip audio, but they
+ # must not be counted twice on the global subtitle timeline.
+ values=[float(duration) for duration in clip_durations]
+ try: overlap=float(transition)
+ except (TypeError,ValueError,OverflowError): raise ValueError("Scene transition must be numeric.")
+ if any(not math.isfinite(value) or value<=0 for value in values) or not math.isfinite(overlap) or overlap<0:
+  raise ValueError("Scene durations and transition must be finite and non-negative.")
+ half=overlap/2
+ timeline=[value-(half if index>0 else 0)-(half if index<len(values)-1 else 0)
+           for index,value in enumerate(values)]
+ if any(value<=0 for value in timeline):
+  raise ValueError("Scene duration is too short after removing crossfade overlap.")
+ return timeline
+
+def minimum_native_wpm_for_duration(word_count,max_total_seconds=MAX_RAW_NARRATION_SECONDS,hold_seconds=FINAL_HOLD_SECONDS):
+ words=int(word_count)
+ try: total=float(max_total_seconds); hold=float(hold_seconds)
+ except (TypeError,ValueError,OverflowError): raise ValueError("Narration duration limits must be numeric.")
+ available=total-hold
+ if words<=0 or not math.isfinite(total) or not math.isfinite(hold) or total<=0 or hold<0 or available<=0:
+  raise ValueError("Narration duration budget is invalid.")
+ return max(125.0,words*60.0/available)
+
+def native_min_tokens_for_pace(word_count):
+ # Run 53024506139 measured 127.2 WPM at min_len=453 for 172 words.
+ # The adaptive correction to target 142 WPM is 406 tokens; use that as the
+ # first-take floor so the next run avoids an expensive known-bad first take.
+ # VoxCPM2 min_len is native audio tokens, not a time-stretch.
+ words=int(word_count)
+ if words<=0:
+  raise ValueError("Native token budget requires at least one narration word.")
+ return max(2,math.ceil(words*NATIVE_TOKENS_PER_WORD))
+
+def native_max_tokens_for_pace(word_count):
+ # Bound pathological stop-head runs. The previous implicit max_len could be
+ # text_token_count * 6 (thousands of autoregressive steps), even for a <75s
+ # narration. A 1.5x ceiling leaves room for the single cadence correction;
+ # the waveform duration/WPM gates still decide whether the take is accepted.
+ base = native_min_tokens_for_pace(word_count)
+ return max(base + 1, math.ceil(base * NATIVE_MAX_TOKEN_MULTIPLIER))
+
+def adaptive_native_min_tokens(base_min_len, measured_wpm, target_wpm=NATIVE_TARGET_WPM):
+ # If the first native take misses cadence, adjust the stop floor proportionally
+ # for the single permitted retry. Keep the adjustment bounded to avoid runaway
+ # durations; the waveform WPM gate remains authoritative.
+ base=int(base_min_len)
+ try: rate=float(measured_wpm); target=float(target_wpm)
+ except (TypeError,ValueError,OverflowError): raise ValueError("Cadence values must be numeric.")
+ if base<2 or not math.isfinite(rate) or not math.isfinite(target) or rate<=0 or target<=0:
+  raise ValueError("Native token adaptation requires positive finite values.")
+ factor=min(1.50,max(0.50,rate/target))
+ return max(2,math.ceil(base*factor))
+
+def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
+ # This is a hard acceptance check on the native waveform; it never alters audio.
+ try:
+  value=float(wpm)
+ except (TypeError,ValueError):
+  return False
+ return math.isfinite(value) and min_wpm <= value <= max_wpm
+
+def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=FINAL_HOLD_SECONDS,max_total_seconds=MAX_RAW_NARRATION_SECONDS):
+ # Validate spoken cadence only. A deliberate silent end-card hold is not speech
+ # and must never make a correct narration fail its WPM gate.
+ try:
+  words=int(word_count); seconds=float(duration); hold=float(hold_seconds); total=float(max_total_seconds)
+ except (TypeError,ValueError,OverflowError):
+  return False
+ if words<=0 or not math.isfinite(seconds) or not math.isfinite(hold) or not math.isfinite(total) or seconds<=0 or hold<0 or total<=0:
+  return False
+ if seconds+hold>total: return False
+ return narration_pace_is_acceptable(words*60.0/seconds,min_wpm=minimum_native_wpm_for_duration(words,total,hold))
+
+def scene_narration_pace_is_acceptable(segments,durations,min_wpm=39,max_wpm=186):
+ if not isinstance(segments,(list,tuple)) or not segments or len(segments)!=len(durations):
+  return False,"scene narration and audio-duration counts do not match"
+ rates=[]
+ for index,((_,phrase),duration) in enumerate(zip(segments,durations),1):
+  words=count_narration_words(phrase)
+  try: seconds=float(duration)
+  except (TypeError,ValueError): seconds=0
+  if words<=0 or not math.isfinite(seconds) or seconds<=0:
+   return False,f"scene {index}: missing narration or measurable audio duration"
+  rate=words*60.0/seconds
+  rates.append(rate)
+  if rate<min_wpm or rate>max_wpm:
+   return False,f"scene {index}: {rate:.1f} WPM outside {min_wpm}–{max_wpm}"
+ return True,f"{len(rates)} scenes within {min_wpm}–{max_wpm} WPM; peak {max(rates):.1f} WPM"
+
+def build_narration_chunks(phrases,min_words=10,max_words=22):
+ # Split only at existing sentence boundaries, then group short complete sentences.
+ # Shorter text windows reduce long-form cadence drift without cutting a sentence in half.
+ chunks=[]; current=[]; current_words=0
+ for phrase in phrases:
+  phrase=str(phrase or "").strip()
+  if not phrase: continue
+  sentences=[part.strip() for part in re.split(r"(?<=[.!?])\s+",phrase) if part.strip()]
+  for sentence in sentences:
+   words=count_narration_words(sentence)
+   if words<=0: continue
+   if current and current_words+words>max_words and current_words>=min_words:
+    chunks.append(" ".join(current)); current=[]; current_words=0
+   current.append(sentence); current_words+=words
+   if current_words>=max_words:
+    chunks.append(" ".join(current)); current=[]; current_words=0
+ if current: chunks.append(" ".join(current))
+ return chunks
+
+def synthesize(text,target,chunks=None):
+ # One uninterrupted native VoxCPM2 take, conditioned on the approved 309 Benjamin reference.
+ # Never concatenate independently generated sentences and never time-stretch or pitch-shift.
+ import numpy as np
+ import torch
+ import soundfile as sf
+ total_words=count_narration_words(text)
+ if total_words==0: raise ValueError("Cannot synthesize an empty narration.")
+ if chunks not in (None, [str(text)]):
+  raise ValueError("Wealth Factory narration must be synthesized as one continuous take.")
+ voice_reference=Path(os.environ.get("WEALTH_FACTORY_BENJAMIN_REFERENCE_WAV", "")).expanduser()
+ if not voice_reference.is_file():
+  raise RuntimeError("Approved Benjamin voice reference WAV is missing; refusing generic-voice fallback.")
+ reference_info=sf.info(str(voice_reference))
+ if not 5.0 <= float(reference_info.duration) <= 15.0 or reference_info.channels != 1:
+  raise RuntimeError(f"Approved Benjamin voice reference must be 5–15 seconds and mono; got {reference_info.duration:.2f}s/{reference_info.channels} channels.")
+ model=load_voxcpm_model()
+ control=("(A single French male narrator, mature adult voice, warm low-mid register, "
+          "clear native metropolitan French diction, calm but engaged conversational delivery, "
+          "natural audible pauses after each sentence and a longer pause at every ellipsis, "
+          "articulate every syllable clearly, deliberate unhurried rhythm around 125 to 140 words per minute, "
+          "never rush any phrase, keep the same natural pace throughout, stable pitch and restrained intonation, "
+          "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
+ base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
+ sample_rate=int(model.tts_model.sample_rate)
+ best=None; best_rate=None; attempts=[]
+ base_min_len=native_min_tokens_for_pace(total_words)
+ minimum_wpm=minimum_native_wpm_for_duration(total_words)
+ target_wpm=max(NATIVE_TARGET_WPM,minimum_wpm)
+ last_wpm=None
+ max_native_tokens=native_max_tokens_for_pace(total_words)
+ print(f"VoxCPM2 native length budget: min={base_min_len}, hard max={max_native_tokens} tokens for {total_words} words; target {target_wpm:.1f} WPM; minimum accepted {minimum_wpm:.1f} WPM.",flush=True)
+ # One valid native take is sufficient. The stop-head floor targets the cadence
+ # before synthesis; one bounded adaptive retry is reserved for a measured miss.
+ for attempt in range(1,MAX_NATIVE_TAKES+1):
+  attempt_min_len=base_min_len if last_wpm is None else adaptive_native_min_tokens(base_min_len,last_wpm,target_wpm=target_wpm)
+  if attempt_min_len > max_native_tokens:
+   raise RuntimeError(f"Adaptive minimum token floor {attempt_min_len} exceeds the safe generation ceiling {max_native_tokens}.")
+  candidate=Path(target).with_name(Path(target).stem+f".continuous-candidate-{attempt}.wav")
+  try:
+   torch.manual_seed(base_seed+attempt*17)
+   if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed+attempt*17)
+   inference_started=time.perf_counter()
+   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10,min_len=attempt_min_len,max_len=max_native_tokens,retry_badcase=False,retry_badcase_max_times=MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE)
+   inference_seconds=time.perf_counter()-inference_started
+   samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
+   samples=np.asarray(samples,dtype=np.float32).reshape(-1)
+   if samples.size==0: raise RuntimeError("empty waveform")
+   sf.write(str(candidate),samples,sample_rate)
+   duration=float(sf.info(str(candidate)).duration)
+   if not math.isfinite(duration) or duration<=0: raise RuntimeError("invalid waveform duration")
+   wpm=total_words*60.0/duration
+   attempts.append(f"take {attempt}: {wpm:.1f} WPM; min_len={attempt_min_len}; max_len={max_native_tokens}; inference={inference_seconds:.1f}s")
+   print(f"Continuous VoxCPM2 take {attempt}/{MAX_NATIVE_TAKES}: {wpm:.1f} WPM; min_len={attempt_min_len}; max_len={max_native_tokens}; inference {inference_seconds:.1f}s.",flush=True)
+   if narration_pace_is_acceptable(wpm,min_wpm=minimum_wpm,max_wpm=150):
+    best=candidate; best_rate=wpm
+    break
+   else:
+    last_wpm=wpm
+    candidate.unlink(missing_ok=True)
+  except Exception as exc:
+   candidate.unlink(missing_ok=True)
+   # A runtime/model/I/O exception is not a cadence miss. Repeating the full
+   # synthesis would reproduce the same failure and waste CPU; fail immediately.
+   raise RuntimeError(
+    f"VoxCPM2 failed during native take {attempt}/{MAX_NATIVE_TAKES}: "
+    f"{type(exc).__name__}: {exc}. No blind retry was attempted."
+   ) from exc
+ if best is None:
+  detail="; ".join(attempts[-3:]) if attempts else "no valid native take was produced"
+  raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside {minimum_wpm:.1f}–150 WPM after {MAX_NATIVE_TAKES} native attempts: {detail}. No audio was slowed, altered or replaced.")
+ os.replace(best,target)
+ duration=float(sf.info(str(target)).duration)
+ measured=total_words*60.0/duration
+ if not narration_pace_is_acceptable(measured,min_wpm=minimum_wpm,max_wpm=150):
+  Path(target).unlink(missing_ok=True)
+  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM; required at least {minimum_wpm:.1f} WPM for the 75-second output budget.")
+ print(f"Accepted one continuous native VoxCPM2 Benjamin narration at {measured:.1f} WPM; no time-stretch, pitch shift, sentence restarts or inserted gaps.",flush=True)
+ return duration
+
+def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=FINAL_HOLD_SECONDS):
+ # Preserve one continuous TTS take. Scene boundaries are visual-only: never add gaps between beats.
+ # Reserve silence for one deliberate end-card hold after the final CTA; keep narration timing unchanged.
+ paths=[]; durations=[]
+ with wave.open(str(source),"rb") as src:
+  params=src.getparams(); frames=src.readframes(src.getnframes())
+ bytes_per_frame=params.nchannels*params.sampwidth
+ frame_count=len(frames)//bytes_per_frame
+ if frame_count<=0: raise RuntimeError("Continuous narration WAV is empty.")
+ if not segments: raise RuntimeError("No narration segments were supplied.")
+ if not math.isfinite(final_hold_seconds) or final_hold_seconds<0 or final_hold_seconds>3:
+  raise ValueError("Final CTA hold must be between 0 and 3 seconds.")
+ counts=[max(1,len(re.findall(r"\b[\wÀ-ÿ'-]+\b",phrase))) for _,phrase in segments]
+ total=sum(counts); rate=params.framerate
+ overlap=max(0,int(round(transition*rate/2)))
+ original_boundaries=[0]; cumulative=0
+ for count in counts[:-1]:
+  cumulative+=count; original_boundaries.append(round(frame_count*cumulative/total))
+ original_boundaries.append(frame_count)
+ silence_frames=int(round(final_hold_seconds*rate))
+ silence=bytes(silence_frames*bytes_per_frame)
+ expanded=bytearray(); boundaries=[0]
+ for i in range(len(segments)):
+  start=original_boundaries[i]; end=original_boundaries[i+1]
+  expanded.extend(frames[start*bytes_per_frame:end*bytes_per_frame])
+  # Only the final CTA receives a silent visual hold; speech stays continuous.
+  if i==len(segments)-1 and silence:
+   expanded.extend(silence)
+  boundaries.append(len(expanded)//bytes_per_frame)
+ # The master waveform contains no scene-boundary gaps and one final CTA hold;
+ # video, subtitles and audio-coverage checks share this exact timeline.
+ with wave.open(str(source),"wb") as dst:
+  dst.setparams(params._replace(nframes=0)); dst.writeframes(bytes(expanded))
+ frame_count=len(expanded)//bytes_per_frame
+ for i in range(len(segments)):
+  start=max(0,boundaries[i]-(overlap if i>0 else 0))
+  end=min(frame_count,boundaries[i+1]+(overlap if i<len(segments)-1 else 0))
+  if end<=start: raise RuntimeError(f"Invalid continuous voice split for scene {i+1}.")
+  path=Path(work)/f"voice-{i+1:03d}.wav"
+  with wave.open(str(path),"wb") as dst:
+   dst.setparams(params._replace(nframes=0)); dst.writeframes(bytes(expanded[start*bytes_per_frame:end*bytes_per_frame]))
+  paths.append(path); durations.append((end-start)/rate)
+ return paths,durations
+
 def write_music_bed(target,duration):
- # Original low-distraction instrumental bed: evolving four-chord harmony,
- # soft bass pulse, muted kick, brushed snare and restrained high-frequency ticks.
- import array, random
+ # Soft sustained ambient chord bed only: no percussion, ticks, impacts or SFX.
+ import array
  sr=22050; total=max(1,int(duration*sr)); beat=60.0/96.0
  chords=((110.00,164.81,220.00),(87.31,130.81,174.61),(130.81,196.00,261.63),(98.00,146.83,196.00))
- roots=(55.00,43.65,65.41,49.00); rng=random.Random(27); samples=array.array("h")
+ roots=(55.00,43.65,65.41,49.00); samples=array.array("h")
  for n in range(total):
-  t=n/sr; beat_pos=(t/beat)%1.0; beat_no=int(t/beat); bar=(beat_no//4)%4
-  chord=chords[bar]; local=t%(beat*4)
-  pad=sum(math.sin(2*math.pi*f*t)+.22*math.sin(2*math.pi*f*2*t) for f in chord)*.018
-  bass=math.sin(2*math.pi*roots[bar]*t)*(.045+.018*math.sin(2*math.pi*.25*t))
-  step=int(local/beat); note=(chord[(step*2)%3]*2)
-  phase=(local%beat)/beat
-  pluck=math.sin(2*math.pi*note*(local%beat))*math.exp(-phase*7)*.035
-  kick_phase=beat_pos
-  kick=math.sin(2*math.pi*(48-24*kick_phase)*kick_phase)*math.exp(-kick_phase*18)*.12 if kick_phase<.22 else 0
-  backbeat=(beat_no%4 in (1,3))
-  snare_phase=beat_pos
-  snare=(rng.random()*2-1)*math.exp(-snare_phase*32)*.022 if backbeat and snare_phase<.16 else 0
-  hat=(rng.random()*2-1)*.008 if beat_pos<.035 else 0
-  fade=min(1.0,t/1.2,max(0.0,(duration-t)/1.8))
-  value=max(-.28,min(.28,(pad+bass+pluck+kick+snare+hat)*fade))
+  t=n/sr; bar=int(t/(beat*4))%4
+  chord=chords[bar]
+  pad=sum(math.sin(2*math.pi*f*t)+.18*math.sin(2*math.pi*f*2*t) for f in chord)*.012
+  bass=math.sin(2*math.pi*roots[bar]*t)*.012
+  fade=min(1.0,t/1.5,max(0.0,(duration-t)/2.0))
+  value=max(-.08,min(.08,(pad+bass)*fade))
   samples.append(int(value*32767))
  with wave.open(str(target),"wb") as w:
   w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(samples.tobytes())
@@ -571,7 +819,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,48,&H00FFFFFF,&H007E6FFF,&H00060D18,&H99060D18,-1,0,0,0,100,100,0,0,3,0,0,2,76,76,145,1
+Style: Default,DejaVu Sans,54,&H00F8F7F1,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,70,70,330,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -656,9 +904,12 @@ def main():
  segments=[("HOOK",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("CALL TO ACTION",cta)]
  durations=[]; wavs=[]; images=[]; photos=[]; footage=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  long_form=os.environ.get("CLIPO_VIDEO_FORMAT","short").strip().lower()=="long-form"
+ full_voice=work/"voice-continuous.wav"
+ full_narration=" … ".join(phrase.strip() for _,phrase in segments)
+ synthesize(full_narration,full_voice)
+ wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.0,final_hold_seconds=FINAL_HOLD_SECONDS)
  for i,(kind,phrase) in enumerate(segments,1):
-  wp=work/f"voice-{i:03d}.wav"; ip=work/f"scene-{i:03d}.jpg"
-  durations.append(synthesize(phrase,wp)); wavs.append(wp); images.append(ip)
+  wp=wavs[i-1]; ip=work/f"scene-{i:03d}.jpg"; images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   visual_context=title+" "+hook+" "+script
   # Long-form lessons use coherent original motion graphics; avoid unrelated stock footage inserts.
@@ -702,17 +953,18 @@ def main():
   # Build phrase-level captions from the exact spoken text. Never discard words
   # merely because a short TTS phrase produces a brief cue.
   words=phrase.split()
-  usable_duration=max(0.05,dur-(transition if i<total else 0.0))
-  # Display exactly one word at a time. Character-weighted timing gives
-  # longer spoken words proportionally more screen time than short articles.
-  weights=[max(1,len(re.sub(r"[^\\w'-]","",word))) for word in words]
+  spoken_duration=max(0.05,dur-(FINAL_HOLD_SECONDS if i==total else 0.0))
+  usable_duration=max(0.05,spoken_duration-(transition if i<total else 0.0))
+  groups=[words[index:index+3] for index in range(0,len(words),3)]
+  weights=[max(1,sum(len(word.strip(".,;:!?«»\"'()[]")) for word in group)) for group in groups]
   total_weight=max(1,sum(weights)); elapsed=0.0
-  for word,weight in zip(words,weights):
+  for group,weight in zip(groups,weights):
    share=usable_duration*weight/total_weight
    cue_start=cursor+elapsed
    cue_end=cursor+min(usable_duration,elapsed+share)
    if cue_end<=cue_start: cue_end=cue_start+0.03
-   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",word,""])
+   caption=" ".join(group)
+   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",caption,""])
    elapsed+=share
   if motion_only:
    from motion_scene import render_motion_scene
@@ -762,7 +1014,7 @@ def main():
  concat_inputs="".join(f"[{j}:v][{j}:a]" for j in range(len(clips)))
  graph=f"{concat_inputs}concat=n={len(clips)}:v=1:a=1[vout][aout]"
  vprev="vout"; aprev="aout"
- audio="highpass=f=75,lowpass=f=9500,equalizer=f=180:t=q:w=1:g=0.6,equalizer=f=320:t=q:w=1:g=-1.0,equalizer=f=2800:t=q:w=1:g=1.8,equalizer=f=5200:t=q:w=1:g=0.7,acompressor=threshold=0.12:ratio=2.0:attack=22:release=220:makeup=1.5,alimiter=limit=0.92,loudnorm=I=-16:TP=-1.5:LRA=7"
+ audio="alimiter=limit=0.92"
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
@@ -786,7 +1038,7 @@ def main():
   filtergraph=graph+f";[vout]eq=brightness=0.07:gamma=1.10:contrast=1.04,ass=filename={ass_file},format=yuv420p[vsub];[aout]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)}:a]volume=0.23[music_raw];[voice]asplit=2[voice_sc][voice_mix];[music_raw][voice_sc]sidechaincompress=threshold=0.035:ratio=5:attack=18:release=420:makeup=1[ducked_music];[voice_mix][ducked_music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94,loudnorm=I=-16:TP=-1.5:LRA=7[aout]"
   run(["ffmpeg","-y",*all_inputs,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  create_thumbnail(final,thumbnail,title)
- meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":f"Microsoft Edge TTS {os.environ.get('CLIPO_VOICE_ID','fr-FR-HenriNeural')} (français naturel)","voice_attribution":"Voix neuronale française Microsoft Edge TTS; service de synthèse vocale en ligne.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Animation 2D narrative en français, avec décors illustrés, personnages expressifs et palette bleu nuit, blanc et orange." if long_form else "Direction artistique éditoriale française Wealth Factory : animation 2D/2.5D, mascotte officielle, décors narratifs et objets en interaction."),"audio_mastering":f"Microsoft Edge TTS {os.environ.get('CLIPO_VOICE_ID','fr-FR-HenriNeural')} with conversational rate {os.environ.get('CLIPO_VOICE_RATE','-4%')} and pitch {os.environ.get('CLIPO_VOICE_PITCH','-1Hz')}; presence EQ, gentle compression, peak limiting, -16 LUFS narration target and original 96-BPM four-chord instrumental bed with soft percussion, automatically ducked beneath narration, final integrated loudness normalized after music mix","subtitles":"one word at a time, character-weighted narration timing, 68px lower-third ASS text with bottom safe margin, white text, navy outline and orange emphasis, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
+ meta={"title":title,"thumbnail":"thumbnail.jpg","audience":os.environ.get("VIDEO_AUDIENCE",""),"series":os.environ.get("VIDEO_SERIES",""),"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"VoxCPM2 continuous French male narration conditioned on the approved Wealth Factory 309 Benjamin reference","voice_attribution":"VoxCPM2 voice-conditioned on the approved Wealth Factory 309 Benjamin sample; reference restored privately from GitHub Actions artifact and excluded from release files.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Animation 2D narrative en français, avec décors illustrés, personnages expressifs et palette bleu nuit, blanc et orange." if long_form else "Direction artistique éditoriale française Wealth Factory : animation 2D/2.5D, mascotte officielle, décors narratifs et objets en interaction."),"audio_mastering":"Continuous dry VoxCPM2 Benjamin narration; no sentence-level restarts, time-stretch, pitch shift, voice effects, transition SFX or percussion; light peak protection, very quiet original sustained ambient chord bed, final integrated loudness normalized to -16 LUFS","subtitles":"3-word phrase-level ASS captions with character-weighted timing, 54px lower-third text, 330px bottom safe margin, no opaque panel, exact narration-token validation","photo_credits":photo_credits,"footage_credits":footage_credits,"transitions":"Séquences animées liées au récit; transitions franches entre plans, continuité de mouvement à l’intérieur des plans"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — SOURCES VISUELLES"]
  for item in footage_credits+photo_credits:

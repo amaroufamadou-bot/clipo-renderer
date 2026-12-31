@@ -112,8 +112,9 @@ def validate_srt(path, duration, expected_text):
             raise SystemExit("Sous-titres: horodatage invalide, chevauchement ou dépassement vidéo.")
         if end - start < 0.06:
             raise SystemExit(f"Sous-titres: mot affiché trop brièvement ({end-start:.2f}s).")
-        if len(" ".join(lines[2:]).split()) != 1:
-            raise SystemExit("Sous-titres: chaque apparition doit contenir exactement un mot.")
+        caption_words = " ".join(lines[2:]).split()
+        if not 1 <= len(caption_words) <= 3:
+            raise SystemExit("Sous-titres: chaque apparition doit contenir de un à trois mots.")
         previous_end, count = end, count + 1
     if count < 5:
         raise SystemExit("Sous-titres: trop peu de segments.")
@@ -205,6 +206,16 @@ def render_one(pair):
     meta = json.loads((target / "metadata.json").read_text(encoding="utf-8"))
     quality = editorial_quality(title, hook, script, cta, video_format)
     meta["editorial_quality"] = quality
+    sources = item.get("sources", [])
+    if sources:
+        if not isinstance(sources, list) or any(not isinstance(source, dict) or not str(source.get("url", "")).startswith("https://") for source in sources):
+            raise SystemExit(f"Vidéo {idx}: sources factuelles invalides; chaque source doit fournir une URL HTTPS.")
+        meta["sources"] = sources
+    description = str(item.get("description", "")).strip()
+    if description:
+        meta["description"] = description
+    if item.get("fact_check_date"):
+        meta["fact_check_date"] = str(item["fact_check_date"])
     (target / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Contrôle éditorial : {quality['score']}/100 — {quality['status']}", flush=True)
     for warning in quality["warnings"]:

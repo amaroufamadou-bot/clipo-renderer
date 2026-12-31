@@ -1,3 +1,2 @@
 Pillow==11.1.0
 soundfile
-edge-tts

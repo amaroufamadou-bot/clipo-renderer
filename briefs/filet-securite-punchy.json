@@ -1,13 +1,23 @@
 [
   {
     "title": "Ton premier 1 000 € : pourquoi c’est si difficile",
-    "hook": "Pourquoi ton premier mille euros est-il tellement plus difficile à économiser que les suivants ?",
-    "script": "Parce qu’au début, chaque imprévu attaque directement ton effort. Tu pars de zéro, tu n’as pas encore d’habitude, et la moindre dépense semble effacer tes progrès. Alors oublie les méthodes miracles. Choisis un objectif précis : mille euros de réserve, pas mille euros à dépenser. Découpe-le en étapes de cent euros. Programme un virement automatique le jour où tu reçois ton argent, même si le montant est modeste. Sépare cette somme de ton compte courant et suis ta progression chaque semaine. Quand tu reçois un revenu supplémentaire, décide à l’avance quelle part va à ton objectif. Le premier mille euros ne te rend pas riche. Il te donne une marge, une habitude et la preuve que tu peux construire ton capital.",
-    "cta": "Commence par tes premiers cent euros. Abonne-toi à Wealth Factory pour bâtir la suite.",
+    "hook": "Pourquoi ton premier mille euros est-il si difficile à économiser ?",
+    "script": "Au départ, chaque imprévu peut effacer tes efforts. Tu n’as pas encore l’habitude, et ton compte courant mélange dépenses et réserve. Commence par un palier simple, par exemple cent euros, puis avance étape par étape. Programme un virement automatique juste après tes revenus, même petit. Place cette somme sur un compte séparé, disponible pour les urgences. Suis ta progression chaque semaine et augmente le virement seulement quand ton budget le permet. Le but n’est pas de devenir riche en un mois : c’est de créer une marge de sécurité et une habitude durable.",
+    "cta": "Commence par un premier palier réaliste. Abonne-toi à Wealth Factory.",
     "style": "explainer-2d",
     "format": "short",
     "character_style": "student-hustler",
     "audience": "Jeunes actifs, étudiants et débutants en finances personnelles",
-    "series": "Wealth Factory — Construire son capital"
+    "series": "Wealth Factory — Construire son capital",
+    "fact_check_date": "2026-12-31",
+    "sources": [
+      {
+        "title": "Une épargne de précaution : pourquoi et comment faire ?",
+        "publisher": "Mes questions d’argent — Banque de France / EDUCFI",
+        "url": "https://www.mesquestionsdargent.fr/epargne-et-placements/epargne-de-precaution",
+        "accessed_at": "2026-12-31"
+      }
+    ],
+    "description": "Commencer une épargne de précaution par un palier réaliste et régulier. Source : Mes questions d’argent — Banque de France / EDUCFI. Contenu éducatif général."
   }
 ]
