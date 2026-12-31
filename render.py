@@ -82,6 +82,42 @@ def load_clipo_scene_plan():
   normalized.append({"text":text_value,"visualPrompt":prompt,"transition":transition,"requestedDuration":float(duration) if duration is not None else None})
  return normalized
 
+def resolve_scene_durations(voice_durations, scene_plan):
+ # Keep the audio timeline authoritative while honoring explicit visual scene
+ # durations. The hook and CTA absorb only the unallocated visual time.
+ durations=[float(value) for value in voice_durations]
+ if not durations or any(not math.isfinite(value) or value<=0 for value in durations):
+  raise ValueError("Voice scene durations must be positive finite values.")
+ if not scene_plan:
+  return durations
+ if len(scene_plan)!=len(durations)-2:
+  raise ValueError("Clipo scene plan must map one-to-one to the script beats.")
+ total=sum(durations)
+ cta_hold=min(1.5,durations[-1])
+ requested={}
+ for index,scene in enumerate(scene_plan,1):
+  value=scene.get("requestedDuration")
+  if value is not None:
+   requested[index]=float(value)
+ remaining=total-cta_hold-sum(requested.values())
+ flexible=[i for i in range(len(durations)-1) if i not in requested]
+ if remaining < -1e-6 or (not flexible and abs(remaining)>0.05):
+  raise ValueError("Requested timeline durations exceed the available narration time; shorten scene durations.")
+ weights=sum(durations[i] for i in flexible)
+ result=[0.0]*len(durations)
+ for i,value in requested.items():
+  result[i]=value
+ if flexible:
+  for i in flexible:
+   result[i]=remaining*(durations[i]/weights) if weights else remaining/len(flexible)
+ result[-1]=cta_hold
+ if any(value<=0 for value in result):
+  raise ValueError("Timeline scene durations must remain positive.")
+ # Correct floating-point drift on the opening scene without moving user-set beats.
+ result[0]+=total-sum(result)
+ return result
+
+
 def resolve_music_gain():
  try: gain=float(os.environ.get("CLIPO_MUSIC_GAIN","0.018"))
  except (TypeError,ValueError): raise ValueError("CLIPO_MUSIC_GAIN must be numeric.")
@@ -1155,6 +1191,7 @@ def main():
  print("Pre-render sentence pace: "+scene_pace_detail,flush=True)
  final_duration=assemble_segment_wavs(wavs,full_voice,final_hold_seconds=1.5)
  durations=list(spoken_durations); durations[-1]+=1.5
+ visual_durations=resolve_scene_durations(durations,scene_plan)
  final_wpm=source_words*60.0/final_duration
  if not narration_pace_is_acceptable(final_wpm):
   raise RuntimeError(f"Final narration track failed the pre-render pace gate at {final_wpm:.1f} WPM; expected 125–150.")
@@ -1181,7 +1218,7 @@ def main():
  if raw>75: raise SystemExit(f"Voiceover is too long ({raw:.1f}s): short-form limit is 75 seconds.")
  
  clips=[]; subs=[]; cursor=0.0; audio_cursor=0.0; transition=0.24
- for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
+ for i,((kind,phrase),wp,ip,dur,spoken_dur,photo,video_path) in enumerate(zip(segments,wavs,visual_durations,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
   # Punchier camera language: faster push/pull, lateral drift and alternating direction.
@@ -1198,7 +1235,7 @@ def main():
   if len(chunks)>1 and len(chunks[-1].split())==1:
    chunks[-2]+=" "+chunks[-1]
    chunks.pop()
-  spoken_duration=dur-(1.5 if i==total else 0.0)
+  spoken_duration=spoken_dur-(1.5 if i==total else 0.0)
   elapsed=0.0
   for chunk in chunks:
    share=spoken_duration*len(chunk.split())/max(len(words),1)
@@ -1206,7 +1243,7 @@ def main():
    cue_end=audio_cursor+elapsed+share
    subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
    elapsed+=share
-  audio_cursor+=dur
+  audio_cursor+=spoken_dur
   if should_use_motion_scene(style,is_savings_topic,video_path):
    from motion_scene import render_motion_scene
    render_motion_scene(clip,wp,phrase,i,total,dur,kind,visual_context)
@@ -1254,13 +1291,13 @@ def main():
  else:
   (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  # Cinematic scene changes and matching audio crossfades.
- filters=[]; vprev="0:v"; elapsed=durations[0]
+ filters=[]; vprev="0:v"; elapsed=visual_durations[0]
  for j in range(1,len(clips)):
   vnext=f"{j}:v"; vout=f"v{j}"
   offset=max(0.0,elapsed-transition)
   transition_name=scene_plan[j-1]["transition"] if scene_plan and j-1<len(scene_plan) else "dissolve"
   filters.append(build_scene_transition(vprev,vnext,transition_name,offset,fps=FPS,duration=transition).replace(f"[{vnext}_out]",f"[{vout}]"))
-  vprev=vout; elapsed+=durations[j]-transition
+  vprev=vout; elapsed+=visual_durations[j]-transition
  graph=";".join(filters)
  audio="volume=0.70"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
@@ -1274,7 +1311,7 @@ def main():
  music_input=["-i",str(music_path)]
  run(["ffmpeg","-y",*all_inputs,*voice_input,*music_input,"-filter_complex",filtergraph,"-map","[vsub]","-map","[aout]","-c:v","libx264","-preset","fast","-profile:v","high","-level:v","4.1","-crf","17","-maxrate","12M","-bufsize","24M","-g","60","-keyint_min","60","-sc_threshold","0","-bf","0","-refs","2","-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-ac","2","-movflags","+faststart",str(final)])
  scene_manifest=[]
- for scene_index,((scene_kind,scene_text),scene_duration,photo_path,video_path,photo_record,video_record) in enumerate(zip(segments,durations,photos,footage,photos_records,footage_records),1):
+ for scene_index,((scene_kind,scene_text),scene_duration,photo_path,video_path,photo_record,video_record) in enumerate(zip(segments,visual_durations,photos,footage,photos_records,footage_records),1):
   source_type="licensed_video" if video_path else ("licensed_photo" if photo_path else "original_animation")
   source_record=video_record if video_path else (photo_record if photo_path else None)
   scene_manifest.append({
