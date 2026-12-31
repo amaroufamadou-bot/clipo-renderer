@@ -1,3 +1,4 @@
+import datetime as dt
 import tempfile
 import unittest
 from pathlib import Path
@@ -105,6 +106,19 @@ class ClipoSeriesPlannerTests(unittest.TestCase):
         claim = claim_next_render_job(self.db, "worker-a")
         with self.assertRaisesRegex(ValueError, "invalid, expired or belongs"):
             complete_render_job(self.db, "other-project", job["id"], claim["lease_token"], "review.mp4")
+
+    def test_expired_render_lease_is_reclaimed_with_new_token(self):
+        episode_id = self._approved_episode()
+        job = enqueue_render_job(self.db, "project-q", episode_id, "lease-key-0001", max_attempts=2)
+        start = dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc)
+        first = claim_next_render_job(self.db, "worker-a", lease_seconds=30, now=start)
+        with self.assertRaisesRegex(ValueError, "lease has expired"):
+            fail_render_job(self.db, "project-q", job["id"], first["lease_token"], "late failure")
+        second = claim_next_render_job(self.db, "worker-b", lease_seconds=30,
+                                       now=start + dt.timedelta(seconds=31))
+        self.assertEqual(second["id"], job["id"])
+        self.assertEqual(second["attempts"], 2)
+        self.assertNotEqual(second["lease_token"], first["lease_token"])
 
     def test_render_queue_exhausts_bounded_retries(self):
         episode_id = self._approved_episode()
