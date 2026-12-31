@@ -8,6 +8,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -23,6 +24,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from scripts.regenerate_scene import regenerate, reassemble, safe_asset, validate_audio_mix, validate_episode_assets
 from scripts.platform_export import build_package
+from scripts.timeline_history import load_history, record_change, save_history, transition
 
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -239,6 +241,9 @@ def move_scene_before(manifest: list[dict], scene_id: str, target_scene_id: str,
 
 def render_page(folder: Path, message: str = "", error: bool = False) -> str:
     metadata, manifest = load_episode(folder)
+    timeline_history = load_history(folder)
+    undo_disabled = "disabled" if not timeline_history["undo"] else ""
+    redo_disabled = "disabled" if not timeline_history["redo"] else ""
     title = html.escape(str(metadata.get("title", "Wealth Factory episode")))
     notice = ""
     if message:
@@ -341,7 +346,7 @@ main{{width:min(1540px,100%);margin:auto;padding:30px clamp(16px,3vw,42px) 48px}
 .hero h1{{position:relative;z-index:1;margin:13px 0 7px;font:700 clamp(27px,4vw,42px)/1.12 system-ui,sans-serif;letter-spacing:-.04em;max-width:850px;overflow-wrap:anywhere}}.hero-copy{{position:relative;z-index:1;max-width:700px;color:#a9bbcd;font-size:14px;margin:0}}.hero-bottom{{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:24px;flex-wrap:wrap}}.hero-meta{{display:flex;gap:18px;flex-wrap:wrap;color:#a4b7ca;font-size:11px}}.hero-meta span{{display:flex;align-items:center;gap:7px}}.hero-meta b{{color:#f5f7fa;font-weight:700}}.hero-actions{{display:flex;gap:9px;flex-wrap:wrap}}.button-secondary{{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid #40556c;border-radius:10px;color:#e4edf6;background:rgba(8,16,27,.35);font-size:11px;font-weight:700}}.button-primary{{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border:0;border-radius:10px;color:#1b2634;background:var(--orange);font-size:11px;font-weight:800}}
 .metrics{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:17px 0 30px}}.metric{{padding:16px 17px;border:1px solid var(--line-soft);border-radius:15px;background:linear-gradient(145deg,#122236,#0e1a29)}}.metric-top{{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;font-weight:600}}.metric-icon{{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--orange-soft);color:#ffb477;font-size:13px}}.metric-value{{margin-top:11px;font:700 25px system-ui,sans-serif;letter-spacing:-.04em}}.metric-note{{margin-top:2px;color:#71869d;font-size:10px}}.metric-value.qa-value{{font-size:18px;letter-spacing:0;color:#ffc18f}}
 .section-heading{{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:29px 0 14px}}.section-heading h2{{margin:0;font:700 19px system-ui,sans-serif;letter-spacing:-.025em}}.section-heading p{{margin:3px 0 0;color:var(--muted);font-size:11px}}.section-kicker{{color:#6e849a;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:15px}}
+.timeline-history{{display:flex;gap:8px;align-items:center}}.timeline-history form{{margin:0}}.timeline-history button{{width:auto;padding:8px 12px;font-size:10px}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:15px}}
 .scene,.final{{background:linear-gradient(160deg,#14263a,#0f1d2c);border:1px solid var(--line);border-radius:17px;padding:16px;min-width:0;box-shadow:0 8px 28px rgba(0,0,0,.1)}}.scene{{transition:border-color .18s,transform .18s,box-shadow .18s}}.scene:hover{{border-color:#49617a;transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.18)}}.scene[draggable="true"]{{cursor:grab}}.scene.dragging{{opacity:.45;border-color:var(--orange)}}.scene.drop-target{{outline:2px dashed var(--orange);outline-offset:3px}}
 .scene-top{{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:11px;margin-bottom:9px}}.scene-top strong{{color:#f7b17b;font:700 12px system-ui,sans-serif}}.scene-top span{{padding:4px 8px;border-radius:99px;background:#1a3046;color:#9fb2c5;font-size:10px}}.timecode{{font-size:10px;color:#71879d;margin:0 0 9px;font-variant-numeric:tabular-nums}}.timeline-track{{height:4px;background:#091320;border-radius:99px;overflow:hidden;margin-bottom:11px}}.timeline-track span{{display:block;height:100%;background:linear-gradient(90deg,#e87531,#ffbd78);border-radius:99px}}
 .timeline-controls{{display:flex;gap:6px;margin:0 0 11px}}.timeline-controls form{{flex:1}}.timeline-controls button{{padding:7px 5px;font-size:10px}}button:disabled{{opacity:.35;cursor:not-allowed}}.preview{{width:100%;height:220px;object-fit:contain;background:#080f19;border:1px solid rgba(143,170,197,.12);border-radius:12px}}.audio-track{{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:10px 0;padding:9px 10px;border:1px solid var(--line-soft);border-radius:10px;background:#0b1725;font-size:10px;color:var(--muted)}}.audio-track audio{{width:min(100%,190px);height:30px}}.audio-track .sync-audio{{width:auto;padding:7px 9px;font-size:10px;white-space:nowrap}}.audio-track.unavailable{{opacity:.6}}
@@ -389,7 +394,7 @@ footer{{padding:20px 2px;color:#71869b;font-size:10px;line-height:1.6}}.empty-st
         <article class="metric"><div class="metric-top"><span>Destinations</span><span class="metric-icon">⇧</span></div><div class="metric-value">07</div><div class="metric-note">Packs de livraison disponibles</div></article>
         <article class="metric"><div class="metric-top"><span>Contrôle technique</span><span class="metric-icon">✓</span></div><div class="metric-value qa-value">À vérifier</div><div class="metric-note">Revue avant toute publication</div></article>
       </section>
-      <section class="section-heading" id="timeline"><div><div class="section-kicker">Montage & postproduction</div><h2>Timeline · {len(manifest)} scènes · {srt_timestamp(total_duration).replace(',', '.')}</h2><p>Glissez les cartes pour réordonner les scènes. Les sous-titres sont recalés avant réassemblage et contrôle qualité.</p></div><span class="top-status">ÉDITION ACTIVE</span></section>
+      <section class="section-heading" id="timeline"><div><div class="section-kicker">Montage & postproduction</div><h2>Timeline · {len(manifest)} scènes · {srt_timestamp(total_duration).replace(',', '.')}</h2><p>Glissez les cartes pour réordonner les scènes. Les sous-titres sont recalés avant réassemblage et contrôle qualité.</p></div><div class="timeline-history"><form action="/undo" method="post" enctype="multipart/form-data"><button type="submit" {undo_disabled}>↶ Annuler</button></form><form action="/redo" method="post" enctype="multipart/form-data"><button type="submit" {redo_disabled}>↷ Rétablir</button></form></div></section>
       <div class="grid">{''.join(cards)}</div>
       {video}
       <section class="final mix-panel" id="audio">
@@ -562,7 +567,7 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/regenerate", "/export", "/reorder", "/subtitles", "/audio"}:
+        if route not in {"/regenerate", "/export", "/reorder", "/subtitles", "/audio", "/undo", "/redo"}:
             self.send_body(404, b"Not found", "text/plain; charset=utf-8")
             return
         try:
@@ -570,6 +575,60 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
             if length <= 0 or length > MAX_UPLOAD_BYTES:
                 raise ValueError("Invalid request size.")
             fields, upload = parse_multipart(self.headers.get("Content-Type", ""), self.rfile.read(length))
+            if route in {"/undo", "/redo"}:
+                metadata, manifest = load_episode(self.episode_dir)
+                metadata_path = self.episode_dir / "metadata.json"
+                subtitles_path = safe_asset(self.episode_dir, "subtitles.srt")
+                ass_path = safe_asset(self.episode_dir, "subtitles.ass")
+                output = self.episode_dir / "clipo-video.mp4"
+                backup_video = self.episode_dir / "clipo-video.history-backup.mp4"
+                old_metadata = metadata_path.read_text(encoding="utf-8")
+                old_srt = subtitles_path.read_text(encoding="utf-8")
+                old_ass = ass_path.read_text(encoding="utf-8")
+                had_video = output.is_file()
+                backup_video.unlink(missing_ok=True)
+                if had_video:
+                    shutil.copy2(output, backup_video)
+                current = {"scene_manifest": manifest, "subtitles_srt": old_srt}
+                target, updated_history = transition(load_history(self.episode_dir), route[1:], current)
+                metadata["scene_manifest"] = target["scene_manifest"]
+                updated_ass = ass_from_srt(target["subtitles_srt"])
+                try:
+                    metadata_tmp = metadata_path.with_suffix(".json.tmp")
+                    srt_tmp = subtitles_path.with_suffix(".srt.tmp")
+                    ass_tmp = ass_path.with_suffix(".ass.tmp")
+                    metadata_tmp.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+                    srt_tmp.write_text(target["subtitles_srt"], encoding="utf-8")
+                    ass_tmp.write_text(updated_ass, encoding="utf-8")
+                    metadata_tmp.replace(metadata_path)
+                    srt_tmp.replace(subtitles_path)
+                    ass_tmp.replace(ass_path)
+                    output = reassemble(self.episode_dir, target["scene_manifest"])
+                    report = self.episode_dir / "verification-report.json"
+                    env = os.environ.copy()
+                    env.update({
+                        "CLIPO_QA_VIDEO": str(output), "CLIPO_QA_SRT": str(subtitles_path),
+                        "CLIPO_QA_META": str(metadata_path), "CLIPO_QA_REPORT": str(report),
+                        "CLIPO_QA_PROFILE": str(PROJECT_ROOT / "quality" / "wealth-factory-reference.json"),
+                    })
+                    qa = subprocess.run([sys.executable, str(PROJECT_ROOT / "scripts" / "verify_video.py")], cwd=PROJECT_ROOT, env=env, check=False)
+                    result = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else {}
+                    if qa.returncode != 0 or result.get("status") != "PASS":
+                        raise RuntimeError(f"Historique restauré mais QA bloquante : {result.get('status', 'INVALID')}.")
+                    save_history(self.episode_dir, updated_history)
+                except Exception:
+                    metadata_path.write_text(old_metadata, encoding="utf-8")
+                    subtitles_path.write_text(old_srt, encoding="utf-8")
+                    ass_path.write_text(old_ass, encoding="utf-8")
+                    if had_video and backup_video.is_file():
+                        backup_video.replace(output)
+                    elif not had_video:
+                        output.unlink(missing_ok=True)
+                    raise
+                finally:
+                    backup_video.unlink(missing_ok=True)
+                self.send_page(200, f"Timeline : action {route[1:]} appliquée, sous-titres recalés, montage réassemblé et QA PASS.")
+                return
             if route == "/audio":
                 metadata, manifest = load_episode(self.episode_dir)
                 music_gain, voice_gain = validate_audio_mix(
@@ -703,6 +762,8 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
                 return
             if route == "/reorder":
                 metadata, manifest = load_episode(self.episode_dir)
+                previous_srt = safe_asset(self.episode_dir, "subtitles.srt").read_text(encoding="utf-8")
+                previous_snapshot = {"scene_manifest": manifest, "subtitles_srt": previous_srt}
                 if fields.get("target_scene_id"):
                     updated = move_scene_before(manifest, fields.get("scene_id", ""),
                                                 fields.get("target_scene_id", ""), fields.get("placement", "before"))
@@ -732,7 +793,8 @@ class SceneEditorHandler(BaseHTTPRequestHandler):
                 result = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else {}
                 if qa.returncode != 0 or result.get("status") != "PASS":
                     raise RuntimeError(f"Timeline réassemblée mais QA bloquante : {result.get('status', 'INVALID')}.")
-                self.send_page(200, f"Timeline mise à jour. Sous-titres recalés, montage réassemblé et QA PASS. Revue humaine toujours requise.")
+                save_history(self.episode_dir, record_change(load_history(self.episode_dir), previous_snapshot))
+                self.send_page(200, f"Timeline mise à jour. Annulation/rétablissement disponibles. Sous-titres recalés, montage réassemblé et QA PASS. Revue humaine toujours requise.")
                 return
             if route == "/export":
                 metadata, _ = load_episode(self.episode_dir)
