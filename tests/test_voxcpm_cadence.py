@@ -45,6 +45,13 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
         self.assertIn("retry_badcase=False,retry_badcase_max_times=MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE", source)
         self.assertNotIn("retry_badcase=True", source)
 
+    def test_final_duration_gate_uses_crossfade_corrected_timeline_and_canonical_hold(self):
+        source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
+        self.assertIn("FINAL_HOLD_SECONDS = 1.5", source)
+        self.assertIn("final_duration=final_video_duration_from_segments(durations,transition=0.24)", source)
+        self.assertIn("if final_duration>MAX_RAW_NARRATION_SECONDS", source)
+        self.assertNotIn("if raw>75", source)
+
 
 if __name__ == "__main__":
     unittest.main()
