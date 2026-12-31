@@ -4,7 +4,9 @@ from pathlib import Path
 
 from render import (
     adaptive_native_min_tokens,
+    final_video_duration_from_segments,
     minimum_native_wpm_for_duration,
+    native_min_tokens_for_pace,
     narration_pace_with_hold_is_acceptable,
 )
 
@@ -12,17 +14,23 @@ from render import (
 class VoxCPMCadenceBudgetTests(unittest.TestCase):
     def test_long_narration_minimum_pace_respects_75_second_budget(self):
         required = minimum_native_wpm_for_duration(172)
-        self.assertAlmostEqual(required, 172 * 60 / (75.0 - 1.3), places=3)
+        self.assertAlmostEqual(required, 172 * 60 / (75.0 - 1.5), places=3)
         self.assertGreater(required, 140.0)
 
     def test_shorter_narration_keeps_the_existing_minimum_pace(self):
         self.assertEqual(minimum_native_wpm_for_duration(100), 125.0)
 
     def test_valid_speech_and_end_card_hold_fit_the_budget(self):
-        self.assertTrue(narration_pace_with_hold_is_acceptable(172, 72.0, 1.3, 75.0))
+        self.assertTrue(narration_pace_with_hold_is_acceptable(172, 72.0, 1.5, 75.0))
 
     def test_speech_that_overflows_with_end_card_hold_is_rejected(self):
-        self.assertFalse(narration_pace_with_hold_is_acceptable(172, 74.0, 1.3, 75.0))
+        self.assertFalse(narration_pace_with_hold_is_acceptable(172, 74.0, 1.5, 75.0))
+
+    def test_crossfade_overlap_is_removed_before_final_duration_gate(self):
+        self.assertAlmostEqual(final_video_duration_from_segments([10.0, 10.0, 10.0], 0.24), 29.52, places=2)
+
+    def test_first_take_token_floor_uses_measured_172_word_calibration(self):
+        self.assertEqual(native_min_tokens_for_pace(172), 406)
 
     def test_adaptive_retry_can_correct_a_slow_first_take(self):
         base = 453
