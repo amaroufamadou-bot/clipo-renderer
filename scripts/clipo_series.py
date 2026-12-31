@@ -37,12 +37,223 @@ def connect(path: Path) -> sqlite3.Connection:
             planned_date TEXT NOT NULL,
             format TEXT NOT NULL CHECK(format IN ('SHORT','LONG')),
             status TEXT NOT NULL DEFAULT 'PLANNED_NOT_REVIEWED',
+            review_status TEXT NOT NULL DEFAULT 'PENDING',
+            reviewed_by TEXT,
+            reviewed_at TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(project_id, normalized_title)
         );
+        CREATE TABLE IF NOT EXISTS clipo_render_jobs (
+            id TEXT PRIMARY KEY,
+            episode_id TEXT NOT NULL UNIQUE REFERENCES clipo_episodes(id) ON DELETE CASCADE,
+            project_id TEXT NOT NULL,
+            idempotency_key TEXT NOT NULL UNIQUE,
+            status TEXT NOT NULL CHECK(status IN ('QUEUED','CLAIMED','RENDERED_PENDING_REVIEW','APPROVED_PRIVATE','NEEDS_REVISION','FAILED')),
+            attempts INTEGER NOT NULL DEFAULT 0,
+            max_attempts INTEGER NOT NULL DEFAULT 3,
+            worker_id TEXT,
+            lease_token TEXT,
+            lease_expires_at TEXT,
+            artifact_path TEXT,
+            last_error TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
     """)
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(clipo_episodes)")}
+    for name, declaration in (
+        ("review_status", "TEXT NOT NULL DEFAULT 'PENDING'"),
+        ("reviewed_by", "TEXT"),
+        ("reviewed_at", "TEXT"),
+    ):
+        if name not in columns:
+            conn.execute(f"ALTER TABLE clipo_episodes ADD COLUMN {name} {declaration}")
     conn.commit()
     return conn
+
+
+def approve_episode_for_render(db_path: Path, project_id: str, episode_id: str, reviewer: str) -> dict:
+    project = str(project_id or "").strip()
+    episode = str(episode_id or "").strip()
+    reviewer = str(reviewer or "").strip()
+    if not project or not episode or not reviewer or len(reviewer) > 120:
+        raise ValueError("Project, episode and named human reviewer are required.")
+    reviewed_at = dt.datetime.now(dt.timezone.utc).isoformat()
+    conn = connect(db_path)
+    try:
+        with conn:
+            row = conn.execute(
+                "SELECT id,project_id,review_status FROM clipo_episodes WHERE id=? AND project_id=?",
+                (episode, project),
+            ).fetchone()
+            if not row:
+                raise ValueError("Episode not found in this project.")
+            conn.execute(
+                "UPDATE clipo_episodes SET review_status='APPROVED_FOR_RENDER',reviewed_by=?,reviewed_at=? WHERE id=? AND project_id=?",
+                (reviewer, reviewed_at, episode, project),
+            )
+        return {"episode_id": episode, "project_id": project, "review_status": "APPROVED_FOR_RENDER",
+                "reviewed_by": reviewer, "reviewed_at": reviewed_at}
+    finally:
+        conn.close()
+
+
+def enqueue_render_job(db_path: Path, project_id: str, episode_id: str, idempotency_key: str,
+                       max_attempts: int = 3) -> dict:
+    project = str(project_id or "").strip()
+    episode = str(episode_id or "").strip()
+    key = str(idempotency_key or "").strip()
+    if not project or not episode or not 8 <= len(key) <= 128:
+        raise ValueError("Project, episode and an 8–128 character idempotency key are required.")
+    if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 5:
+        raise ValueError("max_attempts must be an integer from 1 to 5.")
+    conn = connect(db_path)
+    try:
+        with conn:
+            approved = conn.execute(
+                "SELECT id FROM clipo_episodes WHERE id=? AND project_id=? AND review_status='APPROVED_FOR_RENDER'",
+                (episode, project),
+            ).fetchone()
+            if not approved:
+                raise ValueError("A named human must approve this episode before it can enter the render queue.")
+            existing = conn.execute(
+                "SELECT * FROM clipo_render_jobs WHERE episode_id=? OR idempotency_key=?",
+                (episode, key),
+            ).fetchone()
+            if existing:
+                if existing["episode_id"] != episode or existing["project_id"] != project or existing["idempotency_key"] != key:
+                    raise ValueError("Idempotency key or episode is already bound to another render job.")
+                return dict(existing)
+            job_id = str(uuid.uuid4())
+            conn.execute(
+                """INSERT INTO clipo_render_jobs
+                   (id,episode_id,project_id,idempotency_key,status,max_attempts)
+                   VALUES(?,?,?,?, 'QUEUED', ?)""",
+                (job_id, episode, project, key, max_attempts),
+            )
+            row = conn.execute("SELECT * FROM clipo_render_jobs WHERE id=?", (job_id,)).fetchone()
+            return dict(row)
+    finally:
+        conn.close()
+
+
+def claim_next_render_job(db_path: Path, worker_id: str, lease_seconds: int = 900,
+                          now: dt.datetime | None = None) -> dict | None:
+    worker = str(worker_id or "").strip()
+    if not worker or len(worker) > 120:
+        raise ValueError("A named render worker is required.")
+    if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 30 <= lease_seconds <= 3600:
+        raise ValueError("Lease duration must be between 30 and 3600 seconds.")
+    instant = now or dt.datetime.now(dt.timezone.utc)
+    if instant.tzinfo is None:
+        raise ValueError("Queue clock must be timezone-aware.")
+    now_text = instant.astimezone(dt.timezone.utc).isoformat()
+    expiry = (instant.astimezone(dt.timezone.utc) + dt.timedelta(seconds=lease_seconds)).isoformat()
+    conn = connect(db_path)
+    try:
+        with conn:
+            expired = conn.execute(
+                "SELECT id,attempts,max_attempts FROM clipo_render_jobs WHERE status='CLAIMED' AND lease_expires_at<=?",
+                (now_text,),
+            ).fetchall()
+            for row in expired:
+                status = "QUEUED" if row["attempts"] < row["max_attempts"] else "FAILED"
+                conn.execute(
+                    "UPDATE clipo_render_jobs SET status=?,worker_id=NULL,lease_token=NULL,lease_expires_at=NULL,updated_at=? WHERE id=?",
+                    (status, now_text, row["id"]),
+                )
+            row = conn.execute(
+                "SELECT id FROM clipo_render_jobs WHERE status='QUEUED' AND attempts<max_attempts ORDER BY created_at,id LIMIT 1"
+            ).fetchone()
+            if not row:
+                return None
+            token = str(uuid.uuid4())
+            conn.execute(
+                """UPDATE clipo_render_jobs SET status='CLAIMED',attempts=attempts+1,worker_id=?,
+                   lease_token=?,lease_expires_at=?,updated_at=? WHERE id=? AND status='QUEUED'""",
+                (worker, token, expiry, now_text, row["id"]),
+            )
+            claimed = conn.execute("SELECT * FROM clipo_render_jobs WHERE id=?", (row["id"],)).fetchone()
+            return dict(claimed)
+    finally:
+        conn.close()
+
+
+def _owned_claim(conn: sqlite3.Connection, project_id: str, job_id: str, lease_token: str):
+    row = conn.execute(
+        "SELECT * FROM clipo_render_jobs WHERE id=? AND project_id=? AND status='CLAIMED' AND lease_token=?",
+        (str(job_id), str(project_id), str(lease_token)),
+    ).fetchone()
+    if not row:
+        raise ValueError("Render job claim is invalid, expired or belongs to another project.")
+    return row
+
+
+def complete_render_job(db_path: Path, project_id: str, job_id: str, lease_token: str,
+                        artifact_path: str) -> dict:
+    artifact = str(artifact_path or "").strip()
+    if not artifact or len(artifact) > 1000 or any(ord(char) < 32 for char in artifact):
+        raise ValueError("A valid artifact path or URI is required.")
+    now_text = dt.datetime.now(dt.timezone.utc).isoformat()
+    conn = connect(db_path)
+    try:
+        with conn:
+            row = _owned_claim(conn, project_id, job_id, lease_token)
+            if row["lease_expires_at"] and row["lease_expires_at"] <= now_text:
+                raise ValueError("Render job lease has expired.")
+            conn.execute(
+                """UPDATE clipo_render_jobs SET status='RENDERED_PENDING_REVIEW',artifact_path=?,
+                   worker_id=NULL,lease_token=NULL,lease_expires_at=NULL,updated_at=? WHERE id=?""",
+                (artifact, now_text, job_id),
+            )
+            result = conn.execute("SELECT * FROM clipo_render_jobs WHERE id=?", (job_id,)).fetchone()
+            return dict(result)
+    finally:
+        conn.close()
+
+
+def fail_render_job(db_path: Path, project_id: str, job_id: str, lease_token: str, error: str) -> dict:
+    message = str(error or "Unknown render error").strip()[:1000]
+    now_text = dt.datetime.now(dt.timezone.utc).isoformat()
+    conn = connect(db_path)
+    try:
+        with conn:
+            row = _owned_claim(conn, project_id, job_id, lease_token)
+            status = "QUEUED" if row["attempts"] < row["max_attempts"] else "FAILED"
+            conn.execute(
+                """UPDATE clipo_render_jobs SET status=?,last_error=?,worker_id=NULL,lease_token=NULL,
+                   lease_expires_at=NULL,updated_at=? WHERE id=?""",
+                (status, message, now_text, job_id),
+            )
+            result = conn.execute("SELECT * FROM clipo_render_jobs WHERE id=?", (job_id,)).fetchone()
+            return dict(result)
+    finally:
+        conn.close()
+
+
+def review_render_job(db_path: Path, project_id: str, job_id: str, reviewer: str, approve: bool) -> dict:
+    name = str(reviewer or "").strip()
+    if not name or len(name) > 120 or not isinstance(approve, bool):
+        raise ValueError("A named human reviewer and an explicit approval decision are required.")
+    status = "APPROVED_PRIVATE" if approve else "NEEDS_REVISION"
+    now_text = dt.datetime.now(dt.timezone.utc).isoformat()
+    conn = connect(db_path)
+    try:
+        with conn:
+            row = conn.execute(
+                "SELECT id FROM clipo_render_jobs WHERE id=? AND project_id=? AND status='RENDERED_PENDING_REVIEW'",
+                (str(job_id), str(project_id)),
+            ).fetchone()
+            if not row:
+                raise ValueError("Only a rendered artifact in this project can be reviewed.")
+            conn.execute(
+                "UPDATE clipo_render_jobs SET status=?,last_error=?,updated_at=? WHERE id=?",
+                (status, ("Approved by " if approve else "Revision requested by ") + name, now_text, job_id),
+            )
+            result = conn.execute("SELECT * FROM clipo_render_jobs WHERE id=?", (job_id,)).fetchone()
+            return dict(result)
+    finally:
+        conn.close()
 
 
 def plan_series(db_path: Path, series_name: str, project_id: str, topics: list[str],
