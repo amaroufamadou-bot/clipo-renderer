@@ -152,6 +152,9 @@ def claim_next_render_job(db_path: Path, worker_id: str, lease_seconds: int = 90
     conn = connect(db_path)
     try:
         with conn:
+            # Acquire the SQLite write lock before selecting so concurrent workers
+            # cannot both observe and claim the same queued row.
+            conn.execute("BEGIN IMMEDIATE")
             expired = conn.execute(
                 "SELECT id,attempts,max_attempts FROM clipo_render_jobs WHERE status='CLAIMED' AND lease_expires_at<=?",
                 (now_text,),
@@ -219,6 +222,8 @@ def fail_render_job(db_path: Path, project_id: str, job_id: str, lease_token: st
     try:
         with conn:
             row = _owned_claim(conn, project_id, job_id, lease_token)
+            if row["lease_expires_at"] and row["lease_expires_at"] <= now_text:
+                raise ValueError("Render job lease has expired.")
             status = "QUEUED" if row["attempts"] < row["max_attempts"] else "FAILED"
             conn.execute(
                 """UPDATE clipo_render_jobs SET status=?,last_error=?,worker_id=NULL,lease_token=NULL,
