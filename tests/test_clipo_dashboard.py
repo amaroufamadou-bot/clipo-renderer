@@ -43,6 +43,25 @@ if (cues.length !== 2 || cues[0].text !== "Bonjour le monde." || Math.abs(cues[0
             result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_subtitle_export_validation_rejects_bad_timing_empty_text_and_overlaps(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        start = html.index("function validateCues")
+        end = html.index("\\nfunction saveCueEdits", start)
+        function = html[start:end]
+        script = function + r'''
+const valid = [{start:0,end:2,text:"Bonjour"},{start:2,end:4,text:"Suite"}];
+if (validateCues(valid) !== "") process.exit(1);
+if (!validateCues([{start:-1,end:2,text:"Bonjour"}]).includes("horodatage invalide")) process.exit(2);
+if (!validateCues([{start:2,end:2,text:"Bonjour"}]).includes("horodatage invalide")) process.exit(3);
+if (!validateCues([{start:0,end:2,text:" " }]).includes("texte vide")) process.exit(4);
+if (!validateCues([{start:0,end:3,text:"A"},{start:2,end:4,text:"B"}]).includes("chevauchement")) process.exit(5);
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            script_path = Path(folder) / "subtitle-validation-test.js"
+            script_path.write_text(script, encoding="utf-8")
+            result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_dashboard_javascript_passes_node_syntax_check(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
