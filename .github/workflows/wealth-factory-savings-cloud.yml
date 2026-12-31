@@ -143,7 +143,6 @@ jobs:
           assert torch.version.cuda is None, "Expected CPU-only PyTorch"
           print(f"Verified CPU PyTorch: {torch.__version__}")
           PY
-          PY
 
       - name: Retrieve and validate the approved mascot pack
         run: |
