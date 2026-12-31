@@ -90,7 +90,7 @@ try {
   await page.locator('[data-delete="1"]').click();
   assert.equal(await page.locator("[data-scene]").count(), 5);
 
-  await page.locator('[data-go="library"]').click();
+  await page.getByRole("button", { name: "Importer un média" }).click();
   await page.locator("#mediaInput").setInputFiles({
     name: "clipo-test-music.wav",
     mimeType: "audio/wav",
