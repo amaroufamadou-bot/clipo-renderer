@@ -14,6 +14,12 @@ class ClipoDashboardTests(unittest.TestCase):
         self.assertNotIn("statut simulé", html.lower())
         self.assertNotIn("aucun fichier vidéo n'est généré dans cette démo", html.lower())
 
+    def test_browser_editor_can_correct_and_export_subtitles_and_apply_project_templates(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        for required in ("renderCueEditor", "saveCueEdits", "exportSrt", "applySceneTemplate", 'value="wealth"', 'value="ranked"', 'value="leo"'):
+            with self.subTest(required=required):
+                self.assertIn(required, html)
+
     def test_dashboard_javascript_passes_node_syntax_check(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
