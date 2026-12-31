@@ -87,11 +87,21 @@ def composite_mascot(d,sprite,x,y,t,scale=1,pose=0):
     if target_w>SW-2*safe_margin:
         target_w=SW-2*safe_margin
         target_h=max(1,int(sprite.height*target_w/sprite.width))
-    sprite=sprite.resize((target_w*DRAW_SCALE,target_h*DRAW_SCALE),Image.Resampling.LANCZOS)
-    bob=int(2*math.sin(t*3.2+pose))
-    cx=max(target_w//2+safe_margin,min(SW-target_w//2-safe_margin,int(x)))
-    bottom=max(target_h+safe_margin,min(SH-safe_margin,int(y)+bob))
-    d.paste(sprite,(cx-target_w//2,bottom-target_h))
+    # A restrained idle loop gives the approved mascot life without altering its design:
+    # breathing scale, a small body sway and a gentle vertical settle.
+    breath=1.0+0.012*math.sin(t*2.1+pose)
+    animated_h=max(1,int(target_h*breath))
+    animated_w=max(1,int(target_w*breath))
+    sprite=sprite.resize((animated_w*DRAW_SCALE,animated_h*DRAW_SCALE),Image.Resampling.LANCZOS)
+    angle=1.1*math.sin(t*1.7+pose)
+    sprite=sprite.rotate(angle,resample=Image.Resampling.BICUBIC,expand=True)
+    bob=int(4*math.sin(t*3.0+pose))
+    sway=int(3*math.sin(t*1.4+pose))
+    rendered_w=max(1,round(sprite.width/DRAW_SCALE))
+    rendered_h=max(1,round(sprite.height/DRAW_SCALE))
+    cx=max(rendered_w//2+safe_margin,min(SW-rendered_w//2-safe_margin,int(x)+sway))
+    bottom=max(rendered_h+safe_margin,min(SH-safe_margin,int(y)+bob))
+    d.paste(sprite,(cx-rendered_w//2,bottom-rendered_h))
 
 
 def person(d,x,y,t,scale=1,pose=0,color=BLUE,emotion=None):
