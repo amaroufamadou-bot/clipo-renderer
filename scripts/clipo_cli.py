@@ -57,6 +57,16 @@ def main() -> int:
     package.add_argument("--disclosure", default="")
     package.add_argument("--aspect", choices=("portrait", "landscape"), default="portrait")
 
+    series = commands.add_parser("plan-series", help="Create a review-first recurring series calendar.")
+    series.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
+    series.add_argument("--series", required=True)
+    series.add_argument("--project-id", required=True)
+    series.add_argument("--topics-file", required=True, type=Path)
+    series.add_argument("--start-date", required=True)
+    series.add_argument("--cadence-days", type=int, default=2)
+    series.add_argument("--format", choices=("short", "long"), default="short")
+    series.add_argument("--ics-output", type=Path)
+
     submit = commands.add_parser("submit-longform", help="Submit a script to the authenticated Clipo cloud API.")
     submit.add_argument("--api-url", required=True)
     submit.add_argument("--title", required=True)
@@ -71,6 +81,15 @@ def main() -> int:
             from scripts.platform_export import build_package
             result = build_package(args.video, args.subtitles, args.output, args.title, args.caption,
                                    args.hashtag, args.disclosure, args.aspect)
+        elif args.command == "plan-series":
+            from scripts.clipo_series import plan_series, export_ical
+            topics = [line.strip() for line in args.topics_file.read_text(encoding="utf-8-sig").splitlines()
+                      if line.strip() and not line.lstrip().startswith("#")]
+            result = plan_series(args.db, args.series, args.project_id, topics,
+                                 args.start_date, args.cadence_days, args.format)
+            if args.ics_output:
+                args.ics_output.parent.mkdir(parents=True, exist_ok=True)
+                args.ics_output.write_text(export_ical(result), encoding="utf-8")
         else:
             result = submit_longform(args.api_url, args.title, args.script.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError, RuntimeError) as exc:
