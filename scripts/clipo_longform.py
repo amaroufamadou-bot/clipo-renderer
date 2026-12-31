@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Brand-neutral Clipo long-form renderer (3–10 min, 16:9)."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import shutil
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from render import synthesize, count_narration_words, font_path  # noqa: E402
+
+WIDTH, HEIGHT, FPS = 1920, 1080, 30
+MIN_WORDS, MAX_WORDS = 375, 1500
+MIN_SECONDS, MAX_SECONDS = 180.0, 600.0
+
+
+def sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text.strip())) if s.strip()]
+
+
+def parse_chapters(raw: str) -> list[dict]:
+    """Parse Markdown H1/H2 chapters; without headings, create balanced chapters."""
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("A non-empty narration script is required.")
+    chapters: list[dict] = []
+    current_title = "Introduction"
+    current: list[str] = []
+    for line in raw.splitlines():
+        match = re.match(r"^\s{0,3}#{1,2}\s+(.+?)\s*$", line)
+        if match:
+            if current:
+                chapters.append({"title": current_title, "text": " ".join(current)})
+            current_title = match.group(1).strip()[:90]
+            current = []
+        elif line.strip() and not line.lstrip().startswith("#"):
+            current.append(line.strip())
+    if current:
+        chapters.append({"title": current_title, "text": " ".join(current)})
+    if len(chapters) <= 1:
+        all_sentences = sentences(" ".join(ch["text"] for ch in chapters))
+        chapters = []
+        bucket: list[str] = []
+        count = 0
+        for sentence in all_sentences:
+            n = count_narration_words(sentence)
+            if bucket and count >= 105 and count + n > 145:
+                chapters.append({"title": f"Chapitre {len(chapters) + 1}", "text": " ".join(bucket)})
+                bucket, count = [], 0
+            bucket.append(sentence)
+            count += n
+        if bucket:
+            chapters.append({"title": f"Chapitre {len(chapters) + 1}", "text": " ".join(bucket)})
+    # Split oversized chapters while preserving sentence boundaries.
+    balanced: list[dict] = []
+    for chapter in chapters:
+        bucket: list[str] = []
+        count = 0
+        for sentence in sentences(chapter["text"]):
+            n = count_narration_words(sentence)
+            if bucket and count >= 115 and count + n > 155:
+                balanced.append({"title": chapter["title"] if not balanced or balanced[-1]["title"] != chapter["title"] else chapter["title"] + " (suite)", "text": " ".join(bucket)})
+                bucket, count = [], 0
+            bucket.append(sentence)
+            count += n
+        if bucket:
+            balanced.append({"title": chapter["title"] if not balanced or balanced[-1]["title"] != chapter["title"] else chapter["title"] + " (suite)", "text": " ".join(bucket)})
+    if len(balanced) < 3:
+        raise ValueError("Long-form needs at least 3 editorial chapters; add chapter headings or more narration.")
+    total = sum(count_narration_words(ch["text"]) for ch in balanced)
+    if not MIN_WORDS <= total <= MAX_WORDS:
+        raise ValueError(f"Long-form script must contain {MIN_WORDS}–{MAX_WORDS} spoken words (received {total}).")
+    return balanced
+
+
+def narration_chunks(chapter_text: str, min_words: int = 25, max_words: int = 45) -> list[str]:
+    result: list[str] = []
+    current: list[str] = []
+    count = 0
+    for sentence in sentences(chapter_text):
+        n = count_narration_words(sentence)
+        if current and count + n > max_words and count >= min_words:
+            result.append(" ".join(current))
+            current, count = [], 0
+        current.append(sentence)
+        count += n
+    if current:
+        result.append(" ".join(current))
+    if len(result) > 1 and count_narration_words(result[-1]) < 15:
+        result[-2] += " " + result[-1]
+        result.pop()
+    return result
+
+
+def stamp(seconds: float) -> str:
+    ms = max(0, round(seconds * 1000))
+    h, rem = divmod(ms, 3600000)
+    m, rem = divmod(rem, 60000)
+    s, milli = divmod(rem, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{milli:03d}"
+
+
+def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total: int) -> None:
+    image = Image.new("RGB", (WIDTH, HEIGHT), (13, 22, 38))
+    pixels = image.load()
+    for y in range(HEIGHT):
+        blend = y / HEIGHT
+        color = tuple(int(a * (1 - blend) + b * blend) for a, b in zip((13, 22, 38), (31, 45, 62)))
+        for x in range(WIDTH):
+            pixels[x, y] = color
+    draw = ImageDraw.Draw(image, "RGBA")
+    draw.rounded_rectangle((110, 100, WIDTH - 110, HEIGHT - 100), radius=42, outline=(120, 160, 190, 65), width=3)
+    draw.rounded_rectangle((150, 150, 166, HEIGHT - 150), radius=8, fill=(64, 190, 176, 230))
+    draw.ellipse((WIDTH - 620, 150, WIDTH - 180, 590), outline=(64, 190, 176, 45), width=8)
+    draw.ellipse((WIDTH - 520, 250, WIDTH - 280, 490), outline=(235, 190, 110, 60), width=5)
+    regular = ImageFont.truetype(str(font_path(False)), 42)
+    bold = ImageFont.truetype(str(font_path(True)), 66)
+    small = ImageFont.truetype(str(font_path(True)), 28)
+    draw.text((220, 205), "CLIPO  /  LONG-FORM", font=small, fill=(130, 210, 205, 255))
+    draw.text((220, 275), title[:70], font=bold, fill=(247, 249, 252, 255))
+    draw.text((220, 395), chapter[:90], font=small, fill=(235, 190, 110, 255))
+    excerpt = textwrap.wrap(text, width=52)[:5]
+    y = 500
+    for line in excerpt:
+        draw.text((220, y), line, font=regular, fill=(220, 228, 238, 255))
+        y += 62
+    draw.rounded_rectangle((220, HEIGHT - 220, WIDTH - 220, HEIGHT - 212), radius=4, fill=(255, 255, 255, 55))
+    progress = int((index / max(total, 1)) * (WIDTH - 440))
+    draw.rounded_rectangle((220, HEIGHT - 220, 220 + progress, HEIGHT - 212), radius=4, fill=(64, 190, 176, 255))
+    draw.text((220, HEIGHT - 185), f"{index:02d} / {total:02d}", font=small, fill=(160, 178, 196, 255))
+    image.save(path, quality=94)
+
+
+def probe(path: Path) -> dict:
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,codec_name,width,height",
+         "-of", "json", str(path)], text=True, capture_output=True, check=True
+    )
+    data = json.loads(result.stdout)
+    video = next((s for s in data.get("streams", []) if s.get("codec_type") == "video"), None)
+    audio = next((s for s in data.get("streams", []) if s.get("codec_type") == "audio"), None)
+    if not video or not audio:
+        raise RuntimeError("MP4 must contain video and audio streams.")
+    return {"duration_seconds": float(data["format"]["duration"]), "width": int(video["width"]),
+            "height": int(video["height"]), "video_codec": video["codec_name"], "audio_codec": audio["codec_name"]}
+
+
+def render(title: str, script_path: Path, output: Path, music_path: Path | None = None) -> dict:
+    raw = script_path.read_text(encoding="utf-8-sig")
+    chapters = parse_chapters(raw)
+    total_words = sum(count_narration_words(ch["text"]) for ch in chapters)
+    output.mkdir(parents=True, exist_ok=True)
+    work = output / "work"
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    scenes = []
+    for chapter_index, chapter in enumerate(chapters, 1):
+        for chunk in narration_chunks(chapter["text"]):
+            scenes.append({"chapter": chapter["title"], "chapter_index": chapter_index, "text": chunk})
+    if not scenes:
+        raise ValueError("No renderable narration scenes were produced.")
+    clip_paths: list[Path] = []
+    subtitle_cues: list[str] = []
+    chapter_records = []
+    cursor = 0.0
+    for idx, scene in enumerate(scenes, 1):
+        wav = work / f"voice-{idx:03d}.wav"
+        duration = synthesize(scene["text"], wav, chunks=[scene["text"]])
+        words = scene["text"].split()
+        spoken_words = count_narration_words(scene["text"])
+        wpm = spoken_words * 60.0 / duration
+        if not 125 <= wpm <= 150:
+            raise RuntimeError(f"Scene {idx} narration outside 125–150 WPM ({wpm:.1f}).")
+        image = work / f"scene-{idx:03d}.png"
+        draw_card(image, title, scene["chapter"], scene["text"], idx, len(scenes))
+        clip = work / f"scene-{idx:03d}.mp4"
+        vf = f"zoompan=z='min(zoom+0.00012,1.035)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={WIDTH}x{HEIGHT}:fps={FPS},format=yuv420p"
+        subprocess.run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", str(image), "-i", str(wav),
+                        "-t", f"{duration:.3f}", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast",
+                        "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-shortest", str(clip)],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        clip_paths.append(clip)
+        # Phrase-level subtitles are timed against the measured native WAV duration.
+        groups = re.findall(r"\S+(?:\s+\S+){0,5}", scene["text"])
+        total_tokens = max(1, len(groups))
+        elapsed = 0.0
+        for group in groups:
+            share = duration / total_tokens
+            subtitle_cues.extend([str(len(subtitle_cues) // 4 + 1),
+                                  f"{stamp(cursor + elapsed)} --> {stamp(cursor + elapsed + share)}",
+                                  group.strip(), ""])
+            elapsed += share
+        if not chapter_records or chapter_records[-1]["title"] != scene["chapter"]:
+            chapter_records.append({"title": scene["chapter"], "start_seconds": round(cursor, 3)})
+        cursor += duration
+        print(f"Rendered scene {idx}/{len(scenes)} — {wpm:.1f} WPM", flush=True)
+    srt = output / "subtitles.srt"
+    srt.write_text("\n".join(subtitle_cues), encoding="utf-8")
+    concat_file = work / "concat.txt"
+    concat_file.write_text("".join(f"file '{p.as_posix()}'\n" for p in clip_paths), encoding="utf-8")
+    joined = work / "joined.mp4"
+    subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file), "-c", "copy", str(joined)],
+                   check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    final = output / "clipo-longform.mp4"
+    subtitle_filter = "subtitles=" + str(srt.resolve()).replace("\\", "/").replace(":", "\\:")
+    if music_path:
+        if not music_path.is_file():
+            raise ValueError("The optional music asset does not exist.")
+        command = ["ffmpeg", "-y", "-i", str(joined), "-stream_loop", "-1", "-i", str(music_path),
+                   "-vf", subtitle_filter, "-filter_complex", "[0:a]volume=1[voice];[1:a]volume=0.025[music];[voice][music]amix=inputs=2:duration=first:normalize=0[aout]",
+                   "-map", "0:v", "-map", "[aout]", "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+                   "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)]
+    else:
+        command = ["ffmpeg", "-y", "-i", str(joined), "-vf", subtitle_filter, "-map", "0:v", "-map", "0:a",
+                   "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-c:a", "aac", "-b:a", "192k",
+                   "-movflags", "+faststart", str(final)]
+    subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    media = probe(final)
+    if media["width"] != WIDTH or media["height"] != HEIGHT or media["video_codec"] != "h264" or media["audio_codec"] != "aac":
+        raise RuntimeError(f"Unexpected long-form technical profile: {media}")
+    if not MIN_SECONDS <= media["duration_seconds"] <= MAX_SECONDS:
+        raise RuntimeError(f"Rendered duration must be 3–10 minutes; got {media['duration_seconds']:.1f}s.")
+    subprocess.run(["ffmpeg", "-v", "error", "-i", str(final), "-f", "null", "-"], check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    metadata = {"title": title, "format": "long-form", "aspect_ratio": "16:9", "resolution": "1920x1080",
+                "duration_seconds": round(media["duration_seconds"], 3), "word_count": total_words,
+                "chapters": chapter_records, "scenes": len(scenes), "voice": "VoxCPM2 French; native speed; no time-stretch",
+                "voice_wpm_range": "125–150", "subtitles": "SRT burned in and delivered separately",
+                "music": "user-supplied licensed file" if music_path else "none", "upload_status": "NOT_UPLOADED",
+                "human_review_required": True, **media}
+    (output / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(metadata, ensure_ascii=False, indent=2))
+    return metadata
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--title", required=True)
+    parser.add_argument("--script", type=Path, required=True)
+    parser.add_argument("--output", type=Path, default=ROOT / "longform-output")
+    parser.add_argument("--music", type=Path)
+    args = parser.parse_args()
+    render(args.title, args.script, args.output, args.music)
+
+
+if __name__ == "__main__":
+    main()
