@@ -40,6 +40,8 @@ def connect(path: Path) -> sqlite3.Connection:
             review_status TEXT NOT NULL DEFAULT 'PENDING',
             reviewed_by TEXT,
             reviewed_at TEXT,
+            script_text TEXT,
+            script_sha256 TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(project_id, normalized_title)
         );
@@ -65,11 +67,45 @@ def connect(path: Path) -> sqlite3.Connection:
         ("review_status", "TEXT NOT NULL DEFAULT 'PENDING'"),
         ("reviewed_by", "TEXT"),
         ("reviewed_at", "TEXT"),
+        ("script_text", "TEXT"),
+        ("script_sha256", "TEXT"),
     ):
         if name not in columns:
             conn.execute(f"ALTER TABLE clipo_episodes ADD COLUMN {name} {declaration}")
     conn.commit()
     return conn
+
+
+def attach_episode_script(db_path: Path, project_id: str, episode_id: str, script_text: str) -> dict:
+    project = str(project_id or "").strip()
+    episode = str(episode_id or "").strip()
+    script = str(script_text or "").strip()
+    if not project or not episode or not script or len(script.encode("utf-8")) > 60000:
+        raise ValueError("Project, episode and a non-empty script of at most 60 KB are required.")
+    conn = connect(db_path)
+    try:
+        with conn:
+            row = conn.execute(
+                "SELECT format FROM clipo_episodes WHERE id=? AND project_id=?",
+                (episode, project),
+            ).fetchone()
+            if not row:
+                raise ValueError("Episode not found in this project.")
+            if row["format"] != "LONG":
+                raise ValueError("The durable series worker currently supports LONG episodes only.")
+            from scripts.clipo_longform import parse_chapters
+            chapters = parse_chapters(script)
+            words = sum(len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", chapter["text"])) for chapter in chapters)
+            digest = hashlib.sha256(script.encode("utf-8")).hexdigest()
+            conn.execute(
+                """UPDATE clipo_episodes SET script_text=?,script_sha256=?,review_status='PENDING',
+                   reviewed_by=NULL,reviewed_at=NULL WHERE id=? AND project_id=?""",
+                (script, digest, episode, project),
+            )
+        return {"episode_id": episode, "project_id": project, "format": "LONG",
+                "word_count": words, "script_sha256": digest, "review_status": "PENDING"}
+    finally:
+        conn.close()
 
 
 def approve_episode_for_render(db_path: Path, project_id: str, episode_id: str, reviewer: str) -> dict:
@@ -83,11 +119,13 @@ def approve_episode_for_render(db_path: Path, project_id: str, episode_id: str, 
     try:
         with conn:
             row = conn.execute(
-                "SELECT id,project_id,review_status FROM clipo_episodes WHERE id=? AND project_id=?",
+                "SELECT id,project_id,review_status,format,script_text FROM clipo_episodes WHERE id=? AND project_id=?",
                 (episode, project),
             ).fetchone()
             if not row:
                 raise ValueError("Episode not found in this project.")
+            if row["format"] != "LONG" or not row["script_text"]:
+                raise ValueError("Attach a validated 450–1500 word LONG script before human approval.")
             conn.execute(
                 "UPDATE clipo_episodes SET review_status='APPROVED_FOR_RENDER',reviewed_by=?,reviewed_at=? WHERE id=? AND project_id=?",
                 (reviewer, reviewed_at, episode, project),
@@ -111,7 +149,7 @@ def enqueue_render_job(db_path: Path, project_id: str, episode_id: str, idempote
     try:
         with conn:
             approved = conn.execute(
-                "SELECT id FROM clipo_episodes WHERE id=? AND project_id=? AND review_status='APPROVED_FOR_RENDER'",
+                "SELECT id FROM clipo_episodes WHERE id=? AND project_id=? AND format='LONG' AND script_text IS NOT NULL AND review_status='APPROVED_FOR_RENDER'",
                 (episode, project),
             ).fetchone()
             if not approved:
@@ -133,6 +171,23 @@ def enqueue_render_job(db_path: Path, project_id: str, episode_id: str, idempote
             )
             row = conn.execute("SELECT * FROM clipo_render_jobs WHERE id=?", (job_id,)).fetchone()
             return dict(row)
+    finally:
+        conn.close()
+
+
+def get_render_job_context(db_path: Path, project_id: str, job_id: str) -> dict:
+    conn = connect(db_path)
+    try:
+        row = conn.execute(
+            """SELECT j.id AS job_id,j.project_id,j.status,j.attempts,j.max_attempts,
+                      e.id AS episode_id,e.title,e.format,e.planned_date,e.script_text,e.script_sha256
+               FROM clipo_render_jobs j JOIN clipo_episodes e ON e.id=j.episode_id
+               WHERE j.id=? AND j.project_id=?""",
+            (str(job_id), str(project_id)),
+        ).fetchone()
+        if not row:
+            raise ValueError("Render job not found in this project.")
+        return dict(row)
     finally:
         conn.close()
 
