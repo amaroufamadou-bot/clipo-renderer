@@ -17,6 +17,7 @@ on:
   push:
     paths:
       - "episodes/06-filet-securite-2027/brief.json"
+      - "episodes/rank-800000000-bruce-lee/brief.json"
   issues:
     types: [opened]
 
@@ -43,7 +44,7 @@ jobs:
       - name: Validate brief and compile the only permitted render input
         id: approved
         env:
-          WF_BRIEF_PATH: ${{ (github.event_name == 'push' || github.event_name == 'issues') && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
+          WF_BRIEF_PATH: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'REN') && 'episodes/rank-800000000-bruce-lee/brief.json' || ((github.event_name == 'push' || github.event_name == 'issues') && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path) }}
           WF_INTERNAL_TEST: ${{ github.event_name == 'push' || github.event_name == 'issues' || inputs.internal_test }}
         run: |
           if [ "$WF_INTERNAL_TEST" = "true" ]; then
