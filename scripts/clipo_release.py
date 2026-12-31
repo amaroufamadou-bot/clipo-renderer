@@ -126,13 +126,14 @@ def approve_release(release_dir: Path, reviewer: str, confirmation: str,
     report = json.loads((release / "verification-report.json").read_text(encoding="utf-8"))
     metadata = json.loads((release / "metadata.json").read_text(encoding="utf-8"))
     video_hash, metadata_hash = sha256(release / "video.mp4"), sha256(release / "metadata.json")
+    subtitles_hash = sha256(release / "subtitles.srt")
     if report.get("status") != "PASS" or report.get("video_sha256") != video_hash or report.get("metadata_sha256") != metadata_hash:
         raise ValueError("Technical QA or file hashes do not match this release.")
     if not isinstance(metadata.get("made_for_kids"), bool) or not isinstance(metadata.get("contains_synthetic_media"), bool):
         raise ValueError("Required YouTube disclosure fields are missing.")
     approval = {
         "approved": True, "reviewer": reviewer.strip(), "reviewed_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "privacy_status": "private", "video_sha256": video_hash, "metadata_sha256": metadata_hash,
+        "privacy_status": "private", "video_sha256": video_hash, "metadata_sha256": metadata_hash, "subtitles_sha256": subtitles_hash,
         "review_checks": checks, "confirmation": confirmation, "publication_status": "NOT_UPLOADED"
     }
     (release / "approval.json").write_text(json.dumps(approval, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
