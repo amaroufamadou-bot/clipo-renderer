@@ -63,10 +63,10 @@ class ClipoLongformTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             srt = root / "subtitles.srt"
-            srt.write_text("1\\n00:00:00,000 --> 00:00:02,000\\nBonjour le monde.\\n\\n2\\n00:00:02,000 --> 00:00:04,000\\nDeuxième scène.\\n", encoding="utf-8")
+            srt.write_text("1\n00:00:00,000 --> 00:00:02,000\nBonjour le monde.\n\n2\n00:00:02,000 --> 00:00:04,000\nDeuxième scène.\n", encoding="utf-8")
             vtt = root / "subtitles.vtt"
             self.assertEqual(MODULE.write_vtt(srt, vtt), 2)
-            self.assertTrue(vtt.read_text(encoding="utf-8").startswith("WEBVTT\\n"))
+            self.assertTrue(vtt.read_text(encoding="utf-8").startswith("WEBVTT\n"))
             self.assertIn("00:00:00.000 --> 00:00:02.000", vtt.read_text(encoding="utf-8"))
             chapters = [{"title": "Introduction", "start_seconds": 0.0},
                         {"title": "Conclusion", "start_seconds": 125.8}]
