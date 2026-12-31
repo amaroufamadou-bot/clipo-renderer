@@ -4,7 +4,7 @@
 #!/usr/bin/env python3
 """Wealth Factory French narration renderer using the approved VoxCPM2 voice."""
 from __future__ import annotations
-import json, os, re, subprocess, sys, wave, math, hashlib
+import json, os, re, subprocess, sys, wave, math, hashlib, time
 from functools import lru_cache
 from pathlib import Path
 from textwrap import wrap
@@ -723,6 +723,7 @@ def ensure_curve_sequence(folder, seed=1):
 
 
 _VOXCPM_MODEL = None
+MAX_NATIVE_TAKES = 2
 
 def load_voxcpm_model():
  # Load the approved original French narrator once per render process.
@@ -732,12 +733,14 @@ def load_voxcpm_model():
   from voxcpm import VoxCPM
   torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
   print("Loading approved VoxCPM2 French narrator on CPU…", flush=True)
+  model_started=time.perf_counter()
   _VOXCPM_MODEL = VoxCPM.from_pretrained(
    "openbmb/VoxCPM2",
    load_denoiser=False,
    optimize=False,
    device="cpu",
   )
+  print(f"VoxCPM2 model ready in {time.perf_counter()-model_started:.1f}s.",flush=True)
  return _VOXCPM_MODEL
 
 def count_narration_words(text):
@@ -824,15 +827,17 @@ def synthesize(text,target,chunks=None):
           "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
- best=None; best_distance=float("inf"); best_rate=None; attempts=[]
- # A small number of full-length native takes preserves prosody and voice continuity.
- # Select only an untouched take inside the editorial cadence window.
- for attempt in range(1,7):
+ best=None; best_rate=None; attempts=[]
+ # One valid native take is sufficient: the hard editorial gate is 125–150 WPM.
+ # A single retry is reserved for an out-of-range first take; never synthesize six full scripts.
+ for attempt in range(1,MAX_NATIVE_TAKES+1):
   candidate=Path(target).with_name(Path(target).stem+f".continuous-candidate-{attempt}.wav")
   try:
    torch.manual_seed(base_seed+attempt*17)
    if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed+attempt*17)
+   inference_started=time.perf_counter()
    wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10)
+   inference_seconds=time.perf_counter()-inference_started
    samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
    samples=np.asarray(samples,dtype=np.float32).reshape(-1)
    if samples.size==0: raise RuntimeError("empty waveform")
@@ -840,14 +845,10 @@ def synthesize(text,target,chunks=None):
    duration=float(sf.info(str(candidate)).duration)
    if not math.isfinite(duration) or duration<=0: raise RuntimeError("invalid waveform duration")
    wpm=total_words*60.0/duration
-   print(f"Continuous VoxCPM2 take {attempt}/6: {wpm:.1f} WPM.",flush=True)
+   print(f"Continuous VoxCPM2 take {attempt}/{MAX_NATIVE_TAKES}: {wpm:.1f} WPM; inference {inference_seconds:.1f}s.",flush=True)
    if narration_pace_is_acceptable(wpm,min_wpm=125,max_wpm=150):
-    distance=abs(wpm-137.0)
-    if distance<best_distance:
-     if best is not None: best.unlink(missing_ok=True)
-     best=candidate; best_distance=distance; best_rate=wpm
-    else: candidate.unlink(missing_ok=True)
-    if 132<=wpm<=142: break
+    best=candidate; best_rate=wpm
+    break
    else:
     candidate.unlink(missing_ok=True)
   except Exception as exc:
@@ -856,7 +857,7 @@ def synthesize(text,target,chunks=None):
    print(f"Continuous VoxCPM2 take {attempt} failed: {type(exc).__name__}: {exc}",flush=True)
  if best is None:
   detail="; ".join(attempts[-3:]) if attempts else "all untouched full-length takes fell outside 125–150 WPM"
-  raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside 125–150 WPM after six native attempts: {detail}. No audio was slowed, altered or replaced.")
+  raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside 125–150 WPM after {MAX_NATIVE_TAKES} native attempts: {detail}. No audio was slowed, altered or replaced.")
  os.replace(best,target)
  duration=float(sf.info(str(target)).duration)
  measured=total_words*60.0/duration
