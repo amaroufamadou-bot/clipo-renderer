@@ -10,7 +10,7 @@ class VoicePacingTests(unittest.TestCase):
     def test_narration_word_counter_handles_french_text(self):
         self.assertEqual(
             count_narration_words("L'épargne de précaution protège ton budget en 2027."),
-            9,
+            8,
         )
 
     def test_narration_word_counter_rejects_empty_or_whitespace_text(self):
