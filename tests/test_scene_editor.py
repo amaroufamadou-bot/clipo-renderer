@@ -172,9 +172,9 @@ class SceneEditorTests(unittest.TestCase):
             {"scene_id": "c", "duration_seconds": 2.0},
         ]
         raw = (
-            "1\\n00:00:00,200 --> 00:00:01,000\\nUn\\n\\n"
-            "2\\n00:00:02,100 --> 00:00:03,000\\nDeux\\n\\n"
-            "3\\n00:00:04,100 --> 00:00:05,000\\nTrois\\n"
+            "1\n00:00:00,200 --> 00:00:01,000\nUn\n\n"
+            "2\n00:00:02,100 --> 00:00:03,000\nDeux\n\n"
+            "3\n00:00:04,100 --> 00:00:05,000\nTrois\n"
         )
         tracks = subtitles_by_scene(raw, manifest)
         self.assertEqual([tracks[key][0][0] for key in ("a", "b", "c")], [1, 2, 3])
