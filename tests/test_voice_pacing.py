@@ -17,6 +17,12 @@ class VoicePacingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             voice_direction_prompt("celebrity-clone")
 
+    def test_manual_render_workflow_exposes_only_supported_voice_directions(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "render-video.yml").read_text(encoding="utf-8")
+        for direction in ("documentary", "pedagogical", "dynamic", "neutral"):
+            self.assertIn("- " + direction, workflow)
+        self.assertIn("CLIPO_VOICE_DIRECTION: ${{ inputs.voice_direction }}", workflow)
+
     def test_narration_word_counter_handles_french_text(self):
         self.assertEqual(
             count_narration_words("L'épargne de précaution protège ton budget en 2027."),
