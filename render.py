@@ -882,7 +882,12 @@ def build_narration_chunks(phrases,min_words=10,max_words=22):
    current.append(sentence); current_words+=words
    if current_words>=max_words:
     chunks.append(" ".join(current)); current=[]; current_words=0
- if current: chunks.append(" ".join(current))
+ if current:
+  tail=" ".join(current)
+  if chunks and current_words<min_words:
+   chunks[-1]+=" "+tail
+  else:
+   chunks.append(tail)
  return chunks
 
 def synthesize(text,target,chunks=None):
@@ -1092,16 +1097,16 @@ def main():
  scene_plan=load_clipo_scene_plan()
  beats=[scene["text"] for scene in scene_plan] if scene_plan else split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
- # Synthesize each complete spoken beat separately and time it from its actual native WAV.
- # Subtitle boundaries now follow measured audio, never word-count estimates across a long take.
- wavs=[]; spoken_durations=[]
- for segment_index,(kind,phrase) in enumerate(segments,1):
-  wp=work/f"voice-{segment_index:03d}.wav"
-  synthesize(phrase,wp,chunks=[phrase])
-  with wave.open(str(wp),"rb") as voice_file:
-   spoken_durations.append(voice_file.getnframes()/voice_file.getframerate())
-  wavs.append(wp)
+ # Synthesize one continuous narration in natural 20–45 word chunks.
+ # Short hooks and CTAs are joined to adjacent sentences so VoxCPM2 does not
+ # have to hit the pace gate on isolated fragments; split the accepted WAV
+ # back across the visual beats without adding scene-boundary silence.
  source_words=sum(count_narration_words(phrase) for _,phrase in segments)
+ full_voice=work/"voice-continuous.wav"
+ narration=" ".join(phrase for _,phrase in segments)
+ narration_chunks=build_narration_chunks([phrase for _,phrase in segments],min_words=20,max_words=45)
+ synthesize(narration,full_voice,chunks=narration_chunks)
+ wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.0,final_hold_seconds=0.0)
  generated_duration=sum(spoken_durations)
  generated_wpm=source_words*60.0/generated_duration
  if not narration_pace_is_acceptable(generated_wpm):
@@ -1109,7 +1114,6 @@ def main():
  scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,spoken_durations,min_wpm=65,max_wpm=190)
  if not scene_pace_ok: raise RuntimeError("Pre-render sentence pace gate blocked visual rendering: "+scene_pace_detail)
  print("Pre-render sentence pace: "+scene_pace_detail,flush=True)
- full_voice=work/"voice-continuous.wav"
  final_duration=assemble_segment_wavs(wavs,full_voice,final_hold_seconds=1.5)
  durations=list(spoken_durations); durations[-1]+=1.5
  final_wpm=source_words*60.0/final_duration
