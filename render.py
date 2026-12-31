@@ -745,7 +745,7 @@ def count_narration_words(text):
  # Python's Unicode-aware word class includes French accents and apostrophes.
  return len(re.findall(r"\b[\wÀ-ÿ'-]+\b", str(text or "")))
 
-def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=186):
+def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
  # This is a hard acceptance check on the native waveform; it never alters audio.
  try:
   value=float(wpm)
