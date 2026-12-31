@@ -3,6 +3,7 @@
 This repository is the **Wealth Factory production project** within the wider Clipo multi-project portfolio. Clipo also includes **Ranked Arena**, a separate original 2D martial-arts animation project. The two projects share engineering practices only; their brands, characters, scripts, voices and assets stay separate.
 
 - Portfolio registry: [PROJECTS.md](PROJECTS.md)
+- CLIPO Studio dashboard: [CLIPO_STUDIO.md](CLIPO_STUDIO.md)
 - Cross-project feature parity audit: [FACeless_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md)
 - Ranked Arena repository: [amaroufamadou-bot/ranked-arena-animation](https://github.com/amaroufamadou-bot/ranked-arena-animation)
 
