@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -109,29 +110,41 @@ def stamp(seconds: float) -> str:
     return f"{h:02d}:{m:02d}:{s:02d},{milli:03d}"
 
 
-def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total: int) -> None:
+def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total: int,
+              visual_style: str = "editorial") -> None:
+    themes = {
+        "editorial": ("#0d1626", "#1f2d3e", (64, 190, 176, 255), (235, 190, 110, 255), (247, 249, 252, 255), (220, 228, 238, 255)),
+        "illustration": ("#101a32", "#293f66", (118, 183, 255, 255), (255, 184, 116, 255), (250, 251, 255, 255), (224, 233, 249, 255)),
+        "archive": ("#211b14", "#514333", (196, 151, 91, 255), (231, 205, 157, 255), (249, 239, 218, 255), (231, 218, 190, 255)),
+        "storytelling": ("#1a1428", "#3b2856", (190, 132, 255, 255), (255, 169, 123, 255), (250, 244, 255, 255), (232, 220, 247, 255)),
+        "minimal": ("#e9ece9", "#f7f8f6", (35, 122, 112, 255), (190, 119, 60, 255), (32, 43, 47, 255), (64, 75, 79, 255)),
+    }
+    if visual_style not in themes:
+        raise ValueError("Unsupported long-form visual style: " + visual_style)
+    black, white, accent, highlight, foreground, body = themes[visual_style]
     gradient = Image.linear_gradient("L").resize((WIDTH, HEIGHT))
-    image = ImageOps.colorize(gradient, black="#0d1626", white="#1f2d3e").convert("RGB")
+    image = ImageOps.colorize(gradient, black=black, white=white).convert("RGB")
     draw = ImageDraw.Draw(image, "RGBA")
-    draw.rounded_rectangle((110, 100, WIDTH - 110, HEIGHT - 100), radius=42, outline=(120, 160, 190, 65), width=3)
-    draw.rounded_rectangle((150, 150, 166, HEIGHT - 150), radius=8, fill=(64, 190, 176, 230))
-    draw.ellipse((WIDTH - 620, 150, WIDTH - 180, 590), outline=(64, 190, 176, 45), width=8)
-    draw.ellipse((WIDTH - 520, 250, WIDTH - 280, 490), outline=(235, 190, 110, 60), width=5)
+    outline = (*accent[:3], 70)
+    draw.rounded_rectangle((110, 100, WIDTH - 110, HEIGHT - 100), radius=42, outline=outline, width=3)
+    draw.rounded_rectangle((150, 150, 166, HEIGHT - 150), radius=8, fill=accent)
+    draw.ellipse((WIDTH - 620, 150, WIDTH - 180, 590), outline=(*accent[:3], 55), width=8)
+    draw.ellipse((WIDTH - 520, 250, WIDTH - 280, 490), outline=(*highlight[:3], 70), width=5)
     regular = ImageFont.truetype(str(font_path(False)), 42)
     bold = ImageFont.truetype(str(font_path(True)), 66)
     small = ImageFont.truetype(str(font_path(True)), 28)
-    draw.text((220, 205), "CLIPO  /  LONG-FORM", font=small, fill=(130, 210, 205, 255))
-    draw.text((220, 275), title[:70], font=bold, fill=(247, 249, 252, 255))
-    draw.text((220, 395), chapter[:90], font=small, fill=(235, 190, 110, 255))
+    draw.text((220, 205), "CLIPO  /  LONG-FORM", font=small, fill=accent)
+    draw.text((220, 275), title[:70], font=bold, fill=foreground)
+    draw.text((220, 395), chapter[:90], font=small, fill=highlight)
     excerpt = textwrap.wrap(text, width=52)[:5]
     y = 500
     for line in excerpt:
-        draw.text((220, y), line, font=regular, fill=(220, 228, 238, 255))
+        draw.text((220, y), line, font=regular, fill=body)
         y += 62
-    draw.rounded_rectangle((220, HEIGHT - 220, WIDTH - 220, HEIGHT - 212), radius=4, fill=(255, 255, 255, 55))
+    draw.rounded_rectangle((220, HEIGHT - 220, WIDTH - 220, HEIGHT - 212), radius=4, fill=(*foreground[:3], 55))
     progress = int((index / max(total, 1)) * (WIDTH - 440))
-    draw.rounded_rectangle((220, HEIGHT - 220, 220 + progress, HEIGHT - 212), radius=4, fill=(64, 190, 176, 255))
-    draw.text((220, HEIGHT - 185), f"{index:02d} / {total:02d}", font=small, fill=(160, 178, 196, 255))
+    draw.rounded_rectangle((220, HEIGHT - 220, 220 + progress, HEIGHT - 212), radius=4, fill=accent)
+    draw.text((220, HEIGHT - 185), f"{index:02d} / {total:02d}", font=small, fill=body)
     image.save(path, quality=94)
 
 
@@ -149,7 +162,13 @@ def probe(path: Path) -> dict:
             "height": int(video["height"]), "video_codec": video["codec_name"], "audio_codec": audio["codec_name"]}
 
 
-def render(title: str, script_path: Path, output: Path, music_path: Path | None = None) -> dict:
+def render(title: str, script_path: Path, output: Path, music_path: Path | None = None,
+           visual_style: str = "editorial", voice_direction: str = "documentary") -> dict:
+    if visual_style not in {"editorial", "illustration", "archive", "storytelling", "minimal"}:
+        raise ValueError("Unsupported long-form visual style.")
+    if voice_direction not in {"documentary", "pedagogical", "dynamic", "neutral"}:
+        raise ValueError("Unsupported French narration direction.")
+    os.environ["CLIPO_VOICE_DIRECTION"] = voice_direction
     raw = script_path.read_text(encoding="utf-8-sig")
     chapters = parse_chapters(raw)
     total_words = sum(count_narration_words(ch["text"]) for ch in chapters)
@@ -177,7 +196,7 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
         if not 125 <= wpm <= 150:
             raise RuntimeError(f"Scene {idx} narration outside 125–150 WPM ({wpm:.1f}).")
         image = work / f"scene-{idx:03d}.png"
-        draw_card(image, title, scene["chapter"], scene["text"], idx, len(scenes))
+        draw_card(image, title, scene["chapter"], scene["text"], idx, len(scenes), visual_style)
         clip = work / f"scene-{idx:03d}.mp4"
         vf = f"zoompan=z='min(zoom+0.00012,1.035)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={WIDTH}x{HEIGHT}:fps={FPS},format=yuv420p"
         subprocess.run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", str(image), "-i", str(wav),
@@ -230,6 +249,7 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
     metadata = {"title": title, "format": "long-form", "aspect_ratio": "16:9", "resolution": "1920x1080",
                 "duration_seconds": round(media["duration_seconds"], 3), "word_count": total_words,
                 "chapters": chapter_records, "scenes": len(scenes), "voice": "VoxCPM2 French; native speed; no time-stretch",
+                "voice_direction": voice_direction, "visual_style": visual_style,
                 "voice_wpm_range": "125–150", "subtitles": "SRT burned in and delivered separately",
                 "music": "user-supplied licensed file" if music_path else "none", "upload_status": "NOT_UPLOADED",
                 "human_review_required": True, **media}
@@ -244,8 +264,10 @@ def main() -> None:
     parser.add_argument("--script", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=ROOT / "longform-output")
     parser.add_argument("--music", type=Path)
+    parser.add_argument("--style", choices=("editorial", "illustration", "archive", "storytelling", "minimal"), default="editorial")
+    parser.add_argument("--voice-direction", choices=("documentary", "pedagogical", "dynamic", "neutral"), default="documentary")
     args = parser.parse_args()
-    render(args.title, args.script, args.output, args.music)
+    render(args.title, args.script, args.output, args.music, args.style, args.voice_direction)
 
 
 if __name__ == "__main__":
