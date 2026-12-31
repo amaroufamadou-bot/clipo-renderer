@@ -800,17 +800,15 @@ def build_narration_chunks(phrases,min_words=10,max_words=22):
  return chunks
 
 def synthesize(text,target,chunks=None):
- # Generate short native VoxCPM2 takes to prevent long-text cadence drift.
- # No atempo, time-stretch, pitch shift, EQ, compression or inserted pauses are permitted.
+ # One uninterrupted native VoxCPM2 take, conditioned on the approved 309 Benjamin reference.
+ # Never concatenate independently generated sentences and never time-stretch or pitch-shift.
  import numpy as np
  import torch
  import soundfile as sf
  total_words=count_narration_words(text)
  if total_words==0: raise ValueError("Cannot synthesize an empty narration.")
- if chunks is None: chunks=[str(text)]
- chunks=[str(chunk).strip() for chunk in chunks if count_narration_words(chunk)>0]
- if not chunks or sum(count_narration_words(chunk) for chunk in chunks)!=total_words:
-  raise ValueError("Narration chunks must preserve every source word exactly once.")
+ if chunks not in (None, [str(text)]):
+  raise ValueError("Wealth Factory narration must be synthesized as one continuous take.")
  voice_reference=Path(os.environ.get("WEALTH_FACTORY_BENJAMIN_REFERENCE_WAV", "")).expanduser()
  if not voice_reference.is_file():
   raise RuntimeError("Approved Benjamin voice reference WAV is missing; refusing generic-voice fallback.")
@@ -818,62 +816,54 @@ def synthesize(text,target,chunks=None):
  if not 5.0 <= float(reference_info.duration) <= 15.0 or reference_info.channels != 1:
   raise RuntimeError(f"Approved Benjamin voice reference must be 5–15 seconds and mono; got {reference_info.duration:.2f}s/{reference_info.channels} channels.")
  model=load_voxcpm_model()
- # Voice identity is conditioned on the approved Wealth Factory 309 reference WAV.
- # Keep the same reference speaker across all chunks; vary only the deterministic native sampling seed.
- # Do not post-process or time-stretch any accepted waveform.
+ control=("(A single French male narrator, mature adult voice, warm low-mid register, "
+          "clear native metropolitan French diction, calm but engaged conversational delivery, "
+          "natural audible pauses after each sentence and a longer pause at every ellipsis, "
+          "articulate every syllable clearly, deliberate unhurried rhythm around 125 to 140 words per minute, "
+          "never rush any phrase, keep the same natural pace throughout, stable pitch and restrained intonation, "
+          "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
- assembled=[]; durations=[]; accepted_rates=[]; failures=[]
- for chunk_index,chunk in enumerate(chunks,1):
-  words=count_narration_words(chunk)
-  best_candidate=None; best_distance=float("inf"); best_rate=None
-  for attempt in range(1,13):
-   candidate=Path(target).with_name(Path(target).stem+f".chunk-{chunk_index:02d}-candidate-{attempt}.wav")
-   try:
-    # Reuse the same reference speaker across independently generated chunks.
-    attempt_seed=base_seed+attempt*17
-    torch.manual_seed(attempt_seed)
-    if torch.cuda.is_available(): torch.cuda.manual_seed_all(attempt_seed)
-    wav=model.generate(text=chunk,reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10)
-    samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
-    samples=np.asarray(samples,dtype=np.float32).reshape(-1)
-    if samples.size==0: raise RuntimeError("empty waveform")
-    sf.write(str(candidate),samples,sample_rate)
-    duration=float(sf.info(str(candidate)).duration)
-    if not math.isfinite(duration) or duration<=0: raise RuntimeError("invalid waveform duration")
-    wpm=words*60.0/duration
-    print(f"VoxCPM2 chunk {chunk_index}/{len(chunks)}, take {attempt}/12: {wpm:.1f} WPM.",flush=True)
-    if narration_pace_is_acceptable(wpm):
-     distance=abs(wpm-137.0)
-     if distance<best_distance:
-      if best_candidate is not None: best_candidate.unlink(missing_ok=True)
-      best_candidate=candidate; best_distance=distance; best_rate=wpm
-     else:
-      candidate.unlink(missing_ok=True)
-     if 132<=wpm<=142: break
-    else:
-     candidate.unlink(missing_ok=True)
-   except Exception as exc:
+ best=None; best_distance=float("inf"); best_rate=None; attempts=[]
+ # A small number of full-length native takes preserves prosody and voice continuity.
+ # Select only an untouched take inside the editorial cadence window.
+ for attempt in range(1,7):
+  candidate=Path(target).with_name(Path(target).stem+f".continuous-candidate-{attempt}.wav")
+  try:
+   torch.manual_seed(base_seed+attempt*17)
+   if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed+attempt*17)
+   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10)
+   samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
+   samples=np.asarray(samples,dtype=np.float32).reshape(-1)
+   if samples.size==0: raise RuntimeError("empty waveform")
+   sf.write(str(candidate),samples,sample_rate)
+   duration=float(sf.info(str(candidate)).duration)
+   if not math.isfinite(duration) or duration<=0: raise RuntimeError("invalid waveform duration")
+   wpm=total_words*60.0/duration
+   print(f"Continuous VoxCPM2 take {attempt}/6: {wpm:.1f} WPM.",flush=True)
+   if narration_pace_is_acceptable(wpm,min_wpm=125,max_wpm=150):
+    distance=abs(wpm-137.0)
+    if distance<best_distance:
+     if best is not None: best.unlink(missing_ok=True)
+     best=candidate; best_distance=distance; best_rate=wpm
+    else: candidate.unlink(missing_ok=True)
+    if 132<=wpm<=142: break
+   else:
     candidate.unlink(missing_ok=True)
-    failures.append(f"chunk {chunk_index}, take {attempt}: {type(exc).__name__}: {exc}")
-    print(f"VoxCPM2 chunk {chunk_index} take {attempt} failed; trying the next native take: {type(exc).__name__}: {exc}",flush=True)
-  if best_candidate is None:
-   detail="; ".join(failures[-3:]) if failures else "all native takes fell outside 125–186 WPM"
-   raise RuntimeError(f"VoxCPM2 could not produce an acceptable native take for narration chunk {chunk_index}/{len(chunks)} ({words} words): {detail}. No audio was slowed or altered.")
-  audio,_=sf.read(str(best_candidate),dtype="float32",always_2d=False)
-  assembled.append(np.asarray(audio,dtype=np.float32).reshape(-1))
-  durations.append(float(sf.info(str(best_candidate)).duration))
-  accepted_rates.append(float(best_rate))
-  best_candidate.unlink(missing_ok=True)
-  print(f"Accepted chunk {chunk_index}/{len(chunks)} at {best_rate:.1f} WPM.",flush=True)
- full_audio=np.concatenate(assembled)
- sf.write(str(target),full_audio,sample_rate)
+  except Exception as exc:
+   candidate.unlink(missing_ok=True)
+   attempts.append(f"{type(exc).__name__}: {exc}")
+   print(f"Continuous VoxCPM2 take {attempt} failed: {type(exc).__name__}: {exc}",flush=True)
+ if best is None:
+  detail="; ".join(attempts[-3:]) if attempts else "all untouched full-length takes fell outside 125–150 WPM"
+  raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside 125–150 WPM after six native attempts: {detail}. No audio was slowed, altered or replaced.")
+ os.replace(best,target)
  duration=float(sf.info(str(target)).duration)
- native_wpm=total_words*60.0/duration
- if not narration_pace_is_acceptable(native_wpm):
+ measured=total_words*60.0/duration
+ if not narration_pace_is_acceptable(measured,min_wpm=125,max_wpm=150):
   Path(target).unlink(missing_ok=True)
-  raise RuntimeError(f"Concatenated native narration failed spoken-pace validation: {native_wpm:.1f} WPM; expected 125–186. The silent end-card hold is excluded from speech cadence. No audio was slowed or altered.")
- print(f"Accepted {len(chunks)} native VoxCPM2 chunks at {native_wpm:.1f} spoken WPM; silent end-card hold excluded from cadence validation. Concatenated without speed or pitch processing or inserted gaps.",flush=True)
+  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM.")
+ print(f"Accepted one continuous native VoxCPM2 Benjamin narration at {measured:.1f} WPM; no time-stretch, pitch shift, sentence restarts or inserted gaps.",flush=True)
  return duration
 
 def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=1.3):
@@ -1012,30 +1002,21 @@ def main():
  if style!="explainer-2d" and not is_history and not is_savings_topic: make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
- # Synthesize each complete spoken beat separately and time it from its actual native WAV.
- # Subtitle boundaries now follow measured audio, never word-count estimates across a long take.
- wavs=[]; spoken_durations=[]
- for segment_index,(kind,phrase) in enumerate(segments,1):
-  wp=work/f"voice-{segment_index:03d}.wav"
-  synthesize(phrase,wp,chunks=[phrase])
-  with wave.open(str(wp),"rb") as voice_file:
-   spoken_durations.append(voice_file.getnframes()/voice_file.getframerate())
-  wavs.append(wp)
- source_words=sum(count_narration_words(phrase) for _,phrase in segments)
- generated_duration=sum(spoken_durations)
- generated_wpm=source_words*60.0/generated_duration
- if not narration_pace_is_acceptable(generated_wpm):
-  raise RuntimeError(f"Native sentence narration rejected at {generated_wpm:.1f} WPM; expected 125–150. Visual rendering will not start.")
- scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,spoken_durations,min_wpm=65,max_wpm=190)
- if not scene_pace_ok: raise RuntimeError("Pre-render sentence pace gate blocked visual rendering: "+scene_pace_detail)
- print("Pre-render sentence pace: "+scene_pace_detail,flush=True)
+ # Generate one continuous Benjamin narration exactly like the approved 309 production.
+ # Scene boundaries are cut from this master waveform; no sentence-level voice restarts.
  full_voice=work/"voice-continuous.wav"
- final_duration=assemble_segment_wavs(wavs,full_voice,final_hold_seconds=1.5)
- durations=list(spoken_durations); durations[-1]+=1.5
- final_wpm=source_words*60.0/final_duration
- if not narration_pace_is_acceptable(final_wpm):
-  raise RuntimeError(f"Final narration track failed the pre-render pace gate at {final_wpm:.1f} WPM; expected 125–150.")
- print(f"VoxCPM2 native sentence takes: {generated_wpm:.1f} WPM; subtitles anchored to measured sentence WAV boundaries; final CTA hold: 1.5s; effective track pace: {final_wpm:.1f} WPM.",flush=True)
+ full_narration=" … ".join(phrase.strip() for _,phrase in segments)
+ final_duration=synthesize(full_narration,full_voice)
+ wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=1.5)
+ durations=list(spoken_durations)
+ source_words=sum(count_narration_words(phrase) for _,phrase in segments)
+ generated_wpm=source_words*60.0/max(final_duration,0.001)
+ if not narration_pace_is_acceptable(generated_wpm,min_wpm=125,max_wpm=150):
+  raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected 125–150.")
+ scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,durations,min_wpm=65,max_wpm=190)
+ if not scene_pace_ok: raise RuntimeError("Pre-render scene pace gate blocked visual rendering: "+scene_pace_detail)
+ print("Continuous Benjamin narration: "+scene_pace_detail,flush=True)
+ print(f"One uninterrupted VoxCPM2 take: {generated_wpm:.1f} spoken WPM; measured scene boundaries; one 1.5s final CTA hold.",flush=True)
  images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
   wp=wavs[i-1]; ip=work/f"scene-{i:03d}.jpg"; images.append(ip)
@@ -1176,7 +1157,7 @@ def main():
    ("rendered_clip_file","rendered_clip_sha256")
   ):
    item[hash_key]=sha256_file(OUT/item[file_key])
- meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous VoxCPM2 French narration conditioned on the approved Wealth Factory 309 Benjamin voice-reference WAV; no time-stretch, pitch change, voice effects or inserted scene-boundary silence; one 1.5s silent final CTA hold","voice_attribution":"VoxCPM2 voice-conditioned on the approved Wealth Factory 309 narration reference; the reference WAV is restored privately on the runner and is never committed or included in release artifacts.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Dry original VoxCPM2 narration; no EQ, compression, time-stretch, pitch change, transition SFX or percussion; static 0.70 gain trim to target approximately -16 LUFS without dynamic processing; very quiet sustained ambient chord bed only; transparent peak protection and one 1.5s final CTA hold.","subtitles":"Sentence-level captions with measured audio boundaries, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; no transition sound effects; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
+ meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One uninterrupted native VoxCPM2 French narration conditioned on the approved Wealth Factory 309 Benjamin voice-reference WAV; no sentence-level restarts, time-stretch, pitch shift, voice effects or inserted scene-boundary silence; one 1.5s silent final CTA hold","voice_attribution":"VoxCPM2 voice-conditioned on the approved Wealth Factory 309 narration reference; the reference WAV is restored privately on the runner and is never committed or included in release artifacts.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Dry original continuous VoxCPM2 narration; no EQ, compression, time-stretch, pitch shift, transition SFX or percussion; static gain trim only; very quiet sustained ambient chord bed only; transparent peak protection and one 1.5s final CTA hold.","subtitles":"Sentence-level captions with measured audio boundaries, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; no transition sound effects; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
