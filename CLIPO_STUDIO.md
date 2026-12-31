@@ -9,6 +9,7 @@ CLIPO Studio réunit les trois projets indépendants du portefeuille dans une in
 - **Projets** : accès direct aux trois dépôts et à leurs workflows GitHub Actions.
 - **État des workflows** : lecture des dernières exécutions publiques via l'API GitHub REST, sans jeton ni secret dans le navigateur.
 - **Bibliothèque locale** : import de MP4/M4V/MOV/WebM, SRT/VTT et rapports JSON dans IndexedDB.
+- **Affectation des médias** : chaque fichier importé peut être réaffecté à Wealth Factory, Ranked Arena ou Léo & Mia ; les vues récentes et les compteurs se mettent à jour, avec retour arrière si la sauvegarde échoue.
 - **Lecteur vidéo** : lecture réelle du fichier importé, métadonnées de durée et affichage des sous-titres synchronisés pendant la lecture.
 - **Revue** : notes locales, repères horodatés éditables et réorganisation des repères par glisser-déposer.
 - **Contrôle qualité** : checklist humaine persistée localement. Les coches ne sont jamais présentées comme une approbation automatique.
