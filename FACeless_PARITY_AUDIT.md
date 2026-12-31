@@ -45,6 +45,7 @@ The source-grounded script-authoring milestone remains credited (+2): the Clipo 
 | Workstream | Target gain | Evidence required before credit |
 |---|---:|---|
 | Grounded script authoring | +2 | **Awarded** — research-backed deterministic script drafting, three hooks, claim/source traceability and regression tests |
+| Review-gated series queue | +1 | **Awarded** — local LONG queue, script hash, due-date gating, idempotency, leases, bounded retries, worker and human review; real MP4 worker run remains unverified |
 | Voice choice and validation | +1 | Selectable local voice profiles, per-project voice continuity, measured pacing and blind human listening review |
 | Visual character/scene quality | +1 | Stable character sheets, emotional acting and scene variation confirmed from a full-length MP4 and contact sheet |
 | Music and sound design | +1 | Editable music/SFX tracks, synchronized cues, loudness/ducking checks and documented rights provenance; Studio preview is implemented, but render export/ducking remains unverified |
@@ -52,11 +53,11 @@ The source-grounded script-authoring milestone remains credited (+2): the Clipo 
 | Long-form production | +1 | At least one end-to-end 5–10 minute video with continuous narration, subtitles and full decode QA |
 | Hosted Studio/API | +1 | Latest deployed dashboard, browser-tested workflow integration, secure user-scoped persistence and no client-side secrets |
 
-These are target gains, not awarded points. One Studio template point is included in the 58/100 score; the subtitle editor and hosted deployment are the two remaining +1 gates required for the 60/100 milestone. The local series queue +1 is now awarded for the verified queue/worker control path; do not award the remaining long-form point until a real worker MP4 passes full QA. The total must be re-scored only after the evidence exists.
+Except for the two rows explicitly marked Awarded, these are target gains, not awarded points. The current score is 61/100; the next milestone is 65/100, requiring four additional verified points. Do not award the long-form point until a real worker MP4 passes full QA. The total must be re-scored only after the evidence exists.
 
 ### CLIPO Studio dashboard prototype (31 December 2026)
 
-The earlier `clipo-dashboard-v2` branch and PR #94 are a superseded local-first prototype. PR #95 now provides email/password auth, workspace creation, cloud persistence for projects/briefs/scenes and private media storage. The new Vercel preview is READY, but the deployed auth and media flows have not yet been manually exercised. The app still has no secure cloud-render bridge, multi-track timeline, billing or platform OAuth. No parity points are awarded merely for the deployment being READY; the authenticated browser workflow and storage isolation must pass end-to-end tests first.
+The earlier `clipo-dashboard-v2` branch and PR #94 are a superseded local-first prototype. PR #95 now provides email/password auth, workspace creation, cloud persistence for projects/briefs/scenes and private media storage. The latest Vercel preview still points to an older commit, not the current PR #95 branch. Deployment of the latest branch is blocked by the Vercel daily deployment quota; the Preview environment also lacks the required server-side `CLIPO_GITHUB_TOKEN`. The deployed auth and media flows have not been manually exercised against the current code. The app still has no verified live cloud-render bridge, multi-track timeline, billing or platform OAuth. No parity points are awarded for code-only implementation; the authenticated browser workflow and storage isolation must pass end-to-end tests first.
 
 ## Ranked Arena verification record
 
