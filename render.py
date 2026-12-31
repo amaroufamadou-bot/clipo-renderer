@@ -941,11 +941,15 @@ def main():
   source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
   generated_duration=source.getnframes()/source.getframerate()
   generated_wpm=source_words*60.0/generated_duration
+ if not narration_pace_is_acceptable(generated_wpm):
+  raise RuntimeError(f"Native narration pre-render gate rejected {generated_wpm:.1f} WPM; expected 135–175. Visual rendering will not start.")
  wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=1.5)
  with wave.open(str(full_voice),"rb") as source:
   final_duration=source.getnframes()/source.getframerate()
  final_wpm=source_words*60.0/final_duration
- print(f"VoxCPM2 generated pace: {generated_wpm:.1f} WPM; no scene-boundary pauses; final CTA hold: 1.5s; effective track pace including hold: {final_wpm:.1f} WPM; existing pitch-preserving narration setting unchanged.",flush=True)
+ if not narration_pace_is_acceptable(final_wpm):
+  raise RuntimeError(f"Final narration track failed the pre-render pace gate at {final_wpm:.1f} WPM; expected 135–175.")
+ print(f"VoxCPM2 generated pace: {generated_wpm:.1f} WPM; no scene-boundary pauses; final CTA hold: 1.5s; effective track pace including hold: {final_wpm:.1f} WPM; original waveform preserved.",flush=True)
  images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
   wp=wavs[i-1]; ip=work/f"scene-{i:03d}.jpg"; images.append(ip)
