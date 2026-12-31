@@ -8,7 +8,7 @@ Project inventory and separation rules: [PROJECTS.md](PROJECTS.md).
 
 ## Scoring method
 
-A capability receives its full weight only when an implemented, usable workflow exists. Partial credit means a limited/local/review-only implementation exists. A planned feature or README statement without a working implementation receives no credit. This is one portfolio-level 100-point score, not the sum of two project scores.
+A capability receives its full weight only when an implemented, usable workflow exists. Partial credit means a limited/local/review-only implementation exists. A planned feature or README statement without a working implementation receives no credit. This is one portfolio-level 100-point score, not the sum of separate project scores.
 
 Shared capabilities are counted once. A distinct implementation in a second project can improve coverage only when it adds real capability breadth (for example, an independent local character-voice stack or a separate 2D character-animation renderer) and is backed by source code, a successful workflow, an inspectable artifact and relevant QA. Merely adding a project or repeating a shared feature does not add points.
 
@@ -28,7 +28,7 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 | Automatic publishing | 10 | Wealth Factory has a human-approved, account-connected YouTube PRIVATE staging workflow: exact successful production artifact, named channel-owner approval, 50-point release gate, hash-bound review, OAuth upload and YouTube privacy confirmation. No verified live upload or public/scheduled publication; this is limited partial credit | Partial | 1 |
 | Multi-platform output | 5 | Seven Wealth Factory platform-specific packages (video, SRT, captions/metadata and checksums) are generated and covered by `tests/test_platform_export.py`; no direct publishing integrations | Partial | 4 |
 | Long-form production | 5 | Wealth Factory SHORT/LONG planning and render path exist, but end-to-end 5–10 minute production still needs validation. Ranked Arena's inspected render is 78.625 seconds vertical, so it does not establish long-form capability | Partial | 3 |
-| Natural-language AI editor/agent | 4 | No verified conversational editing agent across either project | Missing | 0 |
+| Natural-language AI editor/agent | 4 | No verified conversational editing agent across any single project | Missing | 0 |
 | API / hosted service / team workspaces | 5 | CLI/scripts and GitHub Actions across separate repositories; no public authenticated SaaS API, team workspace, or billing | Missing | 0 |
 | **Total** | **100** | | | **58 / 100** |
 
@@ -36,7 +36,7 @@ The score is based on inspected code paths and workflow artifacts. It does not m
 
 **57/100 portfolio-level feature coverage** against the selected Faceless.so capability set.
 
-The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increased from 54 to 56 when Ranked Arena added a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). It is now 57 because the existing human-approved, OAuth-backed YouTube PRIVATE staging workflow is explicitly credited as limited partial publishing capability (+1); live account execution and public/scheduled publication remain unverified. The two projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
+The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increased from 54 to 56 when Ranked Arena added a second implemented local voice stack with narrator/character roles (+1) and a separate procedural 2D character-animation pipeline with its own character sheets, choreography and verified render artifact (+1). It is now 57 because the existing human-approved, OAuth-backed YouTube PRIVATE staging workflow is explicitly credited as limited partial publishing capability (+1); live account execution and public/scheduled publication remain unverified. The three projects' shared subtitle, GitHub Actions and artifact capabilities are counted only once.
 
 The next user-approved milestone is **65/100 (+8 points)**. The current score remains 57/100 until additional features pass implementation, test, artifact and human-review gates. This is not a statement that CLIPO is 57% of the quality of Faceless.so. It still lacks AI-generated research/script authoring, a hosted collaborative Studio, verified public/scheduled publishing, a natural-language editing agent, and a multi-user SaaS layer.
 
