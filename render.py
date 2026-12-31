@@ -14,12 +14,14 @@ VIDEO_CACHE={}
 PHOTO_USED=set()
 # One coherent Wealth Factory identity across every render preset:
 # deep navy, clean white and orange; no beige, cream, mint or green variants.
+# Locked to the canonical Wealth Factory reference: deep navy, anthracite, orange and white.
+# Legacy preset names remain aliases only; they cannot introduce a different visual identity.
 PALETTES={
- "explainer-2d":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
- "navy-gold":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
- "editorial":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
- "terminal":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
- "cinematic":((248,252,255),(232,244,252),(232,157,48),(12,27,48)),
+ "explainer-2d":((48,63,75),(37,53,62),(245,171,82),(255,255,255)),
+ "navy-gold":((48,63,75),(37,53,62),(245,171,82),(255,255,255)),
+ "editorial":((48,63,75),(37,53,62),(245,171,82),(255,255,255)),
+ "terminal":((48,63,75),(37,53,62),(245,171,82),(255,255,255)),
+ "cinematic":((48,63,75),(37,53,62),(245,171,82),(255,255,255)),
 }
 def run(args, input_text=None):
  subprocess.run(args,input=input_text,text=True,check=True)
