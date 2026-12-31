@@ -116,6 +116,11 @@ try {
   assert.equal(state.audioMix.musicGain, 22);
   assert.equal(await page.locator("#musicPreview").evaluate(el => el.volume), 0.22);
 
+  const srt = "1\n00:00:00,000 --> 00:00:01,000\nBonjour Clipo\n";
+  await page.locator("#srtInput").setInputFiles({
+    name: "clipo-test.srt", mimeType: "text/plain", buffer: Buffer.from(srt)
+  });
+  await page.waitForFunction(() => document.getElementById("subtitleStatus").textContent.includes("blocs détectés"));
   const downloads = [];
   page.on("download", item => downloads.push(item));
   await page.locator("#exportProject").click();
@@ -132,14 +137,10 @@ try {
   assert.equal(exportedBrief.audioMix.musicAssetId, audioId);
   assert.equal(exportedBrief.audioMix.musicGain, 22);
   assert.equal(exportedBrief.musicAsset.name, "clipo-test-music.wav");
+  assert.equal(exportedBrief.subtitles, srt);
   assert.equal(exportedBrief.scenes[0].visualPrompt, "Plan rapproché sur un carnet de budget, mouvement lent de caméra.");
   assert.equal(musicDownload.suggestedFilename(), "clipo-test-music.wav");
 
-  const srt = "1\n00:00:00,000 --> 00:00:01,000\nBonjour Clipo\n";
-  await page.locator("#srtInput").setInputFiles({
-    name: "clipo-test.srt", mimeType: "text/plain", buffer: Buffer.from(srt)
-  });
-  await page.waitForFunction(() => document.getElementById("subtitleStatus").textContent.includes("blocs détectés"));
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#exportSrt").click();
   const download = await downloadPromise;
