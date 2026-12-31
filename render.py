@@ -1059,7 +1059,7 @@ def main():
  if raw<20: raise SystemExit(f"Voiceover is too short ({raw:.1f}s): at least 20 seconds required.")
  if raw>75: raise SystemExit(f"Voiceover is too long ({raw:.1f}s): short-form limit is 75 seconds.")
  
- clips=[]; subs=[]; cursor=0.0; transition=0.24
+ clips=[]; subs=[]; cursor=0.0; audio_cursor=0.0; transition=0.24
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
   clip=work/f"clip-{i:03d}.mp4"; frames=max(1,round(dur*FPS))
   # Alternate camera movement to avoid every scene feeling like the same still card.
@@ -1072,7 +1072,8 @@ def main():
    camera=f"zoompan=z='min(zoom+0.0012,1.08)':x='iw/2-(iw/zoom/2)+14*sin(on/24)':y='ih/2-(ih/zoom/2)+9*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
   # Sentence-level captions use exact native WAV start/end boundaries.
   spoken_duration=dur-(1.5 if i==total else 0.0)
-  subs.extend([str(len(subs)//4+1),f"{stamp(cursor)} --> {stamp(cursor+spoken_duration)}",phrase.strip(),""])
+  subs.extend([str(len(subs)//4+1),f"{stamp(audio_cursor)} --> {stamp(audio_cursor+spoken_duration)}",phrase.strip(),""])
+  audio_cursor+=dur
   if should_use_motion_scene(style,is_savings_topic,video_path):
    from motion_scene import render_motion_scene
    render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script)
