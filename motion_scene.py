@@ -75,7 +75,7 @@ def d_text_width(value, size=24, bold=True):
 
 def wrap_display_text(value, max_width, font_size=24, max_lines=2, bold=True):
     """Wrap display copy by measured glyph width and ellipsize without clipping words."""
-    text_value = re.sub(r"\\s+", " ", str(value or "")).strip()
+    text_value = re.sub(r"\s+", " ", str(value or "")).strip()
     if not text_value:
         return []
     if max_width <= 0 or max_lines <= 0:
