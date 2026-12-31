@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render and validate up to five Clipo videos, three concurrently."""
+"""Render and validate up to five Clipo videos sequentially to protect CPU/RAM limits."""
 import concurrent.futures
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
@@ -201,7 +201,7 @@ def main():
             idx, item = futures[future]
             try:
                 results.append(future.result())
-            except BaseException as exc:
+            except Exception as exc:
                 message = f"{type(exc).__name__}: {exc}"
                 failures.append({"index": idx, "title": str(item.get("title", "")), "error": message})
                 print(f"\nÉCHEC VIDÉO {idx}: {message}", flush=True)
