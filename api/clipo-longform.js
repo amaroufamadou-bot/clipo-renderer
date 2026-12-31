@@ -7,7 +7,8 @@ function send(res, status, body) {
   return res.status(status).setHeader("Cache-Control", "no-store").json(body);
 }
 function wordCount(value) {
-  return (String(value || "").match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+  const plain = String(value || "").replace(/^\\s{0,3}#{1,2}\\s+.*$/gm, " ");
+  return (plain.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
 }
 async function supabaseRequest(url, key, accessToken) {
   const response = await fetch(url, { headers: { apikey: key, Authorization: "Bearer " + accessToken, Accept: "application/json" } });
