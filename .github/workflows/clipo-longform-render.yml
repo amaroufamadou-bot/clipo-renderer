@@ -89,17 +89,17 @@ jobs:
           if not title or len(title) > 100:
               raise SystemExit("Title must contain 1–100 characters.")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write("CLIPO_LONGFORM_SCRIPT=" + str(target) + "\\n")
-              env.write("CLIPO_LONGFORM_TITLE=" + title.replace("\\n", " ") + "\\n")
+              env.write("CLIPO_LONGFORM_SCRIPT=" + str(target) + "\n")
+              env.write("CLIPO_LONGFORM_TITLE=" + title.replace("\n", " ") + "\n")
           PY
 
       - name: Run Clipo long-form renderer
         env:
           CLIPO_VOICE_DIRECTION: documentary
         run: |
-          python scripts/clipo_longform.py \\
-            --title "$CLIPO_LONGFORM_TITLE" \\
-            --script "$CLIPO_LONGFORM_SCRIPT" \\
+          python scripts/clipo_longform.py \
+            --title "$CLIPO_LONGFORM_TITLE" \
+            --script "$CLIPO_LONGFORM_SCRIPT" \
             --output output/longform
 
       - name: Upload private MP4 and QA artifacts
