@@ -15,6 +15,25 @@ class ApprovedMascotRenderTests(unittest.TestCase):
         draw.rounded_rectangle((250, 80, 750, 1150), radius=80, fill=(20, 40, 60, 255))
         image.save(path, format="WEBP", lossless=True)
 
+
+    def test_explainer_card_uses_official_mascot_pose_and_deep_navy(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            output = root / "explainer.png"
+            with patch.object(render, "draw_person") as draw:
+                render.make_explainer_card(
+                    output, "Construire son filet de sécurité", 2, 8,
+                    "Construire son filet de sécurité", "EXPLICATION"
+                )
+            draw.assert_called_once()
+            self.assertEqual(draw.call_args.args[1:3], (270, 1310))
+            self.assertEqual(draw.call_args.args[-1], 1)
+            with Image.open(output) as image:
+                red, green, blue = image.convert("RGB").getpixel((10, 10))
+            self.assertLess(red, 35)
+            self.assertLess(green, 50)
+            self.assertLess(blue, 65)
+
     def test_draw_person_composites_approved_pose(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
