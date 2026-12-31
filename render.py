@@ -818,6 +818,12 @@ def synthesize(text,target,chunks=None):
   "(Voix masculine française naturelle, narration pédagogique professionnelle. Débit clair autour de 160 mots par minute, rythme humain régulier, consonnes nettes, voyelles non étirées, pauses courtes aux signes de ponctuation. Ton confiant, accessible et légèrement expressif.) ",
   "(Narrateur français de documentaire, ton calme mais dynamique. Cadence de parole cible 145 à 155 mots par minute. Enchaîner les phrases naturellement, marquer les virgules et les points par de brèves respirations, sans accélérer ni ralentir la voix.) ",
   "(Voix masculine française chaleureuse, narration fluide, diction précise. Rythme moyen d'environ 155 mots par minute, naturel et constant. Éviter les silences longs, les syllabes étirées et le ton monotone. Conserver la même identité vocale.) ",
+   "(Narrateur français professionnel, voix posée et articulée. Cadence mesurée de 140 à 150 mots par minute, sans ralentissement mécanique. Finir chaque phrase, respirer brièvement aux points et marquer les virgules naturellement. Énergie chaleureuse.) ",
+   "(Voix masculine française de documentaire, débit modéré autour de 145 mots par minute. Ne pas précipiter les groupes de mots. Fins de phrases nettes, courte respiration naturelle après chaque point. Ton vivant et crédible.) ",
+   "(Narration française claire, voix grave médium et chaleureuse. Rythme lent-normal, 140 à 150 mots par minute, articulation complète, pas de syllabes avalées. Laisser la ponctuation guider les respirations.) ",
+   "(Narrateur français de vulgarisation, cadence humaine confortable autour de 145 mots par minute. Détacher les idées importantes, finir les phrases avant d’enchaîner, respirations naturelles. Ne pas accélérer sur la conclusion.) ",
+   "(Voix masculine française naturelle, rythme stable et intelligible de 140 à 150 mots par minute. Prononcer chaque mot clairement, garder les voyelles naturelles, marquer légèrement les points et virgules, sans effet dramatique.) ",
+   "(Narrateur documentaire français, timbre stable et chaleureux. Débit conversationnel modéré proche de 145 mots par minute. Une idée à la fois, ponctuation respectée, articulation précise et énergie discrète.) ",
  ]
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
