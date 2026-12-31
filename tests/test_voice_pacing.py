@@ -6,7 +6,7 @@ import wave
 from unittest.mock import patch
 from pathlib import Path
 
-from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, load_clipo_scene_plan, resolve_music_gain, parse_clipo_subtitle_override
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, voice_direction_controls, load_clipo_scene_plan, resolve_music_gain, parse_clipo_subtitle_override
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -68,6 +68,13 @@ class VoicePacingTests(unittest.TestCase):
             self.assertIn("- " + gain, workflow)
         self.assertIn('default: "0.018"', workflow)
         self.assertIn('between 0 and 0.08', (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8"))
+
+    def test_voice_synthesis_retries_with_six_distinct_slower_directions(self):
+        controls = voice_direction_controls("documentary")
+        self.assertEqual(len(controls), 6)
+        self.assertEqual(len(set(controls)), 6)
+        self.assertTrue(all("même timbre" in prompt.lower() for prompt in controls))
+        self.assertTrue(all(any(token in prompt.lower() for token in ("lent", "ralentir", "posément")) for prompt in controls))
 
     def test_unknown_voice_direction_fails_closed(self):
         with self.assertRaises(ValueError):
