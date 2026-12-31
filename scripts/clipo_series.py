@@ -222,7 +222,11 @@ def claim_next_render_job(db_path: Path, worker_id: str, lease_seconds: int = 90
                     (status, now_text, row["id"]),
                 )
             row = conn.execute(
-                "SELECT id FROM clipo_render_jobs WHERE status='QUEUED' AND attempts<max_attempts ORDER BY created_at,id LIMIT 1"
+                """SELECT j.id FROM clipo_render_jobs j
+                   JOIN clipo_episodes e ON e.id=j.episode_id AND e.project_id=j.project_id
+                   WHERE j.status='QUEUED' AND j.attempts<j.max_attempts AND e.planned_date<=?
+                   ORDER BY e.planned_date,j.created_at,j.id LIMIT 1""",
+                (instant.astimezone(dt.timezone.utc).date().isoformat(),),
             ).fetchone()
             if not row:
                 return None
