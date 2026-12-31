@@ -5,6 +5,17 @@ import { chromium } from "playwright";
 import { readFile } from "node:fs/promises";
 
 const base = process.env.CLIPO_E2E_URL || "http://127.0.0.1:8765/index.html";
+function makeWav(seconds = 2, sampleRate = 8000) {
+  const frames = seconds * sampleRate;
+  const wav = Buffer.alloc(44 + frames * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVE", 8);
+  wav.write("fmt ", 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+  wav.write("data", 36); wav.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / sampleRate) * 5000), 44 + i * 2);
+  return wav;
+}
 const server = spawn("python3", ["-m", "http.server", "8765", "--bind", "127.0.0.1"], { stdio: "ignore" });
 let browser;
 try {
@@ -17,6 +28,7 @@ try {
   browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
   const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: "block" });
   const page = await context.newPage();
+  page.on("dialog", dialog => dialog.accept());
 
   await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({
     status: 200, contentType: "application/javascript",
@@ -82,7 +94,7 @@ try {
   await page.locator("#mediaInput").setInputFiles({
     name: "clipo-test-music.wav",
     mimeType: "audio/wav",
-    buffer: Buffer.from("UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", "base64")
+    buffer: makeWav()
   });
   await page.waitForFunction(() => {
     const s = JSON.parse(localStorage.getItem("clipo.studio.v1") || "{}");
