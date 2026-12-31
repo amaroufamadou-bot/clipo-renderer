@@ -3,7 +3,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, MAX_NATIVE_TAKES, MAX_INTERNAL_BADCASE_TAKES
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, native_min_tokens_for_pace, adaptive_native_min_tokens, MAX_NATIVE_TAKES, MAX_INTERNAL_BADCASE_TAKES
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -72,6 +72,20 @@ class VoicePacingTests(unittest.TestCase):
         self.assertTrue(narration_pace_is_acceptable(150))
         self.assertFalse(narration_pace_is_acceptable(124.9))
         self.assertFalse(narration_pace_is_acceptable(150.1))
+
+    def test_native_token_floor_targets_the_reference_cadence_without_audio_time_stretch(self):
+        self.assertEqual(native_min_tokens_for_pace(172), 465)
+        self.assertEqual(native_min_tokens_for_pace(107), 289)
+        with self.assertRaises(ValueError):
+            native_min_tokens_for_pace(0)
+
+    def test_adaptive_native_token_floor_corrects_only_the_measured_miss(self):
+        base = native_min_tokens_for_pace(172)
+        self.assertEqual(adaptive_native_min_tokens(base, 138), base)
+        self.assertGreater(adaptive_native_min_tokens(base, 200), base)
+        self.assertLess(adaptive_native_min_tokens(base, 120), base)
+        with self.assertRaises(ValueError):
+            adaptive_native_min_tokens(base, float("nan"))
 
     def test_native_narration_pace_gate_rejects_rushed_or_invalid_candidates(self):
         self.assertTrue(narration_pace_is_acceptable(145))
