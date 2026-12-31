@@ -36,6 +36,7 @@ try {
   }));
 
   await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.locator('.nav[data-page="create"]').click();
   await page.locator("#videoTitle").fill("Test de création Clipo");
   await page.locator("#topic").fill("Comprendre un budget personnel avec des sources vérifiées");
   await page.locator("#sources").fill("https://www.insee.fr/fr/statistiques/e2e");
@@ -71,11 +72,11 @@ try {
   assert.equal(scene.transition, "fade");
 
   await page.locator("#addScene").click();
-  assert.equal(await page.locator("[data-scene]").count(), 4);
-  await page.locator('[data-duplicate="0"]').click();
   assert.equal(await page.locator("[data-scene]").count(), 5);
+  await page.locator('[data-duplicate="0"]').click();
+  assert.equal(await page.locator("[data-scene]").count(), 6);
   await page.locator('[data-delete="1"]').click();
-  assert.equal(await page.locator("[data-scene]").count(), 4);
+  assert.equal(await page.locator("[data-scene]").count(), 5);
 
   await page.locator('[data-go="library"]').click();
   await page.locator("#mediaInput").setInputFiles({
@@ -87,7 +88,7 @@ try {
     const s = JSON.parse(localStorage.getItem("clipo.studio.v1") || "{}");
     return (s.assets || []).some(a => (a.type || "").startsWith("audio/"));
   });
-  await page.locator('[data-go="studio"]').click();
+  await page.locator('.nav[data-page="studio"]').click();
   const audioId = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("clipo.studio.v1"));
     return s.assets.find(a => (a.type || "").startsWith("audio/")).id;
