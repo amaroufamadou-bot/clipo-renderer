@@ -159,9 +159,26 @@ class SceneEditorTests(unittest.TestCase):
         ]
         raw = "1\n00:00:00,200 --> 00:00:01,000\nIntroduction\n\n2\n00:00:02,100 --> 00:00:03,000\nConclusion\n"
         tracks = subtitles_by_scene(raw, manifest)
-        self.assertEqual(tracks["a"][0][1], "Introduction")
-        self.assertEqual(tracks["b"][0][1], "Conclusion")
-        self.assertIn("00:00:02,100", tracks["b"][0][0])
+        self.assertEqual(tracks["a"][0][0], 1)
+        self.assertEqual(tracks["a"][0][2], "Introduction")
+        self.assertEqual(tracks["b"][0][0], 2)
+        self.assertEqual(tracks["b"][0][2], "Conclusion")
+        self.assertIn("00:00:02,100", tracks["b"][0][1])
+
+    def test_subtitle_track_preserves_global_cue_numbers_across_scenes(self):
+        manifest = [
+            {"scene_id": "a", "duration_seconds": 2.0},
+            {"scene_id": "b", "duration_seconds": 2.0},
+            {"scene_id": "c", "duration_seconds": 2.0},
+        ]
+        raw = (
+            "1\\n00:00:00,200 --> 00:00:01,000\\nUn\\n\\n"
+            "2\\n00:00:02,100 --> 00:00:03,000\\nDeux\\n\\n"
+            "3\\n00:00:04,100 --> 00:00:05,000\\nTrois\\n"
+        )
+        tracks = subtitles_by_scene(raw, manifest)
+        self.assertEqual([tracks[key][0][0] for key in ("a", "b", "c")], [1, 2, 3])
+        self.assertEqual([tracks[key][0][2] for key in ("a", "b", "c")], ["Un", "Deux", "Trois"])
 
     def test_subtitle_track_rejects_cross_scene_caption(self):
         manifest = [{"scene_id": "a", "duration_seconds": 2.0}, {"scene_id": "b", "duration_seconds": 2.0}]
