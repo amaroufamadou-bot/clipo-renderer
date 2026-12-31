@@ -75,6 +75,7 @@ class VoicePacingTests(unittest.TestCase):
         self.assertEqual(len(set(controls)), 6)
         self.assertTrue(all("même timbre" in prompt.lower() for prompt in controls))
         self.assertTrue(all("cadence" in prompt.lower() for prompt in controls))
+        self.assertTrue(all("135 à 145 mots par minute" in prompt.lower() or "135–145 mots par minute" in prompt.lower() or "140 mots par minute" in prompt.lower() for prompt in controls))
         self.assertTrue(all("ralentir légèrement" not in prompt.lower() and "parler lentement" not in prompt.lower() for prompt in controls))
 
     def test_voice_min_token_budget_targets_measured_native_pace(self):
