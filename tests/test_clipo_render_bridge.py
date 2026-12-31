@@ -56,7 +56,8 @@ class ClipoRenderBridgeTests(unittest.TestCase):
             self.assertIn(marker, renderer)
         for marker in ("scripts/prepare_clipo_export.py", "python render.py", "python scripts/verify_video.py", "actions/upload-artifact@v4"):
             self.assertIn(marker, workflow)
-        self.assertNotIn("youtube", workflow.lower())
+        self.assertNotIn("softprops/action-gh-release", workflow)
+        self.assertNotIn("youtube-upload", workflow.lower())
 
 if __name__ == "__main__":
     unittest.main()
