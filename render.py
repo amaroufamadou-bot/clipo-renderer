@@ -724,7 +724,7 @@ def ensure_curve_sequence(folder, seed=1):
 
 _VOXCPM_MODEL = None
 MAX_NATIVE_TAKES = 2
-MAX_INTERNAL_BADCASE_TAKES = 2
+MAX_INTERNAL_BADCASE_TAKES = 0
 
 def load_voxcpm_model():
  # Load the approved original French narrator once per render process.
@@ -751,6 +751,17 @@ def count_narration_words(text):
 
 NATIVE_TARGET_WPM = 142.0
 NATIVE_TOKENS_PER_WORD = 2.63
+MAX_RAW_NARRATION_SECONDS = 75.0
+FINAL_HOLD_SECONDS = 1.3
+
+def minimum_native_wpm_for_duration(word_count,max_total_seconds=MAX_RAW_NARRATION_SECONDS,hold_seconds=FINAL_HOLD_SECONDS):
+ words=int(word_count)
+ try: total=float(max_total_seconds); hold=float(hold_seconds)
+ except (TypeError,ValueError,OverflowError): raise ValueError("Narration duration limits must be numeric.")
+ available=total-hold
+ if words<=0 or not math.isfinite(total) or not math.isfinite(hold) or total<=0 or hold<0 or available<=0:
+  raise ValueError("Narration duration budget is invalid.")
+ return max(125.0,words*60.0/available)
 
 def native_min_tokens_for_pace(word_count):
  # Benchmark 53021039279 showed a 172-word script stopping around 200 WPM
@@ -770,7 +781,7 @@ def adaptive_native_min_tokens(base_min_len, measured_wpm, target_wpm=NATIVE_TAR
  except (TypeError,ValueError,OverflowError): raise ValueError("Cadence values must be numeric.")
  if base<2 or not math.isfinite(rate) or not math.isfinite(target) or rate<=0 or target<=0:
   raise ValueError("Native token adaptation requires positive finite values.")
- factor=min(1.50,max(0.75,rate/target))
+ factor=min(1.50,max(0.50,rate/target))
  return max(2,math.ceil(base*factor))
 
 def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
@@ -781,7 +792,7 @@ def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
   return False
  return math.isfinite(value) and min_wpm <= value <= max_wpm
 
-def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=1.5):
+def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=FINAL_HOLD_SECONDS,max_total_seconds=MAX_RAW_NARRATION_SECONDS):
  # Validate spoken cadence only. A deliberate silent end-card hold is not speech
  # and must never make a correct narration fail its WPM gate.
  try:
@@ -790,7 +801,8 @@ def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=1.5)
   return False
  if words<=0 or not math.isfinite(seconds) or not math.isfinite(hold) or seconds<=0 or hold<0:
   return False
- return narration_pace_is_acceptable(words*60.0/seconds)
+ if seconds+hold>max_total_seconds: return False
+ return narration_pace_is_acceptable(words*60.0/seconds,min_wpm=minimum_native_wpm_for_duration(words,max_total_seconds,hold))
 
 def scene_narration_pace_is_acceptable(segments,durations,min_wpm=39,max_wpm=186):
  if not isinstance(segments,(list,tuple)) or not segments or len(segments)!=len(durations):
@@ -854,18 +866,20 @@ def synthesize(text,target,chunks=None):
  sample_rate=int(model.tts_model.sample_rate)
  best=None; best_rate=None; attempts=[]
  base_min_len=native_min_tokens_for_pace(total_words)
+ minimum_wpm=minimum_native_wpm_for_duration(total_words)
+ target_wpm=max(NATIVE_TARGET_WPM,minimum_wpm)
  last_wpm=None
- print(f"VoxCPM2 native length floor: {base_min_len} tokens for {total_words} words; target {NATIVE_TARGET_WPM:.0f} WPM.",flush=True)
+ print(f"VoxCPM2 native length floor: {base_min_len} tokens for {total_words} words; target {target_wpm:.1f} WPM; minimum accepted {minimum_wpm:.1f} WPM.",flush=True)
  # One valid native take is sufficient. The stop-head floor targets the cadence
  # before synthesis; one bounded adaptive retry is reserved for a measured miss.
  for attempt in range(1,MAX_NATIVE_TAKES+1):
-  attempt_min_len=base_min_len if last_wpm is None else adaptive_native_min_tokens(base_min_len,last_wpm)
+  attempt_min_len=base_min_len if last_wpm is None else adaptive_native_min_tokens(base_min_len,last_wpm,target_wpm=target_wpm)
   candidate=Path(target).with_name(Path(target).stem+f".continuous-candidate-{attempt}.wav")
   try:
    torch.manual_seed(base_seed+attempt*17)
    if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed+attempt*17)
    inference_started=time.perf_counter()
-   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10,min_len=attempt_min_len,retry_badcase=True,retry_badcase_max_times=MAX_INTERNAL_BADCASE_TAKES)
+   wav=model.generate(text=control+str(text),reference_wav_path=str(voice_reference),cfg_value=2.0,inference_timesteps=10,min_len=attempt_min_len,retry_badcase=False,retry_badcase_max_times=0)
    inference_seconds=time.perf_counter()-inference_started
    samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
    samples=np.asarray(samples,dtype=np.float32).reshape(-1)
@@ -876,7 +890,7 @@ def synthesize(text,target,chunks=None):
    wpm=total_words*60.0/duration
    attempts.append(f"take {attempt}: {wpm:.1f} WPM; min_len={attempt_min_len}; inference={inference_seconds:.1f}s")
    print(f"Continuous VoxCPM2 take {attempt}/{MAX_NATIVE_TAKES}: {wpm:.1f} WPM; min_len={attempt_min_len}; inference {inference_seconds:.1f}s.",flush=True)
-   if narration_pace_is_acceptable(wpm,min_wpm=125,max_wpm=150):
+   if narration_pace_is_acceptable(wpm,min_wpm=minimum_wpm,max_wpm=150):
     best=candidate; best_rate=wpm
     break
    else:
@@ -892,13 +906,13 @@ def synthesize(text,target,chunks=None):
    ) from exc
  if best is None:
   detail="; ".join(attempts[-3:]) if attempts else "no valid native take was produced"
-  raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside 125–150 WPM after {MAX_NATIVE_TAKES} native attempts: {detail}. No audio was slowed, altered or replaced.")
+  raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside {minimum_wpm:.1f}–150 WPM after {MAX_NATIVE_TAKES} native attempts: {detail}. No audio was slowed, altered or replaced.")
  os.replace(best,target)
  duration=float(sf.info(str(target)).duration)
  measured=total_words*60.0/duration
- if not narration_pace_is_acceptable(measured,min_wpm=125,max_wpm=150):
+ if not narration_pace_is_acceptable(measured,min_wpm=minimum_wpm,max_wpm=150):
   Path(target).unlink(missing_ok=True)
-  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM.")
+  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM; required at least {minimum_wpm:.1f} WPM for the 75-second output budget.")
  print(f"Accepted one continuous native VoxCPM2 Benjamin narration at {measured:.1f} WPM; no time-stretch, pitch shift, sentence restarts or inserted gaps.",flush=True)
  return duration
 
