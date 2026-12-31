@@ -1,0 +1,61 @@
+name: Wealth Factory FR — Réexport débit normal
+
+on:
+  push:
+    branches:
+      - wealth-factory-fr
+    paths:
+      - tests/reference-normal-speed-trigger.txt
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  retime-reference:
+    name: Réexport MP4 à débit normal
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Télécharger la vidéo de référence depuis son artefact d'origine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source output
+          gh api repos/${GITHUB_REPOSITORY}/actions/artifacts/18270661874/zip > source/reference.zip
+          unzip -q source/reference.zip -d source/unpacked
+          VIDEO="$(find source/unpacked -type f -name 'clipo-video.mp4' -o -name '*.mp4' | head -n 1)"
+          test -n "$VIDEO"
+          cp "$VIDEO" source/reference.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 source/reference.mp4
+
+      - name: Ralentir la narration et la vidéo de façon synchronisée
+        run: |
+          ffmpeg -y -i source/reference.mp4 \
+            -filter_complex "[0:v]setpts=PTS/0.88,fps=30[v];[0:a]atempo=0.88[a]" \
+            -map "[v]" -map "[a]" \
+            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -movflags +faststart \
+            output/Wealth-Factory-Batir-son-filet-de-securite-2027-debit-normal.mp4
+
+      - name: Vérifier intégralement le MP4
+        run: |
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -show_entries format=duration -of json output/*.mp4
+          ffmpeg -v error -i output/Wealth-Factory-Batir-son-filet-de-securite-2027-debit-normal.mp4 -f null -
+          test -s output/Wealth-Factory-Batir-son-filet-de-securite-2027-debit-normal.mp4
+
+      - name: Conserver le MP4 vérifié
+        uses: actions/upload-artifact@v4
+        with:
+          name: wealth-factory-reference-debit-normal
+          path: output/Wealth-Factory-Batir-son-filet-de-securite-2027-debit-normal.mp4
+          if-no-files-found: error
+          retention-days: 30
