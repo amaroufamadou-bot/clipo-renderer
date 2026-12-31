@@ -739,35 +739,52 @@ def load_voxcpm_model():
   )
  return _VOXCPM_MODEL
 
+def narration_pace_is_acceptable(wpm, min_wpm=135, max_wpm=175):
+ # This is a hard acceptance check on the native waveform; it never alters audio.
+ try:
+  value=float(wpm)
+ except (TypeError,ValueError):
+  return False
+ return math.isfinite(value) and min_wpm <= value <= max_wpm
+
 def synthesize(text,target):
- # Restore the previously approved natural VoxCPM2 waveform exactly.
- # Preserve the approved natural VoxCPM2 performance exactly: no time-stretch, speed correction or pitch processing.
- token_pattern=r"\b[\wÀ-ÿ'-]+\b"
+ # Generate native VoxCPM2 candidates and keep only an actually measured, deliberate take.
+ # No atempo, time-stretch, pitch shift, EQ, compression or inserted pauses are permitted.
+ token_pattern=r"\\b[\\wÀ-ÿ'-]+\\b"
  word_count=len(re.findall(token_pattern,str(text)))
  if word_count==0: raise ValueError("Cannot synthesize an empty narration.")
  import torch
  import soundfile as sf
  model=load_voxcpm_model()
- control=("(A single French male narrator, mature adult voice, warm low-mid register, "
-          "clear native metropolitan French diction, intimate and confident professional conversational delivery. "
-          "Speak at a calm, deliberate, easy-to-follow pace of approximately 150 to 165 words per minute. "
-          "Do not rush: finish every word and consonant clearly, give important ideas room to land, and use short natural breaths between complete sentences. "
-          "Keep phrases connected and fluid within each sentence; no choppy micro-pauses, no pauses after every few words, no dramatic long silences. "
-          "Vary intonation naturally to communicate meaning, with a lively but controlled hook and a reassuring explanatory tone. "
-          "Keep pitch and vocal identity stable. Never stretch, time-stretch, speed up, slow down, or alter pitch in post-processing; "
-          "do not imitate an announcer or use theatrical overacting.) ")
- seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
- torch.manual_seed(seed)
- if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
- wav=model.generate(text=control+str(text),cfg_value=2.0,inference_timesteps=10)
- # Keep the exact original VoxCPM2 waveform. Never apply atempo or other speed/pitch processing.
- sf.write(str(target),wav,model.tts_model.sample_rate)
- with wave.open(str(target),"rb") as w:
-  duration=w.getnframes()/w.getframerate()
- if duration<=0: raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
- measured_wpm=word_count*60.0/duration
- print(f"Natural VoxCPM2 narration pace: {measured_wpm:.1f} WPM; original waveform preserved with no speed or pitch processing.",flush=True)
- return duration
+ controls=[
+  "(A French male narrator with a warm, mature, low-mid voice, speaking slowly and deliberately, at an unhurried measured pace of about 155 words per minute. Clear metropolitan French diction. Let each complete sentence breathe naturally, with connected phrasing and no pauses between individual words. Calm, reassuring, expressive but restrained. Keep the same vocal identity and pitch.) ",
+  "(A warm French male documentary narrator. Speak noticeably slowly, with a measured and relaxed cadence, around 150 to 160 words per minute. Articulate every word clearly; allow brief natural breaths only at sentence boundaries. Smooth connected phrases, never rushed, never robotic, no dramatic silences.) ",
+  "(A mature French male voice, calm and confident, narrating at a slow, steady, easy-to-follow pace near 150 words per minute. Give important ideas time to land, maintain fluid sentence rhythm and natural intonation. Clear consonants, warm low-mid register, consistent pitch.) ",
+ ]
+ base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
+ sample_rate=int(model.tts_model.sample_rate)
+ accepted=[]
+ measured=[]
+ for attempt,control in enumerate(controls,1):
+  torch.manual_seed(base_seed + attempt*7919)
+  if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed + attempt*7919)
+  wav=model.generate(text=control+str(text),cfg_value=3.0,inference_timesteps=10)
+  duration=len(wav)/sample_rate
+  if duration<=0: raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
+  wpm=word_count*60.0/duration
+  measured.append(round(wpm,1))
+  print(f"Native VoxCPM2 cadence candidate {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
+  if narration_pace_is_acceptable(wpm):
+   accepted.append((abs(wpm-160.0),wpm,wav))
+   # Stop once the actual unprocessed voice is inside the preferred range.
+   if 150 <= wpm <= 165:
+    break
+ if not accepted:
+  raise RuntimeError("VoxCPM2 could not produce a native narration inside 135–175 WPM after 3 deliberate-style attempts; measured candidates: "+", ".join(map(str,measured))+" WPM. No audio was slowed or altered.")
+ _,chosen_wpm,chosen_wav=min(accepted,key=lambda item:item[0])
+ sf.write(str(target),chosen_wav,sample_rate)
+ print(f"Accepted native VoxCPM2 narration: {chosen_wpm:.1f} WPM; original waveform preserved with no speed or pitch processing.",flush=True)
+ return len(chosen_wav)/sample_rate
 
 def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=1.3):
  # Preserve one continuous TTS take. Scene boundaries are visual-only: never add gaps between beats.
