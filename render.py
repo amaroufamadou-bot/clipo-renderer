@@ -787,6 +787,20 @@ def voice_direction_prompt(direction=None):
   raise ValueError("Unsupported French voice direction: " + direction)
  return VOICE_DIRECTION_PROMPTS[direction]
 
+def voice_direction_controls(direction=None):
+ # VoxCPM2 can overshoot its requested pace on short scene beats. Retry with
+ # progressively clearer natural-language direction; never time-stretch audio.
+ base = voice_direction_prompt(direction)
+ pacing = (
+  "Parler lentement et posément, autour de 120 mots par minute, sans accélérer.",
+  "Ralentir nettement le débit, articuler chaque groupe de mots et viser 115 à 125 mots par minute.",
+  "Adopter un débit calme et mesuré, environ 110 à 120 mots par minute, avec une diction naturelle.",
+  "Prononcer plus lentement, sans précipitation, en respectant une cadence régulière proche de 115 mots par minute.",
+  "Prendre le temps d'énoncer chaque idée, débit volontairement lent, sans accélération en fin de phrase.",
+  "Voix posée, articulation précise et débit très maîtrisé, viser environ 110 à 120 mots par minute.",
+ )
+ return [base + "(" + instruction + ") " for instruction in pacing]
+
 def load_voxcpm_model():
  # Load the approved original French narrator once per render process.
  global _VOXCPM_MODEL
@@ -875,7 +889,7 @@ def synthesize(text,target,chunks=None):
  if not chunks or sum(count_narration_words(chunk) for chunk in chunks)!=total_words:
   raise ValueError("Narration chunks must preserve every source word exactly once.")
  model=load_voxcpm_model()
- controls=[voice_direction_prompt()]*6
+ controls=voice_direction_controls()
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
  assembled=[]; durations=[]; accepted_rates=[]; failures=[]
