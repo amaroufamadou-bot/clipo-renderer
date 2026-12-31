@@ -136,7 +136,8 @@ The 57/100 Faceless comparison remains the previous portfolio audit baseline, no
 - Input: French narration script, 450–1,500 words, optional Markdown H1/H2 chapter headings.
 - Output target: 3–10 minutes, 1920×1080, H.264/AAC MP4, SRT sidecar, burned-in captions, chapter metadata and QA full-decode.
 - Narration: VoxCPM2 French at native speed; each rendered narration chunk must pass the 125–150 WPM gate. No time-stretch or pitch manipulation.
-- Visuals: brand-neutral animated editorial cards with restrained camera motion. This is not yet a generative B-roll engine and must not be described as equivalent to Faceless's 18 visual styles.
+- Visuals: five selectable brand-neutral animated card treatments (editorial, illustration, archive, storytelling, minimal) with restrained camera motion. These are editorial card styles, not a generative B-roll engine and must not be described as equivalent to Faceless's 18 visual styles.
+- Narration: four selectable French delivery directions (documentary, pedagogical, dynamic, neutral), preserving the same VoxCPM2 voice identity.
 - Delivery: private GitHub Actions artifact, seven-day retention, human review required, no social publishing.
 - Known limitations: 3–10 minute range only; no long-form custom music upload yet; chapter visuals are typographic/editorial cards rather than generated scene imagery; no long-form job polling inside Studio until the cloud deployment and status service are completed.
 
