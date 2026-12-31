@@ -76,8 +76,8 @@ def main() -> int:
     if not isinstance(style, str):
         raise SystemExit("Input field 'style' must be a string.")
     style = style.strip()
-    if style not in ("explainer-2d", "navy-gold", "editorial", "terminal"):
-        raise SystemExit("Unsupported style.")
+    if style != "explainer-2d":
+        raise SystemExit("Wealth Factory production is locked to the canonical explainer-2d visual identity.")
     word_count = len(re.findall(r"\b[\w'-]+\b", " ".join((hook, script, cta))))
     if word_count < 30:
         raise SystemExit(f"Script too short: {word_count} words; at least 30 required.")
