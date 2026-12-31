@@ -1015,7 +1015,7 @@ def main():
  generated_wpm=source_words*60.0/max(final_duration,0.001)
  if not narration_pace_is_acceptable(generated_wpm,min_wpm=125,max_wpm=150):
   raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected 125–150.")
- scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,durations,min_wpm=65,max_wpm=190)
+ scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,durations,min_wpm=65,max_wpm=186)
  if not scene_pace_ok: raise RuntimeError("Pre-render scene pace gate blocked visual rendering: "+scene_pace_detail)
  print("Continuous Benjamin narration: "+scene_pace_detail,flush=True)
  print(f"One uninterrupted VoxCPM2 take: {generated_wpm:.1f} spoken WPM; measured scene boundaries; one 1.5s final CTA hold.",flush=True)
