@@ -144,6 +144,18 @@ try {
     const s = JSON.parse(localStorage.getItem("clipo.studio.v1") || "{}");
     return (s.assets || []).some(a => (a.type || "").startsWith("audio/"));
   });
+  await page.locator('.nav[data-page="library"]').click();
+  await page.locator("#assetSearch").fill("clipo-test");
+  assert.equal(await page.locator("#assetList .activityrow").count(), 1);
+  await page.locator("#assetSearch").fill("introuvable");
+  assert.match(await page.locator("#assetList").textContent(), /Aucun fichier ne correspond/i);
+  await page.locator("#assetSearch").fill("");
+  await page.locator("#assetType").selectOption("audio");
+  assert.equal(await page.locator("#assetList .activityrow").count(), 1);
+  await page.locator("#assetType").selectOption("image");
+  assert.match(await page.locator("#assetList").textContent(), /Aucun fichier ne correspond/i);
+  await page.locator("#assetType").selectOption("all");
+  await page.locator("#assetSort").selectOption("name");
   await page.locator('.nav[data-page="studio"]').click();
   const audioId = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("clipo.studio.v1"));
