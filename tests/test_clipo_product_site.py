@@ -21,7 +21,7 @@ class ClipoProductSiteTests(unittest.TestCase):
     def test_core_workflows_have_real_interaction_handlers(self):
         for marker in ('addEventListener("submit"', 'addEventListener("change"',
                        'addEventListener("click"', "indexedDB.open",
-                       "createObjectURL", "serializeSrt", "exportSrt"):
+                       "createObjectURL", "exportSrt", "importSrt"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
