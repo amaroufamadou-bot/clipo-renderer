@@ -245,7 +245,7 @@ document.getElementById("renderCloud").addEventListener("click",async()=>{
  if(error||!data.session?.access_token){status.textContent="Session expirée. Reconnecte-toi.";showAuth();return}
  const projectId=v.projectId||state.projects[0]?.id;
  if(!projectId){status.textContent="Aucun projet cloud associé à ce brief.";return}
- const payload={...v,cta:v.cta||"Abonne-toi pour la suite.",clipoExportVersion:1,audioMix:{musicAssetId:"",musicGain:Math.max(0,Math.min(35,Number(mix.musicGain)||0))},musicAsset:null,subtitles:state.subtitles||""};
+ const payload={...v,cta:v.cta||"Abonne-toi pour la suite.",clipoExportVersion:1,audioMix:{musicAssetId:"",musicGain:Math.max(0,Math.min(35,Number(mix.musicGain)||0))},musicAsset:null,subtitles:typeof state.subtitles==="string"?state.subtitles:""};
  button.disabled=true;status.textContent="Validation du brief et lancement du moteur…";
  try{
   const response=await fetch("/api/clipo-render",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({workspaceId:cloudWorkspace.id,projectId,brief:payload})});
