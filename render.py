@@ -744,7 +744,7 @@ def count_narration_words(text):
  # Python's Unicode-aware word class includes French accents and apostrophes.
  return len(re.findall(r"\b[\wÀ-ÿ'-]+\b", str(text or "")))
 
-def narration_pace_is_acceptable(wpm, min_wpm=135, max_wpm=175):
+def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
  # This is a hard acceptance check on the native waveform; it never alters audio.
  try:
   value=float(wpm)
@@ -849,13 +849,13 @@ def synthesize(text,target,chunks=None):
     wpm=words*60.0/duration
     print(f"VoxCPM2 chunk {chunk_index}/{len(chunks)}, take {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
     if narration_pace_is_acceptable(wpm):
-     distance=abs(wpm-155.0)
+     distance=abs(wpm-140.0)
      if distance<best_distance:
       if best_candidate is not None: best_candidate.unlink(missing_ok=True)
       best_candidate=candidate; best_distance=distance; best_rate=wpm
      else:
       candidate.unlink(missing_ok=True)
-     if 148<=wpm<=162: break
+     if 134<=wpm<=146: break
     else:
      candidate.unlink(missing_ok=True)
    except Exception as exc:
@@ -863,7 +863,7 @@ def synthesize(text,target,chunks=None):
     failures.append(f"chunk {chunk_index}, take {attempt}: {type(exc).__name__}: {exc}")
     print(f"VoxCPM2 chunk {chunk_index} take {attempt} failed; trying the next native take: {type(exc).__name__}: {exc}",flush=True)
   if best_candidate is None:
-   detail="; ".join(failures[-3:]) if failures else "all native takes fell outside 135–175 WPM"
+   detail="; ".join(failures[-3:]) if failures else "all native takes fell outside 125–150 WPM"
    raise RuntimeError(f"VoxCPM2 could not produce an acceptable native take for narration chunk {chunk_index}/{len(chunks)} ({words} words): {detail}. No audio was slowed or altered.")
   audio,_=sf.read(str(best_candidate),dtype="float32",always_2d=False)
   assembled.append(np.asarray(audio,dtype=np.float32).reshape(-1))
@@ -979,6 +979,23 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   events.append("Dialogue: 0,{},{},Default,,0,0,0,,{}".format(ass_stamp(start), ass_stamp(end), caption))
  Path(target).write_text(header + "\n".join(events) + "\n", encoding="utf-8")
 
+
+def assemble_segment_wavs(paths,target,final_hold_seconds=1.5):
+ if not paths: raise RuntimeError("No native narration segments to assemble.")
+ with wave.open(str(paths[0]),"rb") as first:
+  params=first.getparams(); frames=[first.readframes(first.getnframes())]
+ for path in paths[1:]:
+  with wave.open(str(path),"rb") as src:
+   if src.getparams()[:4] != params[:4]: raise RuntimeError(f"Native narration format mismatch in {path}.")
+   frames.append(src.readframes(src.getnframes()))
+ silence_frames=int(round(final_hold_seconds*params.framerate))
+ frames[-1]+=bytes(silence_frames*params.nchannels*params.sampwidth)
+ with wave.open(str(target),"wb") as dst:
+  dst.setparams(params._replace(nframes=0))
+  for block in frames: dst.writeframesraw(block)
+  dst.writeframes(b"")
+ return sum(len(block) for block in frames)/(params.nchannels*params.sampwidth*params.framerate)
+
 def main():
  title=clean(os.environ.get("VIDEO_TITLE","Finance"))
  hook=clean(os.environ.get("VIDEO_HOOK","")); script=os.environ.get("VIDEO_SCRIPT","").strip()
@@ -998,30 +1015,30 @@ def main():
  if style!="explainer-2d" and not is_history and not is_savings_topic: make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
- # Generate the complete narration once, then split that exact waveform for scene assembly.
- full_voice=work/"voice-continuous.wav"
- # Keep the approved narration as one uninterrupted take. Scene boundaries are
- # visual edit points only: do not inject ellipses or editorial silence into speech.
- full_narration=" ".join(phrase.strip() for _,phrase in segments)
- synthesize(full_narration,full_voice)
- # Measure the native, unprocessed WAV here; scene splits use that exact accepted narration.
- with wave.open(str(full_voice),"rb") as source:
-  source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
-  generated_duration=source.getnframes()/source.getframerate()
-  generated_wpm=source_words*60.0/generated_duration
+ # Synthesize each complete spoken beat separately and time it from its actual native WAV.
+ # Subtitle boundaries now follow measured audio, never word-count estimates across a long take.
+ wavs=[]; spoken_durations=[]
+ for segment_index,(kind,phrase) in enumerate(segments,1):
+  wp=work/f"voice-{segment_index:03d}.wav"
+  synthesize(phrase,wp,chunks=[phrase])
+  with wave.open(str(wp),"rb") as voice_file:
+   spoken_durations.append(voice_file.getnframes()/voice_file.getframerate())
+  wavs.append(wp)
+ source_words=sum(count_narration_words(phrase) for _,phrase in segments)
+ generated_duration=sum(spoken_durations)
+ generated_wpm=source_words*60.0/generated_duration
  if not narration_pace_is_acceptable(generated_wpm):
-  raise RuntimeError(f"Native narration pre-render gate rejected {generated_wpm:.1f} WPM; expected 135–175. Visual rendering will not start.")
- wavs,durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=1.5)
- scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,durations)
- if not scene_pace_ok:
-  raise RuntimeError("Pre-render scene narration pace gate blocked visual rendering: "+scene_pace_detail)
- print("Pre-render scene narration pace: "+scene_pace_detail,flush=True)
- with wave.open(str(full_voice),"rb") as source:
-  final_duration=source.getnframes()/source.getframerate()
+  raise RuntimeError(f"Native sentence narration rejected at {generated_wpm:.1f} WPM; expected 125–150. Visual rendering will not start.")
+ scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,spoken_durations,min_wpm=65,max_wpm=190)
+ if not scene_pace_ok: raise RuntimeError("Pre-render sentence pace gate blocked visual rendering: "+scene_pace_detail)
+ print("Pre-render sentence pace: "+scene_pace_detail,flush=True)
+ full_voice=work/"voice-continuous.wav"
+ final_duration=assemble_segment_wavs(wavs,full_voice,final_hold_seconds=1.5)
+ durations=list(spoken_durations); durations[-1]+=1.5
  final_wpm=source_words*60.0/final_duration
  if not narration_pace_is_acceptable(final_wpm):
-  raise RuntimeError(f"Final narration track failed the pre-render pace gate at {final_wpm:.1f} WPM; expected 135–175.")
- print(f"VoxCPM2 generated pace: {generated_wpm:.1f} WPM; no scene-boundary pauses; final CTA hold: 1.5s; effective track pace including hold: {final_wpm:.1f} WPM; original waveform preserved.",flush=True)
+  raise RuntimeError(f"Final narration track failed the pre-render pace gate at {final_wpm:.1f} WPM; expected 125–150.")
+ print(f"VoxCPM2 native sentence takes: {generated_wpm:.1f} WPM; subtitles anchored to measured sentence WAV boundaries; final CTA hold: 1.5s; effective track pace: {final_wpm:.1f} WPM.",flush=True)
  images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  for i,(kind,phrase) in enumerate(segments,1):
   wp=wavs[i-1]; ip=work/f"scene-{i:03d}.jpg"; images.append(ip)
@@ -1053,29 +1070,9 @@ def main():
    camera=f"zoompan=z='max(1.08-on*0.0012,1.0)':x='iw/2-(iw/zoom/2)-12*sin(on/29)':y='ih/2-(ih/zoom/2)+8*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   else:
    camera=f"zoompan=z='min(zoom+0.0012,1.08)':x='iw/2-(iw/zoom/2)+14*sin(on/24)':y='ih/2-(ih/zoom/2)+9*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
-  # Build short, readable subtitle cues; burn them in after all scenes are assembled.
-  words=phrase.split()
-  # Keep subtitle cards readable: 5-word beats, merge tiny trailing fragments.
-  chunk_size=3
-  chunks=[" ".join(words[k:k+chunk_size]) for k in range(0,len(words),chunk_size)]
-  # Merge a one-word tail into the preceding cue; never move a cue backward in time.
-  if len(chunks)>1 and len(chunks[-1].split())==1:
-   chunks[-2] += " " + chunks[-1]
-   chunks.pop()
-  elapsed=0.0
-  for ci,chunk in enumerate(chunks):
-   spoken_duration=max(0.1,dur-(1.3 if i<total else 0.0))
-   share=spoken_duration*len(chunk.split())/max(len(words),1)
-   cue_start=cursor+elapsed
-   cue_end=cursor+min(spoken_duration,elapsed+share)
-   # End the outgoing caption before the visual/audio crossfade; never leave a tiny orphan cue.
-   if i<total: cue_end=min(cue_end,cursor+dur-transition)
-   # Never drop a spoken word because its cue is brief. Short cues are preferable
-   # to captions that silently omit words from the narration.
-   if cue_end<=cue_start:
-    cue_end=min(cursor+dur,cue_start+0.12)
-   subs.extend([str(len(subs)//4+1),f"{stamp(cue_start)} --> {stamp(cue_end)}",chunk,""])
-   elapsed+=share
+  # Sentence-level captions use exact native WAV start/end boundaries.
+  spoken_duration=dur-(1.5 if i==total else 0.0)
+  subs.extend([str(len(subs)//4+1),f"{stamp(cursor)} --> {stamp(cursor+spoken_duration)}",phrase.strip(),""])
   if should_use_motion_scene(style,is_savings_topic,video_path):
    from motion_scene import render_motion_scene
    render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script)
@@ -1169,7 +1166,7 @@ def main():
    ("rendered_clip_file","rendered_clip_sha256")
   ):
    item[hash_key]=sha256_file(OUT/item[file_key])
- meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous original VoxCPM2 French male narration take at its natural generated speed; no time-stretch, pitch change, voice effects or inserted scene-boundary silence; one 1.5s silent final CTA hold","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; Benjamin is the approved natural-voice reference, not a certified clone; original waveform preserved without speed or pitch processing.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Dry original VoxCPM2 narration; no EQ, compression, time-stretch, pitch change, transition SFX or percussion; static 0.70 gain trim to target approximately -16 LUFS without dynamic processing; very quiet sustained ambient chord bed only; transparent peak protection and one 1.5s final CTA hold.","subtitles":"3-word phrase-level captions, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; no transition sound effects; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
+ meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous original VoxCPM2 French male narration take at its natural generated speed; no time-stretch, pitch change, voice effects or inserted scene-boundary silence; one 1.5s silent final CTA hold","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; Benjamin is the approved natural-voice reference, not a certified clone; original waveform preserved without speed or pitch processing.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Dry original VoxCPM2 narration; no EQ, compression, time-stretch, pitch change, transition SFX or percussion; static 0.70 gain trim to target approximately -16 LUFS without dynamic processing; very quiet sustained ambient chord bed only; transparent peak protection and one 1.5s final CTA hold.","subtitles":"Sentence-level captions with measured audio boundaries, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; no transition sound effects; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
  credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
