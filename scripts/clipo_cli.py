@@ -69,6 +69,22 @@ def main() -> int:
     series.add_argument("--format", choices=("short", "long"), default="short")
     series.add_argument("--ics-output", type=Path)
 
+    release_prepare = commands.add_parser("release-prepare", help="Create a technical QA release package (not approved).")
+    release_prepare.add_argument("--video", required=True, type=Path)
+    release_prepare.add_argument("--subtitles", required=True, type=Path)
+    release_prepare.add_argument("--metadata", required=True, type=Path)
+    release_prepare.add_argument("--output", required=True, type=Path)
+
+    release_approve = commands.add_parser("release-approve", help="Record an explicit five-part human release review.")
+    release_approve.add_argument("--release-dir", required=True, type=Path)
+    release_approve.add_argument("--reviewer", required=True)
+    release_approve.add_argument("--confirmation", required=True)
+    for check in ("video", "audio", "subtitles", "rights", "facts"):
+        release_approve.add_argument("--review-" + check, action="store_true")
+
+    release_upload = commands.add_parser("release-upload-private", help="Upload an approved release to YouTube as PRIVATE only.")
+    release_upload.add_argument("--release-dir", required=True, type=Path)
+
     submit = commands.add_parser("submit-longform", help="Submit a script to the authenticated Clipo cloud API.")
     submit.add_argument("--api-url", required=True)
     submit.add_argument("--title", required=True)
@@ -94,6 +110,16 @@ def main() -> int:
             if args.ics_output:
                 args.ics_output.parent.mkdir(parents=True, exist_ok=True)
                 args.ics_output.write_text(export_ical(result), encoding="utf-8")
+        elif args.command == "release-prepare":
+            from scripts.clipo_release import prepare_release
+            result = prepare_release(args.video, args.subtitles, args.metadata, args.output)
+        elif args.command == "release-approve":
+            from scripts.clipo_release import approve_release
+            checks = {name: bool(getattr(args, "review_" + name)) for name in ("video", "audio", "subtitles", "rights", "facts")}
+            result = approve_release(args.release_dir, args.reviewer, args.confirmation, checks)
+        elif args.command == "release-upload-private":
+            from scripts.clipo_release import upload_youtube_private
+            result = upload_youtube_private(args.release_dir)
         else:
             result = submit_longform(args.api_url, args.title, args.script.read_text(encoding="utf-8-sig"), args.voice_direction, args.visual_style)
     except (OSError, ValueError, RuntimeError) as exc:
