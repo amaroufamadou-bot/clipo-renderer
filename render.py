@@ -763,28 +763,43 @@ def synthesize(text,target):
  ]
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
- accepted=[]
+ best_candidate=None
+ best_distance=float("inf")
  measured=[]
  for attempt,control in enumerate(controls,1):
-  torch.manual_seed(base_seed + attempt*7919)
-  if torch.cuda.is_available(): torch.cuda.manual_seed_all(base_seed + attempt*7919)
+  seed=base_seed + attempt*7919
+  torch.manual_seed(seed)
+  if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
   wav=model.generate(text=control+str(text),cfg_value=3.0,inference_timesteps=10)
-  duration=len(wav)/sample_rate
-  if duration<=0: raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
+  candidate=Path(target).with_name(Path(target).stem+f".candidate-{attempt}.wav")
+  sf.write(str(candidate),wav,sample_rate)
+  duration=float(sf.info(str(candidate)).duration)
+  if duration<=0:
+   candidate.unlink(missing_ok=True)
+   raise RuntimeError("VoxCPM2 generated an empty narration waveform.")
   wpm=word_count*60.0/duration
   measured.append(round(wpm,1))
   print(f"Native VoxCPM2 cadence candidate {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
   if narration_pace_is_acceptable(wpm):
-   accepted.append((abs(wpm-160.0),wpm,wav))
+   distance=abs(wpm-160.0)
+   if distance < best_distance:
+    if best_candidate is not None:
+     best_candidate.unlink(missing_ok=True)
+    best_candidate=candidate
+    best_distance=distance
+    chosen_wpm=wpm
+   else:
+    candidate.unlink(missing_ok=True)
    # Stop once the actual unprocessed voice is inside the preferred range.
    if 150 <= wpm <= 165:
     break
- if not accepted:
+  else:
+   candidate.unlink(missing_ok=True)
+ if best_candidate is None:
   raise RuntimeError("VoxCPM2 could not produce a native narration inside 135–175 WPM after 3 deliberate-style attempts; measured candidates: "+", ".join(map(str,measured))+" WPM. No audio was slowed or altered.")
- _,chosen_wpm,chosen_wav=min(accepted,key=lambda item:item[0])
- sf.write(str(target),chosen_wav,sample_rate)
+ best_candidate.replace(Path(target))
  print(f"Accepted native VoxCPM2 narration: {chosen_wpm:.1f} WPM; original waveform preserved with no speed or pitch processing.",flush=True)
- return len(chosen_wav)/sample_rate
+ return float(sf.info(str(target)).duration)
 
 def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=1.3):
  # Preserve one continuous TTS take. Scene boundaries are visual-only: never add gaps between beats.
@@ -908,8 +923,7 @@ def main():
  # visual edit points only: do not inject ellipses or editorial silence into speech.
  full_narration=" ".join(phrase.strip() for _,phrase in segments)
  synthesize(full_narration,full_voice)
- # The synthesize() stage applies a pitch-preserving slowdown only when needed.
- # Measure the final WAV here; scene splits use that exact paced narration.
+ # Measure the native, unprocessed WAV here; scene splits use that exact accepted narration.
  with wave.open(str(full_voice),"rb") as source:
   source_words=len(re.findall(r"\b[\wÀ-ÿ'-]+\b",full_narration))
   generated_duration=source.getnframes()/source.getframerate()
