@@ -44,7 +44,7 @@ async function refreshWorkflowStatus(){
   }catch(error){nodes.forEach(n=>n.innerHTML='<span class="dot"></span>Statut indisponible — ouvrir GitHub Actions');}
  }
 }
-setInterval(refreshWorkflowStatus,60000);
+setInterval(refreshWorkflowStatus,300000);
 function chooseProject(id){document.getElementById("assetSelect").dataset.project=id;go("studio");selects()}
 async function importFiles(files){let done=0;for(let file of files){let ext=file.name.split(".").pop().toLowerCase(),kind=["mp4","m4v","mov","webm"].includes(ext)?"video":["srt","vtt"].includes(ext)?"subtitle":"report",id=crypto.randomUUID();try{await put(file,id);state.assets.unshift({id,name:file.name,size:file.size,type:file.type,ext,kind,project:document.getElementById("assetSelect").dataset.project||"wealth",added:new Date().toISOString()});done++}catch(e){notify("Stockage insuffisant pour "+file.name)}}save();recent();library();selects();notify(done+" fichier(s) importé(s).")}
 let fi=document.getElementById("fileInput");fi.onchange=e=>importFiles([...e.target.files]);let dz=document.getElementById("dropzone");["dragenter","dragover"].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add("drag")}));["dragleave","drop"].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.remove("drag")}));dz.ondrop=e=>importFiles([...e.dataTransfer.files]);
