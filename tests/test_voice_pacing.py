@@ -58,8 +58,9 @@ class VoicePacingTests(unittest.TestCase):
         self.assertFalse(scene_narration_pace_is_acceptable(segments, [20.0])[0])
         self.assertFalse(scene_narration_pace_is_acceptable(segments, [])[0])
 
-    def test_final_track_pace_includes_the_silent_end_card_hold(self):
+    def test_silent_end_card_hold_does_not_change_spoken_pace_validation(self):
         self.assertTrue(narration_pace_with_hold_is_acceptable(126, 52.0, 1.5))
+        self.assertTrue(narration_pace_with_hold_is_acceptable(126, 52.0, 3.0))
         self.assertFalse(narration_pace_with_hold_is_acceptable(126, 61.0, 1.5))
         self.assertFalse(narration_pace_with_hold_is_acceptable(126, 40.0, 1.5))
         self.assertFalse(narration_pace_with_hold_is_acceptable(0, 48.0, 1.5))
