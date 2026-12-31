@@ -792,12 +792,12 @@ def voice_direction_controls(direction=None):
  # delivery, not a slower-than-gate pace; never time-stretch or alter audio.
  base = voice_direction_prompt(direction)
  pacing = (
-  "Parler lentement mais naturellement, à une cadence conversationnelle mesurée de 130 à 140 mots par minute.",
-  "Articuler clairement chaque groupe de mots, ralentir légèrement et garder une cadence régulière autour de 135 mots par minute.",
-  "Adopter un rythme posé, parler sans précipitation, entre 130 et 140 mots par minute.",
-  "Diction fluide et professionnelle, ralentir le débit pour rester proche de 135 mots par minute.",
-  "Marquer naturellement la ponctuation, parler posément et garder un débit maîtrisé de 130 à 140 mots par minute.",
-  "Voix posée, articulation précise, ralentir sans traîner et conserver une cadence équilibrée autour de 135 mots par minute.",
+  "Débit naturel de narration française, viser 135 à 145 mots par minute. Articuler nettement sans allonger les syllabes.",
+  "Cadence conversationnelle professionnelle autour de 140 mots par minute. Garder les groupes de mots fluides et les pauses brèves.",
+  "Rythme vivant et régulier, entre 135 et 145 mots par minute. Prononcer les mots clairement sans étirer les voyelles.",
+  "Diction fluide, cadence équilibrée proche de 140 mots par minute. Respecter la ponctuation sans ajouter de longues pauses.",
+  "Narration claire et naturelle à environ 140 mots par minute. Garder une prosodie française spontanée et des phrases liées.",
+  "Débit professionnel soutenu mais intelligible, cible 135 à 145 mots par minute. Ne pas ralentir ni prolonger les fins de phrase.",
  )
  return [base + "(" + instruction + ") " for instruction in pacing]
 
@@ -808,7 +808,7 @@ def voice_min_tokens(word_count):
  words = int(word_count)
  if words <= 0:
   raise ValueError("Voice token budget requires at least one word.")
- return max(2, math.ceil(words * 2.6))
+ return max(2, math.ceil(words * 1.3))
 
 def load_voxcpm_model():
  # Load the approved original French narrator once per render process.
