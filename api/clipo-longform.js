@@ -35,6 +35,10 @@ module.exports = async function handler(req, res) {
   if (!accessToken || accessToken.length > 8192) return send(res, 401, { error: "Session Supabase requise." });
   const body = req.body && typeof req.body === "object" ? req.body : {};
   const { workspaceId, projectId, title, script } = body;
+  const voiceDirection = body.voiceDirection || "documentary";
+  const visualStyle = body.visualStyle || "editorial";
+  if (!["documentary", "pedagogical", "dynamic", "neutral"].includes(voiceDirection)) return send(res, 400, { error: "Style de narration non autorisé." });
+  if (!["editorial", "illustration", "archive", "storytelling", "minimal"].includes(visualStyle)) return send(res, 400, { error: "Direction visuelle non autorisée." });
   if (typeof workspaceId !== "string" || !/^[0-9a-f-]{36}$/i.test(workspaceId) ||
       typeof projectId !== "string" || !/^[0-9a-f-]{36}$/i.test(projectId)) {
     return send(res, 400, { error: "Espace de travail ou projet invalide." });
@@ -60,7 +64,7 @@ module.exports = async function handler(req, res) {
     const dispatch = await fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
       method: "POST",
       headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + githubToken, "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: BRANCH, inputs: { title: title.trim(), script_text: script, script_path: "" } })
+      body: JSON.stringify({ ref: BRANCH, inputs: { title: title.trim(), script_text: script, script_path: "", voice_direction: voiceDirection, visual_style: visualStyle } })
     });
     if (dispatch.status !== 204) {
       const detail = (await dispatch.text()).slice(0, 400);
