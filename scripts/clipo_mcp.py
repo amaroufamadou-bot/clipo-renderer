@@ -48,6 +48,58 @@ TOOLS = [
         }, "required": ["series_name", "project_id", "topics", "start_date"]},
     },
     {
+        "name": "clipo_approve_series_episode",
+        "description": "Record named human approval before an episode can enter the render queue.",
+        "inputSchema": {"type": "object", "properties": {
+            "db_path": {"type": "string"}, "project_id": {"type": "string"},
+            "episode_id": {"type": "string"}, "reviewer": {"type": "string"},
+        }, "required": ["project_id", "episode_id", "reviewer"]},
+    },
+    {
+        "name": "clipo_queue_series_render",
+        "description": "Idempotently enqueue an explicitly approved episode for rendering.",
+        "inputSchema": {"type": "object", "properties": {
+            "db_path": {"type": "string"}, "project_id": {"type": "string"},
+            "episode_id": {"type": "string"}, "idempotency_key": {"type": "string"},
+            "max_attempts": {"type": "integer", "minimum": 1, "maximum": 5},
+        }, "required": ["project_id", "episode_id", "idempotency_key"]},
+    },
+    {
+        "name": "clipo_claim_series_render",
+        "description": "Claim the next queued render job with a bounded worker lease. Returns a lease token for completion or failure.",
+        "inputSchema": {"type": "object", "properties": {
+            "db_path": {"type": "string"}, "worker_id": {"type": "string"},
+            "lease_seconds": {"type": "integer", "minimum": 30, "maximum": 3600},
+        }, "required": ["worker_id"]},
+    },
+    {
+        "name": "clipo_complete_series_render",
+        "description": "Attach a finished MP4 artifact and move it to human review. Does not publish.",
+        "inputSchema": {"type": "object", "properties": {
+            "db_path": {"type": "string"}, "project_id": {"type": "string"},
+            "job_id": {"type": "string"}, "lease_token": {"type": "string"},
+            "artifact_path": {"type": "string"},
+        }, "required": ["project_id", "job_id", "lease_token", "artifact_path"]},
+    },
+    {
+        "name": "clipo_fail_series_render",
+        "description": "Record a render failure and queue a bounded retry, or mark the job failed when attempts are exhausted.",
+        "inputSchema": {"type": "object", "properties": {
+            "db_path": {"type": "string"}, "project_id": {"type": "string"},
+            "job_id": {"type": "string"}, "lease_token": {"type": "string"},
+            "error": {"type": "string"},
+        }, "required": ["project_id", "job_id", "lease_token", "error"]},
+    },
+    {
+        "name": "clipo_review_series_render",
+        "description": "A named human approves the rendered artifact for private staging or requests revision. Public publication is never triggered.",
+        "inputSchema": {"type": "object", "properties": {
+            "db_path": {"type": "string"}, "project_id": {"type": "string"},
+            "job_id": {"type": "string"}, "reviewer": {"type": "string"},
+            "approve": {"type": "boolean"},
+        }, "required": ["project_id", "job_id", "reviewer", "approve"]},
+    },
+    {
         "name": "clipo_submit_longform",
         "description": "Submit a 450–1500 word script to the authenticated Clipo cloud renderer. Requires CLIPO_API_URL, CLIPO_ACCESS_TOKEN, CLIPO_WORKSPACE_ID and CLIPO_PROJECT_ID environment variables. Creates a private review job only.",
         "inputSchema": {"type": "object", "properties": {
@@ -86,6 +138,29 @@ def call_tool(name: str, args: dict) -> dict:
             target.write_text(export_ical(plan), encoding="utf-8")
             plan["ics_output"] = str(target)
         return plan
+    if name in {"clipo_approve_series_episode", "clipo_queue_series_render",
+                "clipo_claim_series_render", "clipo_complete_series_render",
+                "clipo_fail_series_render", "clipo_review_series_render"}:
+        from scripts.clipo_series import (
+            approve_episode_for_render, enqueue_render_job, claim_next_render_job,
+            complete_render_job, fail_render_job, review_render_job,
+        )
+        db = Path(args.get("db_path", "clipo-series.sqlite3"))
+        if name == "clipo_approve_series_episode":
+            return approve_episode_for_render(db, args["project_id"], args["episode_id"], args["reviewer"])
+        if name == "clipo_queue_series_render":
+            return enqueue_render_job(db, args["project_id"], args["episode_id"],
+                                      args["idempotency_key"], args.get("max_attempts", 3))
+        if name == "clipo_claim_series_render":
+            return claim_next_render_job(db, args["worker_id"], args.get("lease_seconds", 900))
+        if name == "clipo_complete_series_render":
+            return complete_render_job(db, args["project_id"], args["job_id"],
+                                       args["lease_token"], args["artifact_path"])
+        if name == "clipo_fail_series_render":
+            return fail_render_job(db, args["project_id"], args["job_id"],
+                                   args["lease_token"], args["error"])
+        return review_render_job(db, args["project_id"], args["job_id"],
+                                 args["reviewer"], args["approve"])
     if name == "clipo_submit_longform":
         import os
         api_url = os.environ.get("CLIPO_API_URL", "").strip()
