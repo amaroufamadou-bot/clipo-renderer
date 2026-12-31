@@ -164,7 +164,8 @@
       "silence_reviewed": false,
       "music_sfx_rights_reviewed": false,
       "human_review_required": true,
-      "subtitle_direction": "Sous-titres courts et lisibles, synchronisés sur la narration française réelle ; ne pas recouvrir la mascotte ni les informations importantes."
+      "subtitle_direction": "Sous-titres courts et lisibles, synchronisés sur la narration française réelle ; ne pas recouvrir la mascotte ni les informations importantes.",
+      "retry_note": "Cadence renderer patch: use distinct native VoxCPM2 voice directions across retries; no time-stretch or post-generation speed changes."
     }
   }
 }
