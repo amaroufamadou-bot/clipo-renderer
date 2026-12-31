@@ -3,7 +3,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from render import split_continuous_voice, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -97,6 +97,23 @@ class VoicePacingTests(unittest.TestCase):
                 frames[final_pause_start * 2:(final_pause_start + 1300) * 2],
                 b"\x00" * 1300 * 2,
             )
+
+    def test_sentence_wav_assembly_preserves_measured_boundaries_and_final_hold(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            paths = []
+            for index, seconds in enumerate((1, 2, 3), 1):
+                path = root / f"sentence-{index}.wav"
+                self.make_voice(path, seconds=seconds)
+                paths.append(path)
+            target = root / "master.wav"
+            duration = assemble_segment_wavs(paths, target, final_hold_seconds=1.5)
+            self.assertAlmostEqual(duration, 7.5, places=2)
+            with wave.open(str(target), "rb") as master:
+                self.assertEqual(master.getframerate(), 1000)
+                self.assertEqual(master.getnframes(), 7500)
+                frames = master.readframes(master.getnframes())
+            self.assertEqual(frames[-3000:], b"\\x00" * 3000)
 
     def test_invalid_final_cta_hold_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
