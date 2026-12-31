@@ -21,6 +21,21 @@ class ClipoRenderBridgeTests(unittest.TestCase):
         self.assertEqual(payload["scenes"][1]["transition"], "slide")
         self.assertTrue(payload["scenes"][2]["visualPrompt"])
 
+    def test_all_four_voice_directions_survive_studio_export_validation(self):
+        base = json.loads((ROOT / "tests" / "clipo-render-smoke.json").read_text(encoding="utf-8"))
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        renderer = (ROOT / "render.py").read_text(encoding="utf-8")
+        for direction in ("documentary", "pedagogical", "dynamic", "neutral"):
+            with self.subTest(direction=direction), tempfile.TemporaryDirectory() as directory:
+                source = dict(base)
+                source["voice"] = direction
+                path = Path(directory) / "brief.json"
+                path.write_text(json.dumps(source), encoding="utf-8")
+                self.assertEqual(load_export(path)["voice"], direction)
+                self.assertIn(f'<option value="{direction}">', html)
+                self.assertIn(f'"{direction}":', renderer)
+        self.assertIn('"CLIPO_VOICE_DIRECTION": payload["voice"]', (ROOT / "scripts" / "prepare_clipo_export.py").read_text(encoding="utf-8"))
+
     def test_rejects_long_format_until_long_form_adapter_exists(self):
         source = json.loads((ROOT / "tests" / "clipo-render-smoke.json").read_text(encoding="utf-8"))
         source["format"] = "long"
