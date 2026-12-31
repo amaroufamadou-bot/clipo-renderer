@@ -177,7 +177,7 @@ if (setAssetProject("clip-1","leo") || state.assets[0].project !== "ranked") pro
     def test_workspace_state_migrates_legacy_data_to_current_schema(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         start = html.index("const WORKSPACE_SCHEMA_VERSION")
-        end = html.index("\\nlet storedWorkspace", start)
+        end = html.index("\nlet storedWorkspace", start)
         helpers = html[start:end]
         script = helpers + r'''
 const legacy = loadWorkspaceState(JSON.stringify({assets:[{id:"old-media"}],notes:"keep",checks:{0:true},scenes:[{title:"Hook",time:"00:00"}]}));
