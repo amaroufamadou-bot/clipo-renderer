@@ -6,7 +6,7 @@ import wave
 from unittest.mock import patch
 from pathlib import Path
 
-from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, voice_direction_controls, voice_min_tokens, voice_min_tokens_for_attempt, load_clipo_scene_plan, resolve_music_gain, parse_clipo_subtitle_override, build_scene_transition
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, voice_direction_controls, voice_min_tokens, voice_min_tokens_for_attempt, load_clipo_scene_plan, resolve_music_gain, parse_clipo_subtitle_override, build_scene_transition, resolve_scene_durations
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -24,6 +24,22 @@ class VoicePacingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_scene_transition("v0", "1:v", "flash", 2.0)
 
+
+    def test_requested_timeline_durations_are_applied_to_visual_scenes(self):
+        actual = resolve_scene_durations(
+            [5.0, 10.0, 8.0, 1.5],
+            [{"requestedDuration": 6.0}, {"requestedDuration": 4.0}],
+        )
+        self.assertEqual(actual[1:3], [6.0, 4.0])
+        self.assertAlmostEqual(sum(actual), 24.5)
+        self.assertEqual(actual[-1], 1.5)
+
+    def test_timeline_rejects_scene_durations_that_exceed_available_runtime(self):
+        with self.assertRaises(ValueError):
+            resolve_scene_durations(
+                [5.0, 10.0, 8.0, 1.5],
+                [{"requestedDuration": 18.0}, {"requestedDuration": 8.0}],
+            )
 
     def test_clipo_scene_plan_preserves_visual_intent_duration_and_transition(self):
         with tempfile.TemporaryDirectory() as directory:
