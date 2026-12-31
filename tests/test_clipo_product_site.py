@@ -41,6 +41,16 @@ class ClipoProductSiteTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
+    def test_source_grounded_script_offers_multiple_safe_hook_structures(self):
+        for marker in ('id="hookStyle"', 'value="question"', 'value="contrast"',
+                       'value="scenario"', 'function buildHookVariants',
+                       'Que disent réellement les sources sur ',
+                       "Entre ce que l'on croit savoir sur ",
+                       'Avant de prendre une décision sur ',
+                       'hook:v.hook||v.title||""'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
     def test_product_is_honest_about_unimplemented_saas_services(self):
         for marker in ("les médias restent locaux", "paiement",
                        "publication connectée", "la génération et le rendu cloud ne sont pas encore raccordés"):
