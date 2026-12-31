@@ -1,3 +1,23 @@
+# Clipo — plateforme de production vidéo
+
+Clipo is the product layer for a French-first faceless-video studio. The root entry point is the Clipo Studio web app; the rendering pipelines below are production engines used by the workspace, not the entire product.
+
+- **Open the app**: root route (PWA-ready local-first alpha).
+- **Product architecture and nomenclature**: [docs/CLIPO_PRODUCT_ARCHITECTURE.md](docs/CLIPO_PRODUCT_ARCHITECTURE.md).
+- **Product requirements and commercial gates**: [docs/COMMERCIAL_PRODUCT_REQUIREMENTS.md](docs/COMMERCIAL_PRODUCT_REQUIREMENTS.md).
+- **Current feature parity audit**: [FACeless_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md).
+- **Product foundation pull request**: https://github.com/amaroufamadou-bot/clipo-renderer/pull/95
+
+## Product status — M0 alpha
+
+The current web application provides a structured navigation, local briefs, projects, series, storyboard scene ordering, local media import and preview, subtitle import/export, calendar entries and workspace JSON backup. It is installable as a PWA where browser support permits.
+
+This is **not yet a commercial multi-user SaaS**. Authentication, cloud database/sync, private cloud media storage, multi-track editing, secure multi-user render orchestration, billing and publishing OAuth are not implemented. Do not promise them to customers or count them as delivered capabilities. The precise target schema, lifecycle states, service boundaries, security requirements and release gates are in the architecture document.
+
+The app keeps workspace metadata in the current browser and imported media in browser IndexedDB. Browser-local data is not automatically synchronized, backed up remotely or shared with another device. A GitHub Actions workflow remains the rendering infrastructure; the website must never expose its GitHub credential.
+
+---
+
 # Wealth Factory — GitHub-hosted video production
 
 This repository is the **Wealth Factory production project** within the wider Clipo multi-project portfolio. Clipo also includes **Ranked Arena** and **Léo & Mia** as separate production projects. They share engineering practices only; their brands, characters, scripts, voices and assets stay separate.
