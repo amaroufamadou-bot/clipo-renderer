@@ -40,7 +40,7 @@ The score is now based on Wealth Factory, Ranked Arena and Léo & Mia. It increa
 
 The source-grounded script-authoring milestone is now credited (+2): the Clipo research endpoint, exact URL-to-claim traceability, three hook structures, cloud persistence and regression tests are implemented. The current score is 60/100. The hosted Studio deployment remains uncredited until authenticated browser testing and storage-isolation checks pass. This is not a statement that CLIPO is 60% of the quality of Faceless.so.
 
-### Six-point implementation path to 65/100
+### Six remaining candidate points — five are required to reach 65/100
 
 | Workstream | Target gain | Evidence required before credit |
 |---|---:|---|
