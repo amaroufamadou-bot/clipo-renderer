@@ -98,7 +98,7 @@ class VoicePacingTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
         self.assertIn("if narration_pace_is_acceptable(wpm):", source)
         self.assertIn("best_candidate=candidate; best_rate=wpm", source)
-        self.assertIn("break\\n   except Exception as exc:", source)
+        self.assertIn("break\n   except Exception as exc:", source)
         self.assertNotIn("132<=wpm<=142", source)
 
     def test_unknown_voice_direction_fails_closed(self):
