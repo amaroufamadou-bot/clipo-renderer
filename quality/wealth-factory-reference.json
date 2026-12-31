@@ -30,7 +30,7 @@
         115
       ]
     },
-    "palette_tolerance_rgb": 42,
+    "palette_tolerance_rgb": 30,
     "expected_aspect_ratio": "9:16",
     "expected_resolution": [
       1080,
@@ -71,8 +71,8 @@
     "palette_measurement_stage": "Rendered MP4 after the configured FFmpeg gamma/color grade; these are output-space samples, not source design tokens."
   },
   "scoring": {
-    "minimum_publish_score": 78,
-    "minimum_hard_gate_score": 65,
+    "minimum_publish_score": 88,
+    "minimum_hard_gate_score": 80,
     "weights": {
       "technical": 25,
       "visual_quality": 25,
