@@ -15,7 +15,7 @@ class VoicePacingTests(unittest.TestCase):
 
     def test_narration_word_counter_rejects_empty_or_whitespace_text(self):
         self.assertEqual(count_narration_words(""), 0)
-        self.assertEqual(count_narration_words("   \\n\\t "), 0)
+        self.assertEqual(count_narration_words("   \n\t "), 0)
 
     def make_voice(self, path, seconds=10, sample_rate=1000):
         with wave.open(str(path), "wb") as target:
