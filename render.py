@@ -756,10 +756,19 @@ def count_narration_words(text):
  return len(re.findall(r"\b[\wÀ-ÿ'-]+\b", str(text or "")))
 
 NATIVE_TARGET_WPM = 142.0
-NATIVE_TOKENS_PER_WORD = 2.63
+NATIVE_TOKENS_PER_WORD = 2.36
 NATIVE_MAX_TOKEN_MULTIPLIER = 1.50
 MAX_RAW_NARRATION_SECONDS = 75.0
-FINAL_HOLD_SECONDS = 1.3
+FINAL_HOLD_SECONDS = 1.5
+
+def final_video_duration_from_segments(durations,transition=0.24):
+ values=[float(duration) for duration in durations]
+ try: overlap=float(transition)
+ except (TypeError,ValueError,OverflowError): raise ValueError("Scene transition must be numeric.")
+ if any(not math.isfinite(value) or value<=0 for value in values) or not math.isfinite(overlap) or overlap<0:
+  raise ValueError("Scene durations and transition must be finite and non-negative.")
+ if not values: return 0.0
+ return sum(values)-overlap*(len(values)-1)
 
 def minimum_native_wpm_for_duration(word_count,max_total_seconds=MAX_RAW_NARRATION_SECONDS,hold_seconds=FINAL_HOLD_SECONDS):
  words=int(word_count)
@@ -771,9 +780,10 @@ def minimum_native_wpm_for_duration(word_count,max_total_seconds=MAX_RAW_NARRATI
  return max(125.0,words*60.0/available)
 
 def native_min_tokens_for_pace(word_count):
- # Benchmark 53021039279 showed a 172-word script stopping around 200 WPM
- # with min_len=2. The model stop head therefore needs a calibrated floor.
- # VoxCPM2 min_len is a count of native audio tokens, not a time-stretch.
+ # Run 53024506139 measured 127.2 WPM at min_len=453 for 172 words.
+ # The adaptive correction to target 142 WPM is 406 tokens; use that as the
+ # first-take floor so the next run avoids an expensive known-bad first take.
+ # VoxCPM2 min_len is native audio tokens, not a time-stretch.
  words=int(word_count)
  if words<=0:
   raise ValueError("Native token budget requires at least one narration word.")
@@ -934,7 +944,7 @@ def synthesize(text,target,chunks=None):
  print(f"Accepted one continuous native VoxCPM2 Benjamin narration at {measured:.1f} WPM; no time-stretch, pitch shift, sentence restarts or inserted gaps.",flush=True)
  return duration
 
-def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=1.3):
+def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=FINAL_HOLD_SECONDS):
  # Preserve one continuous TTS take. Scene boundaries are visual-only: never add gaps between beats.
  # Reserve silence for one deliberate end-card hold after the final CTA; keep narration timing unchanged.
  paths=[]; durations=[]
@@ -1077,16 +1087,17 @@ def main():
  full_voice=work/"voice-continuous.wav"
  full_narration=" … ".join(phrase.strip() for _,phrase in segments)
  final_duration=synthesize(full_narration,full_voice)
- wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=1.5)
+ wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=FINAL_HOLD_SECONDS)
  durations=list(spoken_durations)
  source_words=sum(count_narration_words(phrase) for _,phrase in segments)
  generated_wpm=source_words*60.0/max(final_duration,0.001)
- if not narration_pace_is_acceptable(generated_wpm,min_wpm=125,max_wpm=150):
-  raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected 125–150.")
+ minimum_wpm=minimum_native_wpm_for_duration(source_words)
+ if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=150):
+  raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected {minimum_wpm:.1f}–150.")
  scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,durations,min_wpm=65,max_wpm=186)
  if not scene_pace_ok: raise RuntimeError("Pre-render scene pace gate blocked visual rendering: "+scene_pace_detail)
  print("Continuous Benjamin narration: "+scene_pace_detail,flush=True)
- print(f"One uninterrupted VoxCPM2 take: {generated_wpm:.1f} spoken WPM; measured scene boundaries; one 1.5s final CTA hold.",flush=True)
+ print(f"One uninterrupted VoxCPM2 take: {generated_wpm:.1f} spoken WPM; measured scene boundaries; one {FINAL_HOLD_SECONDS:.1f}s final CTA hold.",flush=True)
  images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  visual_started=time.perf_counter()
  for i,(kind,phrase) in enumerate(segments,1):
@@ -1106,8 +1117,10 @@ def main():
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  print(f"TIMING visual_scene_generation_seconds={time.perf_counter()-visual_started:.2f}",flush=True)
  raw=sum(durations)
- if raw<20: raise SystemExit(f"Voiceover is too short ({raw:.1f}s): at least 20 seconds required.")
- if raw>75: raise SystemExit(f"Voiceover is too long ({raw:.1f}s): short-form limit is 75 seconds.")
+ final_duration=final_video_duration_from_segments(durations,transition=0.24)
+ print(f"Scene duration sum={raw:.1f}s; final duration after {len(durations)-1} crossfades={final_duration:.1f}s.",flush=True)
+ if final_duration<20: raise SystemExit(f"Voiceover is too short ({final_duration:.1f}s): at least 20 seconds required.")
+ if final_duration>MAX_RAW_NARRATION_SECONDS: raise SystemExit(f"Voiceover is too long ({final_duration:.1f}s): short-form limit is {MAX_RAW_NARRATION_SECONDS:.0f} seconds.")
  
  clips=[]; subs=[]; cursor=0.0; audio_cursor=0.0; transition=0.24
  clip_render_started=time.perf_counter()
@@ -1128,7 +1141,7 @@ def main():
   if len(chunks)>1 and len(chunks[-1].split())==1:
    chunks[-2]+=" "+chunks[-1]
    chunks.pop()
-  spoken_duration=dur-(1.5 if i==total else 0.0)
+  spoken_duration=dur-(FINAL_HOLD_SECONDS if i==total else 0.0)
   elapsed=0.0
   for chunk in chunks:
    share=spoken_duration*len(chunk.split())/max(len(words),1)
