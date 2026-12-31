@@ -906,9 +906,9 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     xx=180+k*58
                     d.line((xx,450,xx,510),fill=INK,width=3)
                 person(d,270,610,t,.92,index,GREEN); tag(d,"LIEN LOGIQUE",150,690,t,ORANGE)
-        # Alternate the visual stage framing so adjacent beats change composition,
-        # not merely their background colour or animated accents.
-        im=apply_editorial_framing(im,index)
+        # Camera motion is already rendered by FFmpeg's per-frame zoompan filter.
+        # Avoid a second full-resolution resize/crop in Python on every frame: it
+        # added CPU cost without adding a distinct camera move to the finished clip.
         # Subtle editorial lighting gives the flat vector stage more depth.
         glow=Image.new("RGBA",im.size,(0,0,0,0)); gd=HiResDraw(glow)
         gx=int((SW*.22)+(SW*.56)*(0.5+0.5*math.sin(t*.42+index)))
