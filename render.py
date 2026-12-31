@@ -775,12 +775,11 @@ def ensure_curve_sequence(folder, seed=1):
 _VOXCPM_MODEL = None
 
 VOICE_DIRECTION_PROMPTS = {
- "documentary": "(Voix de narrateur français professionnel, masculine, chaleureuse et naturelle. Débit conversationnel documentaire régulier, cible 135 à 145 mots par minute. Prononcer clairement sans traîner les syllabes, sans accélérer en fin de phrase. Liaisons naturelles, respiration brève aux ponctuations, intonation vivante et sobre. Garder exactement le même timbre.) ",
- "pedagogical": "(Narration française pédagogique, voix masculine chaleureuse et accessible. Expliquer avec clarté, articulation nette, rythme conversationnel proche de 140 mots par minute. Marquer les idées importantes sans ton professoral, pauses courtes et naturelles. Garder exactement le même timbre.) ",
- "dynamic": "(Narrateur français professionnel, voix masculine chaleureuse et énergique sans agressivité. Débit vivant et régulier proche de 145 mots par minute, articulation précise, intonation engageante, phrases fluides et pauses brèves. Ne pas crier ni accélérer artificiellement. Garder exactement le même timbre.) ",
- "neutral": "(Voix masculine française naturelle, narration neutre et professionnelle. Diction précise, débit régulier proche de 140 mots par minute, intonation sobre, pauses naturelles à la ponctuation, sans emphase excessive ni monotonie. Garder exactement le même timbre.) ",
+ "documentary": "(Voix de narrateur français professionnel, masculine, chaleureuse et naturelle. Narration documentaire fluide, cadence régulière, articulation claire, pauses brèves et intonation sobre. Garder exactement le même timbre.) ",
+ "pedagogical": "(Narration française pédagogique, voix masculine chaleureuse et accessible. Expliquer avec clarté, cadence conversationnelle naturelle, articulation nette et pauses brèves. Garder exactement le même timbre.) ",
+ "dynamic": "(Narrateur français professionnel, voix masculine chaleureuse et énergique sans agressivité. Cadence vivante et régulière, phrases liées, articulation précise et pauses courtes. Ne pas crier. Garder exactement le même timbre.) ",
+ "neutral": "(Voix masculine française naturelle, narration neutre et professionnelle. Diction précise, cadence constante, prosodie sobre et pauses brèves. Garder exactement le même timbre.) ",
 }
-
 def voice_direction_prompt(direction=None):
  direction = str(direction or os.environ.get("CLIPO_VOICE_DIRECTION", "documentary")).strip().lower()
  if direction not in VOICE_DIRECTION_PROMPTS:
@@ -792,12 +791,12 @@ def voice_direction_controls(direction=None):
  # delivery, not a slower-than-gate pace; never time-stretch or alter audio.
  base = voice_direction_prompt(direction)
  pacing = (
-  "Débit naturel de narration française, viser 135 à 145 mots par minute. Articuler nettement sans allonger les syllabes.",
-  "Cadence conversationnelle professionnelle autour de 140 mots par minute. Garder les groupes de mots fluides et les pauses brèves.",
-  "Rythme vivant et régulier, entre 135 et 145 mots par minute. Prononcer les mots clairement sans étirer les voyelles.",
-  "Diction fluide, cadence équilibrée proche de 140 mots par minute. Respecter la ponctuation sans ajouter de longues pauses.",
-  "Narration claire et naturelle à environ 140 mots par minute. Garder une prosodie française spontanée et des phrases liées.",
-  "Débit professionnel soutenu mais intelligible, cible 135 à 145 mots par minute. Ne pas ralentir ni prolonger les fins de phrase.",
+  "Conserver une cadence conversationnelle naturelle, articuler clairement et garder des pauses courtes.",
+  "Parler comme un narrateur documentaire français, avec un rythme fluide et régulier.",
+  "Adopter un rythme vivant mais mesuré, phrases liées, sans étirer les syllabes.",
+  "Lire avec une prosodie française spontanée et des pauses brèves.",
+  "Maintenir une vitesse constante du début à la fin, sans accélérer ni ralentir.",
+  "Voix posée et professionnelle, cadence naturelle et ponctuation respectée.",
  )
  return [base + "(" + instruction + ") " for instruction in pacing]
 
@@ -809,6 +808,17 @@ def voice_min_tokens(word_count):
  if words <= 0:
   raise ValueError("Voice token budget requires at least one word.")
  return max(2, math.ceil(words * 1.3))
+
+def voice_min_tokens_for_attempt(word_count, attempt):
+ # Use different stop-head floors across six native takes: the former third
+ # prompt tended to be slightly slow while the others were rushed. The measured
+ # waveform gate remains strict; no candidate is time-stretched.
+ words = int(word_count)
+ index = int(attempt) - 1
+ multipliers = (1.82, 2.04, 1.13, 1.91, 2.00, 1.87)
+ if words <= 0 or index < 0 or index >= len(multipliers):
+  raise ValueError("Voice token schedule requires a positive word count and attempt 1–6.")
+ return max(2, math.ceil(words * multipliers[index]))
 
 def load_voxcpm_model():
  # Load the approved original French narrator once per render process.
@@ -918,7 +928,7 @@ def synthesize(text,target,chunks=None):
     attempt_seed=base_seed+attempt*17
     torch.manual_seed(attempt_seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(attempt_seed)
-    wav=model.generate(text=control+chunk,cfg_value=2.0,inference_timesteps=10,min_len=voice_min_tokens(words))
+    wav=model.generate(text=control+chunk,cfg_value=2.0,inference_timesteps=10,min_len=voice_min_tokens_for_attempt(words,attempt))
     samples=wav.detach().cpu().numpy() if hasattr(wav,"detach") else np.asarray(wav)
     samples=np.asarray(samples,dtype=np.float32).reshape(-1)
     if samples.size==0: raise RuntimeError("empty waveform")
