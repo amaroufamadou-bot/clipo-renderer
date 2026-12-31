@@ -67,6 +67,46 @@ def font_path(bold=False):
 @lru_cache(maxsize=64)
 def font(n,b=False):
     return ImageFont.truetype(str(font_path(b)),n*DRAW_SCALE)
+
+def d_text_width(value, size=24, bold=True):
+    """Measure text in logical scene pixels, independent of the 2x render scale."""
+    return font(size, bold).getlength(str(value or "")) / DRAW_SCALE
+
+
+def wrap_display_text(value, max_width, font_size=24, max_lines=2, bold=True):
+    """Wrap display copy by measured glyph width and ellipsize without clipping words."""
+    text_value = re.sub(r"\\s+", " ", str(value or "")).strip()
+    if not text_value:
+        return []
+    if max_width <= 0 or max_lines <= 0:
+        raise ValueError("max_width and max_lines must be positive")
+    words = text_value.split()
+    lines = []
+    current = ""
+    for word in words:
+        candidate = (current + " " + word).strip()
+        if d_text_width(candidate, font_size, bold) <= max_width:
+            current = candidate
+        elif current:
+            lines.append(current)
+            current = word
+        else:
+            # An individual token wider than the line is retained and clipped
+            # only by the explicit line-limit fallback below, never mid-token.
+            lines.append(word)
+            current = ""
+        if len(lines) == max_lines:
+            break
+    if current and len(lines) < max_lines:
+        lines.append(current)
+    consumed = " ".join(lines).split()
+    if len(consumed) < len(words):
+        last = lines[-1] if lines else ""
+        ellipsis = "…"
+        while last and d_text_width(last + ellipsis, font_size, bold) > max_width:
+            last = " ".join(last.split()[:-1])
+        lines[-1] = (last + ellipsis) if last else ellipsis
+    return lines
 def text(d,s,xy,n=24,color=INK,b=True):
     d.text(xy,s,font=font(n,b),fill=color)
 def rounded(d,xy,fill,outline=INK,r=16,w=3):
