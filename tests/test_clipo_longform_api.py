@@ -1,0 +1,37 @@
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ClipoLongformApiTests(unittest.TestCase):
+    def test_api_javascript_syntax(self):
+        result = subprocess.run(["node", "--check", "api/clipo-longform.js"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_longform_api_is_workspace_scoped_and_server_dispatched(self):
+        source = (ROOT / "api" / "clipo-longform.js").read_text(encoding="utf-8")
+        for marker in ("workspace_members", "projects?select=id", "CLIPO_GITHUB_TOKEN",
+                       "clipo-longform-render.yml", "script_text", "MAX_SCRIPT_BYTES",
+                       "450 || words > 1500", "Authorization: \"Bearer \" + githubToken"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
+
+    def test_runtime_auth_validation_and_dispatch(self):
+        result = subprocess.run(["node", "tests/clipo_longform_api_runtime.cjs"], cwd=ROOT,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("CLIPO_LONGFORM_API_RUNTIME_OK", result.stdout)
+
+    def test_workflow_only_uploads_private_review_artifacts(self):
+        workflow = (ROOT / ".github" / "workflows" / "clipo-longform-render.yml").read_text(encoding="utf-8")
+        for marker in ("workflow_dispatch", "script_text", "clipo_longform.py",
+                       "clipo-longform-private-review", "retention-days: 7",
+                       "No social platform is connected or published"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
