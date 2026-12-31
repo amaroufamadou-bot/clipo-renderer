@@ -40,6 +40,30 @@ class ClipoRenderApiTests(unittest.TestCase):
         self.assertIn('"Authorization":"Bearer "+data.session.access_token', source)
         self.assertIn("workspaceId:cloudWorkspace.id,projectId,brief:payload", source)
 
+    def test_music_transfer_is_workspace_scoped_and_server_signed(self):
+        source = (ROOT / "api" / "clipo-render.js").read_text(encoding="utf-8")
+        self.assertIn("/storage/v1/object/sign/media/", source)
+        self.assertIn("expiresIn: 7200", source)
+        self.assertIn("asset.storagePath", source)
+        self.assertIn("20 * 1024 * 1024", source)
+        self.assertIn("signedUrl.origin !== new URL(base).origin", source)
+        self.assertIn("brief.musicAsset.signedUrl", source)
+
+    def test_studio_passes_only_cloud_music_assets_to_render_api(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("selectedMusic.storagePath", source)
+        self.assertIn("musicAsset:selectedMusic?", source)
+        self.assertIn("selectedMusic.cloud", source)
+        self.assertIn("Réimporte-la dans la bibliothèque cloud", source)
+
+    def test_workflow_downloads_private_audio_without_redirects_and_caps_size(self):
+        source = (ROOT / ".github" / "workflows" / "clipo-studio-export-render.yml").read_text(encoding="utf-8")
+        self.assertIn("Download private Studio music asset", source)
+        self.assertIn("NoRedirect", source)
+        self.assertIn("endswith(\".supabase.co\")", source)
+        self.assertIn("20 * 1024 * 1024", source)
+        self.assertIn("CLIPO_MUSIC_PATH", source)
+
     def test_workflow_materializes_json_brief_before_renderer_validation(self):
         source = (ROOT / ".github" / "workflows" / "clipo-studio-export-render.yml").read_text(encoding="utf-8")
         self.assertIn("brief_json:", source)
