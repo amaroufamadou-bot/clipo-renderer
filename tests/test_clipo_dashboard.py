@@ -64,7 +64,7 @@ if (!validateCues([{start:0,end:3,text:"A"},{start:2,end:4,text:"B"}]).includes(
     def test_workspace_state_recovers_from_corrupt_or_partial_local_storage(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         start = html.index("function defaultWorkspaceState")
-        end = html.index("\\nlet storedWorkspace", start)
+        end = html.index("\nlet storedWorkspace", start)
         helpers = html[start:end]
         script = helpers + r'''
 const defaults = loadWorkspaceState("{");
@@ -83,13 +83,13 @@ if (valid.assets.length !== 1 || valid.notes !== "review" || !Array.isArray(vali
     def test_srt_serializer_emits_real_line_breaks(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         start = html.index("function stamp(")
-        end = html.index("\\nfunction exportSrt", start)
+        end = html.index("\nfunction exportSrt", start)
         helpers = html[start:end]
         script = helpers + r'''
 const srt = serializeSrt([{start:0.5,end:2,text:"Bonjour"},{start:2.1,end:4,text:"Suite"}]);
 if (srt.split(String.fromCharCode(10)).length !== 8) process.exit(1);
 if (!srt.includes("00:00:00,500 --> 00:00:02,000")) process.exit(2);
-if (srt.includes("\\\\n")) process.exit(3);
+if (srt.includes("\\n")) process.exit(3);
 '''
         with tempfile.TemporaryDirectory() as folder:
             script_path = Path(folder) / "srt-serializer-test.js"
