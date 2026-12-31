@@ -54,6 +54,13 @@ class VoicePacingTests(unittest.TestCase):
         self.assertEqual(len(set(prompts)), len(directions))
         self.assertTrue(all("exactement le même timbre" in p.lower() for p in prompts))
 
+    def test_render_workflow_installs_the_french_voxcpm2_runtime(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "render-video.yml").read_text(encoding="utf-8")
+        self.assertIn("pip install voxcpm soundfile", workflow)
+        self.assertIn("from voxcpm import VoxCPM", workflow)
+        self.assertNotIn("en_US-lessac-medium.onnx", workflow)
+        self.assertIn("Clipo Studio — QA candidate", workflow)
+
     def test_manual_render_workflow_exposes_bounded_music_gain(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "render-video.yml").read_text(encoding="utf-8")
         self.assertIn("CLIPO_MUSIC_GAIN: ${{ inputs.music_gain }}", workflow)
