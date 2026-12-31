@@ -17,6 +17,7 @@ class ClipoRenderBridgeTests(unittest.TestCase):
         self.assertEqual(len(payload["scenes"]), 3)
         self.assertIn("revenus réellement disponibles", payload["script"])
         self.assertEqual(payload["music_gain"], 0.018)
+        self.assertIn("Ton budget est un outil", payload["subtitles"])
         self.assertEqual(payload["scenes"][1]["transition"], "slide")
         self.assertTrue(payload["scenes"][2]["visualPrompt"])
 
