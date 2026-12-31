@@ -59,17 +59,18 @@ class VoicePacingTests(unittest.TestCase):
         self.assertFalse(scene_narration_pace_is_acceptable(segments, [])[0])
 
     def test_final_track_pace_includes_the_silent_end_card_hold(self):
-        self.assertTrue(narration_pace_with_hold_is_acceptable(126, 48.0, 1.5))
-        self.assertFalse(narration_pace_with_hold_is_acceptable(126, 55.0, 1.5))
+        self.assertTrue(narration_pace_with_hold_is_acceptable(126, 52.0, 1.5))
+        self.assertFalse(narration_pace_with_hold_is_acceptable(126, 61.0, 1.5))
         self.assertFalse(narration_pace_with_hold_is_acceptable(126, 40.0, 1.5))
         self.assertFalse(narration_pace_with_hold_is_acceptable(0, 48.0, 1.5))
 
     def test_native_narration_pace_gate_rejects_rushed_or_invalid_candidates(self):
-        self.assertTrue(narration_pace_is_acceptable(160))
+        self.assertTrue(narration_pace_is_acceptable(145))
         self.assertTrue(narration_pace_is_acceptable(135))
-        self.assertTrue(narration_pace_is_acceptable(175))
+        self.assertTrue(narration_pace_is_acceptable(150))
         self.assertFalse(narration_pace_is_acceptable(212.8))
-        self.assertFalse(narration_pace_is_acceptable(134.9))
+        self.assertFalse(narration_pace_is_acceptable(150.1))
+        self.assertFalse(narration_pace_is_acceptable(124.9))
         self.assertFalse(narration_pace_is_acceptable(float("nan")))
 
     def test_only_final_cta_hold_extends_the_single_master_waveform(self):
