@@ -309,7 +309,9 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
     metadata = {"title": title, "format": "long-form", "aspect_ratio": "16:9", "resolution": "1920x1080",
                 "duration_seconds": round(media["duration_seconds"], 3), "word_count": total_words,
                 "chapters": chapter_records, "scenes": len(scenes), "voice": "VoxCPM2 French; native speed; no time-stretch",
-                "voice_direction": voice_direction, "visual_style": visual_style,\n                "subtitle_cues": subtitle_cue_count, "chapters_file": chapters_file.name,\n                "contact_sheet": contact_sheet.name,
+                "voice_direction": voice_direction, "visual_style": visual_style,
+                "subtitle_cues": subtitle_cue_count, "chapters_file": chapters_file.name,
+                "contact_sheet": contact_sheet.name,
                 "voice_wpm_range": "125–150", "subtitles": "SRT burned in and delivered separately",
                 "music": "user-supplied licensed file" if music_path else "none", "upload_status": "NOT_UPLOADED",
                 "human_review_required": True, **media}
