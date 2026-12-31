@@ -1,5 +1,6 @@
 import math
 import unittest
+from pathlib import Path
 
 from render import (
     NATIVE_MAX_TOKEN_MULTIPLIER,
@@ -10,6 +11,11 @@ from render import (
 
 
 class NativeGenerationBudgetTests(unittest.TestCase):
+    def test_synthesis_passes_the_hard_ceiling_to_voxcpm(self):
+        source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
+        self.assertIn("max_len=max_native_tokens", source)
+        self.assertIn("MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE = 1", source)
+
     def test_hard_ceiling_is_bounded_to_one_and_a_half_minimum_floors(self):
         for words in (1, 20, 72, 172, 300):
             with self.subTest(words=words):
