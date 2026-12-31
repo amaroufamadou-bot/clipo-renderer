@@ -12,15 +12,6 @@ on:
         required: true
         default: true
         type: boolean
-  # Episode brief updates and cadence-renderer fixes trigger production.
-  push:
-    paths:
-      - "episodes/06-filet-securite-2027/brief.json"
-      - "episodes/resolutions-financieres-2027/brief.json"
-      - "episodes/rank-800000000-bruce-lee/brief.json"
-      - "render.py"
-      - ".github/workflows/wealth-factory-cloud.yml"
-      - "quality/wealth-factory-reference.json"
   issues:
     types: [opened]
 
@@ -31,7 +22,7 @@ permissions:
 
 concurrency:
   # Isolate each immutable commit so a stale runner cannot hold up the next verified render.
-  group: wealth-factory-cloud-production-${{ github.ref }}-${{ github.event_name == 'push' && (contains(github.event.head_commit.modified, 'episodes/resolutions-financieres-2027/brief.json') && 'resolutions' || (contains(github.event.head_commit.modified, 'episodes/rank-800000000-bruce-lee/brief.json') && 'ranked-arena' || 'filet')) || inputs.brief_path || 'issue' }}
+  group: wealth-factory-cloud-production-${{ github.ref }}-${{ github.event_name == 'issues' && 'issue' || inputs.brief_path || 'manual' }}
   # A newer explicitly requested episode supersedes an obsolete render still holding the runner.
   cancel-in-progress: true
 
@@ -48,8 +39,8 @@ jobs:
       - name: Validate brief and compile the only permitted render input
         id: approved
         env:
-          WF_BRIEF_PATH: ${{ github.event_name == 'push' && contains(github.event.head_commit.modified, 'episodes/resolutions-financieres-2027/brief.json') && 'episodes/resolutions-financieres-2027/brief.json' || (github.event_name == 'push' && contains(github.event.head_commit.modified, 'episodes/rank-800000000-bruce-lee/brief.json') && 'episodes/rank-800000000-bruce-lee/brief.json' || ((github.event_name == 'push' || github.event_name == 'issues') && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path)) }}
-          WF_INTERNAL_TEST: ${{ github.event_name == 'push' || github.event_name == 'issues' || inputs.internal_test }}
+          WF_BRIEF_PATH: ${{ github.event_name == 'issues' && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
+          WF_INTERNAL_TEST: ${{ github.event_name == 'issues' || inputs.internal_test }}
         run: |
           if [ "$WF_INTERNAL_TEST" = "true" ]; then
             python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved --internal-test
@@ -171,7 +162,7 @@ jobs:
       - name: Generate three branded thumbnail concepts for human review
         if: steps.production.outcome == 'success'
         env:
-          WF_BRIEF_PATH: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'resolutions-financieres-2027') && 'episodes/resolutions-financieres-2027/brief.json' || ((github.event_name == 'push' || github.event_name == 'issues') && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path) }}
+          WF_BRIEF_PATH: ${{ github.event_name == 'issues' && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
           WF_EPISODE_ID: ${{ steps.approved.outputs.episode_id }}
         run: |
           python - <<'PY'
@@ -218,7 +209,7 @@ jobs:
         if: steps.production.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-          WF_BRIEF_PATH: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'resolutions-financieres-2027') && 'episodes/resolutions-financieres-2027/brief.json' || ((github.event_name == 'push' || github.event_name == 'issues') && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path) }}
+          WF_BRIEF_PATH: ${{ github.event_name == 'issues' && 'episodes/06-filet-securite-2027/brief.json' || inputs.brief_path }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
           ARTIFACT_NAME: wealth-factory-${{ github.run_number }}-${{ github.run_attempt }}
@@ -279,7 +270,7 @@ jobs:
       - name: Report publication status
         if: always()
         env:
-          WF_INTERNAL_TEST: ${{ github.event_name == 'push' || inputs.internal_test }}
+          WF_INTERNAL_TEST: ${{ inputs.internal_test }}
         run: |
           {
             echo "## Wealth Factory cloud production"
