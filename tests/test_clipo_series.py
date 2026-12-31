@@ -2,6 +2,7 @@ import datetime as dt
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.clipo_series import (
     plan_series, export_ical, attach_episode_script, approve_episode_for_render, enqueue_render_job,
@@ -106,6 +107,31 @@ class ClipoSeriesPlannerTests(unittest.TestCase):
         self.assertEqual(approved["status"], "APPROVED_PRIVATE")
         with self.assertRaisesRegex(ValueError, "Only a rendered artifact"):
             review_render_job(self.db, "project-q", job["id"], "Responsable", True)
+
+    def test_worker_runs_approved_long_episode_and_stops_for_review(self):
+        episode_id = self._approved_episode()
+        job = enqueue_render_job(self.db, "project-q", episode_id, "worker-key-0001")
+        with tempfile.TemporaryDirectory() as output:
+            def fake_render(title, script_path, target, music, style, voice):
+                (target / "clipo-longform.mp4").write_bytes(b"verified-mp4")
+                return {"title": title, "duration_seconds": 240, "publication_status": "NOT_PUBLISHED"}
+            with patch("scripts.clipo_longform.render", side_effect=fake_render):
+                from scripts.clipo_series_worker import run_once
+                result = run_once(self.db, "worker-test", Path(output))
+        self.assertEqual(result["status"], "RENDERED_PENDING_REVIEW")
+        self.assertEqual(result["publication_status"], "NOT_PUBLISHED")
+        self.assertTrue(Path(result["artifact_path"]).is_file())
+        self.assertEqual(result["job"]["status"], "RENDERED_PENDING_REVIEW")
+
+    def test_worker_failure_is_requeued_with_bounded_attempts(self):
+        episode_id = self._approved_episode()
+        job = enqueue_render_job(self.db, "project-q", episode_id, "worker-fail-001", max_attempts=2)
+        with tempfile.TemporaryDirectory() as output:
+            with patch("scripts.clipo_longform.render", side_effect=RuntimeError("test renderer failure")):
+                from scripts.clipo_series_worker import run_once
+                result = run_once(self.db, "worker-test", Path(output))
+        self.assertEqual(result["status"], "QUEUED")
+        self.assertEqual(result["attempts"], 1)
 
     def test_render_queue_rejects_cross_project_claim_completion(self):
         episode_id = self._approved_episode()
