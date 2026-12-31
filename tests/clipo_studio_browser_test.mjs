@@ -114,6 +114,17 @@ try {
   assert.equal(state.audioMix.musicGain, 22);
   assert.equal(await page.locator("#musicPreview").evaluate(el => el.volume), 0.22);
 
+  const briefDownloadPromise = page.waitForEvent("download");
+  const musicDownloadPromise = page.waitForEvent("download");
+  await page.locator("#exportProject").click();
+  const [briefDownload, musicDownload] = await Promise.all([briefDownloadPromise, musicDownloadPromise]);
+  const exportedBrief = JSON.parse(await readFile(await briefDownload.path(), "utf8"));
+  assert.equal(exportedBrief.audioMix.musicAssetId, audioId);
+  assert.equal(exportedBrief.audioMix.musicGain, 22);
+  assert.equal(exportedBrief.musicAsset.name, "clipo-test-music.wav");
+  assert.equal(exportedBrief.scenes[0].visualPrompt, "Plan rapproché sur un carnet de budget, mouvement lent de caméra.");
+  assert.equal(musicDownload.suggestedFilename(), "clipo-test-music.wav");
+
   const srt = "1\n00:00:00,000 --> 00:00:01,000\nBonjour Clipo\n";
   await page.locator("#srtInput").setInputFiles({
     name: "clipo-test.srt", mimeType: "text/plain", buffer: Buffer.from(srt)
@@ -125,7 +136,7 @@ try {
   const file = await download.path();
   assert.equal(await readFile(file, "utf8"), srt);
 
-  console.log("CLIPO_BROWSER_E2E_OK: source research UI, 3 hook variants, brief save, scene edit/duplicate/delete, music preview/gain persistence, SRT import/export");
+  console.log("CLIPO_BROWSER_E2E_OK: source research UI, 3 hook variants, brief save, scene edit/duplicate/delete, music preview/gain persistence and full brief+audio export, SRT import/export");
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
