@@ -155,6 +155,14 @@ if (setAssetProject("clip-1","leo") || state.assets[0].project !== "ranked") pro
             result = subprocess.run(["node", str(script_path)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_asset_library_actions_use_safe_delegated_handlers(self):
+        html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-play-asset=', html)
+        self.assertIn('data-remove-asset=', html)
+        self.assertIn('document.addEventListener("click"', html)
+        self.assertNotIn('onclick="playAsset(', html)
+        self.assertNotIn('onclick="removeAsset(', html)
+
     def test_dashboard_javascript_passes_node_syntax_check(self):
         html = (Path(__file__).resolve().parents[1] / "demo" / "index.html").read_text(encoding="utf-8")
         scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
