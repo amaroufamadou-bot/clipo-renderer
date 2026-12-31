@@ -88,6 +88,20 @@ def resolve_music_gain():
  if not 0.0<=gain<=0.08: raise ValueError("CLIPO_MUSIC_GAIN must be between 0 and 0.08.")
  return gain
 
+def build_audio_mix_filter(voice_index, music_index, music_gain):
+ # Split the narration signal: one copy is mixed at unity, the other drives
+ # sidechain compression on the user-selected music bed.
+ gain = float(music_gain)
+ if not math.isfinite(gain) or not 0.0 <= gain <= 0.08:
+  raise ValueError("Music gain must be between 0 and 0.08.")
+ voice = f"[{int(voice_index)}:a]volume=0.70,pan=stereo|c0=c0|c1=c0[voice]"
+ split = "[voice]asplit=2[voice_mix][voice_sc]"
+ music = f"[{int(music_index)}:a]volume={gain:.4f}[music]"
+ duck = "[music][voice_sc]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=450[ducked]"
+ mix = "[voice_mix][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96[aout]"
+ return ";".join((voice, split, music, duck, mix))
+
+
 def parse_clipo_subtitle_override(source, max_duration):
  blocks=re.split(r"\n\s*\n",str(source or "").strip())
  cues=[]
@@ -1237,7 +1251,7 @@ def main():
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
  music_gain=resolve_music_gain()
- filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume={music_gain:.4f}[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96[aout]"
+ filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=24:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];"+build_audio_mix_filter(len(clips),len(clips)+1,music_gain)
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  voice_input=["-i",str(full_voice)]
