@@ -95,7 +95,7 @@ def attach_episode_script(db_path: Path, project_id: str, episode_id: str, scrip
                 raise ValueError("The durable series worker currently supports LONG episodes only.")
             from scripts.clipo_longform import parse_chapters
             chapters = parse_chapters(script)
-            words = sum(len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", chapter["text"])) for chapter in chapters)
+            words = sum(len(re.findall(r"\b[\wÀ-ÿ'-]+\b", chapter["text"])) for chapter in chapters)
             digest = hashlib.sha256(script.encode("utf-8")).hexdigest()
             conn.execute(
                 """UPDATE clipo_episodes SET script_text=?,script_sha256=?,review_status='PENDING',
