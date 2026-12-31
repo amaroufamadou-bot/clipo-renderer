@@ -8,11 +8,11 @@
   "character_style": "student-hustler",
   "visual_brightness": "bright-warm",
   "sources": [
-    "https://www.banque-france.fr/fr/aide-faq/%C3%89pargne?page=2",
-    "https://www.banque-france.fr/index.php/en/node/2483"
+    "https://www.banque-france.fr/fr/aide-faq/%C3%89pargne",
+    "https://www.banque-france.fr/fr/a-votre-service/particuliers/faire-face-difficultes-financieres-ou-dettes"
   ],
-  "sources_verified": true,
-  "research_notes": "Fixture de test uniquement : la Banque de France indique que l’épargne doit être adaptée aux revenus et dépenses régulières et ne pas mettre le budget dans le rouge ; elle décrit aussi l’accompagnement gratuit et confidentiel des Points conseil budget. Les montants 1 800 - 760 - 280 - 90 - 110 - 260 = 300 €, 6 x 10 € x 12 = 720 € et 360 / 12 = 30 € sont des calculs illustratifs, pas des moyennes officielles. Sources contrôlées pour le test ; une validation humaine reste requise avant toute publication réelle.",
+  "sources_verified": false,
+  "research_notes": "Les recommandations générales sont vérifiées dans les pages officielles Banque de France : calculer la capacité d’épargne à partir des revenus et dépenses régulières, ne pas épargner au point de mettre le budget dans le rouge, définir l’objectif et l’horizon, adapter le risque. Les Points conseil budget sont gratuits, confidentiels et accessibles sans condition. Les exemples chiffrés du script (1 800 €, 760 €, 280 €, etc.) sont fictifs et purement illustratifs, pas des moyennes statistiques. La validation humaine des sources avant publication reste requise.",
   "originality_angle": "Partir d’un budget fictif détaillé pour distinguer dépenses fixes, variables et occasionnelles ; montrer comment lisser une facture annuelle sans promettre une épargne automatique, puis orienter vers un Point conseil budget en cas de difficulté.",
-  "production_note": "Clipo 60/100 milestone validation: real 5–10 minute French 16:9 long-form render; keep as private QA artifact, no upload or publication."
+  "production_note": "Production réelle Wealth Factory — vidéo long format française 16:9. MP4 à conserver comme artefact privé pour contrôle éditorial ; aucune publication automatique par le workflow. Sujet : méthode réaliste pour reprendre le contrôle de son budget, avec exemples fictifs clairement signalés."
 }
