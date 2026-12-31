@@ -1,0 +1,145 @@
+name: Clipo — approved private YouTube upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: "GitHub Actions run ID that created the private Clipo review artifact"
+        required: true
+        type: string
+      artifact_name:
+        description: "Exact artifact name from the render run"
+        required: true
+        type: string
+      reviewer:
+        description: "Human reviewer name"
+        required: true
+        type: string
+      made_for_kids:
+        description: "Explicit YouTube audience classification"
+        required: true
+        type: boolean
+      contains_synthetic_media:
+        description: "Explicit synthetic-media disclosure classification"
+        required: true
+        type: boolean
+      confirm_review:
+        description: "I reviewed the complete MP4 and all rights/fact checks"
+        required: true
+        type: boolean
+      review_video:
+        description: "Video visuals and complete playback reviewed"
+        required: true
+        type: boolean
+      review_audio:
+        description: "Narration, audio levels and full playback reviewed"
+        required: true
+        type: boolean
+      review_subtitles:
+        description: "SRT/VTT subtitles and timing reviewed"
+        required: true
+        type: boolean
+      review_rights:
+        description: "All music, images and asset rights reviewed"
+        required: true
+        type: boolean
+      review_facts:
+        description: "All factual claims and source citations reviewed"
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  upload-private:
+    name: Validate human approval and upload as PRIVATE only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Clipo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install YouTube upload dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-youtube.txt
+
+      - name: Download the selected private review artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.artifact_run_id }}
+          path: downloaded
+
+      - name: Require explicit review confirmations
+        env:
+          CONFIRM_REVIEW: ${{ inputs.confirm_review }}
+          REVIEW_VIDEO: ${{ inputs.review_video }}
+          REVIEW_AUDIO: ${{ inputs.review_audio }}
+          REVIEW_SUBTITLES: ${{ inputs.review_subtitles }}
+          REVIEW_RIGHTS: ${{ inputs.review_rights }}
+          REVIEW_FACTS: ${{ inputs.review_facts }}
+        run: |
+          for key in CONFIRM_REVIEW REVIEW_VIDEO REVIEW_AUDIO REVIEW_SUBTITLES REVIEW_RIGHTS REVIEW_FACTS; do
+            if [ "${!key}" != "true" ]; then
+              echo "BLOCKED: every human review confirmation must be true."
+              exit 1
+            fi
+          done
+
+      - name: Set explicit YouTube disclosure fields
+        env:
+          MADE_FOR_KIDS: ${{ inputs.made_for_kids }}
+          CONTAINS_SYNTHETIC_MEDIA: ${{ inputs.contains_synthetic_media }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path("downloaded/metadata.json")
+          metadata = json.loads(path.read_text(encoding="utf-8"))
+          metadata["made_for_kids"] = os.environ["MADE_FOR_KIDS"].lower() == "true"
+          metadata["contains_synthetic_media"] = os.environ["CONTAINS_SYNTHETIC_MEDIA"].lower() == "true"
+          path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Prepare release package and run technical QA
+        run: |
+          python scripts/clipo_release.py prepare --video downloaded/clipo-longform.mp4 --subtitles downloaded/subtitles.srt --metadata downloaded/metadata.json --output releases/clipo-private-release
+
+      - name: Record explicit human approval
+        env:
+          REVIEWER: ${{ inputs.reviewer }}
+        run: |
+          python scripts/clipo_release.py approve --release-dir releases/clipo-private-release --reviewer "$REVIEWER" --confirmation I_REVIEWED_VIDEO_AUDIO_SUBTITLES_RIGHTS_AND_FACTS --review-video --review-audio --review-subtitles --review-rights --review-facts
+
+      - name: Upload to YouTube as PRIVATE only
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python scripts/clipo_release.py upload-youtube-private --release-dir releases/clipo-private-release
+
+      - name: Report private upload receipt
+        if: always()
+        run: |
+          echo "## Clipo YouTube release" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f releases/clipo-private-release/upload-receipt.json ]; then
+            cat releases/clipo-private-release/upload-receipt.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No upload receipt. The upload was blocked or failed; no public upload is attempted." >> "$GITHUB_STEP_SUMMARY"
+          fi
