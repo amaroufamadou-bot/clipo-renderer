@@ -69,6 +69,20 @@ def main() -> int:
     series.add_argument("--format", choices=("short", "long"), default="short")
     series.add_argument("--ics-output", type=Path)
 
+    attach_script = commands.add_parser("attach-series-script", help="Attach a validated 450–1500 word script to a LONG series episode.")
+    attach_script.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
+    attach_script.add_argument("--project-id", required=True)
+    attach_script.add_argument("--episode-id", required=True)
+    attach_script.add_argument("--script", required=True, type=Path)
+
+    run_worker = commands.add_parser("run-series-worker", help="Render one approved LONG series episode and stop at human review.")
+    run_worker.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
+    run_worker.add_argument("--worker-id", required=True)
+    run_worker.add_argument("--output-root", type=Path, default=Path("output/series"))
+    run_worker.add_argument("--lease-seconds", type=int, default=900)
+    run_worker.add_argument("--style", choices=("editorial", "illustration", "archive", "storytelling", "minimal"), default="editorial")
+    run_worker.add_argument("--voice-direction", choices=("documentary", "pedagogical", "dynamic", "neutral"), default="documentary")
+
     approve_episode = commands.add_parser("approve-series-episode", help="Human-approve one planned episode for rendering.")
     approve_episode.add_argument("--db", type=Path, default=Path("clipo-series.sqlite3"))
     approve_episode.add_argument("--project-id", required=True)
@@ -151,6 +165,12 @@ def main() -> int:
             if args.ics_output:
                 args.ics_output.parent.mkdir(parents=True, exist_ok=True)
                 args.ics_output.write_text(export_ical(result), encoding="utf-8")
+        elif args.command == "attach-series-script":
+            from scripts.clipo_series import attach_episode_script
+            result = attach_episode_script(args.db, args.project_id, args.episode_id, args.script.read_text(encoding="utf-8-sig"))
+        elif args.command == "run-series-worker":
+            from scripts.clipo_series_worker import run_once
+            result = run_once(args.db, args.worker_id, args.output_root, args.style, args.voice_direction, args.lease_seconds)
         elif args.command == "approve-series-episode":
             from scripts.clipo_series import approve_episode_for_render
             result = approve_episode_for_render(args.db, args.project_id, args.episode_id, args.reviewer)
