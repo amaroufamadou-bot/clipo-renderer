@@ -6,7 +6,7 @@ import wave
 from unittest.mock import patch
 from pathlib import Path
 
-from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, voice_direction_controls, voice_min_tokens, load_clipo_scene_plan, resolve_music_gain, parse_clipo_subtitle_override
+from render import split_continuous_voice, assemble_segment_wavs, narration_pace_is_acceptable, narration_pace_with_hold_is_acceptable, count_narration_words, build_narration_chunks, scene_narration_pace_is_acceptable, voice_direction_prompt, voice_direction_controls, voice_min_tokens, voice_min_tokens_for_attempt, load_clipo_scene_plan, resolve_music_gain, parse_clipo_subtitle_override
 
 
 class VoicePacingTests(unittest.TestCase):
@@ -74,7 +74,7 @@ class VoicePacingTests(unittest.TestCase):
         self.assertEqual(len(controls), 6)
         self.assertEqual(len(set(controls)), 6)
         self.assertTrue(all("même timbre" in prompt.lower() for prompt in controls))
-        self.assertTrue(all(any(token in prompt.lower() for token in ("135", "140", "cadence")) for prompt in controls))
+        self.assertTrue(all("cadence" in prompt.lower() for prompt in controls))
         self.assertTrue(all("ralentir légèrement" not in prompt.lower() and "parler lentement" not in prompt.lower() for prompt in controls))
 
     def test_voice_min_token_budget_targets_measured_native_pace(self):
@@ -83,7 +83,16 @@ class VoicePacingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             voice_min_tokens(0)
         source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
-        self.assertIn("min_len=voice_min_tokens(words)", source)
+        self.assertIn("min_len=voice_min_tokens_for_attempt(words,attempt)", source)
+
+    def test_voxcpm_attempts_use_adaptive_native_token_budgets(self):
+        self.assertEqual([voice_min_tokens_for_attempt(45, i) for i in range(1, 7)],
+                         [82, 92, 51, 86, 90, 85])
+        self.assertGreater(voice_min_tokens_for_attempt(100, 1), voice_min_tokens_for_attempt(45, 1))
+        with self.assertRaises(ValueError):
+            voice_min_tokens_for_attempt(45, 0)
+        with self.assertRaises(ValueError):
+            voice_min_tokens_for_attempt(0, 1)
 
     def test_unknown_voice_direction_fails_closed(self):
         with self.assertRaises(ValueError):
