@@ -1,0 +1,170 @@
+{
+  "episode_id": "resolutions-financieres-2027",
+  "title": "2027 : 5 résolutions financières pour reprendre le contrôle de ton argent",
+  "pillar": "personal-finance",
+  "domain": "finance",
+  "audience": "Jeunes adultes et débutants qui veulent mieux organiser leur argent, réduire le stress financier et construire des habitudes durables.",
+  "angle": "Remplacer les promesses vagues de nouvelle année par cinq habitudes financières concrètes, progressives et adaptables : faire son bilan, fixer un objectif réaliste, automatiser une épargne de précaution, reprendre le contrôle des dettes et apprendre avant d'investir.",
+  "hook": "En 2027, arrête de te promettre de devenir riche. Prends plutôt cinq résolutions qui peuvent réellement changer ta relation à l'argent.",
+  "cta": "Choisis une seule résolution et commence aujourd'hui. Abonne-toi à Wealth Factory pour construire ton avenir financier, étape par étape.",
+  "style": "explainer-2d",
+  "sources": [
+    {
+      "id": "mesquestionsdargent-resolutions-budget",
+      "title": "Comment mieux gérer son budget ? 7 conseils pratiques",
+      "publisher": "Mes questions d'argent — Banque de France / EDUCFI",
+      "url": "https://www.mesquestionsdargent.fr/budget/resolutions-gerer-son-budget-maitriser-ses-finances",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-31"
+    },
+    {
+      "id": "mesquestionsdargent-epargne-precaution",
+      "title": "Une épargne de précaution : pourquoi et comment faire ?",
+      "publisher": "Mes questions d'argent — Banque de France / EDUCFI",
+      "url": "https://www.mesquestionsdargent.fr/epargne-et-placements/epargne-de-precaution",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-31"
+    },
+    {
+      "id": "amf-diversification",
+      "title": "Placements : qu'est-ce qu'une diversification adéquate ?",
+      "publisher": "Autorité des marchés financiers",
+      "url": "https://www.amf-france.org/fr/espace-epargnants/actualites-mises-en-garde/placements-quest-ce-quune-diversification-adequate",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-31"
+    },
+    {
+      "id": "amf-objectif-epargne",
+      "title": "Définir son objectif d'épargne pour bien choisir son placement",
+      "publisher": "Autorité des marchés financiers",
+      "url": "https://www.amf-france.org/fr/espace-epargnants/savoir-bien-investir/cadrer-son-projet/definir-son-objectif",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2026-12-31"
+    }
+  ],
+  "claims": [
+    {
+      "id": "budget-bilan",
+      "type": "general",
+      "text": "Faire le point sur ses ressources et ses dépenses permet de construire un budget et de fixer des objectifs financiers réalistes.",
+      "source_ids": [
+        "mesquestionsdargent-resolutions-budget"
+      ]
+    },
+    {
+      "id": "objectifs-smart",
+      "type": "general",
+      "text": "Des objectifs financiers précis, mesurables, atteignables, réalistes et définis dans le temps aident à transformer une intention en plan d'action.",
+      "source_ids": [
+        "mesquestionsdargent-resolutions-budget"
+      ]
+    },
+    {
+      "id": "savings-habit",
+      "type": "general",
+      "text": "Une épargne de précaution aide à faire face aux imprévus ; des versements réguliers, même modestes, et l'automatisation peuvent faciliter sa constitution.",
+      "source_ids": [
+        "mesquestionsdargent-epargne-precaution",
+        "mesquestionsdargent-resolutions-budget"
+      ]
+    },
+    {
+      "id": "investing-horizon-risk",
+      "type": "general",
+      "text": "Un choix de placement doit tenir compte de l'objectif, de l'horizon de placement, de la situation financière et de la tolérance au risque ; la diversification répartit les risques sans les supprimer.",
+      "source_ids": [
+        "amf-diversification",
+        "amf-objectif-epargne"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "narration": "Première résolution : regarde enfin la réalité. Note tes revenus, tes charges fixes, tes dépenses variables et tes abonnements. Tu ne peux pas piloter ton argent si tu ne sais pas où il part.",
+      "claim_ids": [
+        "budget-bilan"
+      ]
+    },
+    {
+      "narration": "Deuxième résolution : choisis un objectif précis. Pas simplement « économiser davantage », mais une somme adaptée à tes moyens et une échéance réaliste. Un objectif clair devient beaucoup plus facile à suivre.",
+      "claim_ids": [
+        "objectifs-smart"
+      ]
+    },
+    {
+      "narration": "Troisième résolution : construis ton épargne de précaution. Commence avec un petit montant régulier, puis automatise le virement si ton budget le permet. Cette réserve sert d'abord à absorber les imprévus, pas à chercher le meilleur rendement.",
+      "claim_ids": [
+        "savings-habit"
+      ]
+    },
+    {
+      "narration": "Quatrième résolution : reprends le contrôle de tes dettes. Fais la liste des sommes dues, des mensualités et des coûts. Priorise un plan de remboursement soutenable, sans sacrifier tes dépenses essentielles.",
+      "claim_ids": [
+        "budget-bilan"
+      ]
+    },
+    {
+      "narration": "Cinquième résolution : forme-toi avant d'investir. Comprends ton objectif, la durée pendant laquelle tu peux laisser l'argent placé et les pertes que tu pourrais supporter. Diversifier peut répartir les risques, mais ne les fait jamais disparaître.",
+      "claim_ids": [
+        "investing-horizon-risk"
+      ]
+    },
+    {
+      "narration": "Le vrai secret de 2027 ? Ne tente pas de tout changer en une journée. Choisis une habitude, tiens-la, puis ajoute la suivante. Ta progression financière se construit dans la durée.",
+      "claim_ids": [
+        "objectifs-smart",
+        "savings-habit"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "Brief de production interne fondé sur les ressources officielles de Mes questions d'argent (Banque de France / EDUCFI) et de l'AMF, consultées le 31 décembre 2026. Vérification humaine mot à mot requise avant toute diffusion."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "Format explainer en cinq décisions concrètes pour une nouvelle année, avec un parcours allant du diagnostic budgétaire à l'éducation financière. À distinguer des épisodes précédents centrés sur le filet de sécurité et le coût des abonnements ; vérifier la chaîne publiée complète avant diffusion."
+  },
+  "asset_rights": [],
+  "rights_review": {
+    "status": "pending",
+    "note": "Rendu interne uniquement. Vérifier les droits commerciaux de chaque élément visuel, musical, typographique et sonore après génération, puis conserver les preuves avant diffusion."
+  },
+  "editorial_plan": {
+    "format": "EXPLAINER",
+    "viewer_promise": "Le spectateur repart avec cinq résolutions financières concrètes et progressives à adapter à sa situation pour mieux piloter son argent en 2027.",
+    "distinctive_value": "Au lieu d'une liste de promesses de richesse ou d'un budget universel, l'épisode suit une progression logique : mesurer, décider, protéger, assainir et comprendre. Chaque résolution correspond à une action immédiatement applicable, avec ses limites.",
+    "previous_video_comparison": "L'épisode précédent sur le filet de sécurité se concentrait sur la constitution d'une réserve pour les imprévus. Celui-ci élargit le sujet à cinq habitudes couvrant le budget, les objectifs, l'épargne, les dettes et la culture de l'investissement ; il ne reprend pas le même exemple ni la même structure en trois étapes.",
+    "visual_storytelling": "Créer un explainer 2D vertical animé, pas un diaporama. Garder la mascotte officielle Student Hustler HD et ses proportions ; utiliser les poses debout, pointage et présentation selon la narration. Palette navy, anthracite, blanc et orange doré, contrastée et lisible sur mobile. Mettre en scène un tableau de bord budgétaire qui se remplit, un objectif qui se transforme en jauge, une réserve qui se construit par virements, une pile de dettes qui s'organise, puis une balance horizon-risque et un portefeuille diversifié. Alternance de plans larges, moyens et gros plans, parallax, objets mobiles et graphiques construits étape par étape. Chaque changement de scène doit illustrer le passage parlé.",
+    "source_citation_plan": "Afficher « Source : Mes questions d'argent — Banque de France » sur les scènes budget et épargne, puis « Source : AMF » sur la scène investissement. Inclure les liens officiels des quatre ressources dans la description et dans le dossier de recherche.",
+    "financial_limits_and_risks": "Contenu éducatif général, pas un conseil financier personnalisé. Aucun objectif d'épargne n'est universel. Le remboursement des dettes doit rester soutenable au regard des dépenses essentielles. Les placements peuvent entraîner une perte en capital ; la diversification réduit certains risques sans les éliminer et ne garantit aucun rendement.",
+    "narrative_arc": [
+      "HOOK",
+      "CONTEXT",
+      "EXPLANATION",
+      "FIVE_RESOLUTIONS",
+      "RECAP",
+      "CTA"
+    ],
+    "retention_devices": [
+      "OPEN_LOOP",
+      "PROGRESS_RECAP",
+      "VISUAL_REVEAL",
+      "CONCRETE_EXAMPLE"
+    ],
+    "voice_and_audio": {
+      "language": "fr-FR",
+      "narrator_direction": "Voix française professionnelle, naturelle, énergique et chaleureuse. Débit régulier, articulation nette, respirations courtes et accentuation expressive des cinq résolutions. Conserver un timbre et une énergie homogènes sur toute la narration.",
+      "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action final.",
+      "continuous_narration_checked": false,
+      "silence_reviewed": false,
+      "music_sfx_rights_reviewed": false,
+      "human_review_required": true,
+      "subtitle_direction": "Sous-titres courts et lisibles, synchronisés sur la narration française réelle ; ne pas recouvrir la mascotte ni les informations importantes."
+    }
+  }
+}
