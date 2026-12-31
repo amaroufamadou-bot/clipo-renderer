@@ -139,7 +139,7 @@ jobs:
           if total <= 0:
               raise SystemExit("Downloaded music file is empty.")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write("CLIPO_MUSIC_PATH=" + str(target) + "\\n")
+              env.write("CLIPO_MUSIC_PATH=" + str(target) + "\n")
           print("Private workspace music asset downloaded:", target.name, total, "bytes")
           PY
 
