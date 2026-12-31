@@ -20,6 +20,18 @@ on:
         required: false
         default: "tests/clipo-longform-smoke.md"
         type: string
+      voice_direction:
+        description: "French narration delivery"
+        required: false
+        default: "documentary"
+        type: choice
+        options: [documentary, pedagogical, dynamic, neutral]
+      visual_style:
+        description: "Long-form editorial visual treatment"
+        required: false
+        default: "editorial"
+        type: choice
+        options: [editorial, illustration, archive, storytelling, minimal]
 
 permissions:
   contents: read
@@ -67,6 +79,8 @@ jobs:
           SCRIPT_TEXT: ${{ inputs.script_text || '' }}
           SCRIPT_PATH: ${{ inputs.script_path || 'tests/clipo-longform-smoke.md' }}
           VIDEO_TITLE: ${{ inputs.title || 'Comprendre le budget d’une petite entreprise' }}
+          VISUAL_STYLE: ${{ inputs.visual_style || 'editorial' }}
+          VOICE_DIRECTION: ${{ inputs.voice_direction || 'documentary' }}
         run: |
           mkdir -p output
           python - <<'PY'
@@ -91,16 +105,20 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               env.write("CLIPO_LONGFORM_SCRIPT=" + str(target) + "\n")
               env.write("CLIPO_LONGFORM_TITLE=" + title.replace("\n", " ") + "\n")
+              env.write("CLIPO_LONGFORM_STYLE=" + os.environ.get("VISUAL_STYLE", "editorial") + "\n")
+              env.write("CLIPO_LONGFORM_VOICE=" + os.environ.get("VOICE_DIRECTION", "documentary") + "\n")
           PY
 
       - name: Run Clipo long-form renderer
         env:
-          CLIPO_VOICE_DIRECTION: documentary
+          CLIPO_VOICE_DIRECTION: ${{ inputs.voice_direction || 'documentary' }}
         run: |
           python scripts/clipo_longform.py \
             --title "$CLIPO_LONGFORM_TITLE" \
             --script "$CLIPO_LONGFORM_SCRIPT" \
-            --output output/longform
+            --output output/longform \
+            --style "$CLIPO_LONGFORM_STYLE" \
+            --voice-direction "$CLIPO_LONGFORM_VOICE"
 
       - name: Upload private MP4 and QA artifacts
         uses: actions/upload-artifact@v4
