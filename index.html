@@ -64,7 +64,9 @@
      <div class="field"><label for="audience">Audience</label><input id="audience" placeholder="Ex. Débutants en finance"></div>
      <div class="field"><label for="voice">Direction de voix</label><select id="voice"><option>Voix française claire</option><option>Voix masculine posée</option><option>Voix féminine posée</option><option>Voix énergique</option><option>À définir</option></select></div>
      <div class="field"><label for="visual">Direction visuelle</label><select id="visual"><option>Motion design éditorial</option><option>Illustration 2D</option><option>Documentaire / archives</option><option>Storytelling animé</option><option>Minimaliste typographique</option></select></div>
-     <div class="field full"><label for="sources">Sources et références (une URL par ligne)</label><textarea id="sources" style="min-height:75px" placeholder="https://..."></textarea><span class="hint">Les sources sont conservées dans le brief. Leur vérification factuelle reste une étape humaine.</span></div>
+     <div class="field full"><label for="sources">Sources et références (une URL par ligne)</label><textarea id="sources" style="min-height:75px" placeholder="https://www.insee.fr/..."></textarea><div class="toolbar"><button class="btn small" type="button" id="researchSources">Analyser les sources</button><span class="hint">Jusqu'à 3 pages officielles en HTTPS. Aucun fait n'est validé automatiquement.</span></div><div id="researchStatus" class="hint" role="status">Aucune source analysée.</div><div id="researchResults" class="activity"></div></div>
+     <div class="field full"><label for="reviewedClaims">Affirmations factuelles vérifiées (une par ligne : URL | affirmation)</label><textarea id="reviewedClaims" style="min-height:105px" placeholder="https://www.insee.fr/... | Le chiffre exact relevé dans la publication officielle est ..."></textarea><span class="hint">Recopie uniquement des éléments soutenus par les extraits ci-dessus. Chaque affirmation doit citer l'URL exacte de sa source.</span></div>
+     <div class="field full"><div class="toolbar"><button class="btn" type="button" id="generateScript">Construire un premier script</button><span class="hint">Générateur déterministe, sans IA payante et sans invention de chiffres.</span></div><textarea id="scriptDraft" style="min-height:180px" placeholder="Le script vérifiable apparaîtra ici après validation des affirmations."></textarea><div id="scriptStatus" class="hint" role="status">En attente d'affirmations vérifiées.</div></div>
      <div class="field full"><label for="cta">Appel à l'action</label><input id="cta" placeholder="Abonne-toi pour la suite."></div>
      <div class="field full toolbar"><button class="btn primary" type="submit">Enregistrer le brief →</button><button class="btn" type="reset">Réinitialiser</button></div>
     </form></div>
@@ -150,7 +152,57 @@ function go(page){document.querySelectorAll(".page").forEach(x=>x.classList.add(
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 document.getElementById("menuBtn").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
-document.getElementById("briefForm").addEventListener("submit",e=>{e.preventDefault();const video={id:id(),title:document.getElementById("videoTitle").value.trim(),topic:document.getElementById("topic").value.trim(),format:document.getElementById("format").value,duration:Number(document.getElementById("duration").value),language:document.getElementById("language").value,audience:document.getElementById("audience").value,voice:document.getElementById("voice").value,visual:document.getElementById("visual").value,sources:document.getElementById("sources").value.split(/\n/).map(x=>x.trim()).filter(Boolean),cta:document.getElementById("cta").value,scenes:[{text:"Accroche et promesse",duration:5},{text:"Développement — idée principale",duration:15},{text:"Exemple et conclusion",duration:10}],createdAt:new Date().toISOString(),status:"Brief enregistré"};if(!state.projects.length)state.projects.push({id:id(),name:"Mon premier projet",position:"Créateur indépendant",updatedAt:new Date().toISOString()});video.projectId=state.projects[0].id;state.videos.unshift(video);state.activeVideo=video.id;save();document.getElementById("briefForm").reset();go("studio")});
+document.getElementById("briefForm").addEventListener("submit",e=>{e.preventDefault();let claims=[];try{claims=parseReviewedClaims()}catch(error){document.getElementById("scriptStatus").textContent=error.message;return}const beats=claims.length?buildScriptBeats(claims):[{text:"Accroche et promesse",duration:5},{text:"Développement — idée principale",duration:15},{text:"Exemple et conclusion",duration:10}];const video={id:id(),title:document.getElementById("videoTitle").value.trim(),topic:document.getElementById("topic").value.trim(),format:document.getElementById("format").value,duration:Number(document.getElementById("duration").value),language:document.getElementById("language").value,audience:document.getElementById("audience").value,voice:document.getElementById("voice").value,visual:document.getElementById("visual").value,sources:document.getElementById("sources").value.split(/\n/).map(x=>x.trim()).filter(Boolean),researchSnapshots:researchSnapshots,claims:claims,scriptDraft:document.getElementById("scriptDraft").value.trim(),cta:document.getElementById("cta").value,scenes:beats,createdAt:new Date().toISOString(),status:"Brief enregistré"};if(!state.projects.length)state.projects.push({id:id(),name:"Mon premier projet",position:"Créateur indépendant",updatedAt:new Date().toISOString()});video.projectId=state.projects[0].id;state.videos.unshift(video);state.activeVideo=video.id;save();document.getElementById("briefForm").reset();go("studio")});
+let researchSnapshots=[];
+function parseReviewedClaims(){
+ return document.getElementById("reviewedClaims").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map((line,index)=>{
+  const split=line.indexOf("|");if(split<1)throw new Error("Ligne "+(index+1)+" : utilise URL | affirmation vérifiée.");
+  const url=line.slice(0,split).trim(),text=line.slice(split+1).trim();
+  if(!text)throw new Error("Ligne "+(index+1)+" : affirmation manquante.");
+  if(!researchSnapshots.some(source=>source.url===url))throw new Error("Ligne "+(index+1)+" : analyse d'abord cette URL et utilise son URL finale exacte.");
+  const source=researchSnapshots.find(item=>item.url===url);
+  return {text,sourceUrl:url,sourceTitle:source.title,publisher:source.publisher};
+ });
+}
+function buildScriptBeats(claims){
+ const title=document.getElementById("videoTitle").value.trim(),topic=document.getElementById("topic").value.trim(),cta=document.getElementById("cta").value.trim();
+ const beats=[{text:"Accroche — "+title+" : qu'est-ce que les sources permettent réellement d'affirmer ?",duration:6},{text:"Contexte — "+topic,duration:8}];
+ claims.forEach(claim=>beats.push({text:claim.text+" (Source : "+claim.publisher+" — "+claim.sourceTitle+")",duration:Math.max(5,Math.round((claim.text.split(/\s+/).length/125)*60))}));
+ beats.push({text:"Conclusion — retenir les faits vérifiés, distinguer les limites et ne pas extrapoler au-delà des sources.",duration:7});
+ if(cta)beats.push({text:"Appel à l'action — "+cta,duration:5});
+ return beats;
+}
+document.getElementById("researchSources").addEventListener("click",async()=>{
+ const urls=[...new Set(document.getElementById("sources").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+ const status=document.getElementById("researchStatus"),root=document.getElementById("researchResults");
+ if(!urls.length){status.textContent="Ajoute au moins une URL HTTPS.";return}
+ if(urls.length>3){status.textContent="Limite : 3 sources par analyse.";return}
+ status.textContent="Récupération des pages…";root.replaceChildren();researchSnapshots=[];
+ try{
+  const response=await fetch("/api/research",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({urls})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Analyse impossible.");
+  researchSnapshots=data.sources||[];
+  researchSnapshots.forEach(source=>{
+   const card=document.createElement("div");card.className="activityrow";
+   const body=document.createElement("div");body.className="grow";
+   const title=document.createElement("strong");title.textContent=source.title||source.publisher||"Source";
+   const link=document.createElement("a");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.url;link.style.cssText="display:block;color:var(--blue);font-size:10px;overflow-wrap:anywhere";
+   const excerpt=document.createElement("small");excerpt.textContent=source.excerpt;excerpt.style.cssText="display:block;white-space:normal;line-height:1.5;margin-top:6px";
+   body.append(title,link,excerpt);card.append(body);root.append(card);
+  });
+  status.textContent=researchSnapshots.length+" source(s) récupérée(s). Extraits non fact-checkés : vérifie les pages originales.";
+ }catch(error){status.textContent="Échec : "+error.message}
+});
+document.getElementById("generateScript").addEventListener("click",()=>{
+ const status=document.getElementById("scriptStatus");
+ try{
+  const claims=parseReviewedClaims();if(!claims.length)throw new Error("Ajoute au moins une affirmation vérifiée liée à une URL analysée.");
+  const beats=buildScriptBeats(claims);
+  document.getElementById("scriptDraft").value=beats.map((beat,index)=>(index+1)+". "+beat.text).join("\n\n");
+  status.textContent="Brouillon construit à partir de "+claims.length+" affirmation(s) reliée(s) à une source. Relecture humaine obligatoire.";
+ }catch(error){status.textContent=error.message}
+});
+document.getElementById("briefForm").addEventListener("reset",()=>{researchSnapshots=[];document.getElementById("researchResults").replaceChildren();document.getElementById("researchStatus").textContent="Aucune source analysée.";document.getElementById("scriptStatus").textContent="En attente d'affirmations vérifiées."});
 function renderAll(){document.getElementById("statProjects").textContent=state.projects.length;document.getElementById("statDrafts").textContent=state.videos.length;document.getElementById("statAssets").textContent=state.assets.length;document.getElementById("statExports").textContent=state.exports;document.getElementById("workspaceName").value=state.workspaceName;renderRecent();renderProjects();renderCalendar();renderStudioSelect();renderAssets()}
 function renderRecent(){const root=document.getElementById("recent");const rows=[...state.videos.slice(0,5).map(v=>({title:v.title,meta:"Brief vidéo · "+v.format,icon:"✳"})),...state.assets.slice(0,3).map(a=>({title:a.name,meta:"Média importé",icon:"▧"}))];root.innerHTML=rows.length?rows.map(r=>'<div class="activityrow"><div class="fileicon">'+r.icon+'</div><div class="grow"><strong>'+esc(r.title)+'</strong><small>'+esc(r.meta)+'</small></div></div>').join(""):'<div class="empty">Aucune activité pour le moment. Crée ton premier brief vidéo.</div>'}
 function renderProjects(){const root=document.getElementById("projectRows");root.innerHTML=state.projects.length?state.projects.map(p=>'<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.position||"Créateur indépendant")+'</td><td>'+state.videos.filter(v=>v.projectId===p.id).length+'</td><td>'+new Date(p.updatedAt).toLocaleDateString("fr-FR")+'</td><td><span class="tag good">Actif</span></td></tr>').join(""):'<tr><td colspan="5" class="muted">Aucun projet créé. Utilise « Nouveau projet ».</td></tr>'}
@@ -227,6 +279,7 @@ function leaveCloud(){
  setCloudStatus("Mode local");
 }
 
+function parseBriefExtras(value){try{return JSON.parse(value||"{}")}catch{return {}}}
 async function activateCloud(user){
  cloudUser=user;
  document.getElementById("accountBtn").textContent="Mon compte";
@@ -270,7 +323,7 @@ async function activateCloud(user){
  state.projects=(projects||[]).map(p=>({id:p.id,name:p.name,position:p.description||"Créateur indépendant",updatedAt:p.updated_at}));
  state.videos=videos.map(v=>{
   const brief=briefs.find(b=>b.video_id===v.id);
-  return {id:v.id,title:v.title,topic:v.idea,projectId:v.project_id,format:v.format==="16:9"?"long":"short",duration:v.duration_seconds,language:v.language==="en"?"English":"Français",audience:brief?.audience||"",voice:brief?.voice||"",visual:brief?.style||"",sources:Array.isArray(brief?.sources)?brief.sources:[],cta:brief?.cta||"",scenes:scenes.filter(x=>x.video_id===v.id).map(x=>({text:x.title||x.narration,duration:Number(x.duration_seconds)})),createdAt:v.created_at,status:v.status};
+  return {id:v.id,title:v.title,topic:v.idea,projectId:v.project_id,format:v.format==="16:9"?"long":"short",duration:v.duration_seconds,language:v.language==="en"?"English":"Français",audience:brief?.audience||"",voice:brief?.voice||"",visual:brief?.style||"",sources:Array.isArray(brief?.sources)?brief.sources:[],cta:brief?.cta||"",researchSnapshots:parseBriefExtras(brief?.constraints_text).researchSnapshots||[],claims:parseBriefExtras(brief?.constraints_text).claims||[],scriptDraft:parseBriefExtras(brief?.constraints_text).scriptDraft||"",scenes:scenes.filter(x=>x.video_id===v.id).map(x=>({text:x.title||x.narration,duration:Number(x.duration_seconds)})),createdAt:v.created_at,status:v.status};
  });
  localStorage.setItem(KEY,JSON.stringify(state));renderAll();hideAuth();
 }
@@ -288,7 +341,7 @@ async function syncCloudState(){
    if(!v.projectId)continue;
    const {error:videoError}=await cloudClient.from("videos").upsert({id:v.id,project_id:v.projectId,title:v.title,idea:v.topic||"",status:"idea",platform:"tiktok",format:v.format==="long"?"16:9":"9:16",duration_seconds:Math.max(5,Math.min(3600,Number(v.duration)||45)),language:v.language==="English"?"en":"fr",created_by:cloudUser.id},{onConflict:"id"});
    if(videoError)throw videoError;
-   const {error:briefError}=await cloudClient.from("briefs").upsert({video_id:v.id,subject:v.topic||"",hook:v.title||"",audience:v.audience||"",platform:"tiktok",format:v.format==="long"?"16:9":"9:16",duration_seconds:Math.max(5,Math.min(3600,Number(v.duration)||45)),language:v.language==="English"?"en":"fr",style:v.visual||"documentaire dynamique",voice:v.voice||"voix française naturelle",cta:v.cta||"",sources:v.sources||[],constraints_text:""},{onConflict:"video_id"});
+   const {error:briefError}=await cloudClient.from("briefs").upsert({video_id:v.id,subject:v.topic||"",hook:v.title||"",audience:v.audience||"",platform:"tiktok",format:v.format==="long"?"16:9":"9:16",duration_seconds:Math.max(5,Math.min(3600,Number(v.duration)||45)),language:v.language==="English"?"en":"fr",style:v.visual||"documentaire dynamique",voice:v.voice||"voix française naturelle",cta:v.cta||"",sources:v.sources||[],constraints_text:JSON.stringify({researchSnapshots:v.researchSnapshots||[],claims:v.claims||[],scriptDraft:v.scriptDraft||""})},{onConflict:"video_id"});
    if(briefError)throw briefError;
    const {error:deleteError}=await cloudClient.from("scenes").delete().eq("video_id",v.id);
    if(deleteError)throw deleteError;
