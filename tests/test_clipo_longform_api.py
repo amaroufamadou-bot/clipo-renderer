@@ -14,7 +14,7 @@ class ClipoLongformApiTests(unittest.TestCase):
         source = (ROOT / "api" / "clipo-longform.js").read_text(encoding="utf-8")
         for marker in ("workspace_members", "projects?select=id", "CLIPO_GITHUB_TOKEN",
                        "clipo-longform-render.yml", "script_text", "MAX_SCRIPT_BYTES",
-                       "450 || words > 1500", "Authorization: \"Bearer \" + githubToken"):
+                       "words < 450 || words > 1500", "Authorization: \"Bearer \" + githubToken"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, source)
 
