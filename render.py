@@ -345,9 +345,10 @@ def fetch_licensed_video(phrase,folder,index,context=""):
  return None
 
 def make_explainer_card(path,text,index,total,title,kind):
- # Wealth Factory brand system: navy / cream / orange, with mint as a supporting accent.
- navy=(48,63,75); navy_light=(37,53,62); cream=(245,247,250)
- orange=(245,171,82); mint=(91,124,145); ink=(24,35,43)
+ # Source colors compensate for the final gamma grade so the rendered MP4,
+ # not merely the source still, matches the approved deep-navy benchmark.
+ navy=(19,31,45); navy_light=(14,24,36); cream=(248,248,245)
+ orange=(245,171,82); mint=(54,78,101); ink=(17,28,42)
  im=Image.new("RGB",(W,H),navy); d=ImageDraw.Draw(im,"RGBA")
  # Subtle architectural grid and layered panels give the vertical frame depth.
  for x in range(0,W,120):
@@ -402,46 +403,9 @@ def make_explainer_card(path,text,index,total,title,kind):
    d.rounded_rectangle((xx,970-hh,xx+42,970),radius=10,fill=orange if j==3 else mint)
   d.line((650,910,940,650),fill=cream,width=12)
   d.polygon([(940,650),(890,666),(926,705)],fill=cream)
- # Consistent mascot: warm face, swept dark quiff with orange lock, navy varsity jacket,
- # cream sleeves/collar, orange WF shield, freckles and cream high-tops.
- def mascot(cx,base,scale=1):
-  s=scale; head=52*s; top=base-310*s
-  skin=(222,166,128); hair=(35,27,31); jacket=(20,42,65)
-  # legs and branded high-top trainers
-  d.line((cx-28*s,base-92*s,cx-40*s,base-28*s),fill=jacket,width=max(8,int(23*s)))
-  d.line((cx+28*s,base-92*s,cx+40*s,base-28*s),fill=jacket,width=max(8,int(23*s)))
-  d.rounded_rectangle((cx-75*s,base-38*s,cx-22*s,base-2*s),radius=max(5,int(10*s)),fill=cream,outline=orange,width=max(2,int(3*s)))
-  d.rounded_rectangle((cx+20*s,base-38*s,cx+75*s,base-2*s),radius=max(5,int(10*s)),fill=cream,outline=orange,width=max(2,int(3*s)))
-  d.line((cx-73*s,base-7*s,cx-24*s,base-7*s),fill=orange,width=max(3,int(6*s)))
-  d.line((cx+22*s,base-7*s,cx+73*s,base-7*s),fill=orange,width=max(3,int(6*s)))
-  # torso and cream varsity sleeves
-  d.rounded_rectangle((cx-78*s,top+105*s,cx+78*s,base-82*s),radius=max(12,int(22*s)),fill=jacket,outline=orange,width=max(2,int(3*s)))
-  d.line((cx-58*s,top+125*s,cx-108*s,top+220*s),fill=cream,width=max(9,int(28*s)))
-  d.line((cx+58*s,top+125*s,cx+108*s,top+220*s),fill=cream,width=max(9,int(28*s)))
-  d.line((cx-108*s,top+220*s,cx-122*s,top+246*s),fill=skin,width=max(7,int(18*s)))
-  d.line((cx+108*s,top+220*s,cx+122*s,top+246*s),fill=skin,width=max(7,int(18*s)))
-  d.line((cx-78*s,top+110*s,cx+78*s,top+110*s),fill=cream,width=max(3,int(9*s)))
-  d.line((cx,top+116*s,cx,base-92*s),fill=orange,width=max(2,int(4*s)))
-  # Plain orange shield emblem; no repeated WF monogram.
-  d.polygon([(cx-27*s,top+155*s),(cx+27*s,top+155*s),(cx+24*s,top+202*s),(cx,top+222*s),(cx-24*s,top+202*s)],fill=orange)
-  d.ellipse((cx-8*s,top+171*s,cx+8*s,top+187*s),fill=cream)
-  # neck, ears and face
-  d.rectangle((cx-17*s,top+48*s,cx+17*s,top+112*s),fill=skin)
-  d.ellipse((cx-head-7*s,top+6*s,cx+head+7*s,top+6*s+2*head),fill=skin,outline=cream,width=max(1,int(2*s)))
-  # swept quiff and side curls
-  d.pieslice((cx-head-5*s,top-12*s,cx+head+5*s,top+head+32*s),180,360,fill=hair)
-  for ox,oy,rr in [(-38,-2,19),(-14,-18,22),(14,-15,21),(37,1,18),(-47,22,13)]:
-   d.ellipse((cx+(ox-rr)*s,top+(oy-rr)*s,cx+(ox+rr)*s,top+(oy+rr)*s),fill=hair)
-  d.polygon([(cx+3*s,top+5*s),(cx+27*s,top-5*s),(cx+39*s,top+13*s),(cx+20*s,top+20*s)],fill=orange)
-  # eyes, eyebrow notch, smile and three cheek freckles
-  d.ellipse((cx-24*s,top+52*s,cx-14*s,top+63*s),fill=ink)
-  d.ellipse((cx+14*s,top+52*s,cx+24*s,top+63*s),fill=ink)
-  d.line((cx-29*s,top+43*s,cx-13*s,top+40*s),fill=hair,width=max(1,int(4*s)))
-  d.line((cx+12*s,top+40*s,cx+25*s,top+43*s),fill=hair,width=max(1,int(4*s)))
-  d.arc((cx-15*s,top+67*s,cx+15*s,top+87*s),5,170,fill=(120,58,51),width=max(1,int(3*s)))
-  for ox,oy in [(-32,73),(-25,79),(-18,73)]:
-   d.ellipse((cx+(ox-2)*s,top+(oy-2)*s,cx+(ox+2)*s,top+(oy+2)*s),fill=orange)
- mascot(270,1310,1.05)
+ # The canonical Student Hustler HD pack is the only permitted mascot source.
+ # Rotate only between the three approved poses; never draw a procedural substitute.
+ draw_person(d,270,1310,1.05,orange,(index-1)%3)
  # Key takeaway card and recurring brand footer.
  label_match=re.search(r"\d+(?:[,.]\d+)?\s?(?:%|€|years?|euros?)?",text,re.I)
  label=label_match.group() if label_match else ("KEY TAKEAWAY" if kind!="HOOK" else "START HERE")
