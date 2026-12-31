@@ -1251,7 +1251,7 @@ def main():
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
  music_gain=resolve_music_gain()
- filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=24:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];"+build_audio_mix_filter(len(clips),len(clips)+1,music_gain)
+ filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];"+build_audio_mix_filter(len(clips),len(clips)+1,music_gain)
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  voice_input=["-i",str(full_voice)]
