@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,7 +64,9 @@ def main() -> int:
         print("0/3 — Preflight already completed by the calling workflow; not repeating it.", flush=True)
     else:
         print("0/3 — Checking complete local prerequisites…", flush=True)
+        phase_started = time.perf_counter()
         subprocess.run([sys.executable, "scripts/preflight.py", "--root", str(ROOT)], cwd=ROOT, check=True)
+        print(f"TIMING preflight_seconds={time.perf_counter() - phase_started:.2f}", flush=True)
     try:
         payload = json.loads(args.input.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -114,12 +117,18 @@ def main() -> int:
         print("1/3 — Unit tests already passed for this commit in CI; not repeating them in the render job.", flush=True)
     else:
         print("1/3 — Running renderer tests…", flush=True)
+        phase_started = time.perf_counter()
         subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"],
                        cwd=ROOT, check=True)
+        print(f"TIMING unit_tests_seconds={time.perf_counter() - phase_started:.2f}", flush=True)
     print("2/3 — Rendering locally…", flush=True)
+    render_started = time.perf_counter()
     subprocess.run([sys.executable, "render.py"], cwd=ROOT, env=env, check=True)
+    print(f"TIMING render_total_seconds={time.perf_counter() - render_started:.2f}", flush=True)
     print("3/3 — Running mandatory Wealth Factory QA…", flush=True)
+    qa_started = time.perf_counter()
     qa = subprocess.run([sys.executable, "scripts/verify_video.py"], cwd=ROOT, env=env, check=False)
+    print(f"TIMING qa_seconds={time.perf_counter() - qa_started:.2f}", flush=True)
     report_path = work / "verification-report.json"
     if not report_path.is_file():
         raise SystemExit("QA report missing. Output is NOT approved.")
