@@ -819,9 +819,7 @@ def synthesize(text,target,chunks=None):
   raise RuntimeError(f"Approved Benjamin voice reference must be 5–15 seconds and mono; got {reference_info.duration:.2f}s/{reference_info.channels} channels.")
  model=load_voxcpm_model()
  # Voice identity is conditioned on the approved Wealth Factory 309 reference WAV.
- # Keep one identical voice-direction prompt across every sentence; only the
- # deterministic native sampling seed varies when auditioning cadence.
- # Preserve the distinct native voice directions so retries actually vary the cadence prompt.
+ # Keep the same reference speaker across all chunks; vary only the deterministic native sampling seed.
  # Do not post-process or time-stretch any accepted waveform.
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
  sample_rate=int(model.tts_model.sample_rate)
@@ -832,8 +830,7 @@ def synthesize(text,target,chunks=None):
   for attempt in range(1,13):
    candidate=Path(target).with_name(Path(target).stem+f".chunk-{chunk_index:02d}-candidate-{attempt}.wav")
    try:
-    # Reuse the same deterministic seed and voice design for consistent identity
-    # across independently generated chunks.
+    # Reuse the same reference speaker across independently generated chunks.
     attempt_seed=base_seed+attempt*17
     torch.manual_seed(attempt_seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(attempt_seed)
@@ -845,7 +842,7 @@ def synthesize(text,target,chunks=None):
     duration=float(sf.info(str(candidate)).duration)
     if not math.isfinite(duration) or duration<=0: raise RuntimeError("invalid waveform duration")
     wpm=words*60.0/duration
-    print(f"VoxCPM2 chunk {chunk_index}/{len(chunks)}, take {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
+    print(f"VoxCPM2 chunk {chunk_index}/{len(chunks)}, take {attempt}/12: {wpm:.1f} WPM.",flush=True)
     if narration_pace_is_acceptable(wpm):
      distance=abs(wpm-137.0)
      if distance<best_distance:
