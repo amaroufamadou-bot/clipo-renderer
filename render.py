@@ -1041,7 +1041,7 @@ def assemble_crossfaded_master(paths,target,transition=0.0):
  else:
   joined="".join(f"[{index}:a]" for index in range(len(paths)))
   graph=f"{joined}concat=n={len(paths)}:v=0:a=1[aout]"
- run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",graph,"-map","[aout]","-ac","1","-c:a","pcm_s16le",str(target))
+ run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",graph,"-map","[aout]","-ac","1","-c:a","pcm_s16le",str(target)])
  with wave.open(str(target),"rb") as wav:
   duration=wav.getnframes()/wav.getframerate()
  if not math.isfinite(duration) or duration<=0:
