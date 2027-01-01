@@ -55,6 +55,8 @@ jobs:
 
       - name: Exercise authenticated Clipo long-form API
         run: node tests/clipo_longform_api_runtime.cjs
+      - name: Exercise authenticated Clipo render status and private MP4 API
+        run: node tests/clipo_render_status_api_runtime.cjs
 
       - name: Run renderer tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
