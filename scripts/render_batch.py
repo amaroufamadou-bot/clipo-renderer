@@ -177,8 +177,11 @@ def render_one(pair):
 
 def main():
     global BATCH
+    raw_batch = os.environ.get("BATCH_JSON", "").strip()
+    if not raw_batch:
+        raise SystemExit("BATCH_JSON est obligatoire : aucun lot implicite ne sera lancé.")
     try:
-        BATCH = json.loads(os.environ["BATCH_JSON"])
+        BATCH = json.loads(raw_batch)
     except Exception as exc:
         raise SystemExit(f"BATCH_JSON invalide: {exc}")
     if not isinstance(BATCH, list) or not 1 <= len(BATCH) <= MAX_BATCH:
