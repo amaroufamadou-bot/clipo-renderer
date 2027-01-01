@@ -10,10 +10,15 @@ const sentence = Array(30).fill("analyse").join(" ") + ".";
 const script = [1, 2, 3].map(n => "## Chapitre " + n + "\n" + Array(5).fill(sentence).join(" ")).join("\n\n");
 let dispatchBody = null;
 let githubCalls = 0;
+let uploadGrantCalls = 0;
 global.fetch = async (url, options = {}) => {
   if (String(url).endsWith("/auth/v1/user")) return { ok: true, json: async () => ({ id: "user-123" }) };
   if (String(url).includes("/workspace_members?")) return { ok: true, json: async () => [{ workspace_id: workspaceId }] };
   if (String(url).includes("/rest/v1/projects?")) return { ok: true, json: async () => [{ id: projectId }] };
+  if (String(url).includes("/storage/v1/object/upload/sign/artifacts/")) {
+    uploadGrantCalls++;
+    return { ok: true, json: async () => ({ token: "scoped-longform-upload-token" }), text: async () => "" };
+  }
   if (String(url).includes("/actions/workflows/clipo-longform-render.yml/dispatches")) {
     githubCalls++;
     dispatchBody = JSON.parse(options.body);
@@ -33,8 +38,12 @@ function response() {
   const valid = response();
   await handler({ method: "POST", headers: { host: "localhost:3000", origin: "http://localhost:3000", authorization: "Bearer user-session" },
     body: { workspaceId, projectId, title: "Budget et trésorerie", script, voiceDirection: "dynamic", visualStyle: "archive" } }, valid);
-  if (valid.code !== 202 || valid.body.accepted !== true || valid.body.wordCount !== 450) throw new Error("Valid long-form dispatch rejected: " + JSON.stringify(valid));
-  if (githubCalls !== 1 || dispatchBody.ref !== "clipo-saas-shell" || dispatchBody.inputs.title !== "Budget et trésorerie" ||
+  if (valid.code !== 202 || valid.body.accepted !== true || valid.body.wordCount !== 450 || !valid.body.jobId) throw new Error("Valid long-form dispatch rejected: " + JSON.stringify(valid));
+  if (uploadGrantCalls !== 1 || githubCalls !== 1 || dispatchBody.ref !== "clipo-saas-shell" ||
+      dispatchBody.inputs.clipo_job_id !== valid.body.jobId ||
+      dispatchBody.inputs.storage_token !== "scoped-longform-upload-token" ||
+      !dispatchBody.inputs.storage_path.includes("/" + valid.body.jobId + "/clipo-video.mp4") ||
+      dispatchBody.inputs.title !== "Budget et trésorerie" ||
       dispatchBody.inputs.script_text !== script || dispatchBody.inputs.script_path !== "" || dispatchBody.inputs.voice_direction !== "dynamic" || dispatchBody.inputs.visual_style !== "archive") throw new Error("Long-form dispatch payload is incorrect.");
   if (JSON.stringify(dispatchBody).includes("ghs_server_only_test")) throw new Error("GitHub token leaked into dispatch input.");
 
