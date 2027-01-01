@@ -41,6 +41,12 @@ jobs:
           fi
       - name: Audit core renderer dependencies
         run: pip-audit --ignore-vuln CVE-2026-137940 -r requirements.txt
+      - name: Confirm the renderer does not invoke vulnerable datasets or reference-filesystem APIs
+        run: |
+          if grep -R -n -E 'ReferenceFileSystem|filesystem\\(["\\x27]reference|load_dataset\\(|load_from_disk\\(' render.py motion_scene.py scripts wealth_factory; then
+            echo "A vulnerable optional TTS dependency API is now referenced by project code; review and block before production." >&2
+            exit 1
+          fi
       - name: Audit VoxCPM transitive dependencies (upstream constraints)
         continue-on-error: true
         run: |
