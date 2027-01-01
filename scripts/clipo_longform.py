@@ -13,11 +13,11 @@ import sys
 import textwrap
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageEnhance
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from render import synthesize, count_narration_words, font_path  # noqa: E402
+from render import synthesize, count_narration_words, font_path, fetch_licensed_photo, PHOTO_CACHE, PHOTO_USED  # noqa: E402
 
 WIDTH, HEIGHT, FPS = 1920, 1080, 30
 MIN_WORDS, MAX_WORDS = 450, 1500
@@ -111,7 +111,8 @@ def stamp(seconds: float) -> str:
 
 
 def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total: int,
-              visual_style: str = "editorial") -> None:
+              visual_style: str = "editorial", photo_path: Path | None = None,
+              brand_name: str = "CLIPO") -> None:
     themes = {
         "editorial": ("#0d1626", "#1f2d3e", (64, 190, 176, 255), (235, 190, 110, 255), (247, 249, 252, 255), (220, 228, 238, 255)),
         "illustration": ("#101a32", "#293f66", (118, 183, 255, 255), (255, 184, 116, 255), (250, 251, 255, 255), (224, 233, 249, 255)),
@@ -122,8 +123,15 @@ def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total
     if visual_style not in themes:
         raise ValueError("Unsupported long-form visual style: " + visual_style)
     black, white, accent, highlight, foreground, body = themes[visual_style]
-    gradient = Image.linear_gradient("L").resize((WIDTH, HEIGHT))
-    image = ImageOps.colorize(gradient, black=black, white=white).convert("RGB")
+    if photo_path and photo_path.is_file():
+        photo = ImageOps.fit(Image.open(photo_path).convert("RGB"), (WIDTH, HEIGHT),
+                             method=Image.Resampling.LANCZOS, centering=(0.5, 0.45))
+        photo = ImageEnhance.Color(photo).enhance(1.08)
+        photo = ImageEnhance.Contrast(photo).enhance(1.12)
+        image = Image.blend(photo, Image.new("RGB", (WIDTH, HEIGHT), black), 0.48)
+    else:
+        gradient = Image.linear_gradient("L").resize((WIDTH, HEIGHT))
+        image = ImageOps.colorize(gradient, black=black, white=white).convert("RGB")
     draw = ImageDraw.Draw(image, "RGBA")
     outline = (*accent[:3], 70)
     draw.rounded_rectangle((110, 100, WIDTH - 110, HEIGHT - 100), radius=42, outline=outline, width=3)
@@ -133,7 +141,7 @@ def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total
     regular = ImageFont.truetype(str(font_path(False)), 42)
     bold = ImageFont.truetype(str(font_path(True)), 66)
     small = ImageFont.truetype(str(font_path(True)), 28)
-    draw.text((220, 205), "CLIPO  /  LONG-FORM", font=small, fill=accent)
+    draw.text((220, 205), brand_name[:24].upper() + "  /  LONG-FORM", font=small, fill=accent)
     draw.text((220, 275), title[:70], font=bold, fill=foreground)
     draw.text((220, 395), chapter[:90], font=small, fill=highlight)
     excerpt = textwrap.wrap(text, width=52)[:5]
