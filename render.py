@@ -982,9 +982,16 @@ def synthesize_elevenlabs_segment(text,target,character_id,sample_rate,cast_mani
  all_ids=[cast_manifest["characters"][key]["voice_identity"].get("voice_id") for key in ("naya","max","monsieur_frais","elias")]
  if len(all_ids)!=len(set(all_ids)) or voice_id not in all_ids:
   raise RuntimeError("Character voice registry has a duplicate or cross-character voice ID.")
- api_key=os.environ.get("ELEVENLABS_API_KEY","").strip()
+ secret_by_character={
+  "naya":"ELEVENLABS_API_KEY_NAYA_MAX",
+  "max":"ELEVENLABS_API_KEY_NAYA_MAX",
+  "monsieur_frais":"ELEVENLABS_API_KEY_MONSIEUR_FRAIS",
+  "elias":"ELEVENLABS_API_KEY_ELIAS",
+ }
+ secret_name=secret_by_character[character_id]
+ api_key=os.environ.get(secret_name,"").strip()
  if not api_key:
-  raise RuntimeError("ELEVENLABS_API_KEY is not configured in the GitHub Actions secret store; secondary dialogue is blocked.")
+  raise RuntimeError(f"{secret_name} is not configured in GitHub Actions secrets; {character_id} dialogue is blocked. No generic voice fallback is allowed.")
  if not isinstance(text,str) or not text.strip():
   raise ValueError("Secondary dialogue text cannot be empty.")
  import tempfile
