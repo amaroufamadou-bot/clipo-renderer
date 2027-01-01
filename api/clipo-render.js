@@ -76,9 +76,10 @@ module.exports = async function handler(req, res) {
     const base = supabaseUrl.replace(/\/$/, "");
     const users = await supabaseRequest(base + "/auth/v1/user", publishableKey, accessToken);
     if (!users || !users.id) return send(res, 401, { error: "Session Supabase invalide." });
-    const membershipUrl = base + "/rest/v1/workspace_members?select=workspace_id&user_id=eq." + encodeURIComponent(users.id) + "&workspace_id=eq." + encodeURIComponent(workspaceId);
+    const membershipUrl = base + "/rest/v1/workspace_members?select=workspace_id,role&user_id=eq." + encodeURIComponent(users.id) + "&workspace_id=eq." + encodeURIComponent(workspaceId);
     const memberships = await supabaseRequest(membershipUrl, publishableKey, accessToken);
     if (!Array.isArray(memberships) || !memberships.length) return send(res, 403, { error: "Tu n'es pas membre de cet espace de travail." });
+    if (!["owner", "admin", "editor"].includes(memberships[0].role)) return send(res, 403, { error: "Le lancement des rendus est réservé aux rôles propriétaire, administrateur et éditeur de cet espace." });
     const projectUrl = base + "/rest/v1/projects?select=id&workspace_id=eq." + encodeURIComponent(workspaceId) + "&id=eq." + encodeURIComponent(projectId);
     const projects = await supabaseRequest(projectUrl, publishableKey, accessToken);
     if (!Array.isArray(projects) || !projects.length) return send(res, 404, { error: "Projet introuvable dans cet espace de travail." });
