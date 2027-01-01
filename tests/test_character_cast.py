@@ -18,6 +18,15 @@ class CharacterCastTests(unittest.TestCase):
     def test_test_characters_cannot_enter_production(self):
         with self.assertRaises(ValueError):
             validate_dialogue(self.data,[{"character_id":"naya","text":"Bonjour"}])
+
+    def test_each_secondary_character_resolves_to_its_own_voice_in_test_mode(self):
+        expected={"naya":"2mKBTbY0l488i1XZBHuM","max":"IcwCKufwWtWEBFbnNWbF",
+                  "monsieur_frais":"33ritDQDbehrbmfcJgxF","elias":"MLSP9AmMu35LPluu0Mpu"}
+        for character_id,voice_id in expected.items():
+            with self.subTest(character=character_id):
+                resolved=validate_dialogue(self.data,[{"character_id":character_id,"text":"Une phrase de test."}],allow_test=True)
+                self.assertEqual(resolved[0]["character_id"],character_id)
+                self.assertEqual(resolved[0]["voice_id"],voice_id)
     def test_student_hustler_dialogue_resolves_only_to_benjamin(self):
         resolved=validate_dialogue(self.data,[{"character_id":"student_hustler","text":"Bonjour"}])
         self.assertEqual(resolved[0]["character_id"],"student_hustler")
