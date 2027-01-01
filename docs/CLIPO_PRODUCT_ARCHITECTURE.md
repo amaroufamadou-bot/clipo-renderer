@@ -1,7 +1,7 @@
 # Clipo — product architecture and nomenclature
 
 Version: 0.2.0-alpha  
-Status: cloud workspace foundation implemented on `clipo-saas-shell`; CI passes and latest Vercel preview is READY; authenticated end-to-end browser verification remains pending.
+Status: cloud workspace and authenticated Short/Long render orchestration are implemented on `clipo-saas-shell`; CI is being revalidated after workspace-scoped job tracking and concurrency changes. The inspected Preview has Supabase configured but is missing `CLIPO_GITHUB_TOKEN`, so cloud rendering is disabled until the secret is added and real MP4 end-to-end checks pass. This branch is not production-promoted.
 
 ## 1. Product definition
 
@@ -16,7 +16,7 @@ Clipo is a product in its own right. Wealth Factory, Ranked Arena and Léo & Mia
 | Overview | Vue d'ensemble | Workspace activity and entry points | Live counters and recent activity; cloud-backed projects when signed in |
 | Creation | Créer une vidéo | Capture a structured production brief | Validated form; brief and scene data sync to the authenticated workspace |
 | Studio | Studio de montage | Scene ordering, preview and subtitle handling | Editable scene narration, duration (1–180 s), visual intent, transition, duplicate/delete/reorder; SRT/VTT import/export; private short-form MP4 workflow with workspace-scoped music transfer; separate 16:9 long-form workflow (3–10 min) with native French narration and burned-in subtitles. Long-form custom music and true multitrack timeline remain unsupported. |
-| Projects | Projets & séries | Organize channels, brands and recurring formats | Local project records |
+| Projects | Projets & séries | Organize channels, brands and recurring formats | Cloud-backed project records when signed in; local fallback otherwise |
 | Library | Bibliothèque média | Store and inspect user media | Private workspace bucket upload and signed preview when connected; IndexedDB fallback locally |
 | Calendar | Calendrier éditorial | Plan content ideas | Local calendar records |
 | Distribution | Publication | Prepare channel delivery and approval | Release checklist only; no live platform connection |
