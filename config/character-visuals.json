@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "project": "Wealth Factory",
+  "visual_policy": "Only the approved Student Hustler HD assets are production-authorized. Secondary characters stay test-only until their original user-approved visual references are available and validated.",
+  "production_main_character": "Student Hustler",
+  "characters": {
+    "Student Hustler": {
+      "role": "main_hero",
+      "production_enabled": true,
+      "visual_status": "approved_hd_pose_pack",
+      "asset_root": "assets",
+      "required_pose_assets": [
+        "student-hustler-standing-hd.webp",
+        "student-hustler-pointing-hd.webp",
+        "student-hustler-presenting-hd.webp"
+      ],
+      "head_rig_asset": null,
+      "facial_expression_assets": [],
+      "lip_sync": "not_implemented",
+      "animation": "pose_selection_plus_subtle_vertical_bob_and_camera_motion",
+      "constraints": [
+        "Preserve official face, hair, proportions and black Wealth Factory hoodie",
+        "Use only approved HD pack; do not substitute the chibi reference sheets"
+      ]
+    },
+    "Naya": {
+      "role": "analyst",
+      "production_enabled": false,
+      "visual_status": "awaiting_original_reference_asset",
+      "head_rig_asset": null,
+      "pose_assets": [],
+      "facial_expression_assets": [],
+      "lip_sync": "not_implemented"
+    },
+    "Max": {
+      "role": "relatable_spender",
+      "production_enabled": false,
+      "visual_status": "awaiting_original_reference_asset",
+      "head_rig_asset": null,
+      "pose_assets": [],
+      "facial_expression_assets": [],
+      "lip_sync": "not_implemented"
+    },
+    "Monsieur Frais": {
+      "role": "antagonist_hidden_fees",
+      "production_enabled": false,
+      "visual_status": "awaiting_original_reference_asset",
+      "head_rig_asset": null,
+      "pose_assets": [],
+      "facial_expression_assets": [],
+      "lip_sync": "not_implemented"
+    },
+    "Elias": {
+      "role": "investor_educator",
+      "production_enabled": false,
+      "visual_status": "awaiting_original_reference_asset",
+      "head_rig_asset": null,
+      "pose_assets": [],
+      "facial_expression_assets": [],
+      "lip_sync": "not_implemented"
+    }
+  },
+  "animation_qa": {
+    "check_image_decode": true,
+    "check_alpha_channel": true,
+    "check_nonempty_alpha_bounds": true,
+    "min_width": 900,
+    "min_height": 900,
+    "check_pose_file_presence": true,
+    "check_duplicate_pose_hashes": true,
+    "check_character_production_gates": true,
+    "note": "These checks validate asset integrity and routing. They cannot certify identity fidelity, expression quality, lip-sync, or story relevance; those require visual review."
+  }
+}
