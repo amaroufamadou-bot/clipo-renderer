@@ -206,6 +206,14 @@ if (denied.code !== 405) process.exit(3);
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.html)
 
+    def test_mobile_navigation_dock_has_primary_destinations_and_accessible_label(self):
+        for marker in ('class="mobileDock"', 'aria-label="Navigation principale"',
+                       'data-go="overview"', 'data-go="create"',
+                       'data-go="studio"', 'data-go="library"',
+                       'mobileDock button.active', 'padding-bottom:100px'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
     def test_visual_refresh_preserves_existing_application_entry_points(self):
         for marker in ('id="page-overview"', 'id="page-create"',
                        'id="page-studio"', 'id="page-projects"',
