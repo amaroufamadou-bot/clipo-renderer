@@ -61,10 +61,11 @@ function supabase(url) {
   await handler(request(), queued);
   assert.equal(queued.code, 200);
   assert.equal(queued.body.status, "queued");
+  assert.equal(queued.body.runId, 98765);
 
   githubRun.status = "in_progress";
   const running = makeRes();
-  await handler(request(), running);
+  await handler(request("short", "98765"), running);
   assert.equal(running.body.status, "rendering");
   assert.equal(running.body.runId, 98765);
 
