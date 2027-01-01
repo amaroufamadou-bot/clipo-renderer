@@ -9,13 +9,15 @@ Clipo is a French-first faceless-video production workspace. A creator moves one
 
 Clipo is a product in its own right. Wealth Factory, Ranked Arena and Léo & Mia are independent content projects that may use Clipo's production engine; their brands, characters, scripts, voices and assets must never be merged.
 
+The current storyboard editor also includes a session-scoped undo/redo history for scene snapshots. History resets when switching videos and is not yet persisted across reloads; this is not a multitrack timeline.
+
 ## 2. Information architecture
 
 | Area | Screen | Responsibility | Current alpha capability |
 |---|---|---|---|
 | Overview | Vue d'ensemble | Workspace activity and entry points | Live counters and recent activity; cloud-backed projects when signed in |
 | Creation | Créer une vidéo | Capture a structured production brief | Validated form; brief and scene data sync to the authenticated workspace |
-| Studio | Studio de montage | Scene ordering, preview and subtitle handling | Editable scene narration, duration (1–180 s), visual intent, transition, duplicate/delete/reorder; SRT/VTT import/export; private short-form MP4 workflow with workspace-scoped music transfer; separate 16:9 long-form workflow (3–10 min) with native French narration and burned-in subtitles. Long-form custom music and true multitrack timeline remain unsupported. |
+| Studio | Studio de montage | Scene ordering, preview and subtitle handling | Editable scene narration, duration (1–180 s), visual intent, transition, duplicate/delete/reorder; session-scoped undo/redo (50 snapshots per video, keyboard shortcuts); SRT/VTT import/export; private short-form MP4 workflow with workspace-scoped music transfer; separate 16:9 long-form workflow (3–10 min) with native French narration and burned-in subtitles. Long-form custom music and true multitrack timeline remain unsupported. |
 | Projects | Projets & séries | Organize channels, brands and recurring formats | Cloud-backed project records when signed in; local fallback otherwise |
 | Library | Bibliothèque média | Store and inspect user media | Private workspace bucket upload and signed preview when connected; IndexedDB fallback locally |
 | Calendar | Calendrier éditorial | Plan content ideas | Local calendar records |
