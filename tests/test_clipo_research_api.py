@@ -14,6 +14,10 @@ class ClipoResearchApiTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_source_retrieval_and_rejections(self):
+        source = (ROOT / "api" / "research.js").read_text(encoding="utf-8")
+        for marker in ("workspace_members", "readLimited(response, MAX_BYTES)", "MAX_BYTES = 2 * 1024 * 1024"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
         script = r"""
 const assert = require('node:assert/strict');
 const handler = require('./api/research.js');
@@ -92,7 +96,8 @@ function response() {
             'id="researchSources"', 'id="researchResults"',
             'id="reviewedClaims"', 'id="generateScript"',
             'fetch("/api/research"', "parseReviewedClaims", "scriptDraft",
-            'constraints_text:JSON.stringify',
+            'constraints_text:JSON.stringify', 'workspaceId:cloudWorkspace.id',
+            'Authorization:"Bearer "+accessToken',
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html)
