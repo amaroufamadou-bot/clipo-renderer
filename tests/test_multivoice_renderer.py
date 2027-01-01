@@ -13,13 +13,13 @@ CAST = json.loads((ROOT / "config/character-cast.json").read_text(encoding="utf-
 
 class MultiVoiceRendererTests(unittest.TestCase):
     def test_student_hustler_cannot_be_routed_to_elevenlabs(self):
-        with patch.dict(os.environ, {"ELEVENLABS_API_KEY": "test-key"}):
+        with patch.dict(os.environ, {"ELEVENLABS_API_KEY_NAYA_MAX": "test-key"}):
             with self.assertRaisesRegex(ValueError, "Secondary TTS cannot synthesize"):
                 synthesize_elevenlabs_segment("Bonjour", "/tmp/not-used.wav", "student_hustler", 24000, CAST)
 
     def test_missing_api_key_fails_closed_before_network_or_charge(self):
         with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaisesRegex(RuntimeError, "ELEVENLABS_API_KEY is not configured"):
+            with self.assertRaisesRegex(RuntimeError, "ELEVENLABS_API_KEY_NAYA_MAX is not configured"):
                 synthesize_elevenlabs_segment("Bonjour", "/tmp/not-used.wav", "naya", 24000, CAST)
 
     def test_all_secondary_voice_ids_are_unique_and_reserved(self):
