@@ -20,7 +20,8 @@ class CharacterVisualReferenceTests(unittest.TestCase):
         data = validate(ROOT)
         self.assertFalse(data["production_policy"]["secondary_characters_enabled"])
         for character in data["characters"].values():
-            self.assertTrue(character["visual"]["approval_required"])
+            self.assertFalse(character["visual"]["approval_required"])
+            self.assertFalse(character["visual"]["production_ready"])
 
     def test_voice_mismatch_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
