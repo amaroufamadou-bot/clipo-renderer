@@ -39,6 +39,8 @@ def validate(root: Path) -> dict:
         expected_paths = (f"assets/characters/{key}/reference-sheet.jpg", f"assets/characters/{key}/expressions.jpg")
         if (paths.get("character_sheet"), paths.get("expression_sheet")) != expected_paths:
             raise ValueError(f"Local asset mapping mismatch for {key}")
+        if voice.get("voice_id") != voice_id or cast_entry["voice_identity"].get("voice_id") != voice_id:
+            raise ValueError(f"Voice-to-character binding mismatch for {key}")
         for relative in expected_paths:
             path = (root / relative).resolve()
             try:
@@ -52,8 +54,6 @@ def validate(root: Path) -> dict:
             with Image.open(path) as image:
                 if image.format != "JPEG" or image.width < 512 or image.height < 512:
                     raise ValueError(f"Image is not a valid high-resolution JPEG: {relative} ({image.format} {image.size})")
-        if voice.get("voice_id") != voice_id or cast_entry["voice_identity"].get("voice_id") != voice_id:
-            raise ValueError(f"Voice-to-character binding mismatch for {key}")
         if visual.get("approval_required") is not False or visual.get("production_ready") is not False:
             raise ValueError(f"{key} must be marked integrated as a reference but not production-ready")
         if cast_entry.get("production_enabled") is not False:
