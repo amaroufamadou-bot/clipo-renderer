@@ -41,7 +41,8 @@
           "orange top",
           "cobalt/navy tailored suit",
           "gold earrings"
-        ]
+        ],
+        "portrait_asset": "assets/characters/naya/portrait.jpg"
       },
       "voice_identity": {
         "provider": "ElevenLabs",
@@ -66,7 +67,8 @@
           "white hoodie",
           "cobalt/navy jacket",
           "orange backpack straps"
-        ]
+        ],
+        "portrait_asset": "assets/characters/max/portrait.jpg"
       },
       "voice_identity": {
         "provider": "ElevenLabs",
@@ -90,7 +92,8 @@
           "slick dark hair",
           "black suit and shirt",
           "very small deep-burgundy tie accent only"
-        ]
+        ],
+        "portrait_asset": "assets/characters/monsieur-frais/portrait.jpg"
       },
       "voice_identity": {
         "provider": "ElevenLabs",
@@ -116,7 +119,8 @@
           "cobalt/navy suit",
           "white shirt",
           "orange tie"
-        ]
+        ],
+        "portrait_asset": "assets/characters/elias/portrait.jpg"
       },
       "voice_identity": {
         "provider": "ElevenLabs",
