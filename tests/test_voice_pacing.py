@@ -85,6 +85,8 @@ class VoicePacingTests(unittest.TestCase):
         self.assertEqual(adaptive_native_min_tokens(base, 142), base)
         self.assertGreater(adaptive_native_min_tokens(base, 200), base)
         self.assertLess(adaptive_native_min_tokens(base, 120), base)
+        self.assertEqual(adaptive_native_min_tokens(base, 158), math.ceil(base * math.sqrt(158 / 142)))
+        self.assertEqual(adaptive_native_min_tokens(base, 126.9), math.ceil(base * math.sqrt(126.9 / 142)))
         with self.assertRaises(ValueError):
             adaptive_native_min_tokens(base, float("nan"))
 
