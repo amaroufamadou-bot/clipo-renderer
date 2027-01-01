@@ -13,7 +13,7 @@ class ClipoRenderBridgeTests(unittest.TestCase):
     def test_smoke_export_compiles_into_validated_renderer_inputs(self):
         payload = load_export(ROOT / "tests" / "clipo-render-smoke.json")
         self.assertEqual(payload["voice"], "documentary")
-        self.assertEqual(payload["style"], "explainer-2d")
+        self.assertEqual(payload["style"], "editorial")
         self.assertEqual(len(payload["scenes"]), 3)
         self.assertIn("revenus réellement disponibles", payload["script"])
         self.assertEqual(payload["music_gain"], 0.018)
