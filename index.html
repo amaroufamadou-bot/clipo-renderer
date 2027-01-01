@@ -49,7 +49,7 @@
      <div class="activityrow"><div class="fileicon">✳</div><div class="grow"><strong>Créer un brief</strong><small>Définir le sujet, le format et l'audience.</small></div><button class="btn small" data-go="create">Ouvrir</button></div>
      <div class="activityrow"><div class="fileicon">▤</div><div class="grow"><strong>Ouvrir le studio</strong><small>Préparer les scènes, sous-titres et médias.</small></div><button class="btn small" data-go="studio">Ouvrir</button></div>
      <div class="activityrow"><div class="fileicon">▧</div><div class="grow"><strong>Importer des médias</strong><small>Ajouter tes vidéos, sons et sous-titres.</small></div><button class="btn small" data-go="library">Ouvrir</button></div>
-    </div><div class="divider"></div><div class="notice"><strong>Transparence produit</strong><br>Les comptes et la synchronisation des projets, briefs et scènes sont disponibles après connexion. La bibliothèque peut stocker les médias dans un espace privé cloud ; le paiement et la publication connectée ne sont pas encore activés.</div></div>
+    </div><div class="divider"></div><div class="notice" id="serviceStatusPanel"><strong>État des services</strong><br><span id="serviceStatusText">Vérification de la connexion cloud et du moteur de rendu…</span><div class="toolbar" style="margin-top:10px"><button class="btn small" id="refreshServiceStatus" type="button">Actualiser l’état</button></div></div><div class="hint" style="margin-top:10px">Les comptes et la synchronisation sont disponibles après connexion. La facturation et la publication native restent désactivées.</div></div>
    </div>
   </section>
   <section class="page hidden" id="page-create">
@@ -85,7 +85,7 @@
    <div class="pagehead"><div><div class="eyebrow">ÉDITEUR</div><h1>Studio de montage</h1><p>Organise les scènes et révise les fichiers de ton projet.</p></div><div class="toolbar"><select id="studioVideo" class="btn"><option value="">Choisir un brouillon</option></select><button class="btn primary" id="exportProject">Exporter le brief</button></div></div>
    <div class="grid two">
     <div class="card"><h2 class="sectiontitle">Prévisualisation média</h2><div class="preview" id="videoPreview"><div class="placeholder"><b>▶</b>Importe un MP4 depuis la bibliothèque<br>pour le prévisualiser ici.</div></div><div class="toolbar" style="margin-top:13px"><button class="btn small" data-go="library">Importer un média</button><span class="hint">Lecture réelle des fichiers importés dans ce navigateur.</span></div><div class="audio-mix"><label for="musicTrack">Piste musicale</label><select id="musicTrack" class="btn"><option value="">Aucune musique</option></select><label for="musicGain">Volume musique <span id="musicGainValue">12 %</span></label><input id="musicGain" type="range" min="0" max="35" step="1" value="12"><audio id="musicPreview" controls preload="none" style="width:100%"></audio><p class="hint">Préécoute locale. Au rendu cloud, la piste choisie dans la bibliothèque du workspace est transférée de façon temporaire et sécurisée ; les fichiers uniquement locaux doivent être réimportés dans la bibliothèque cloud.</p></div></div>
-    <div class="card"><h2 class="sectiontitle">Scènes du storyboard</h2><div id="sceneList"><div class="empty">Sélectionne un brouillon pour préparer ses scènes.</div></div><div class="toolbar" style="margin-top:14px"><button class="btn small" id="addScene">＋ Ajouter une scène</button><button class="btn small" id="saveScenes">Enregistrer</button><button class="btn primary small" id="renderCloud">Lancer le rendu MP4</button><span id="renderCloudStatus" class="hint" role="status" aria-live="polite"></span></div></div>
+    <div class="card"><h2 class="sectiontitle">Scènes du storyboard</h2><div id="sceneList"><div class="empty">Sélectionne un brouillon pour préparer ses scènes.</div></div><div class="toolbar" style="margin-top:14px"><button class="btn small" id="addScene">＋ Ajouter une scène</button><button class="btn small" id="saveScenes">Enregistrer</button><button class="btn primary small" id="renderCloud" disabled>Lancer le rendu MP4</button><span id="renderCloudStatus" class="hint" role="status" aria-live="polite"></span></div></div>
    </div>
    <div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 class="sectiontitle" style="margin:0">Sous-titres</h2><div class="toolbar"><input type="file" id="srtInput" accept=".srt,.vtt,text/vtt" hidden><button class="btn small" id="importSrt">Importer SRT / VTT</button><button class="btn small" id="exportSrt">Exporter SRT</button></div></div><div id="subtitleStatus" class="muted smalltext" style="margin-top:12px">Aucun fichier de sous-titres importé.</div></div>
   </section>
@@ -275,9 +275,28 @@ document.getElementById("sceneList").addEventListener("click",e=>{const v=curren
 document.getElementById("addScene").addEventListener("click",()=>{const v=currentVideo();if(!v)return;v.scenes.push({text:"Nouvelle scène",duration:5,visualPrompt:"",transition:"cut"});renderStudio()});
 document.getElementById("saveScenes").addEventListener("click",()=>{const v=currentVideo();if(!v)return;document.querySelectorAll("[data-scene]").forEach(i=>v.scenes[Number(i.dataset.scene)].text=i.value);document.querySelectorAll("[data-duration]").forEach(i=>v.scenes[Number(i.dataset.duration)].duration=Math.max(1,Math.min(180,Number(i.value)||5)));document.querySelectorAll("[data-visual]").forEach(i=>v.scenes[Number(i.dataset.visual)].visualPrompt=i.value.trim());document.querySelectorAll("[data-transition]").forEach(i=>v.scenes[Number(i.dataset.transition)].transition=i.value);save();renderStudio();alert(cloudUser?"Storyboard enregistré et synchronisé dans le cloud.":"Storyboard enregistré dans cet espace local.")});
 function download(name,data,type){const blob=new Blob([data],{type});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);state.exports++;save()}
+let renderEngineReady=false;
+async function refreshServiceStatus(){
+ const label=document.getElementById("serviceStatusText"),button=document.getElementById("renderCloud");
+ if(label)label.textContent="Vérification des services…";
+ try{
+  const response=await fetch("/api/health",{headers:{Accept:"application/json"},cache:"no-store"});
+  if(!response.ok)throw new Error("État serveur indisponible.");
+  const data=await response.json();
+  renderEngineReady=Boolean(data.rendering&&data.rendering.ready);
+  if(label)label.textContent=(data.cloud?.ready?"Cloud configuré. ":"Cloud non configuré. ")+(renderEngineReady?"Moteurs de rendu Short et Long disponibles.":"Moteur de rendu non connecté : la configuration serveur doit être terminée avant de lancer un MP4.")+" Facturation et publication native désactivées.";
+  if(button)button.disabled=!renderEngineReady;
+ }catch(error){
+  renderEngineReady=false;
+  if(label)label.textContent="Impossible de vérifier l’état des services. Réessaie lorsque le site est en ligne.";
+  if(button)button.disabled=true;
+ }
+}
+document.getElementById("refreshServiceStatus")?.addEventListener("click",refreshServiceStatus);
 document.getElementById("renderCloud").addEventListener("click",async()=>{
  const button=document.getElementById("renderCloud"),status=document.getElementById("renderCloudStatus"),v=currentVideo();
  if(!v){status.textContent="Sélectionne un brief.";return}
+ if(!renderEngineReady){status.textContent="Le moteur de rendu n’est pas encore configuré sur le serveur. Vérifie l’état des services sur le tableau de bord.";return}
  if(!cloudClient||!cloudUser||!cloudWorkspace){status.textContent="Connecte-toi à ton espace Clipo pour lancer un rendu cloud.";showAuth();return}
  const mix=state.audioMix||{musicAssetId:"",musicGain:12};
  const selectedMusic=mix.musicAssetId?state.assets.find(a=>a.id===mix.musicAssetId):null;
@@ -543,6 +562,7 @@ document.getElementById("authSignOut").addEventListener("click",async()=>{
 });
 
 renderAll();
+refreshServiceStatus();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script>
 
