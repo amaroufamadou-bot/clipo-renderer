@@ -121,7 +121,7 @@ class VoicePacingTests(unittest.TestCase):
             self.assertEqual(len(paths), 3)
             self.assertAlmostEqual(effective_duration, 14.3, places=2)
             self.assertAlmostEqual(sum(durations) - 2 * 0.24, effective_duration, places=2)
-            self.assertNotEqual(frames[3333 * 2:(3333 + 1300) * 2], b"\x00" * 1300 * 2)
+            self.assertEqual(frames[3333 * 2:(3333 + 1500) * 2], b"\x00" * 1500 * 2)
             final_pause_start = 13000
             self.assertEqual(
                 frames[final_pause_start * 2:(final_pause_start + 1300) * 2],
