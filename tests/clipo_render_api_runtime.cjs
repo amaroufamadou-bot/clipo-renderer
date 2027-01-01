@@ -83,7 +83,8 @@ function makeBrief() {
       assert.deepEqual(JSON.parse(options.body), { expiresIn: 7200 });
       return response(200, { signedURL: "/object/sign/media/" + workspaceId + "/track.mp3?token=temporary-secret" });
     }
-    if (target.includes("api.github.com/repos/")) {
+    if (target.includes("/actions/runs?branch=")) return response(200, { workflow_runs: [] });
+    if (target.includes("/actions/workflows/clipo-studio-export-render.yml/dispatches")) {
       dispatchBody = JSON.parse(options.body);
       assert.equal(options.headers.Authorization, "Bearer server-only-github-token");
       return response(204, null);
