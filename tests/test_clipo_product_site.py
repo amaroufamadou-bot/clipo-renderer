@@ -52,9 +52,9 @@ class ClipoProductSiteTests(unittest.TestCase):
                 self.assertIn(marker, self.html)
 
     def test_product_is_honest_about_unimplemented_saas_services(self):
-        for marker in ("espace privé cloud", "paiement",
-                       "publication connectée", "workflows privés côté code",
-                       "configuration du secret serveur restent nécessaires"):
+        for marker in ("facturation", "publication native",
+                       "moteur de rendu non connecté",
+                       "configuration serveur doit être terminée"):
             with self.subTest(marker=marker):
                 self.assertIn(marker.lower(), self.html.lower())
 
