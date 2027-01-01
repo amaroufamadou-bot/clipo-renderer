@@ -169,6 +169,9 @@ jobs:
       - name: Verify character voice separation policy
         run: python scripts/check_character_voice_policy.py
 
+      - name: Verify immutable character-to-face and character-to-voice bindings
+        run: python scripts/check_character_cast.py --root .
+
       - name: Render and run mandatory QA
         id: production
         run: python scripts/run_local.py --input "${{ steps.approved.outputs.render_input }}"
