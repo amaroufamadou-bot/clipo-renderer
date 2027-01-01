@@ -299,6 +299,10 @@ function persistRenderJobs(syncCloud=false){
  state.renderJobs=(state.renderJobs||[]).slice(0,50);
  localStorage.setItem(KEY,JSON.stringify(state));
  renderRenderJobs();
+ const renderCount=document.getElementById("statRenders"),readyCount=document.getElementById("statReadyRenders");
+ if(renderCount)renderCount.textContent=state.renderJobs.length;
+ if(readyCount)readyCount.textContent=state.renderJobs.filter(job=>job.status==="ready").length;
+ renderRecent();
  if(syncCloud&&cloudUser)syncCloudState();
 }
 async function pollRenderJob(job){
