@@ -115,6 +115,7 @@ try {
   await page.locator("#sources").fill("https://www.insee.fr/fr/statistiques/e2e");
   await page.locator("#researchSources").click();
   await page.waitForFunction(() => document.getElementById("researchStatus").textContent.includes("source(s) récupérée(s)"));
+  await page.evaluate(() => { cloudUser = null; cloudWorkspace = null; cloudClient = null; });
   await page.locator("#reviewedClaims").fill("https://www.insee.fr/fr/statistiques/e2e | Cette phrase est une affirmation de démonstration, pas une statistique.");
   const expectedHooks = {
     question: "Que disent réellement les sources sur",
