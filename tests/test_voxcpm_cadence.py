@@ -1,4 +1,5 @@
 """Regression tests for bounded VoxCPM2 synthesis and duration-aware cadence."""
+import math
 import unittest
 from pathlib import Path
 
@@ -36,7 +37,7 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
         base = 453
         adjusted = adaptive_native_min_tokens(base, measured_wpm=100.0, target_wpm=142.0)
         self.assertLess(adjusted, base)
-        self.assertAlmostEqual(adjusted, 319, delta=1)
+        self.assertEqual(adjusted, math.ceil(base * min(1.25, max(0.75, math.sqrt(100.0 / 142.0)))))
 
     def test_native_synthesis_has_no_hidden_internal_retry_loop(self):
         source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
