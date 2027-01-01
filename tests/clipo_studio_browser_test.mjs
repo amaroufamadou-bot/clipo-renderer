@@ -62,6 +62,16 @@ try {
   }));
 
   await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    event.prompt = async () => {};
+    event.userChoice = Promise.resolve({ outcome: "accepted" });
+    window.dispatchEvent(event);
+  });
+  await page.locator("#installAppBtn").click();
+  await page.waitForFunction(() => document.getElementById("pwaInstallStatus").textContent.includes("Installation acceptée"));
+  assert.equal(await page.locator("#installAppBtn").isVisible(), true);
+
   await page.locator('.nav[data-page="projects"]').click();
   await page.locator("#projectName").fill("Wealth Factory");
   await page.locator("#projectPosition").fill("Finance et entrepreneuriat");
