@@ -1264,7 +1264,7 @@ def main():
  print(f"TIMING visual_scene_generation_seconds={time.perf_counter()-visual_started:.2f}",flush=True)
  raw=sum(durations)
  transition=0.0 if multi_voice else 0.24
-  final_duration=final_video_duration_from_segments(durations,transition=transition)
+ final_duration=final_video_duration_from_segments(durations,transition=transition)
  print(f"Scene duration sum={raw:.1f}s; final duration after {len(durations)-1} crossfades={final_duration:.1f}s.",flush=True)
  if final_duration<20: raise SystemExit(f"Voiceover is too short ({final_duration:.1f}s): at least 20 seconds required.")
  if final_duration>MAX_RAW_NARRATION_SECONDS: raise SystemExit(f"Voiceover is too long ({final_duration:.1f}s): short-form limit is {MAX_RAW_NARRATION_SECONDS:.0f} seconds.")
