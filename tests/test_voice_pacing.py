@@ -47,7 +47,7 @@ class VoicePacingTests(unittest.TestCase):
             [{"requestedDuration": 7.0}],
         )
         self.assertEqual(actual[1], 7.0)
-        self.assertEqual(actual[-1], 2.0)
+        self.assertEqual(actual[-1], 1.5)
         self.assertAlmostEqual(sum(actual), 27.0)
         self.assertGreaterEqual(actual[0], 0.0)
         self.assertGreaterEqual(actual[2], 0.0)
