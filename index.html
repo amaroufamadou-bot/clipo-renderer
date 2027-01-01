@@ -63,7 +63,7 @@ body{background:radial-gradient(ellipse at 74% -18%,rgba(128,157,94,.13),transpa
 @media(max-width:900px){.shell{grid-template-columns:1fr}.sidebar{background:#0e1219}.content{padding:24px 18px}.topbar{padding:0 18px}}
 @media(max-width:680px){.topbar{gap:8px;padding:0 12px}.crumb{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topright{gap:7px}.topright #cloudBadge,.topright #installAppBtn{display:none}.dashboardHero{padding:27px 22px;min-height:0}.heroCopy{max-width:100%}.heroAside{display:none}.dashboardHero h1{font-size:38px;letter-spacing:-1.8px}.heroMeta{gap:7px;font-size:7px;letter-spacing:.9px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats .card{min-height:112px;padding:14px}.statvalue{font-size:26px}.card{padding:16px}.content{padding:20px 13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-</style>
+.mobileDock{display:none}@media(max-width:680px){.mobileDock{position:fixed;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:7px;background:rgba(16,23,32,.94);border:1px solid #354151;border-radius:16px;box-shadow:0 12px 40px #0009;backdrop-filter:blur(20px);z-index:25}.mobileDock button{border:0;background:transparent;color:#8996a7;display:grid;justify-items:center;gap:3px;padding:7px 3px;border-radius:10px;font-size:8px;letter-spacing:.02em}.mobileDock button span:first-child{font-size:15px}.mobileDock button.active{background:#202c27;color:#d9efc6}.content{padding-bottom:100px}}</style>
 </head>
 <body>
 <div class="shell">
@@ -187,6 +187,12 @@ body{background:radial-gradient(ellipse at 74% -18%,rgba(128,157,94,.13),transpa
   </section>
  </div>
 </main>
+<nav class="mobileDock" aria-label="Navigation principale">
+ <button type="button" class="active" data-go="overview" aria-label="Accueil"><span>◫</span><span>Accueil</span></button>
+ <button type="button" data-go="create" aria-label="Créer une vidéo"><span>✳</span><span>Créer</span></button>
+ <button type="button" data-go="studio" aria-label="Studio de montage"><span>▤</span><span>Studio</span></button>
+ <button type="button" data-go="library" aria-label="Bibliothèque média"><span>▧</span><span>Médias</span></button>
+</nav>
 </div>
 
 <div class="auth-overlay hidden" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -216,7 +222,7 @@ function loadState(){try{const x=JSON.parse(localStorage.getItem(KEY)||"{}");ret
 function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll();if(cloudUser)syncCloudState()}
 function id(){return crypto.randomUUID?crypto.randomUUID():"c"+Date.now().toString(36)+Math.random().toString(36).slice(2)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function go(page){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));document.getElementById("page-"+page).classList.remove("hidden");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===page));document.getElementById("crumb").textContent=({overview:"Vue d'ensemble",create:"Créer une vidéo",studio:"Studio de montage",projects:"Projets & séries",library:"Bibliothèque média",calendar:"Calendrier éditorial",publish:"Publication",settings:"Paramètres"})[page];document.getElementById("sidebar").classList.remove("open");if(page==="studio")renderStudio();if(page==="library")renderAssets()}
+function go(page){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));document.getElementById("page-"+page).classList.remove("hidden");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===page));document.querySelectorAll(".mobileDock button").forEach(x=>x.classList.toggle("active",x.dataset.go===page));document.getElementById("crumb").textContent=({overview:"Vue d'ensemble",create:"Créer une vidéo",studio:"Studio de montage",projects:"Projets & séries",library:"Bibliothèque média",calendar:"Calendrier éditorial",publish:"Publication",settings:"Paramètres"})[page];document.getElementById("sidebar").classList.remove("open");if(page==="studio")renderStudio();if(page==="library")renderAssets()}
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 document.getElementById("menuBtn").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
