@@ -1,0 +1,137 @@
+{
+  "episode_id": "budget-2027-3-reflexes",
+  "title": "3 réflexes pour reprendre le contrôle de ton budget en 2027",
+  "pillar": "financial-literacy",
+  "audience": "Jeunes adultes et débutants francophones qui veulent mieux suivre leur argent sans jargon financier.",
+  "angle": "Un Short pratique et rythmé qui transforme trois principes simples de gestion budgétaire en actions concrètes réalisables dès cette semaine.",
+  "domain": "finance",
+  "hook": "Tu veux reprendre le contrôle de ton argent en 2027 ? Trois réflexes simples peuvent déjà changer ton budget.",
+  "cta": "Choisis un réflexe et applique-le cette semaine. Abonne-toi à Wealth Factory pour progresser avec méthode.",
+  "style": "explainer-2d",
+  "sources": [
+    {
+      "id": "banque-france-budget",
+      "title": "Conseils pratiques pour gérer son budget",
+      "publisher": "Banque de France",
+      "url": "https://www.banque-france.fr/fr/aide-faq?page=39",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2027-01-01"
+    },
+    {
+      "id": "mesquestionsdargent-epargne",
+      "title": "Une épargne de précaution : pourquoi et comment faire ?",
+      "publisher": "Mes questions d’argent — Banque de France / EDUCFI",
+      "url": "https://www.mesquestionsdargent.fr/epargne-et-placements/epargne-de-precaution",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2027-01-01"
+    }
+  ],
+  "claims": [
+    {
+      "id": "budget-tracking",
+      "type": "general",
+      "text": "Suivre ses revenus et ses dépenses aide à comprendre son budget et à voir où part son argent.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "recurring-payments",
+      "type": "general",
+      "text": "Les prélèvements et frais récurrents doivent être vérifiés régulièrement pour repérer les dépenses inutiles.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "emergency-savings",
+      "type": "general",
+      "text": "Une épargne de précaution doit être construite progressivement et adaptée aux ressources et dépenses essentielles de chacun.",
+      "source_ids": [
+        "mesquestionsdargent-epargne"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "character_id": "student_hustler",
+      "narration": "Premier réflexe : note chaque revenu et chaque dépense, même les petites. Suivre les entrées et sorties te montre où part réellement ton argent.",
+      "claim_ids": [
+        "budget-tracking"
+      ]
+    },
+    {
+      "character_id": "student_hustler",
+      "narration": "Deuxième réflexe : vérifie tes prélèvements automatiques, abonnements oubliés et options inutilisées. Garde ce qui t'est utile et supprime le reste.",
+      "claim_ids": [
+        "recurring-payments"
+      ]
+    },
+    {
+      "character_id": "student_hustler",
+      "narration": "Troisième réflexe : construis une épargne de précaution progressivement, selon tes ressources et tes dépenses essentielles. Ne copie pas un montant universel : adapte ta réserve à ta situation.",
+      "claim_ids": [
+        "emergency-savings"
+      ]
+    },
+    {
+      "character_id": "student_hustler",
+      "narration": "Chaque semaine, prends dix minutes pour regarder ton budget, repérer une dépense à revoir et planifier une petite action réaliste.",
+      "claim_ids": [
+        "budget-tracking",
+        "recurring-payments"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "Rendu interne non publié. Vérification humaine des formulations et des sources requise avant toute diffusion."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "Angle pédagogique et narration rédigés pour cet épisode ; contrôle humain de différenciation requis avant diffusion."
+  },
+  "rights_review": {
+    "status": "pending",
+    "note": "Rendu interne uniquement. Vérifier les droits de la voix, des visuels, de la musique et des effets sonores avant toute diffusion."
+  },
+  "editorial_plan": {
+    "format": "EXPLAINER",
+    "viewer_promise": "Le spectateur repart avec trois gestes concrets pour mieux suivre ses dépenses, contrôler ses prélèvements et commencer une réserve adaptée à sa situation.",
+    "distinctive_value": "Le Short ne promet pas d'enrichissement rapide : il convertit des principes budgétaires officiels en trois réflexes immédiats, illustrés par des scènes animées originales et une narration directe.",
+    "previous_video_comparison": "Cet épisode est un format pratique centré sur le budget personnel, distinct des contenus de présentation des business et des vidéos générales sur les objectifs financiers de 2027.",
+    "visual_storytelling": "Format vertical 9:16, rythme dynamique, animations originales de tableaux de budget, prélèvements et réserve d'urgence. Student Hustler HD reste le seul personnage, avec son visage, ses proportions, ses vêtements et la voix Benjamin strictement inchangés. Palette navy profond, anthracite, blanc et orange.",
+    "source_citation_plan": "Les principes de suivi budgétaire et de contrôle des dépenses sont rattachés à la Banque de France. La réserve de précaution est rattachée à la ressource EDUCFI de la Banque de France. Les sous-titres et le dossier de sources seront conservés avec le MP4.",
+    "financial_limits_and_risks": "Aucun montant d'épargne universel, rendement, promesse de résultat ou conseil d'investissement n'est donné. Le contenu reste éducatif et général ; chacun adapte ses décisions à ses ressources et à ses dépenses essentielles.",
+    "narrative_arc": [
+      "HOOK",
+      "CONTEXT",
+      "EXPLANATION",
+      "EXAMPLE",
+      "CTA"
+    ],
+    "retention_devices": [
+      "OPEN_LOOP",
+      "CONCRETE_EXAMPLE",
+      "VISUAL_REVEAL"
+    ],
+    "narration_pacing": {
+      "target_words_per_minute": 142,
+      "estimated_word_count": 117,
+      "estimated_duration_seconds": 49,
+      "note": "Estimation indicative ; la durée réelle et le débit seront mesurés sur la prise Benjamin continue."
+    },
+    "voice_and_audio": {
+      "language": "fr-FR",
+      "narrator_direction": "Une seule narration continue avec la voix Benjamin approuvée de Student Hustler HD. Ton direct, chaleureux et assuré, articulation française naturelle, débit régulier proche de 142 mots par minute, sans changement de timbre ni voix secondaire.",
+      "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action.",
+      "continuous_narration_checked": false,
+      "silence_reviewed": false,
+      "music_sfx_rights_reviewed": false,
+      "human_review_required": true,
+      "subtitle_direction": "Sous-titres français courts, synchronisés sur la narration réellement mesurée, avec au plus six mots par segment et sans chevauchement."
+    }
+  }
+}
