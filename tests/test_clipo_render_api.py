@@ -101,7 +101,7 @@ class ClipoRenderApiTests(unittest.TestCase):
                        '"Documentaire / archives": "navy-gold"',
                        '"Minimaliste typographique": "terminal"',
                        '"CLIPO_BRAND_NAME": payload["brand_name"]',
-                       '"CLIPO_USE_WEALTH_FACTORY_MASCOT"'):
+                       '"CLIPO_USE_WEALTH_FACTORY_MASCOT"', '"CLIPO_GENERIC_VISUALS"'):
             with self.subTest(marker=marker):
                 self.assertIn(marker, prepare)
         for marker in ("def brand_name()", "def fetch_licensed_photo(phrase,folder,index,context=\"\",visual_prompt=\"\")",
