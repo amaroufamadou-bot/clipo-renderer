@@ -1,0 +1,129 @@
+{
+  "episode_id": "budget-2027-3-erreurs",
+  "title": "3 erreurs qui font déraper ton budget en 2027",
+  "pillar": "financial-literacy",
+  "audience": "Jeunes adultes et débutants francophones qui veulent mieux suivre leur argent sans jargon financier.",
+  "angle": "Un Short concret qui identifie trois erreurs courantes de gestion budgétaire et donne une action simple pour chacune.",
+  "domain": "finance",
+  "hook": "Ton budget dérape avant la fin du mois ? Trois erreurs très courantes peuvent expliquer pourquoi, et tu peux les corriger dès cette semaine.",
+  "cta": "Choisis une erreur à corriger dès aujourd'hui. Abonne-toi à Wealth Factory pour progresser avec méthode.",
+  "style": "explainer-2d",
+  "sources": [
+    {
+      "id": "banque-france-budget",
+      "title": "Conseils pratiques pour gérer son budget",
+      "publisher": "Banque de France",
+      "url": "https://www.banque-france.fr/fr/aide-faq?page=39",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2027-01-02"
+    },
+    {
+      "id": "mesquestionsdargent-epargne",
+      "title": "Une épargne de précaution : pourquoi et comment faire ?",
+      "publisher": "Mes questions d’argent — Banque de France / EDUCFI",
+      "url": "https://www.mesquestionsdargent.fr/epargne-et-placements/epargne-de-precaution",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2027-01-02"
+    }
+  ],
+  "claims": [
+    {
+      "id": "budget-tracking",
+      "type": "general",
+      "text": "Suivre régulièrement ses revenus et dépenses aide à comprendre son budget et à identifier les postes qui pèsent le plus.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "recurring-payments",
+      "type": "general",
+      "text": "Vérifier régulièrement les prélèvements et frais récurrents aide à repérer les services inutilisés.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "emergency-savings",
+      "type": "general",
+      "text": "Une épargne de précaution peut être constituée progressivement selon les ressources et les dépenses essentielles.",
+      "source_ids": [
+        "mesquestionsdargent-epargne"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "character_id": "student_hustler",
+      "narration": "Première erreur : ne regarder ton compte que lorsque le solde devient inquiétant ; suis tes dépenses chaque semaine pour voir où part ton argent.",
+      "claim_ids": [
+        "budget-tracking"
+      ]
+    },
+    {
+      "character_id": "student_hustler",
+      "narration": "Deuxième erreur : oublier les prélèvements et abonnements ; vérifie-les régulièrement et résilie ceux que tu n'utilises plus.",
+      "claim_ids": [
+        "recurring-payments"
+      ]
+    },
+    {
+      "character_id": "student_hustler",
+      "narration": "Troisième erreur : attendre d'avoir beaucoup d'argent pour épargner ; commence progressivement avec un montant adapté à tes dépenses essentielles.",
+      "claim_ids": [
+        "emergency-savings"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "Rendu interne non publié. Vérification humaine des formulations et des sources requise avant toute diffusion."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "Angle pédagogique et narration rédigés pour cet épisode ; contrôle humain de différenciation requis avant diffusion."
+  },
+  "rights_review": {
+    "status": "pending",
+    "note": "Rendu interne uniquement. Vérifier les droits de la voix, des visuels, de la musique et des effets sonores avant diffusion."
+  },
+  "editorial_plan": {
+    "format": "EXPLAINER",
+    "viewer_promise": "Le spectateur identifie trois habitudes qui fragilisent son budget et repart avec une correction concrète pour chacune.",
+    "distinctive_value": "Un format court, accessible et actionnable qui évite les promesses de richesse rapide et s'appuie sur des principes de gestion budgétaire documentés.",
+    "previous_video_comparison": "Épisode distinct du précédent Short sur les trois réflexes budgétaires : il met l'accent sur les erreurs à éviter plutôt que sur les habitudes à installer.",
+    "visual_storytelling": "Format vertical 9:16, animations originales de suivi de compte, prélèvements récurrents et épargne progressive. Student Hustler HD reste le seul personnage, avec son visage, ses proportions, ses vêtements et la voix Benjamin strictement inchangés. Palette navy profond, anthracite, blanc et orange. Le titre exact de l'épisode est affiché en haut de l'image.",
+    "source_citation_plan": "Le suivi budgétaire et le contrôle des prélèvements sont rattachés aux ressources de la Banque de France. L'épargne de précaution est rattachée à la ressource EDUCFI de la Banque de France.",
+    "financial_limits_and_risks": "Aucun montant d'épargne universel, rendement ou promesse de résultat n'est donné. Le contenu reste éducatif et général.",
+    "narrative_arc": [
+      "HOOK",
+      "ERREUR 1",
+      "ERREUR 2",
+      "ERREUR 3",
+      "CTA"
+    ],
+    "retention_devices": [
+      "OPEN_LOOP",
+      "CONCRETE_ACTION",
+      "THREE_PART_STRUCTURE"
+    ],
+    "narration_pacing": {
+      "target_words_per_minute": 130,
+      "estimated_word_count": 93,
+      "estimated_duration_seconds": 43,
+      "note": "Débit cible plus posé, contrôlé sur la piste Benjamin réelle ; pauses numériques de 1,5 seconde entre les sections."
+    },
+    "voice_and_audio": {
+      "language": "fr-FR",
+      "narrator_direction": "Une seule narration continue avec la voix Benjamin approuvée de Student Hustler HD. Ton direct, chaleureux et assuré, articulation française naturelle, débit régulier autour de 130 mots par minute, sans changement de timbre ni voix secondaire.",
+      "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action.",
+      "continuous_narration_checked": false,
+      "silence_reviewed": false,
+      "music_sfx_rights_reviewed": false,
+      "human_review_required": true,
+      "subtitle_direction": "Sous-titres français courts, synchronisés sur la narration réellement mesurée, avec au plus six mots par segment et sans chevauchement."
+    }
+  }
+}
