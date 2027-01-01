@@ -66,7 +66,7 @@ class VoicePacingTests(unittest.TestCase):
         self.assertFalse(narration_pace_with_hold_is_acceptable(0, 48.0, 1.5))
 
     def test_native_voice_retry_budget_is_capped_without_relaxing_cadence_gate(self):
-        self.assertEqual(MAX_NATIVE_TAKES, 2)
+        self.assertEqual(MAX_NATIVE_TAKES, 4)
         self.assertEqual(MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE, 1)
         self.assertGreater(native_max_tokens_for_pace(172), native_min_tokens_for_pace(172))
         self.assertTrue(narration_pace_is_acceptable(125))
