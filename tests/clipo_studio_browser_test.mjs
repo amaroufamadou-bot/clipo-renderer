@@ -68,6 +68,20 @@ try {
   });
 
   await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.locator(".dashboardHero").waitFor({ state: "visible" });
+  assert.match(await page.locator(".dashboardHero h1").textContent(), /De l’idée au/);
+  assert.equal(await page.locator(".heroAside").isVisible(), true, "Desktop hero visual should be visible");
+  const desktopAccent = await page.locator(".dashboardHero h1 span").evaluate(el => getComputedStyle(el).color);
+  assert.notEqual(desktopAccent, "rgba(0, 0, 0, 0)", "Hero accent text should have a rendered color");
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.locator(".heroAside").isVisible(), false, "Decorative hero visual should be hidden on narrow screens");
+  const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(mobileOverflow <= 1, "Mobile layout should not overflow horizontally: " + mobileOverflow + "px");
+  await page.locator(".heroActions [data-go=create]").click();
+  await page.waitForSelector("#page-create:not(.hidden)");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('.nav[data-page="overview"]').click();
+
   await page.evaluate(() => {
     cloudUser = { id: "22222222-2222-4222-8222-222222222222", email: "e2e@clipo.test" };
     cloudWorkspace = { id: "11111111-1111-4111-8111-111111111111", name: "E2E Studio" };
