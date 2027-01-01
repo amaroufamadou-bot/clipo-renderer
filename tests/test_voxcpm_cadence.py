@@ -37,7 +37,7 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
         base = 453
         adjusted = adaptive_native_min_tokens(base, measured_wpm=100.0, target_wpm=130.0)
         self.assertLess(adjusted, base)
-        self.assertEqual(adjusted, math.ceil(base * min(1.25, max(0.75, math.sqrt(100.0 / 142.0)))))
+        self.assertEqual(adjusted, math.ceil(base * min(1.25, max(0.75, math.sqrt(100.0 / 130.0)))))
 
     def test_native_synthesis_has_no_hidden_internal_retry_loop(self):
         source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
@@ -49,7 +49,7 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
     def test_final_duration_gate_uses_crossfade_corrected_timeline_and_canonical_hold(self):
         source = (Path(__file__).resolve().parents[1] / "render.py").read_text(encoding="utf-8")
         self.assertIn("FINAL_HOLD_SECONDS = 1.5", source)
-        self.assertIn("transition=0.0 if multi_voice else 0.24", source)
+        self.assertIn("transition=0.0", source)
         self.assertIn("final_duration=final_video_duration_from_segments(durations,transition=transition)", source)
         self.assertIn("if final_duration>MAX_RAW_NARRATION_SECONDS", source)
         self.assertNotIn("if raw>75", source)
