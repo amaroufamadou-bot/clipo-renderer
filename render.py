@@ -4,7 +4,7 @@
 #!/usr/bin/env python3
 """Wealth Factory French narration renderer using the approved VoxCPM2 voice."""
 from __future__ import annotations
-import json, os, re, subprocess, sys, wave, math, hashlib, time
+import json, os, re, subprocess, sys, wave, math, hashlib, time, urllib.request, urllib.error
 from functools import lru_cache
 from pathlib import Path
 from textwrap import wrap
@@ -970,6 +970,118 @@ def split_continuous_voice(source,segments,work,transition=0.24,final_hold_secon
    dst.setparams(params._replace(nframes=0)); dst.writeframes(bytes(expanded[start*bytes_per_frame:end*bytes_per_frame]))
   paths.append(path); durations.append((end-start)/rate)
  return paths,durations
+
+def synthesize_elevenlabs_segment(text,target,character_id,sample_rate,cast_manifest):
+ # Explicit, immutable character_id -> voice_id lookup. Never accept a voice_id from episode text.
+ if character_id not in {"naya","max","monsieur_frais","elias"}:
+  raise ValueError(f"Secondary TTS cannot synthesize character_id {character_id!r}.")
+ character=cast_manifest["characters"][character_id]
+ voice_id=character["voice_identity"].get("voice_id")
+ if not isinstance(voice_id,str) or not voice_id:
+  raise RuntimeError(f"No reserved ElevenLabs voice ID for {character_id}.")
+ all_ids=[cast_manifest["characters"][key]["voice_identity"].get("voice_id") for key in ("naya","max","monsieur_frais","elias")]
+ if len(all_ids)!=len(set(all_ids)) or voice_id not in all_ids:
+  raise RuntimeError("Character voice registry has a duplicate or cross-character voice ID.")
+ api_key=os.environ.get("ELEVENLABS_API_KEY","").strip()
+ if not api_key:
+  raise RuntimeError("ELEVENLABS_API_KEY is not configured in the GitHub Actions secret store; secondary dialogue is blocked.")
+ if not isinstance(text,str) or not text.strip():
+  raise ValueError("Secondary dialogue text cannot be empty.")
+ import tempfile
+ payload=json.dumps({"text":text.strip(),"model_id":"eleven_v4","language_code":"fr",
+                     "voice_settings":{"stability":0.55,"similarity_boost":0.82,"style":0.25,"use_speaker_boost":True}}).encode("utf-8")
+ url=f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128"
+ request=urllib.request.Request(url,data=payload,headers={"xi-api-key":api_key,"Content-Type":"application/json","Accept":"audio/mpeg"},method="POST")
+ mp3=Path(target).with_suffix(".mp3")
+ try:
+  with urllib.request.urlopen(request,timeout=120) as response:
+   if response.status!=200: raise RuntimeError(f"ElevenLabs returned HTTP {response.status} for {character_id}.")
+   data=response.read()
+  if len(data)<1024: raise RuntimeError(f"ElevenLabs returned an empty or truncated audio body for {character_id}.")
+  mp3.write_bytes(data)
+  run(["ffmpeg","-v","error","-y","-i",str(mp3),"-ac","1","-ar",str(sample_rate),"-c:a","pcm_s16le",str(target)])
+  with wave.open(str(target),"rb") as wav:
+   if wav.getnframes()<=0 or wav.getnchannels()!=1 or wav.getframerate()!=sample_rate:
+    raise RuntimeError(f"Converted audio format mismatch for {character_id}.")
+   duration=wav.getnframes()/wav.getframerate()
+  if not math.isfinite(duration) or duration<0.45 or duration>20:
+   raise RuntimeError(f"ElevenLabs duration outside safe bounds for {character_id}: {duration:.2f}s.")
+  print(f"SECONDARY VOICE PASS: {character_id} -> reserved voice ID {voice_id}; {duration:.2f}s.",flush=True)
+  return float(duration)
+ except urllib.error.HTTPError as exc:
+  detail=exc.read(500).decode("utf-8","replace")
+  raise RuntimeError(f"ElevenLabs rejected {character_id} voice request (HTTP {exc.code}): {detail}") from exc
+ finally:
+  mp3.unlink(missing_ok=True)
+
+
+def append_wave_silence(path,seconds):
+ with wave.open(str(path),"rb") as src:
+  params=src.getparams(); frames=src.readframes(src.getnframes())
+ silence_frames=int(round(seconds*params.framerate))
+ with wave.open(str(path),"wb") as dst:
+  dst.setparams(params._replace(nframes=0))
+  dst.writeframes(frames+bytes(silence_frames*params.nchannels*params.sampwidth))
+ return len(frames)/(params.nchannels*params.sampwidth*params.framerate)+seconds
+
+
+def assemble_crossfaded_master(paths,target,transition=0.24):
+ if not paths: raise RuntimeError("Cannot assemble an empty multivoice soundtrack.")
+ inputs=sum((["-i",str(path)] for path in paths),[])
+ if len(paths)==1:
+  graph="[0:a]anull[aout]"
+ else:
+  filters=[]; previous="0:a"
+  for index in range(1,len(paths)):
+   output=f"a{index}"
+   filters.append(f"[{previous}][{index}:a]acrossfade=d={transition:.3f}:c1=tri:c2=tri[{output}]")
+   previous=output
+  graph=";".join(filters)+f";[{previous}]anull[aout]"
+ run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",graph,"-map","[aout]","-ac","1","-c:a","pcm_s16le",str(target)])
+ with wave.open(str(target),"rb") as wav:
+  duration=wav.getnframes()/wav.getframerate()
+ if not math.isfinite(duration) or duration<=0:
+  raise RuntimeError("Multivoice master waveform is invalid.")
+ return duration
+
+
+def prepare_multivoice_dialogue(segments,speaker_ids,work,cast_manifest):
+ # Student Hustler remains one uninterrupted Benjamin master take. Secondary lines
+ # are inserted as isolated ElevenLabs clips; they never share a voice ID.
+ from pathlib import Path
+ import soundfile as sf
+ benjamin_indices=[i for i,speaker in enumerate(speaker_ids) if speaker=="student_hustler"]
+ if not benjamin_indices:
+  raise RuntimeError("Multivoice dialogue must retain at least one Student Hustler / Benjamin line.")
+ benjamin_segments=[segments[i] for i in benjamin_indices]
+ benjamin_text=" … ".join(phrase.strip() for _kind,phrase in benjamin_segments)
+ benjamin_master=Path(work)/"voice-benjamin-continuous.wav"
+ benjamin_duration=synthesize(benjamin_text,benjamin_master)
+ benjamin_rate=int(sf.info(str(benjamin_master)).samplerate)
+ benjamin_folder=Path(work)/"benjamin-segments"; benjamin_folder.mkdir(parents=True,exist_ok=True)
+ benjamin_paths,_=split_continuous_voice(benjamin_master,benjamin_segments,benjamin_folder,transition=0,final_hold_seconds=0)
+ by_index=dict(zip(benjamin_indices,benjamin_paths))
+ output_paths=[]; durations=[]; benjamin_wpm=count_narration_words(benjamin_text)*60.0/max(benjamin_duration,0.001)
+ for index,((kind,phrase),speaker) in enumerate(zip(segments,speaker_ids)):
+  if speaker=="student_hustler":
+   path=by_index[index]
+  else:
+   path=Path(work)/f"voice-{speaker}-{index+1:03d}.wav"
+   synthesize_elevenlabs_segment(phrase,path,speaker,benjamin_rate,cast_manifest)
+  with wave.open(str(path),"rb") as wav:
+   if wav.getnchannels()!=1 or wav.getframerate()!=benjamin_rate:
+    raise RuntimeError(f"Audio format mismatch for dialogue scene {index+1} ({speaker}).")
+   duration=wav.getnframes()/wav.getframerate()
+  if duration<0.45:
+   raise RuntimeError(f"Dialogue scene {index+1} is too short to align safely.")
+  output_paths.append(path); durations.append(duration)
+ append_wave_silence(output_paths[-1],FINAL_HOLD_SECONDS)
+ durations[-1]+=FINAL_HOLD_SECONDS
+ mixed_master=Path(work)/"voice-multivoice-master.wav"
+ master_duration=assemble_crossfaded_master(output_paths,mixed_master,transition=0.24)
+ print(f"MULTIVOICE TIMELINE PASS: {len(segments)} explicit speaker turns; Benjamin continuous take {benjamin_duration:.2f}s at {benjamin_wpm:.1f} WPM; final mixed master {master_duration:.2f}s.",flush=True)
+ return mixed_master,output_paths,durations,benjamin_wpm,benjamin_duration
+
 
 def write_music_bed(target,duration):
  # Soft sustained ambient chord bed only: no percussion, ticks, impacts or SFX.
