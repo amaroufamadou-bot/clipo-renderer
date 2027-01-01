@@ -22,7 +22,7 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
         self.assertEqual(minimum_native_wpm_for_duration(100), 125.0)
 
     def test_valid_speech_and_end_card_hold_fit_the_budget(self):
-        self.assertTrue(narration_pace_with_hold_is_acceptable(172, 74.0, 1.5, 75.0))
+        self.assertTrue(narration_pace_with_hold_is_acceptable(160, 70.0, 1.5, 75.0))
 
     def test_speech_that_overflows_with_end_card_hold_is_rejected(self):
         self.assertFalse(narration_pace_with_hold_is_acceptable(172, 74.0, 1.5, 75.0))
