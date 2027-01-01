@@ -31,7 +31,7 @@ class WealthFactoryVisualIdentityTests(unittest.TestCase):
     def test_cloud_workflow_rejects_untrusted_paths_and_does_not_persist_checkout_token(self):
         workflow = (ROOT / ".github/workflows/wealth-factory-cloud.yml").read_text(encoding="utf-8")
         self.assertIn("persist-credentials: false", workflow)
-        self.assertIn(r"^episodes/[a-z0-9][a-z0-9-]*/brief\\.json$", workflow)
+        self.assertIn(r"^episodes/[a-z0-9][a-z0-9-]*/brief\.json$", workflow)
         self.assertIn('python scripts/run_local.py --input "$WF_RENDER_INPUT"', workflow)
 
     def test_cloud_production_is_not_triggered_by_code_pushes(self):
