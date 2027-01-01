@@ -277,16 +277,17 @@ def draw_person(d,cx,cy,scale,accent,pose=0):
 def draw_coin(d,x,y,r,accent):
  d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,255),outline=(255,245,210,255),width=max(2,int(r*.08)))
  f=font(max(12,int(r*.9)),True);d.text((x-r*.36,y-r*.65),"€",font=f,fill=(40,35,28))
-def fetch_licensed_photo(phrase,folder,index,context=""):
+def fetch_licensed_photo(phrase,folder,index,context="",visual_prompt=""):
  import urllib.request, urllib.parse, html
  folder.mkdir(parents=True,exist_ok=True)
- t=phrase.lower()
+ t=(visual_prompt or phrase).lower()
  context_text=(context or "").lower()
+ minimum_matches=1
  if any(k in context_text for k in ("filet de sécurité","filet de securite","épargne de précaution","epargne de precaution","imprévus financiers","imprevus financiers")): return None
  is_wwii=any(k in context_text for k in ["seconde guerre mondiale","1939–1945","1939-1945","world war ii"])
  if any(k in t for k in ["abonnement","abonnements","prélèvement","prelevement","mensuel","mensualité","mensualite","subscription","recurring payment","streaming"]):
   query="subscription service smartphone recurring payment credit card streaming"; relevant=("subscription","streaming","payment","credit card","smartphone","mobile","billing","invoice","online service","monthly")
- if any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
+ elif any(k in t for k in ["inflation","prix","panier","courses","supermarché","achat","consomm"]):
   query="supermarket shopping groceries"; relevant=("supermarket","grocery","groceries","shopping","market","food","retail","store","shop")
  elif any(k in t for k in ["intérêt","capital","invest","rendement","épargne","placement","bourse","action"]):
   query="stock market finance trading"; relevant=("stock","exchange","trading","financial","finance","money","market","economy","currency")
@@ -314,7 +315,14 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
   query="World War II Europe 1939 1945 archival photograph soldiers civilians liberation"
   relevant=("world war","wwii","1939","1940","1941","1942","1943","1944","1945","war","germany","allemagne","france","europe","military","soldier","occupation","liberation")
  else:
-  return None
+  stopwords={"avec","dans","pour","depuis","vers","sur","sous","entre","plus","moins","this","that","with","from","into","over","under","the","and","for","of","les","des","une","un","du","de","la","le","et","ou","aux","par","qui","que","est","sont","son","ses","leur","leurs","comme","autour"}
+  raw_terms=re.findall(r"[a-z0-9à-ÿ-]{3,}",t)
+  synonyms={"bureau":"office","ordinateur":"computer","smartphone":"smartphone","téléphone":"phone","telephone":"phone","ville":"city","voiture":"car","hôpital":"hospital","hopital":"hospital","école":"school","ecole":"school","usine":"factory","entreprise":"business","réunion":"meeting","reunion":"meeting","bâtiment":"building","batiment":"building","nature":"nature","énergie":"energy","energie":"energy","transport":"transport","robot":"robot","science":"science","architecture":"architecture","maison":"house","logement":"housing","travail":"work","emploi":"employment","famille":"family","commerce":"retail","magasin":"shop","agriculture":"agriculture","agricole":"farming","médecin":"doctor","medecin":"doctor","histoire":"history","musée":"museum","musee":"museum"}
+  terms=list(dict.fromkeys(synonyms.get(word,word) for word in raw_terms if word not in stopwords))
+  if len(terms)<2: return None
+  relevant=tuple(terms[:7])
+  query=" ".join(relevant[:6])+" photograph"
+  minimum_matches=2
  target=folder/f"photo-{index:03d}.jpg"
  try:
   valid=PHOTO_CACHE.get(query)
@@ -330,7 +338,7 @@ def fetch_licensed_photo(phrase,folder,index,context=""):
     object_name=html.unescape(re.sub("<[^>]+>"," ",meta.get("ObjectName",{}).get("value",""))).lower()
     haystack=title+" "+description+" "+object_name
     matches=sum(1 for term in relevant if term in haystack)
-    if matches < 1: continue
+    if matches < minimum_matches: continue
     if any(bad in haystack for bad in ("financial district","manhattan skyline","city of london","stock market","trading floor")): continue
     license_name=html.unescape(re.sub("<[^>]+>","",meta.get("LicenseShortName",{}).get("value","")))
     url=info.get("thumburl") or info.get("url")
