@@ -55,12 +55,19 @@ function makeBrief() {
 (async () => {
   let dispatchBody = null;
   let storageCalls = 0;
+  let uploadGrantCalls = 0;
   let membership = [{ workspace_id: workspaceId }];
   global.fetch = async (url, options = {}) => {
     const target = String(url);
     if (target.endsWith("/auth/v1/user")) return response(200, { id: userId });
     if (target.includes("/rest/v1/workspace_members")) return response(200, membership);
     if (target.includes("/rest/v1/projects")) return response(200, [{ id: projectId }]);
+    if (target.includes("/storage/v1/object/upload/sign/artifacts/")) {
+      uploadGrantCalls++;
+      assert.equal(options.method, "POST");
+      assert.equal(options.headers.Authorization, "Bearer user-session-token");
+      return response(200, { token: "scoped-one-time-upload-token", url: "/object/upload/sign/artifacts/" + workspaceId + "/" + projectId + "/job/clipo-video.mp4" });
+    }
     if (target.includes("/storage/v1/object/sign/media/")) {
       storageCalls++;
       assert.equal(options.method, "POST");
@@ -91,7 +98,12 @@ function makeBrief() {
   assert.equal(res.body.accepted, true);
   assert.ok(!JSON.stringify(res.body).includes("temporary-secret"));
   assert.equal(storageCalls, 1);
+  assert.equal(uploadGrantCalls, 1);
   assert.equal(dispatchBody.ref, "clipo-saas-shell");
+  assert.ok(dispatchBody.inputs.clipo_job_id);
+  assert.equal(dispatchBody.inputs.storage_base_url, "https://project.supabase.co");
+  assert.equal(dispatchBody.inputs.storage_token, "scoped-one-time-upload-token");
+  assert.ok(dispatchBody.inputs.storage_path.includes("/" + dispatchBody.inputs.clipo_job_id + "/clipo-video.mp4"));
   const dispatchedBrief = JSON.parse(dispatchBody.inputs.brief_json);
   assert.equal(dispatchedBrief.musicAsset.signedUrl, "https://project.supabase.co/storage/v1/object/sign/media/" + workspaceId + "/track.mp3?token=temporary-secret");
 
