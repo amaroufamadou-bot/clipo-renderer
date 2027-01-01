@@ -6,9 +6,9 @@ Scope: revue statique ciblée du dépôt `amaroufamadou-bot/clipo-renderer`, du 
 ## Résumé exécutif
 
 - Les 12 fichiers visuels (4 fiches + 4 planches d'expressions + 4 portraits) sont désormais versionnés dans `assets/characters/`.
-- Les quatre identifiants vocaux secondaires sont liés à leur `character_id` respectif et vérifiés contre le manifeste. Le moteur ne les utilise pas encore pour produire de l'audio : aucune parole secondaire n'est générée, donc aucun mélange de voix n'est possible.
+- Les quatre identifiants vocaux secondaires sont liés à leur `character_id` respectif et vérifiés contre le manifeste. Quatre nouveaux échantillons de dialogue ont été générés avec succès. Le renderer possède maintenant un chemin multivoix strictement test-only : chaque segment exige un `character_id`, les clips ElevenLabs sont générés séparément avec un voice_id lu depuis le manifeste, puis mixés dans l'ordre avec crossfade. Le chemin Benjamin reste une prise VoxCPM2 continue indépendante.
 - Student Hustler conserve ses assets HD approuvés et Benjamin / VoxCPM2. Aucune modification de ses fichiers ou de son routage vocal n'a été effectuée.
-- Le moteur de production reste volontairement sur une narration Benjamin continue. Les quatre personnages secondaires ne sont PAS activés en production : les images sont des planches de référence, pas des sprites transparents riggés, et le moteur ne possède pas encore de routage multivoix de bout en bout.
+- Le moteur de production reste volontairement sur une narration Benjamin continue. Le chemin multivoix ne peut fonctionner qu'avec `WEALTH_FACTORY_MULTIVOICE_TEST_ONLY=1` et un brief de test marqué `multivoice_test_only`; les personnages secondaires restent désactivés pour la production publique. Les images sont des portraits de caméo, pas des sprites transparents riggés.
 - Le workflow a été durci contre l'injection par chemin de brief et contre la persistance du jeton GitHub dans le checkout.
 - Les risques résiduels ci-dessous doivent être traités avant d'activer les personnages secondaires ou de considérer le projet comme prêt pour une exploitation commerciale.
 
@@ -58,12 +58,12 @@ Les fiches et planches restent des références multi-vues. Les quatre portraits
 - Constat complémentaire: le rapport TTS dédié identifie deux dépendances vulnérables dans la pile VoxCPM : `datasets 3.6.0` (CVE-2026-66007 / PYSEC-2026-3716, traversal dans les builders de dossiers; correction référencée en 5.0.1) et `fsspec 2025.3.0` (CVE-2026-104851 / PYSEC-2026-4217, exécution de code via `ReferenceFileSystem`; correction référencée en 2026.6.0). VoxCPM 2.0.3 déclare `datasets>=3,<4`, ce qui bloque l'upgrade direct de datasets vers 5.x. Le code du renderer n'utilise pas directement les builders de datasets ni `ReferenceFileSystem`; cela réduit l'exposition mais ne supprime pas le risque de dépendance installée. Garder la pile TTS séparée et ne pas accepter de catalogues Kerchunk / références fsspec non fiables.
 - Recommandation: produire un lockfile avec hashes, exécuter `pip-audit` à chaque PR et mettre à jour les dépendances par lots vérifiés. L'exception CVE-2026-137940 est explicite et vérifiée par un grep CI; elle ne signifie pas que Pillow est exempt de risque.
 
-### WF-SEC-06 — Absence de routage vocal multiacteur en production
-- Sévérité fonctionnelle: bloquant pour la fonctionnalité demandée.
-- Constat: `render.py` synthétise encore une seule prise continue Benjamin avec VoxCPM2. Les caméos visuels peuvent être assignés par scène, mais ils restent muets.
-- Risque: afficher un personnage secondaire comme s'il parlait alors que Benjamin est audible créerait une incohérence visage/voix.
-- Mesure de sécurité: les caméos sont explicitement visuels et silencieux; les quatre voix secondaires restent réservées mais non utilisées. Chaque future réplique devra déclarer un `character_id` explicite; aucune inférence par ordre de scène n'est permise.
-- Dépendance restante: intégration serveur ElevenLabs avec secret stocké dans GitHub Actions, assemblage audio par segment, alignement des sous-titres, contrôle des chevauchements et tests de non-mélange. Aucun secret API n'est écrit dans le dépôt.
+### WF-SEC-06 — Routage multivoix limité au mode de test
+- Sévérité fonctionnelle: bloquant pour activation en production; chemin de test implémenté.
+- Constat: `render.py` accepte désormais une liste de tours de parole avec `character_id` explicite. Student Hustler/Benjamin est synthétisé séparément en une prise continue; Naya, Max, Monsieur Frais et Elias utilisent chacun leur voice_id dédié résolu depuis le manifeste. Les clips sont convertis en WAV mono au sample rate de Benjamin puis assemblés avec crossfades audio.
+- Mesure de sécurité: le multivoix échoue sauf si `WEALTH_FACTORY_MULTIVOICE_TEST_ONLY=1`; aucun voice_id n'est accepté depuis le brief; Student Hustler est rejeté par la fonction ElevenLabs; toute clé manquante bloque sans voix générique.
+- Cloisonnement des comptes: les voix sont hébergées dans trois espaces ElevenLabs distincts. Le workflow reçoit trois secrets GitHub séparés : `ELEVENLABS_API_KEY_NAYA_MAX`, `ELEVENLABS_API_KEY_MONSIEUR_FRAIS`, `ELEVENLABS_API_KEY_ELIAS`. Aucun secret n'est stocké dans le dépôt.
+- Dépendance restante: renseigner les trois secrets, terminer le rendu E2E du brief `episodes/voice-cast-audit-2027/brief.json`, vérifier les visages, la synchronisation, les sous-titres, le mix final et le MP4 complet. Aucune activation publique avant ces contrôles.
 
 ### WF-SEC-07 — Références visuelles non encore converties en sprites animables
 - Sévérité fonctionnelle: bloquant pour l'animation articulée des personnages secondaires.
@@ -97,4 +97,4 @@ Les fiches et planches restent des références multi-vues. Les quatre portraits
 
 ## Conclusion
 
-L'intégration des références locales, des portraits de caméo et des garde-fous d'identité est réalisée. Le rendu peut afficher un caméo silencieux explicitement affecté à une scène. L'intégration audiovisuelle multivoix et les sprites animables ne sont pas encore réalisés. Le statut correct reste donc **caméos visuels disponibles / voix secondaires réservées mais bloquées / animation articulée en attente**.
+L'intégration des références locales, des portraits, des identifiants vocaux et du chemin multivoix test-only est réalisée. Quatre nouveaux échantillons ElevenLabs sont terminés et les tests CI (372 tests) ainsi que l'audit de sécurité statique passent. Le rendu E2E multi-voix reste en attente : les trois secrets d'espaces ElevenLabs doivent être présents et le MP4 de test doit être inspecté. Le statut correct reste donc **routage multivoix de test implémenté / production secondaire bloquée / animation articulée en attente**.
