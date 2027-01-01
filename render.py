@@ -236,7 +236,7 @@ def fit_lines(draw,text,fnt,max_width):
  if line: lines.append(line)
  return lines
 def draw_person(d,cx,cy,scale,accent,pose=0):
- if os.environ.get("CLIPO_BRAND_NAME") and os.environ.get("CLIPO_USE_WEALTH_FACTORY_MASCOT","0") != "1":
+ if os.environ.get("CLIPO_GENERIC_VISUALS") == "1" and os.environ.get("CLIPO_USE_WEALTH_FACTORY_MASCOT","0") != "1":
   skin=(238,198,164,255); suit=tuple(accent[:3])+(245,); dark=(24,31,43,255)
   head=max(18,int(58*scale)); torso_w=max(48,int(150*scale)); torso_h=max(80,int(220*scale))
   d.ellipse((cx-head,cy-390*scale-head,cx+head,cy-390*scale+head),fill=skin,outline=dark,width=max(2,int(5*scale)))
