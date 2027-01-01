@@ -56,6 +56,8 @@ function makeBrief() {
   let dispatchBody = null;
   let storageCalls = 0;
   let uploadGrantCalls = 0;
+  let dispatchCalls = 0;
+  let activeRuns = [];
   let membership = [{ workspace_id: workspaceId, role: "editor" }];
   global.fetch = async (url, options = {}) => {
     const target = String(url);
@@ -83,8 +85,9 @@ function makeBrief() {
       assert.deepEqual(JSON.parse(options.body), { expiresIn: 7200 });
       return response(200, { signedURL: "/object/sign/media/" + workspaceId + "/track.mp3?token=temporary-secret" });
     }
-    if (target.includes("/actions/runs?branch=")) return response(200, { workflow_runs: [] });
+    if (target.includes("/actions/runs?branch=")) return response(200, { workflow_runs: activeRuns });
     if (target.includes("/actions/workflows/clipo-studio-export-render.yml/dispatches")) {
+      dispatchCalls++;
       dispatchBody = JSON.parse(options.body);
       assert.equal(options.headers.Authorization, "Bearer server-only-github-token");
       return response(204, null);
@@ -116,6 +119,18 @@ function makeBrief() {
   const dispatchedBrief = JSON.parse(dispatchBody.inputs.brief_json);
   assert.equal(dispatchedBrief.musicAsset.signedUrl, "https://project.supabase.co/storage/v1/object/sign/media/" + workspaceId + "/track.mp3?token=temporary-secret");
 
+  const successfulDispatchCount = dispatchCalls;
+  activeRuns = [1, 2].map((n) => ({
+    status: "in_progress",
+    display_title: "Clipo Studio short " + workspaceId + " " + crypto.randomUUID()
+  }));
+  const limitedRes = makeRes();
+  await handler(req, limitedRes);
+  assert.equal(limitedRes.code, 429);
+  assert.equal(limitedRes.headers["Retry-After"], "45");
+  assert.equal(dispatchCalls, successfulDispatchCount);
+
+  activeRuns = [];
   const badBrief = makeBrief();
   badBrief.musicAsset.storagePath = "99999999-9999-4999-8999-999999999999/" + projectId + "/" + assetId + "-ambiance.mp3";
   const badRes = makeRes();
