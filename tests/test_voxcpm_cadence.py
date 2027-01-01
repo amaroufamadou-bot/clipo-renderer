@@ -35,7 +35,7 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
 
     def test_adaptive_retry_can_correct_a_slow_first_take(self):
         base = 453
-        adjusted = adaptive_native_min_tokens(base, measured_wpm=100.0, target_wpm=142.0)
+        adjusted = adaptive_native_min_tokens(base, measured_wpm=100.0, target_wpm=130.0)
         self.assertLess(adjusted, base)
         self.assertEqual(adjusted, math.ceil(base * min(1.25, max(0.75, math.sqrt(100.0 / 142.0)))))
 
