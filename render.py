@@ -1176,17 +1176,34 @@ def main():
  # Emergency-reserve explainers use their own scene illustrations, not an unrelated growth chart.
  if style!="explainer-2d" and not is_history and not is_savings_topic: make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
- segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
- # Optional visual-only guest cameos are explicit per scene. They never change the Benjamin audio route.
+ raw_dialogue=os.environ.get("VIDEO_DIALOGUE_SEGMENTS","").strip()
+ speaker_ids=[]
+ if raw_dialogue:
+  try: dialogue=json.loads(raw_dialogue)
+  except json.JSONDecodeError as exc: raise SystemExit("VIDEO_DIALOGUE_SEGMENTS must be a valid JSON array.") from exc
+  if not isinstance(dialogue,list) or not dialogue: raise SystemExit("VIDEO_DIALOGUE_SEGMENTS must be a non-empty array.")
+  allowed_speakers={"student_hustler","naya","max","monsieur_frais","elias"}
+  segments=[]
+  for index,item in enumerate(dialogue,1):
+   if not isinstance(item,dict) or not isinstance(item.get("text"),str) or not item["text"].strip():
+    raise SystemExit(f"Dialogue segment {index} must contain non-empty text.")
+   speaker=item.get("character_id")
+   if speaker not in allowed_speakers:
+    raise SystemExit(f"Dialogue segment {index} has an unknown or missing character_id.")
+   kind=item.get("kind","EXPLICATION")
+   if not isinstance(kind,str) or not kind.strip(): raise SystemExit(f"Dialogue segment {index} has an invalid scene kind.")
+   segments.append((kind,item["text"].strip())); speaker_ids.append(speaker)
+ else:
+  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
+  speaker_ids=["student_hustler"]*len(segments)
  raw_assignments=os.environ.get("VIDEO_CHARACTER_ASSIGNMENTS","[]")
- try:
-  character_assignments=json.loads(raw_assignments)
- except json.JSONDecodeError as exc:
-  raise SystemExit("VIDEO_CHARACTER_ASSIGNMENTS must be a valid JSON array.") from exc
+ try: character_assignments=json.loads(raw_assignments)
+ except json.JSONDecodeError as exc: raise SystemExit("VIDEO_CHARACTER_ASSIGNMENTS must be a valid JSON array.") from exc
  allowed_characters={"naya","max","monsieur_frais","elias"}
- if not isinstance(character_assignments,list) or len(character_assignments)!=len(segments):
-  if character_assignments:
-   raise SystemExit(f"Character cameo assignments must contain exactly {len(segments)} entries, one per scene.")
+ if raw_dialogue:
+  character_assignments=[speaker if speaker!="student_hustler" else None for speaker in speaker_ids]
+ elif not isinstance(character_assignments,list) or len(character_assignments)!=len(segments):
+  if character_assignments: raise SystemExit(f"Character cameo assignments must contain exactly {len(segments)} entries, one per scene.")
   character_assignments=[None]*len(segments)
  for scene_number,character_id in enumerate(character_assignments,1):
   if character_id is not None and character_id not in allowed_characters:
@@ -1194,24 +1211,35 @@ def main():
   if character_id is not None:
    folder={"naya":"naya","max":"max","monsieur_frais":"monsieur-frais","elias":"elias"}[character_id]
    portrait=ROOT/"assets"/"characters"/folder/"portrait.jpg"
-   if not portrait.is_file():
-    raise SystemExit(f"Visual cameo portrait missing for {character_id}: {portrait}")
- # Generate one continuous Benjamin narration exactly like the approved 309 production.
- # Scene boundaries are cut from this master waveform; no sentence-level voice restarts.
- full_voice=work/"voice-continuous.wav"
- full_narration=" … ".join(phrase.strip() for _,phrase in segments)
- final_duration=synthesize(full_narration,full_voice)
- wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=FINAL_HOLD_SECONDS)
- durations=list(spoken_durations)
- source_words=sum(count_narration_words(phrase) for _,phrase in segments)
- generated_wpm=source_words*60.0/max(final_duration,0.001)
- minimum_wpm=minimum_native_wpm_for_duration(source_words)
- if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=150):
-  raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected {minimum_wpm:.1f}–150.")
+   if not portrait.is_file(): raise SystemExit(f"Visual cameo portrait missing for {character_id}: {portrait}")
+ multi_voice=any(speaker!="student_hustler" for speaker in speaker_ids)
+ if multi_voice:
+  if os.environ.get("WEALTH_FACTORY_MULTIVOICE_TEST_ONLY")!="1":
+   raise RuntimeError("Secondary dialogue is test-only until its end-to-end voice/face audit is approved.")
+  from scripts.check_character_cast import load_cast, validate_dialogue
+  cast_manifest=load_cast(ROOT/"config"/"character-cast.json")
+  dialogue_for_validation=[{"character_id":speaker,"text":phrase} for speaker,(_kind,phrase) in zip(speaker_ids,segments)]
+  validate_dialogue(cast_manifest,dialogue_for_validation,allow_test=True)
+  full_voice,wavs,durations,generated_wpm,final_duration=prepare_multivoice_dialogue(segments,speaker_ids,work,cast_manifest)
+  source_words=sum(count_narration_words(phrase) for (_kind,phrase),speaker in zip(segments,speaker_ids) if speaker=="student_hustler")
+  minimum_wpm=minimum_native_wpm_for_duration(source_words)
+  if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=150):
+   raise RuntimeError(f"Benjamin continuous take failed cadence gate at {generated_wpm:.1f} WPM.")
+ else:
+  full_voice=work/"voice-continuous.wav"
+  full_narration=" … ".join(phrase.strip() for _,phrase in segments)
+  final_duration=synthesize(full_narration,full_voice)
+  wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=FINAL_HOLD_SECONDS)
+  durations=list(spoken_durations)
+  source_words=sum(count_narration_words(phrase) for _,phrase in segments)
+  generated_wpm=source_words*60.0/max(final_duration,0.001)
+  minimum_wpm=minimum_native_wpm_for_duration(source_words)
+  if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=150):
+   raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected {minimum_wpm:.1f}–150.")
  scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,durations,min_wpm=65,max_wpm=186)
  if not scene_pace_ok: raise RuntimeError("Pre-render scene pace gate blocked visual rendering: "+scene_pace_detail)
- print("Continuous Benjamin narration: "+scene_pace_detail,flush=True)
- print(f"One uninterrupted VoxCPM2 take: {generated_wpm:.1f} spoken WPM; measured scene boundaries; one {FINAL_HOLD_SECONDS:.1f}s final CTA hold.",flush=True)
+ print(("Multivoice" if multi_voice else "Continuous Benjamin")+" narration: "+scene_pace_detail,flush=True)
+ print(f"One uninterrupted Benjamin VoxCPM2 take: {generated_wpm:.1f} spoken WPM; measured scene boundaries; one {FINAL_HOLD_SECONDS:.1f}s final CTA hold.",flush=True)
  images=[]; photos=[]; footage=[]; footage_records=[]; photos_records=[]; photo_credits=[]; footage_credits=[]; photo_dir=work/"photos"; video_dir=work/"footage"; total=len(segments)
  visual_started=time.perf_counter()
  for i,(kind,phrase) in enumerate(segments,1):
