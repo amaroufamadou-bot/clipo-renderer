@@ -3,12 +3,12 @@ import shutil
 import subprocess
 import unittest
 
-ROOT = pathlib.pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class ClipoRenderApiTests(unittest.TestCase):
     def test_code_checks_do_not_cancel_previous_validation_runs(self):
-        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("group: clipo-ci-${{ github.run_id }}", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
 
@@ -28,7 +28,7 @@ class ClipoRenderApiTests(unittest.TestCase):
         self.assertIn("workspace_members", source)
         self.assertIn("projects?select=id", source)
         self.assertIn("process.env.CLIPO_GITHUB_TOKEN", source)
-        self.assertIn("Authorization: \"Bearer \" + githubToken", source)
+        self.assertIn('Authorization: "Bearer " + githubToken', source)
         self.assertNotIn("CLIPO_ACCESS_KEY", source)
 
     def test_dispatch_never_accepts_arbitrary_workflow_or_branch(self):
@@ -42,7 +42,7 @@ class ClipoRenderApiTests(unittest.TestCase):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="renderCloud"', source)
         self.assertIn('const endpoint=isLong?"/api/clipo-longform":"/api/clipo-render"', source)
-        self.assertIn('const requestBody=isLong?', source)
+        self.assertIn("const requestBody=isLong?", source)
         self.assertIn('"Authorization":"Bearer "+data.session.access_token', source)
         self.assertIn("workspaceId:cloudWorkspace.id,projectId,brief:payload", source)
 
@@ -71,7 +71,7 @@ class ClipoRenderApiTests(unittest.TestCase):
         source = (ROOT / ".github" / "workflows" / "clipo-studio-export-render.yml").read_text(encoding="utf-8")
         self.assertIn("Download private Studio music asset", source)
         self.assertIn("NoRedirect", source)
-        self.assertIn("endswith(\".supabase.co\")", source)
+        self.assertIn('endswith(".supabase.co")', source)
         self.assertIn("20 * 1024 * 1024", source)
         self.assertIn("CLIPO_MUSIC_PATH", source)
 
