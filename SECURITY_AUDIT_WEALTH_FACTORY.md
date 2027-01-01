@@ -54,7 +54,7 @@ Les fiches et planches restent des références multi-vues. Les quatre portraits
 ### WF-SEC-05 — Dépendances Python non verrouillées intégralement
 - Sévérité résiduelle: moyenne.
 - Fichiers: `requirements.txt`, `requirements-tts.txt`.
-- Constat: Pillow a été mis à niveau de 11.1.0 vers 13.0.0 après détection d'avis de sécurité; VoxCPM est désormais épinglé à 2.0.3. Les autres dépendances restent partiellement transitives et aucun lockfile/hash global n'est présent.
+- Constat: Pillow a été mis à niveau de 11.1.0 vers 13.1.0 après que le premier correctif 13.0.0 a lui-même été signalé comme affecté par CVE-2026-137940; VoxCPM est désormais épinglé à 2.0.3. Le nouveau scan est en cours. Les autres dépendances restent partiellement transitives et aucun lockfile/hash global n'est présent.
 - Constat complémentaire: VoxCPM 2.0.3 déclare `datasets>=3,<4`, ce qui empêche de passer directement à la branche corrigée 5.x. La pile TTS doit donc faire l'objet d'un rapport séparé et d'une exception documentée jusqu'à la mise à jour amont ou un fork testé.
 - Recommandation: produire un lockfile avec hashes, exécuter `pip-audit` à chaque PR et mettre à jour les dépendances par lots vérifiés.
 
