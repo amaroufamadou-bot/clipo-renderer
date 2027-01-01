@@ -96,7 +96,7 @@ class ClipoProductSiteTests(unittest.TestCase):
                 self.assertIn(marker, self.html)
         sw = (ROOT / "sw.js").read_text(encoding="utf-8")
         for marker in ('clipo-studio-shell-v2', 'request.mode === "navigate"',
-                       'request.pathname', 'caches.match("/")', 'startsWith("/api/")'):
+                       'const url = new URL(request.url)', 'caches.match("/")', 'startsWith("/api/")'):
             with self.subTest(marker=marker):
                 self.assertIn(marker, sw)
 
