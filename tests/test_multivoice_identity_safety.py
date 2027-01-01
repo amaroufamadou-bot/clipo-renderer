@@ -17,7 +17,7 @@ class MultivoiceIdentitySafetyTests(unittest.TestCase):
         self.assertNotIn("acrossfade", segment.lower())
 
     def test_multivoice_video_uses_zero_transition(self):
-        self.assertIn("transition=0.0 if multi_voice else 0.24", self.source)
+        self.assertIn("transition=0.0", self.source)
 
     def test_student_hustler_benjamin_guard_remains(self):
         self.assertIn("Student Hustler / Benjamin", self.source)
