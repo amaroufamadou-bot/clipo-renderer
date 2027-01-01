@@ -8,11 +8,11 @@ from pathlib import Path
 
 VOICE_DIRECTIONS = {"documentary", "pedagogical", "dynamic", "neutral"}
 VISUAL_STYLES = {
-    "Motion design éditorial": "explainer-2d",
+    "Motion design éditorial": "editorial",
     "Illustration 2D": "explainer-2d",
-    "Documentaire / archives": "documentary",
+    "Documentaire / archives": "navy-gold",
     "Storytelling animé": "explainer-2d",
-    "Minimaliste typographique": "explainer-2d",
+    "Minimaliste typographique": "terminal",
 }
 
 
@@ -27,6 +27,9 @@ def load_export(path):
     if payload.get("format") != "short":
         raise ValueError("Le moteur Clipo actuel accepte uniquement les briefs Short 9:16. Le long format reste séparé.")
     title = clean(payload.get("title"))
+    brand_name = clean(payload.get("brandName") or "CLIPO")
+    if not brand_name or len(brand_name) > 48:
+        raise ValueError("Le nom de marque doit contenir entre 1 et 48 caractères.")
     hook = clean(payload.get("hook"))
     cta = clean(payload.get("cta"))
     voice = clean(payload.get("voice") or "documentary").lower()
@@ -81,6 +84,7 @@ def load_export(path):
         raise ValueError("Le niveau musical doit rester entre 0 et 35 %.")
     return {
         "title": title,
+        "brand_name": brand_name,
         "hook": hook,
         "cta": cta,
         "voice": voice,
@@ -123,6 +127,8 @@ def main():
     scene_path.write_text(json.dumps(payload["scenes"], ensure_ascii=False, indent=2), encoding="utf-8")
     values = {
         "VIDEO_TITLE": payload["title"],
+        "CLIPO_BRAND_NAME": payload["brand_name"],
+        "CLIPO_USE_WEALTH_FACTORY_MASCOT": "1" if payload["brand_name"].casefold() == "wealth factory" else "0",
         "VIDEO_HOOK": payload["hook"],
         "VIDEO_SCRIPT": payload["script"],
         "VIDEO_CTA": payload["cta"],
@@ -140,6 +146,7 @@ def main():
     write_github_env(values, args.env)
     print(json.dumps({
         "title": payload["title"],
+        "brand_name": payload["brand_name"],
         "voice": payload["voice"],
         "visual_style": payload["style"],
         "scene_count": len(payload["scenes"]),
