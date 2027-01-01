@@ -359,10 +359,10 @@ def make_explainer_card(path,text,index,total,title,kind):
  d.ellipse((-330,1050,390,1770),fill=(*mint,18))
  d.text((62,54),"WEALTH FACTORY",font=font(25,True),fill=cream)
  d.text((760,60),f"{index:02d} / {total:02d}",font=font(22,True),fill=orange)
-  # The exact episode title is always displayed at the top, never the source title.
-  title_font=font(34,True); title_lines=fit_lines(d,title.upper(),title_font,930)
-  for title_line,title_y in zip(title_lines[:2],(158,202)):
-   d.text((62,title_y),title_line,font=title_font,fill=orange,stroke_width=0)
+ # The exact episode title is always displayed at the top, never the source title.
+ title_font=font(34,True); title_lines=fit_lines(d,title.upper(),title_font,930)
+ for title_line,title_y in zip(title_lines[:2],(158,202)):
+  d.text((62,title_y),title_line,font=title_font,fill=orange,stroke_width=0)
  d.rounded_rectangle((62,112,1018,124),radius=6,fill=(255,255,255,35))
  d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),124),radius=6,fill=orange)
  # Large headline with a restrained orange emphasis on numeric claims.
