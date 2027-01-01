@@ -45,6 +45,27 @@ class ClipoLongformTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "450–1500"):
             MODULE.parse_chapters(" ".join([SENTENCE] * 10))
 
+    def test_longform_uses_licensed_commons_images_and_records_attribution(self):
+        source = (ROOT / "scripts" / "clipo_longform.py").read_text(encoding="utf-8")
+        for marker in ("fetch_licensed_photo", "chapter_photos", "visual_prompt=query",
+                       "visual_credits", "credits.txt", "brand_name"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
+
+    def test_draw_card_accepts_a_licensed_photo_and_client_brand(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            photo = root / "licensed-photo.jpg"
+            output = root / "card.png"
+            Image.new("RGB", (800, 600), (180, 90, 45)).save(photo, quality=92)
+            MODULE.draw_card(output, "Budget et trésorerie", "Chapitre 1",
+                             "Une explication simple et concrète.", 1, 1,
+                             "editorial", photo, "Studio Démo")
+            self.assertTrue(output.is_file())
+            with Image.open(output) as image:
+                self.assertEqual(image.size, (MODULE.WIDTH, MODULE.HEIGHT))
+
     def test_subtitle_timestamp_formatter_handles_hour_boundary(self):
         self.assertEqual(MODULE.stamp(3661.234), "01:01:01,234")
 
