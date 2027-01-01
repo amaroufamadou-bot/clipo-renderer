@@ -10,11 +10,11 @@ Clipo is the product layer for a French-first faceless-video studio. The root en
 
 ## Product status — M1 cloud foundation (branch under review)
 
-The web app now includes email/password sign-up and sign-in, automatic workspace creation, cloud persistence for projects, video briefs and storyboard scenes, and private media uploads with signed previews. The existing browser-local mode remains available when the cloud is not configured. Local media is kept separate from private workspace media.
+The web app includes email/password sign-up and sign-in, automatic workspace creation, cloud persistence for projects, briefs and storyboard scenes, private media uploads with signed previews, and a local-first fallback. The PWA manifest and installation flow are included.
 
-The cloud integration is being validated on the `clipo-saas-shell` branch and is **not yet merged or promoted to production**. The production alias still points to the repository's main branch. The current implementation does not yet include team invitation/role-management screens, cloud rendering, a multi-track timeline, billing or publishing OAuth. The database's cloud-render RPC deliberately rejects cloud jobs until a secure renderer is connected. Do not market these future capabilities as available.
+The `clipo-saas-shell` branch now contains authenticated Short and Long render-dispatch APIs, workspace/project authorization, private MP4 upload grants, render-status polling, and private artifact registration. The render APIs include concurrency guardrails (2 active jobs per workspace; 12 across the branch). These are implementation capabilities, not a claim of production readiness: the required server-side `CLIPO_GITHUB_TOKEN` is absent from the inspected Vercel Preview environment, so real cloud renders remain disabled until that secret is configured and an end-to-end MP4 is verified.
 
-The Lovable Cloud database has row-level security enabled on all 30 public tables, and both `media` and `artifacts` storage buckets are private. The web client receives only the Supabase URL and publishable key through `/api/config`; no service-role key or GitHub credential is exposed. GitHub Actions remains the renderer; server-side orchestration, quotas, observability and artifact delivery still need implementation and end-to-end tests.
+This branch is **not yet merged or promoted to production**. Team invitations/role-management UI, billing, native publishing OAuth, and a true multitrack timeline remain unavailable. The web client receives only the Supabase URL and publishable key through `/api/config`; no service-role key or GitHub credential is exposed. Do not market unverified or unavailable capabilities as available.
 
 ---
 
