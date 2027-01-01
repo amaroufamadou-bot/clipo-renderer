@@ -112,7 +112,7 @@ def stamp(seconds: float) -> str:
 
 def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total: int,
               visual_style: str = "editorial", photo_path: Path | None = None,
-              brand_name: str = "CLIPO") -> None:
+              brand_name: str = "CLIPO", photo_credit: str = "") -> None:
     themes = {
         "editorial": ("#0d1626", "#1f2d3e", (64, 190, 176, 255), (235, 190, 110, 255), (247, 249, 252, 255), (220, 228, 238, 255)),
         "illustration": ("#101a32", "#293f66", (118, 183, 255, 255), (255, 184, 116, 255), (250, 251, 255, 255), (224, 233, 249, 255)),
@@ -145,7 +145,9 @@ def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total
     draw.text((220, 275), title[:70], font=bold, fill=foreground)
     if photo_path and photo_path.is_file():
         draw.rounded_rectangle((WIDTH - 620, HEIGHT - 178, WIDTH - 150, HEIGHT - 118), radius=18, fill=(5, 12, 22, 185))
-        draw.text((WIDTH - 590, HEIGHT - 162), "WIKIMEDIA COMMONS", font=small, fill=accent)
+        credit_font = ImageFont.truetype(str(font_path(True)), 18)
+        credit = textwrap.shorten(photo_credit or "Wikimedia Commons — licence details in credits.txt", width=150, placeholder="…")
+        draw.text((220, HEIGHT - 278), "SOURCE : " + credit, font=credit_font, fill=body)
     draw.text((220, 395), chapter[:90], font=small, fill=highlight)
     excerpt = textwrap.wrap(text, width=52)[:5]
     y = 500
@@ -275,7 +277,10 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
         image = work / f"scene-{idx:03d}.png"
         photo_record = chapter_photos.get(scene["chapter_index"])
         photo_path = Path(photo_record["path"]) if photo_record else None
-        draw_card(image, title, scene["chapter"], scene["text"], idx, len(scenes), visual_style, photo_path, brand_name)
+        photo_credit = ""
+        if photo_record:
+            photo_credit = " · ".join(str(photo_record.get(key) or "") for key in ("title", "artist", "license") if photo_record.get(key))
+        draw_card(image, title, scene["chapter"], scene["text"], idx, len(scenes), visual_style, photo_path, brand_name, photo_credit)
         clip = work / f"scene-{idx:03d}.mp4"
         vf = f"zoompan=z='min(zoom+0.00012,1.035)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={WIDTH}x{HEIGHT}:fps={FPS},format=yuv420p"
         subprocess.run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", str(image), "-i", str(wav),
