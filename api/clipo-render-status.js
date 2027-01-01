@@ -51,7 +51,7 @@ module.exports = async function handler(req, res) {
     const base = supabaseUrl.replace(/\/$/, "");
     const userResult = await supabaseJson(base + "/auth/v1/user", publishableKey, accessToken);
     if (!userResult.response.ok || !userResult.data || !userResult.data.id) return send(res, 401, { error: "Session Clipo invalide ou expirée." });
-    const membershipUrl = base + "/rest/v1/workspace_members?select=workspace_id&user_id=eq." +
+    const membershipUrl = base + "/rest/v1/workspace_members?select=workspace_id,role&user_id=eq." +
       encodeURIComponent(userResult.data.id) + "&workspace_id=eq." + encodeURIComponent(workspaceId);
     const memberships = await supabaseJson(membershipUrl, publishableKey, accessToken);
     if (!memberships.response.ok) return send(res, 502, { error: "Impossible de vérifier l'accès à cet espace." });
@@ -117,27 +117,35 @@ module.exports = async function handler(req, res) {
     });
 
     const assetName = "clipo-" + format + "-" + jobId.slice(0, 8) + ".mp4";
-    const assetResult = await supabaseJson(base + "/rest/v1/assets?on_conflict=id", publishableKey, accessToken, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=representation"
-      },
-      body: JSON.stringify({
-        id: jobId,
-        workspace_id: workspaceId,
-        project_id: projectId,
-        name: assetName,
-        storage_bucket: "artifacts",
-        storage_path: artifactPath,
-        mime_type: "video/mp4",
-        size_bytes: Number(objectCheck.headers.get("content-length") || 0) || 0,
-        kind: "video",
-        metadata: { source: "clipo-render", render_job_id: jobId, render_format: format, qa_status: "verified", workflow_url: workflowUrl },
-        created_by: userResult.data.id
-      })
-    });
-    if (!assetResult.response.ok) return send(res, 502, { error: "Le MP4 est stocké, mais son inscription dans la bibliothèque a échoué (" + assetResult.response.status + ")." });
+    const assetLookup = await supabaseJson(base + "/rest/v1/assets?select=id,name,storage_bucket,storage_path,mime_type,size_bytes&workspace_id=eq." +
+      encodeURIComponent(workspaceId) + "&id=eq." + encodeURIComponent(jobId), publishableKey, accessToken);
+    if (!assetLookup.response.ok) return send(res, 502, { error: "Impossible de vérifier l'inscription du MP4 dans la bibliothèque." });
+    let assetRow = Array.isArray(assetLookup.data) ? assetLookup.data[0] : null;
+    const canRegisterAsset = ["owner", "admin", "editor"].includes((memberships.data[0] || {}).role);
+    if (!assetRow && canRegisterAsset) {
+      const assetResult = await supabaseJson(base + "/rest/v1/assets?on_conflict=id", publishableKey, accessToken, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates,return=representation"
+        },
+        body: JSON.stringify({
+          id: jobId,
+          workspace_id: workspaceId,
+          project_id: projectId,
+          name: assetName,
+          storage_bucket: "artifacts",
+          storage_path: artifactPath,
+          mime_type: "video/mp4",
+          size_bytes: Number(objectCheck.headers.get("content-length") || 0) || 0,
+          kind: "video",
+          metadata: { source: "clipo-render", render_job_id: jobId, render_format: format, qa_status: "verified", workflow_url: workflowUrl },
+          created_by: userResult.data.id
+        })
+      });
+      if (!assetResult.response.ok) return send(res, 502, { error: "Le MP4 est stocké, mais son inscription dans la bibliothèque a échoué (" + assetResult.response.status + ")." });
+      assetRow = Array.isArray(assetResult.data) ? assetResult.data[0] : null;
+    }
 
     const signedResponse = await supabaseJson(base + "/storage/v1/object/sign/artifacts/" + encodedPath,
       publishableKey, accessToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 3600 }) });
@@ -150,11 +158,12 @@ module.exports = async function handler(req, res) {
     }
     downloadUrl.searchParams.set("download", "clipo-" + format + ".mp4");
     return send(res, 200, {
-      jobId, runId: run.id, format, status: "ready", message: "MP4 vérifié et disponible dans ton espace privé.",
+      jobId, runId: run.id, format, status: "ready",
+      message: assetRow ? "MP4 vérifié et ajouté à la bibliothèque privée." : "MP4 vérifié et téléchargeable. Un éditeur doit encore l'ajouter à la bibliothèque.",
       workflowUrl, downloadUrl: downloadUrl.toString(),
       sizeBytes: Number(objectCheck.headers.get("content-length") || 0) || null,
-      asset: { id: jobId, name: assetName, storageBucket: "artifacts", storagePath: artifactPath, mimeType: "video/mp4" },
-      completedAt: run.updated_at, expiresInSeconds: 3600
+      asset: assetRow ? { id: assetRow.id, name: assetRow.name, storageBucket: assetRow.storage_bucket, storagePath: assetRow.storage_path, mimeType: assetRow.mime_type } : null,
+      assetRegistered: Boolean(assetRow), completedAt: run.updated_at, expiresInSeconds: 3600
     });
   } catch (error) {
     return send(res, 502, { error: error.message || "Impossible de suivre le rendu." });
