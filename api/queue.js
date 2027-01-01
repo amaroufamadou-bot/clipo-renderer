@@ -44,11 +44,11 @@ function validateBatch(items) {
     if (typeof x.title !== "string" || !x.title.trim() || x.title.length > 100) return "Vidéo " + (i + 1) + " : titre requis (100 caractères max).";
     if (typeof x.hook !== "string" || !x.hook.trim() || x.hook.length > 250) return "Vidéo " + (i + 1) + " : accroche invalide.";
     const format = typeof x.format === "string" ? x.format : "short";
+    if (format !== "short") return "Vidéo " + (i + 1) + " : ce point d'entrée ne prend en charge que les Shorts. Utilise le workflow long-form dédié.";
+    if (typeof x.brief_path !== "string" || !/^episodes\/[a-z0-9][a-z0-9-]*\/brief\.json$/.test(x.brief_path)) return "Vidéo " + (i + 1) + " : brief_path obligatoire au format episodes/<episode-id>/brief.json.";
     const words = wordCount(x.hook + " " + x.script + " " + (x.cta || ""));
-    if (!["short", "long-form"].includes(format)) return "Vidéo " + (i + 1) + " : format non autorisé.";
-    if (typeof x.script !== "string" || (format === "long-form" ? x.script.length > 12000 || words < 600 || words > 1500 : x.script.length > 7000 || words < 30)) return format === "long-form" ? "Vidéo " + (i + 1) + " : une vidéo longue doit contenir environ 600 à 1 500 mots (12 000 caractères max)." : "Vidéo " + (i + 1) + " : script trop court ou trop long (30 mots minimum, 7 000 caractères max).";
-    if (format === "long-form" && x.character_style !== undefined && x.character_style !== "storybook") return "Vidéo " + (i + 1) + " : le format long utilise le personnage Pip.";
-    if (x.cta !== undefined && (typeof x.cta !== "string" || x.cta.length > 250)) return "Vidéo " + (i + 1) + " : CTA invalide.";
+    if (typeof x.script !== "string" || x.script.length > 7000 || words < 30) return "Vidéo " + (i + 1) + " : script trop court ou trop long (30 mots minimum, 7 000 caractères max).";
+    if (typeof x.cta !== "string" || !x.cta.trim() || x.cta.length > 250) return "Vidéo " + (i + 1) + " : CTA obligatoire (250 caractères max).";
     if (x.style !== undefined && !["explainer-2d", "navy-gold", "editorial", "terminal"].includes(x.style)) return "Vidéo " + (i + 1) + " : style non autorisé.";
   }
   if (items.some(x => x && x.format === "long-form") && items.length > 1) return "Les vidéos longues doivent être envoyées seules dans leur lot.";
@@ -79,7 +79,13 @@ module.exports = async function handler(req, res) {
         "render-video.yml",
         "wealth-factory-autonomous.yml",
         "wealth-factory-cloud.yml",
-        "reviewed-topic-production.yml"
+        "reviewed-topic-production.yml",
+        "wealth-factory-fr-render.yml",
+        "wealth-factory-long-form.yml",
+        "wealth-factory-series.yml",
+        "wealth-factory-market-cloud.yml",
+        "wealth-factory-savings-cloud.yml",
+        "sports-animation.yml"
       ];
       const workflowData = await Promise.all(renderWorkflows.map(name =>
         github("/repos/" + REPO + "/actions/workflows/" + name + "/runs?per_page=20")
