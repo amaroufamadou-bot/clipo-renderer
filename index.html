@@ -317,13 +317,17 @@ async function pollRenderJob(job){
  persistRenderJobs(previousStatus!==job.status||previousRunId!==job.runId);
  if(document.getElementById("page-library")&&!document.getElementById("page-library").classList.contains("hidden"))renderAssets();
 }
+let renderRefreshBusy=false;
 async function refreshRenderJobs(force=false){
- if(!cloudUser||!cloudWorkspace||!cloudClient)return;
- const jobs=(state.renderJobs||[]).filter(job=>job.workspaceId===cloudWorkspace.id).slice(0,20);
- for(const job of jobs){
-  if(!force&&["ready","failed"].includes(job.status))continue;
-  try{await pollRenderJob(job)}catch(error){job.message=error.message;persistRenderJobs(false)}
- }
+ if(!cloudUser||!cloudWorkspace||!cloudClient||renderRefreshBusy)return;
+ renderRefreshBusy=true;
+ try{
+  const jobs=(state.renderJobs||[]).filter(job=>job.workspaceId===cloudWorkspace.id).slice(0,20);
+  for(const job of jobs){
+   if(!force&&["ready","failed"].includes(job.status))continue;
+   try{await pollRenderJob(job)}catch(error){job.message=error.message;persistRenderJobs(false)}
+  }
+ }finally{renderRefreshBusy=false}
 }
 document.getElementById("refreshRenderJobs")?.addEventListener("click",()=>refreshRenderJobs(true));
 setInterval(()=>{if(document.visibilityState==="visible"&&cloudUser)refreshRenderJobs(false)},30000);
