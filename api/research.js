@@ -80,6 +80,39 @@ function extract(html, url) {
   if (excerpt.length < 120) throw new Error("La page ne contient pas assez de texte exploitable.");
   return { title: title || publisher, publisher, excerpt, url, sha256: crypto.createHash("sha256").update(html).digest("hex"), retrievedAt: new Date().toISOString(), status: "SOURCE_RETRIEVED_NOT_FACT_CHECKED" };
 }
+async function supabaseJson(url, key, accessToken) {
+  const response = await fetch(url, {
+    headers: { apikey: key, Authorization: "Bearer " + accessToken, Accept: "application/json" }
+  });
+  const body = await response.text();
+  let data = null;
+  try { data = body ? JSON.parse(body) : null; } catch {}
+  return { response, data };
+}
+async function readLimited(response, maxBytes) {
+  if (!response.body || typeof response.body.getReader !== "function") {
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength > maxBytes) throw new Error("La page dépasse la limite de 2 Mo.");
+    return new Uint8Array(bytes);
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error("La page dépasse la limite de 2 Mo.");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
 async function retrieve(rawUrl) {
   let url = validateUrl(rawUrl);
   const controller = new AbortController();
@@ -101,15 +134,34 @@ async function retrieve(rawUrl) {
     if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) throw new Error("Seules les pages HTML sont prises en charge.");
     const declared = Number(response.headers.get("content-length") || 0);
     if (declared > MAX_BYTES) throw new Error("La page dépasse la limite de 2 Mo.");
-    const bytes = await response.arrayBuffer();
-    if (bytes.byteLength > MAX_BYTES) throw new Error("La page dépasse la limite de 2 Mo.");
+    const bytes = await readLimited(response, MAX_BYTES);
     const html = new TextDecoder("utf-8").decode(bytes);
     return extract(html, url.toString());
   } finally { clearTimeout(timeout); }
 }
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return send(res, 405, { error: "Méthode non autorisée." }); }
-  const urls = req.body && req.body.urls;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (!supabaseUrl || !publishableKey) return send(res, 503, { error: "Le service de recherche Clipo n'est pas configuré." });
+  const authorization = req.headers.authorization || "";
+  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  if (!accessToken || accessToken.length > 8192) return send(res, 401, { error: "Connecte-toi à Clipo pour rechercher des sources." });
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const workspaceId = body.workspaceId;
+  if (typeof workspaceId !== "string" || !/^[0-9a-f-]{36}$/i.test(workspaceId)) return send(res, 400, { error: "Espace de travail invalide." });
+  const base = supabaseUrl.endsWith("/") ? supabaseUrl.slice(0, -1) : supabaseUrl;
+  try {
+    const user = await supabaseJson(base + "/auth/v1/user", publishableKey, accessToken);
+    if (!user.response.ok || !user.data || !user.data.id) return send(res, 401, { error: "Session Clipo invalide ou expirée." });
+    const memberships = await supabaseJson(base + "/rest/v1/workspace_members?select=workspace_id&user_id=eq." +
+      encodeURIComponent(user.data.id) + "&workspace_id=eq." + encodeURIComponent(workspaceId), publishableKey, accessToken);
+    if (!memberships.response.ok) return send(res, 502, { error: "Impossible de vérifier l'accès à cet espace." });
+    if (!Array.isArray(memberships.data) || !memberships.data.length) return send(res, 403, { error: "Tu n'es pas membre de cet espace de travail." });
+  } catch (error) {
+    return send(res, 502, { error: error.message || "Impossible de vérifier ta session Clipo." });
+  }
+  const urls = body.urls;
   if (!Array.isArray(urls) || urls.length < 1 || urls.length > 3 || urls.some(x => typeof x !== "string" || x.length > 2048)) {
     return send(res, 400, { error: "Fournis entre 1 et 3 URL valides." });
   }
