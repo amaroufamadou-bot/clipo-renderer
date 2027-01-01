@@ -84,6 +84,22 @@ class EditorialPipelineTests(unittest.TestCase):
             self.assertTrue((path / "research-dossier.md").is_file())
             self.assertTrue(any("fact-check is pending" in item for item in warnings))
 
+    def test_explicit_character_assignments_are_preserved_for_renderer(self):
+        brief = sample_brief()
+        brief["character_assignments"] = ["naya", None, "max"]
+        with tempfile.TemporaryDirectory() as temp:
+            path, _ = compile_episode(brief, Path(temp))
+            payload = json.loads((path / "render-input.json").read_text())
+            self.assertEqual(payload["character_assignments"], ["naya", None, "max"])
+
+    def test_invalid_or_main_character_cameo_assignments_are_rejected(self):
+        for value in (["student_hustler"], ["unknown_character"], "naya"):
+            with self.subTest(value=value):
+                brief = sample_brief()
+                brief["character_assignments"] = value
+                errors, _ = validate_brief(brief)
+                self.assertTrue(any("character_assignments" in item or "character_id" in item for item in errors))
+
     def test_rejects_unsafe_episode_id(self):
         brief = sample_brief()
         brief["episode_id"] = "../outside"
