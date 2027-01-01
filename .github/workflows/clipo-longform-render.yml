@@ -1,4 +1,5 @@
 name: Clipo long-form 16:9 render
+run-name: Clipo Studio long ${{ inputs.clipo_job_id || github.run_number }}
 
 on:
   push:
@@ -32,6 +33,26 @@ on:
         default: "editorial"
         type: choice
         options: [editorial, illustration, archive, storytelling, minimal]
+      clipo_job_id:
+        description: "Clipo job correlation ID"
+        required: false
+        default: ""
+        type: string
+      storage_base_url:
+        description: "Private workspace storage endpoint"
+        required: false
+        default: ""
+        type: string
+      storage_path:
+        description: "Scoped private MP4 object path"
+        required: false
+        default: ""
+        type: string
+      storage_token:
+        description: "Short-lived signed upload token for one MP4 object"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -119,6 +140,45 @@ jobs:
             --output output/longform \
             --style "$CLIPO_LONGFORM_STYLE" \
             --voice-direction "$CLIPO_LONGFORM_VOICE"
+
+      - name: Upload verified MP4 to private workspace storage
+        if: ${{ inputs.storage_token != '' }}
+        env:
+          STORAGE_BASE_URL: ${{ inputs.storage_base_url }}
+          STORAGE_PATH: ${{ inputs.storage_path }}
+          STORAGE_TOKEN: ${{ inputs.storage_token }}
+          CLIPO_JOB_ID: ${{ inputs.clipo_job_id }}
+        run: |
+          echo "::add-mask::$STORAGE_TOKEN"
+          python - <<'PY'
+          import os, re, urllib.request, urllib.error
+          from pathlib import Path
+          from urllib.parse import quote, urlsplit
+          base = os.environ.get("STORAGE_BASE_URL", "").rstrip("/")
+          path = os.environ.get("STORAGE_PATH", "")
+          token = os.environ.get("STORAGE_TOKEN", "")
+          job_id = os.environ.get("CLIPO_JOB_ID", "")
+          parsed = urlsplit(base)
+          if parsed.scheme != "https" or not parsed.hostname or not (parsed.hostname.endswith(".lovable.cloud") or parsed.hostname.endswith(".supabase.co")):
+              raise SystemExit("Rejected untrusted private storage endpoint.")
+          if not re.fullmatch(r"[0-9a-f-]{36}/[0-9a-f-]{36}/" + re.escape(job_id) + r"/clipo-video\.mp4", path, re.I) or not re.fullmatch(r"[0-9a-f-]{36}", job_id, re.I):
+              raise SystemExit("Rejected MP4 storage path outside the job's workspace/project scope.")
+          if not token or len(token) > 4096:
+              raise SystemExit("Missing or invalid short-lived storage upload token.")
+          mp4 = Path("output/longform/clipo-longform.mp4")
+          if not mp4.is_file() or mp4.stat().st_size < 1024:
+              raise SystemExit("Verified long-form MP4 file is missing or unexpectedly small.")
+          url = base + "/storage/v1/object/upload/sign/artifacts/" + quote(path, safe="/") + "?token=" + quote(token, safe="")
+          request = urllib.request.Request(url, data=mp4.read_bytes(), method="PUT",
+              headers={"Content-Type": "video/mp4", "User-Agent": "Clipo-Private-Renderer/1.0"})
+          try:
+              with urllib.request.urlopen(request, timeout=180) as response:
+                  if response.status not in (200, 201):
+                      raise SystemExit("Private long-form MP4 upload failed with HTTP " + str(response.status))
+                  print("Verified 16:9 MP4 uploaded to the private workspace artifact bucket.")
+          except urllib.error.HTTPError as error:
+              raise SystemExit("Private long-form MP4 upload failed with HTTP " + str(error.code) + ": " + error.read(300).decode("utf-8", "replace"))
+          PY
 
       - name: Upload private MP4 and QA artifacts
         uses: actions/upload-artifact@v4
