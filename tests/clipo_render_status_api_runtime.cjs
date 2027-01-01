@@ -95,7 +95,7 @@ function supabase(url) {
   assert.ok(calls.some(call => call.method === "POST"));
 
   const long = makeRes();
-  githubRun = { display_title: "Clipo Studio long " + jobId, status: "in_progress", conclusion: null };
+  githubRun = { display_title: "Clipo Studio long " + workspaceId + " " + jobId, status: "in_progress", conclusion: null };
   await handler(request("long"), long);
   assert.equal(long.body.status, "rendering");
   assert.ok(calls.some(call => call.target.includes("clipo-longform-render.yml")));
