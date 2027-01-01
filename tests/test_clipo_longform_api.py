@@ -13,7 +13,7 @@ class ClipoLongformApiTests(unittest.TestCase):
     def test_longform_api_is_workspace_scoped_and_server_dispatched(self):
         source = (ROOT / "api" / "clipo-longform.js").read_text(encoding="utf-8")
         for marker in ("workspace_members", '["owner", "admin", "editor"].includes(memberships[0].role)', "projects?select=id", "CLIPO_GITHUB_TOKEN",
-                       "clipo-longform-render.yml", "script_text", "MAX_SCRIPT_BYTES", "voiceDirection", "visualStyle",
+                       "clipo-longform-render.yml", "script_text", "MAX_SCRIPT_BYTES", "voiceDirection", "visualStyle", "brandName", "brand_name",
                        "words < 450 || words > 1500", "Authorization: \"Bearer \" + githubToken"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, source)
@@ -36,7 +36,7 @@ class ClipoLongformApiTests(unittest.TestCase):
                        "clipo_job_id: jobId", "storage_path: artifactPath", 'status: "queued"'):
             with self.subTest(marker=marker):
                 self.assertIn(marker, source)
-        for marker in ("run-name: Clipo Studio long", "Upload verified MP4 to private workspace storage",
+        for marker in ("run-name: Clipo Studio long", "brand_name:", "CLIPO_BRAND_NAME=", "Upload verified MP4 to private workspace storage",
                        "output/longform/clipo-longform.mp4", "storage_token", "object/upload/sign/artifacts/"):
             with self.subTest(marker=marker):
                 self.assertIn(marker, workflow)
