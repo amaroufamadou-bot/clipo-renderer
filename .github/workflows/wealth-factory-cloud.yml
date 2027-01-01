@@ -172,7 +172,9 @@ jobs:
         id: production
         env:
           WF_RENDER_INPUT: ${{ steps.approved.outputs.render_input }}
-          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_API_KEY_NAYA_MAX: ${{ secrets.ELEVENLABS_API_KEY_NAYA_MAX }}
+          ELEVENLABS_API_KEY_MONSIEUR_FRAIS: ${{ secrets.ELEVENLABS_API_KEY_MONSIEUR_FRAIS }}
+          ELEVENLABS_API_KEY_ELIAS: ${{ secrets.ELEVENLABS_API_KEY_ELIAS }}
         run: python scripts/run_local.py --input "$WF_RENDER_INPUT"
       - name: Generate three branded thumbnail concepts for human review
         if: steps.production.outcome == 'success'
