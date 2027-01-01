@@ -100,6 +100,16 @@ class ClipoProductSiteTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, sw)
 
+    def test_live_service_readiness_endpoint_is_safe(self):
+        api = (ROOT / "api" / "health.js").read_text(encoding="utf-8")
+        for marker in ("CLIPO_GITHUB_TOKEN", "SUPABASE_PUBLISHABLE_KEY",
+                       "rendering", "ready", 'req.method !== "GET"'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, api)
+        result = subprocess.run(["node", str(ROOT / "tests" / "clipo_health_api.cjs")],
+                                cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_javascript_syntax(self):
         scripts = re.findall(r"<script>(.*?)</script>", self.html, flags=re.DOTALL)
         self.assertEqual(len(scripts), 1)
