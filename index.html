@@ -356,6 +356,8 @@ document.getElementById("renderCloud").addEventListener("click",async()=>{
  if(error||!data.session?.access_token){status.textContent="Session expirée. Reconnecte-toi.";showAuth();return}
  const projectId=v.projectId||state.projects[0]?.id;
  if(!projectId){status.textContent="Aucun projet cloud associé à ce brief.";return}
+ const projectRecord=state.projects.find(project=>project.id===projectId);
+ const brandName=projectRecord?.name||"CLIPO";
  const isLong=v.format==="long";
  if(isLong){
   if(selectedMusic){status.textContent="La piste musicale personnalisée n'est pas encore prise en charge par le moteur long format.";return}
@@ -363,12 +365,12 @@ document.getElementById("renderCloud").addEventListener("click",async()=>{
   const words=(script.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)||[]).length;
   if(words<450||words>1500){status.textContent="Le long format nécessite un script de 450 à 1 500 mots (3 à 10 minutes). Complète le script avant le rendu.";return}
  }
- const payload={...v,cta:v.cta||"Abonne-toi pour la suite.",clipoExportVersion:1,audioMix:{musicAssetId:mix.musicAssetId||"",musicGain:Math.max(0,Math.min(35,Number(mix.musicGain)||0))},musicAsset:selectedMusic?{id:selectedMusic.id,name:selectedMusic.name,mimeType:selectedMusic.type,size:selectedMusic.size,storagePath:selectedMusic.storagePath}:null,subtitles:typeof state.subtitles==="string"?state.subtitles:""};
+ const payload={...v,brandName,cta:v.cta||"Abonne-toi pour la suite.",clipoExportVersion:1,audioMix:{musicAssetId:mix.musicAssetId||"",musicGain:Math.max(0,Math.min(35,Number(mix.musicGain)||0))},musicAsset:selectedMusic?{id:selectedMusic.id,name:selectedMusic.name,mimeType:selectedMusic.type,size:selectedMusic.size,storagePath:selectedMusic.storagePath}:null,subtitles:typeof state.subtitles==="string"?state.subtitles:""};
  button.disabled=true;status.textContent=isLong?"Validation du script long format et lancement du moteur 16:9…":"Validation du brief et lancement du moteur…";
  try{
   const endpoint=isLong?"/api/clipo-longform":"/api/clipo-render";
   const visualStyles={"Motion design éditorial":"editorial","Illustration 2D":"illustration","Documentaire / archives":"archive","Storytelling animé":"storytelling","Minimaliste typographique":"minimal"};
-  const requestBody=isLong?{workspaceId:cloudWorkspace.id,projectId,title:v.title,script:String(v.scriptDraft||v.scenes.map(scene=>scene.text||"").join("\n\n")).trim(),voiceDirection:v.voice||"documentary",visualStyle:visualStyles[v.visual]||"editorial"}:{workspaceId:cloudWorkspace.id,projectId,brief:payload};
+  const requestBody=isLong?{workspaceId:cloudWorkspace.id,projectId,title:v.title,brandName,script:String(v.scriptDraft||v.scenes.map(scene=>scene.text||"").join("\n\n")).trim(),voiceDirection:v.voice||"documentary",visualStyle:visualStyles[v.visual]||"editorial"}:{workspaceId:cloudWorkspace.id,projectId,brief:payload};
   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(requestBody)});
   const result=await response.json().catch(()=>({error:"Réponse serveur illisible."}));
   if(!response.ok)throw new Error(result.error||"Le rendu n'a pas pu être lancé.");
