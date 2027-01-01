@@ -29,6 +29,13 @@ def validate(root: Path) -> dict:
     if student.get("unchanged") is not True or student.get("voice") != "Benjamin" or student.get("lock") != "immutable_approved_original":
         raise ValueError("Student Hustler identity and Benjamin voice must remain immutable")
     root = root.resolve()
+    # Validate the complete voice routing table before touching any image files.
+    # This ensures a cross-character voice collision is reported as the root cause.
+    for key, (_sheet_id, _expression_id, voice_id) in EXPECTED.items():
+        voice = refs["characters"][key]["voice"]
+        cast_voice = cast["characters"][key]["voice_identity"]
+        if voice.get("voice_id") != voice_id or cast_voice.get("voice_id") != voice_id:
+            raise ValueError(f"Voice-to-character binding mismatch for {key}")
     for key, (sheet_id, expression_id, voice_id) in EXPECTED.items():
         visual = refs["characters"][key]["visual"]
         voice = refs["characters"][key]["voice"]
