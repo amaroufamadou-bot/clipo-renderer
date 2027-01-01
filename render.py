@@ -1117,13 +1117,15 @@ def main():
    camera=f"zoompan=z='max(1.08-on*0.0012,1.0)':x='iw/2-(iw/zoom/2)-12*sin(on/29)':y='ih/2-(ih/zoom/2)+8*cos(on/34)':d=1:s={W}x{H}:fps={FPS}"
   else:
    camera=f"zoompan=z='min(zoom+0.0012,1.08)':x='iw/2-(iw/zoom/2)+14*sin(on/24)':y='ih/2-(ih/zoom/2)+9*sin(on/29)':d=1:s={W}x{H}:fps={FPS}"
-  # Keep each caption to four words max, but distribute it only inside its
+  # Keep each caption to three words max, distributing it only inside its
   # independently synthesized sentence using that sentence's measured WAV duration.
   words=phrase.split()
-  chunks=[" ".join(words[k:k+4]) for k in range(0,len(words),4)]
+  chunks=[" ".join(words[k:k+3]) for k in range(0,len(words),3)]
+  # Rebalance a one-word tail into two balanced cues without exceeding three words.
   if len(chunks)>1 and len(chunks[-1].split())==1:
-   chunks[-2]+=" "+chunks[-1]
-   chunks.pop()
+   previous=chunks[-2].split()
+   chunks[-2]=" ".join(previous[:-1])
+   chunks[-1]=previous[-1]+" "+chunks[-1]
   spoken_duration=timeline_durations[i-1]-(FINAL_HOLD_SECONDS if i==total else 0.0)
   elapsed=0.0
   for chunk in chunks:
