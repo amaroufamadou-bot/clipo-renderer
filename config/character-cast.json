@@ -3,7 +3,7 @@
   "project": "Wealth Factory",
   "routing_policy": "One immutable character_id owns exactly one visual identity and one voice route. Never infer the speaker from scene position or narration text. Every multi-character dialogue segment must declare character_id explicitly. Unknown IDs, missing assets, or mismatched routes are hard errors.",
   "production_mode": "single_voice_benjamin",
-  "multi_character_mode": "test_only_until_visual_assets_and_segment_renderer_are_verified",
+  "multi_character_mode": "test_only_until_speaker_aware_renderer_and_e2e_tests_pass",
   "characters": {
     "student_hustler": {
       "display_name": "Student Hustler",
@@ -31,9 +31,17 @@
       "production_enabled": false,
       "visual_identity": {
         "manifest_character": "Naya",
-        "asset_status": "awaiting_original_user_reference",
+        "asset_status": "reference_assets_bundled_pending_sprite_rig",
+        "reference_sheet": "assets/characters/naya/reference-sheet.jpg",
+        "expression_sheet": "assets/characters/naya/expressions.jpg",
         "head_asset": null,
-        "expression_assets": []
+        "expression_assets": [],
+        "identity_lock": [
+          "long dark brown hair",
+          "orange top",
+          "cobalt/navy tailored suit",
+          "gold earrings"
+        ]
       },
       "voice_identity": {
         "provider": "ElevenLabs",
@@ -48,9 +56,17 @@
       "production_enabled": false,
       "visual_identity": {
         "manifest_character": "Max",
-        "asset_status": "awaiting_original_user_reference",
+        "asset_status": "reference_assets_bundled_pending_sprite_rig",
+        "reference_sheet": "assets/characters/max/reference-sheet.jpg",
+        "expression_sheet": "assets/characters/max/expressions.jpg",
         "head_asset": null,
-        "expression_assets": []
+        "expression_assets": [],
+        "identity_lock": [
+          "tousled chestnut hair",
+          "white hoodie",
+          "cobalt/navy jacket",
+          "orange backpack straps"
+        ]
       },
       "voice_identity": {
         "provider": "ElevenLabs",
@@ -65,9 +81,16 @@
       "production_enabled": false,
       "visual_identity": {
         "manifest_character": "Monsieur Frais",
-        "asset_status": "awaiting_original_user_reference",
+        "asset_status": "reference_assets_bundled_pending_sprite_rig",
+        "reference_sheet": "assets/characters/monsieur-frais/reference-sheet.jpg",
+        "expression_sheet": "assets/characters/monsieur-frais/expressions.jpg",
         "head_asset": null,
-        "expression_assets": []
+        "expression_assets": [],
+        "identity_lock": [
+          "slick dark hair",
+          "black suit and shirt",
+          "very small deep-burgundy tie accent only"
+        ]
       },
       "voice_identity": {
         "provider": "ElevenLabs",
@@ -82,9 +105,18 @@
       "production_enabled": false,
       "visual_identity": {
         "manifest_character": "Elias",
-        "asset_status": "awaiting_original_user_reference",
+        "asset_status": "reference_assets_bundled_pending_sprite_rig",
+        "reference_sheet": "assets/characters/elias/reference-sheet.jpg",
+        "expression_sheet": "assets/characters/elias/expressions.jpg",
         "head_asset": null,
-        "expression_assets": []
+        "expression_assets": [],
+        "identity_lock": [
+          "neat short black hair",
+          "black rectangular glasses in every shot",
+          "cobalt/navy suit",
+          "white shirt",
+          "orange tie"
+        ]
       },
       "voice_identity": {
         "provider": "ElevenLabs",
