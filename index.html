@@ -349,7 +349,7 @@ async function refreshServiceStatus(){
   if(!response.ok)throw new Error("État serveur indisponible.");
   const data=await response.json();
   renderEngineReady=Boolean(data.rendering&&data.rendering.ready);
-  if(label)label.textContent=(data.cloud?.ready?"Cloud vérifié. ":"Cloud non configuré. ")+(renderEngineReady?"Workflows Short et Long connectés.":"Moteur de rendu indisponible. "+(data.issues||[]).join(" "))+" Facturation et publication native désactivées.";
+  if(label)label.textContent=(data.cloud?.ready?"Cloud vérifié. ":"Cloud non configuré. ")+(renderEngineReady?"Workflows Short et Long connectés. Limite : 12 rendus simultanés, 2 par espace.":"Moteur de rendu indisponible. "+(data.issues||[]).join(" "))+" Facturation et publication native désactivées.";
   if(button)button.disabled=!renderEngineReady;
  }catch(error){
   renderEngineReady=false;
