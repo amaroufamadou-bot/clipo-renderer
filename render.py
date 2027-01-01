@@ -497,7 +497,7 @@ def make_explainer_card(path,text,index,total,title,kind):
   d.line((0,y,W,y),fill=(255,255,255,8),width=1)
  d.ellipse((650,-260,1320,420),fill=(*orange,22))
  d.ellipse((-330,1050,390,1770),fill=(*mint,18))
- d.text((62,54),"WEALTH FACTORY",font=font(25,True),fill=cream)
+ d.text((62,54),brand_name(),font=font(25,True),fill=cream)
  d.text((760,60),f"{index:02d} / {total:02d}",font=font(22,True),fill=orange)
  d.rounded_rectangle((62,112,1018,124),radius=6,fill=(255,255,255,35))
  d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),124),radius=6,fill=orange)
@@ -606,7 +606,7 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  is_history=any(k in (title+" "+text).lower() for k in ["seconde guerre mondiale","1939–1945","1939-1945","shoah","résistance"])
  # Stable editorial masthead: consistent margins, restrained archive tag and sequence marker.
  d.rounded_rectangle((54,58,650,132),radius=22,fill=(5,12,22,205),outline=accent,width=2)
- d.text((82,80),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY  /  EXPLAINED",font=font(22,True),fill=white)
+ d.text((82,80),"ARCHIVES • 1939–1945" if is_history else brand_name()+" / EXPLAINED",font=font(22,True),fill=white)
  d.text((900,82),f"{index:02d} / {total:02d}",font=font(20,True),fill=accent)
  # A legible three-line maximum headline; never squeeze an entire sentence onto one line.
  headline=" ".join(text.split()[:14]).upper()
@@ -655,7 +655,7 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
  for _ in range(38):
   x=rng.randint(30,1050);y=rng.randint(190,1750);r=rng.randint(2,7);d.ellipse((x-r,y-r,x+r,y+r),fill=(*accent,rng.randint(25,75)))
  d.rounded_rectangle((58,62,420,132),radius=25,fill=(255,255,255,17),outline=(*accent,130),width=2)
- d.ellipse((82,83,108,109),fill=(*accent,255));d.text((128,78),"ARCHIVES • 1939–1945" if is_history else "WEALTH FACTORY",font=font(24,True),fill=(*fg,245))
+ d.ellipse((82,83,108,109),fill=(*accent,255));d.text((128,78),"ARCHIVES • 1939–1945" if is_history else brand_name(),font=font(24,True),fill=(*fg,245))
  d.text((850,86),f"{index:02d}/{total:02d}",font=font(23,True),fill=(*accent,255))
  d.rounded_rectangle((62,164,1018,174),radius=5,fill=(255,255,255,35))
  d.rounded_rectangle((62,164,62+int(956*index/max(total,1)),174),radius=5,fill=(*accent,255))
@@ -1225,13 +1225,14 @@ def main():
   wp=wavs[i-1]; ip=work/f"scene-{i:03d}.jpg"; images.append(ip)
   # Documentary inserts are interleaved with animated scenes; all external visuals are license-checked.
   scene_spec=scene_plan[i-2] if scene_plan and 2<=i<=len(scene_plan)+1 else {}
-  visual_context=title+" "+hook+" "+(scene_spec.get("visualPrompt") or script)
+  visual_prompt=clean(scene_spec.get("visualPrompt") or "")
+  visual_context=title+" "+hook+" "+(visual_prompt or script)
   video=fetch_licensed_video(phrase,video_dir,i,visual_context) if (style!="explainer-2d" or is_savings_topic) else None
   if video:
    footage_credits.append({k:v for k,v in video.items() if k!="path"})
   footage_records.append({k:v for k,v in video.items() if k!="path"} if video else None)
   footage.append(video.get("path") if video else None)
-  photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context)
+  photo=None if (video or style=="explainer-2d") else fetch_licensed_photo(phrase,photo_dir,i,visual_context,visual_prompt)
   if photo:
    photo_credits.append({k:v for k,v in photo.items() if k!="path"})
   photos_records.append({k:v for k,v in photo.items() if k!="path"} if photo else None)
@@ -1350,7 +1351,7 @@ def main():
    "requested_duration_seconds":(scene_plan[scene_index-2].get("requestedDuration") if scene_plan and 2<=scene_index<=len(scene_plan)+1 else None),
    "transition":(scene_plan[scene_index-2].get("transition","cut") if scene_plan and 2<=scene_index<=len(scene_plan)+1 else "dissolve"),
    "visual_type":source_type,
-   "source":source_record or ({"file":str(photo_path)} if photo_path else {"description":"Original Wealth Factory animated scene"}),
+   "source":source_record or ({"file":str(photo_path)} if photo_path else {"description":"Original "+brand_name()+" animated scene"}),
    "source_visual_file":Path(video_path).relative_to(OUT).as_posix() if video_path else (Path(photo_path).relative_to(OUT).as_posix() if photo_path else Path(images[scene_index-1]).relative_to(OUT).as_posix()),
    "voice_file":Path(wavs[scene_index-1]).relative_to(OUT).as_posix(),
    "rendered_clip_file":Path(clips[scene_index-1]).relative_to(OUT).as_posix(),
@@ -1371,9 +1372,9 @@ def main():
    ("rendered_clip_file","rendered_clip_sha256")
   ):
    item[hash_key]=sha256_file(OUT/item[file_key])
- meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous original VoxCPM2 French male narration take at its natural generated speed; no time-stretch, pitch change, voice effects or inserted scene-boundary silence; one 1.5s silent final CTA hold","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; Benjamin is the approved natural-voice reference, not a certified clone; original waveform preserved without speed or pitch processing.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"visuals":("Original Wealth Factory mascot and animated editorial props, with licensed documentary cutaways where a relevant asset passed topic matching; synchronized phrase-level subtitles" if footage_credits or photo_credits else "Original Wealth Factory mascot and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Dry original VoxCPM2 narration; no EQ, compression, time-stretch, pitch change, transition SFX or percussion; static 0.70 gain trim to target approximately -16 LUFS without dynamic processing; very quiet sustained ambient chord bed only; transparent peak protection and one 1.5s final CTA hold.","subtitles":"Sentence-level captions with measured audio boundaries, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; no transition sound effects; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
+ meta={"title":title,"scene_regeneration_supported":True,"scene_regeneration_modes":["semantic","replacement_image"],"duration_seconds":round(cursor,2),"resolution":"1080x1920","fps":FPS,"format":"MP4 / H.264 + AAC","voice":"One continuous original VoxCPM2 French male narration take at its natural generated speed; no time-stretch, pitch change, voice effects or inserted scene-boundary silence; one 1.5s silent final CTA hold","voice_attribution":"One continuous original VoxCPM2 French narration generated on CPU; Benjamin is the approved natural-voice reference, not a certified clone; original waveform preserved without speed or pitch processing.","scenes":len(segments),"unique_motion_fps":30 if style=="explainer-2d" else FPS,"word_count":total_word_count,"style":style,"brand_name":brand_name(),"visuals":(("Original Student Hustler HD mascot" if os.environ.get("CLIPO_USE_WEALTH_FACTORY_MASCOT")=="1" else "Original neutral editorial figures")+" and animated editorial props, with licensed documentary cutaways where relevant assets passed topic and licence checks; synchronized phrase-level subtitles" if footage_credits or photo_credits else ("Original Student Hustler HD mascot" if os.environ.get("CLIPO_USE_WEALTH_FACTORY_MASCOT")=="1" else "Original neutral editorial figures")+" and topic-specific animated editorial props; synchronized phrase-level subtitles"),"audio_mastering":"Dry original VoxCPM2 narration; no EQ, compression, time-stretch, pitch change, transition SFX or percussion; static 0.70 gain trim to target approximately -16 LUFS without dynamic processing; very quiet sustained ambient chord bed only; transparent peak protection and one 1.5s final CTA hold.","subtitles":"Sentence-level captions with measured audio boundaries, ASS with explicit 1080x1920 PlayRes, 54px lower-third text, 4px outline, 330px bottom safe margin and no opaque panel","photo_credits":photo_credits,"footage_credits":footage_credits,"scene_manifest":scene_manifest,"visual_source_counts":{"licensed_video":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_video"),"licensed_photo":sum(1 for x in scene_manifest if x["visual_type"]=="licensed_photo"),"original_animation":sum(1 for x in scene_manifest if x["visual_type"]=="original_animation")},"transitions":f"{transition:.2f}s varied video-only xfade transitions; no transition sound effects; narration remains continuous with no inserted pauses at scene boundaries and a 1.5s final CTA hold"}
  (OUT/"metadata.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
- credit_lines=["WEALTH FACTORY — VISUAL SOURCES"]
+ credit_lines=[brand_name()+" — VISUAL SOURCES"]
  for item in footage_credits+photo_credits:
   credit_lines.append(f"{item.get('title','Visuel')} — {item.get('artist','auteur non indiqué')} — {item.get('license','licence non indiquée')} — {item.get('source','')}")
  (OUT/"credits.txt").write_text("\n".join(credit_lines)+"\n",encoding="utf-8")
