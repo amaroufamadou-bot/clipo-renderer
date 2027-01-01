@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Validate saved Wealth Factory secondary character visual references."""
+"""Validate bundled Wealth Factory secondary character visual references."""
 from __future__ import annotations
 import argparse, json
 from pathlib import Path
+from PIL import Image
 
 EXPECTED = {
     "naya": ("Dozqm6Npcl", "YMifXbaWeC", "2mKBTbY0l488i1XZBHuM"),
@@ -16,34 +17,47 @@ def validate(root: Path) -> dict:
     cast = json.loads((root / "config/character-cast.json").read_text(encoding="utf-8"))
     if refs.get("schema_version") != 1 or refs.get("project") != "Wealth Factory":
         raise ValueError("Invalid visual reference registry")
-    if refs.get("status") != "reference_assets_generated_pending_user_visual_approval":
-        raise ValueError("Secondary visual assets must remain pending user approval")
+    if refs.get("status") != "reference_assets_bundled_pending_sprite_rig_and_multivoice_validation":
+        raise ValueError("Visual assets must remain explicitly pending sprite and multivoice validation")
     source = refs.get("reference_source", {})
     if source.get("magnific_creation") != "bxa9lz35Y2":
         raise ValueError("The user's original cast sheet must remain the master reference")
     palette = source.get("palette", {})
     if palette.get("deep_navy") != "#06142F" or palette.get("orange") != "#FF9700":
         raise ValueError("Wealth Factory palette anchors changed")
-    if refs.get("student_hustler", {}).get("unchanged") is not True:
-        raise ValueError("Student Hustler must remain unchanged")
-    if refs["student_hustler"].get("voice") != "Benjamin":
-        raise ValueError("Student Hustler must retain Benjamin")
-    if refs["student_hustler"].get("lock") != "immutable_approved_original":
-        raise ValueError("Student Hustler identity lock changed")
-    for key, (sheet, expressions, voice_id) in EXPECTED.items():
-        visual = refs.get("characters", {}).get(key, {}).get("visual", {})
-        voice = refs["characters"][key].get("voice", {})
+    student = refs.get("student_hustler", {})
+    if student.get("unchanged") is not True or student.get("voice") != "Benjamin" or student.get("lock") != "immutable_approved_original":
+        raise ValueError("Student Hustler identity and Benjamin voice must remain immutable")
+    root = root.resolve()
+    for key, (sheet_id, expression_id, voice_id) in EXPECTED.items():
+        visual = refs["characters"][key]["visual"]
+        voice = refs["characters"][key]["voice"]
         cast_entry = cast["characters"][key]
-        if visual.get("character_sheet") != sheet or visual.get("expression_sheet") != expressions:
-            raise ValueError(f"Visual reference mismatch for {key}")
-        for field in ("character_sheet_url", "expression_sheet_url"):
-            url = visual.get(field, "")
-            if not url.startswith("https://www.magnific.com/app/creation/"):
-                raise ValueError(f"Missing saved Magnific reference URL for {key}: {field}")
+        if visual.get("character_sheet") != sheet_id or visual.get("expression_sheet") != expression_id:
+            raise ValueError(f"Reference ID mismatch for {key}")
+        paths = visual.get("asset_paths", {})
+        expected_paths = (f"assets/characters/{key}/reference-sheet.jpg", f"assets/characters/{key}/expressions.jpg")
+        if (paths.get("character_sheet"), paths.get("expression_sheet")) != expected_paths:
+            raise ValueError(f"Local asset mapping mismatch for {key}")
+        for relative in expected_paths:
+            path = (root / relative).resolve()
+            try:
+                path.relative_to(root)
+            except ValueError as exc:
+                raise ValueError(f"Asset path escapes repository root: {relative}") from exc
+            if not path.is_file() or path.stat().st_size < 10_000:
+                raise ValueError(f"Bundled image missing or too small: {relative}")
+            with Image.open(path) as image:
+                image.verify()
+            with Image.open(path) as image:
+                if image.format != "JPEG" or image.width < 512 or image.height < 512:
+                    raise ValueError(f"Image is not a valid high-resolution JPEG: {relative} ({image.format} {image.size})")
         if voice.get("voice_id") != voice_id or cast_entry["voice_identity"].get("voice_id") != voice_id:
             raise ValueError(f"Voice-to-character binding mismatch for {key}")
-        if visual.get("approval_required") is not True or cast_entry.get("production_enabled") is not False:
-            raise ValueError(f"{key} must remain disabled pending visual approval")
+        if visual.get("approval_required") is not False or visual.get("production_ready") is not False:
+            raise ValueError(f"{key} must be marked integrated as a reference but not production-ready")
+        if cast_entry.get("production_enabled") is not False:
+            raise ValueError(f"{key} must remain disabled pending sprite and voice integration")
     if refs.get("production_policy", {}).get("secondary_characters_enabled") is not False:
         raise ValueError("Secondary characters cannot be enabled before end-to-end validation")
     if refs.get("production_policy", {}).get("renderer_mode") != "single_voice_benjamin":
@@ -55,10 +69,10 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     args = parser.parse_args()
     validate(args.root)
-    print("VISUAL REFERENCES: PASS (four saved character sheets + four expression sheets)")
-    print("VOICE BINDINGS: PASS (each secondary character retains its reserved unique voice)")
+    print("VISUAL REFERENCES: PASS (8 local JPEG files decode and meet minimum dimensions)")
+    print("VOICE BINDINGS: PASS (4 dedicated unique voice IDs match their character IDs)")
     print("STUDENT HUSTLER: PASS (original face and Benjamin voice unchanged)")
-    print("PRODUCTION GATE: PASS (secondary cast remains disabled pending approval)")
+    print("PRODUCTION GATE: BLOCKED (secondary sheets are not isolated sprites/rigs; multivoice E2E pending)")
     return 0
 
 if __name__ == "__main__":
