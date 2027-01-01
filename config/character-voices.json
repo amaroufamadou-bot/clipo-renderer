@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "project": "Wealth Factory",
+  "policy": "Reuse the same ElevenLabs voice_id for every future line. Do not regenerate or clone a voice per episode.",
+  "characters": {
+    "Student Hustler": {
+      "status": "existing_approved",
+      "voice": "Benjamin",
+      "voice_id": null,
+      "notes": "Keep the already approved production voice; fill exact ID when verified."
+    },
+    "Naya": {
+      "status": "sample_generated",
+      "provider": "ElevenLabs",
+      "account": "Primary",
+      "voice_id": "2mKBTbY0l488i1XZBHuM",
+      "flow_id": "RI2Z8iI6uhKmk0usyPGt",
+      "generation_id": "reDCNMhJWCvz5NNTOWzw",
+      "reference_text": "Avant de décider, regardons les chiffres. Une bonne décision commence par une information fiable."
+    },
+    "Max": {
+      "status": "sample_generated",
+      "provider": "ElevenLabs",
+      "account": "Primary",
+      "voice_id": "IcwCKufwWtWEBFbnNWbF",
+      "flow_id": "yDy3JJLb2YgCeL4ki7Zl",
+      "generation_id": "FOiXgeaHD3tggriPT9iv",
+      "reference_text": "Attends… je dépense vraiment autant chaque mois sans m'en rendre compte ?"
+    },
+    "Monsieur Frais": {
+      "status": "pending",
+      "voice_id": null
+    },
+    "Elias": {
+      "status": "pending",
+      "voice_id": null
+    }
+  }
+}
