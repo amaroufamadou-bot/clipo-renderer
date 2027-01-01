@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "Wealth Factory",
   "reference_source": {
-    "description": "User-supplied Wealth Factory cast sheet uploaded 2027-01-01. It is the master visual reference for the secondary cast and brand palette.",
+    "description": "User-supplied Wealth Factory cast sheet uploaded 2027-01-01. Master visual reference for secondary cast and brand palette.",
     "magnific_creation": "bxa9lz35Y2",
     "url": "https://www.magnific.com/app/creation/bxa9lz35Y2?utm_source=mcp&utm_medium=ai_connector",
     "palette": {
@@ -20,7 +20,7 @@
       "Never infer a speaker from scene order or visual position."
     ]
   },
-  "status": "reference_assets_generated_pending_user_visual_approval",
+  "status": "reference_assets_bundled_pending_sprite_rig_and_multivoice_validation",
   "characters": {
     "naya": {
       "display_name": "Naya",
@@ -29,13 +29,18 @@
         "character_sheet_url": "https://www.magnific.com/app/creation/Dozqm6Npcl?utm_source=mcp&utm_medium=ai_connector",
         "expression_sheet": "YMifXbaWeC",
         "expression_sheet_url": "https://www.magnific.com/app/creation/YMifXbaWeC?utm_source=mcp&utm_medium=ai_connector",
+        "asset_paths": {
+          "character_sheet": "assets/characters/naya/reference-sheet.jpg",
+          "expression_sheet": "assets/characters/naya/expressions.jpg"
+        },
         "identity_locks": [
           "long dark brown hair",
           "orange top",
           "cobalt/navy tailored suit",
           "gold earrings"
         ],
-        "approval_required": true
+        "approval_required": false,
+        "production_ready": false
       },
       "voice": {
         "provider": "ElevenLabs",
@@ -50,13 +55,18 @@
         "character_sheet_url": "https://www.magnific.com/app/creation/Dozqmi6pcl?utm_source=mcp&utm_medium=ai_connector",
         "expression_sheet": "fHBUk6jCDY",
         "expression_sheet_url": "https://www.magnific.com/app/creation/fHBUk6jCDY?utm_source=mcp&utm_medium=ai_connector",
+        "asset_paths": {
+          "character_sheet": "assets/characters/max/reference-sheet.jpg",
+          "expression_sheet": "assets/characters/max/expressions.jpg"
+        },
         "identity_locks": [
           "tousled chestnut hair",
           "white hoodie",
           "cobalt/navy jacket",
           "orange backpack straps"
         ],
-        "approval_required": true
+        "approval_required": false,
+        "production_ready": false
       },
       "voice": {
         "provider": "ElevenLabs",
@@ -71,12 +81,17 @@
         "character_sheet_url": "https://www.magnific.com/app/creation/UP1W6q0wny?utm_source=mcp&utm_medium=ai_connector",
         "expression_sheet": "5jfNSYMKxe",
         "expression_sheet_url": "https://www.magnific.com/app/creation/5jfNSYMKxe?utm_source=mcp&utm_medium=ai_connector",
+        "asset_paths": {
+          "character_sheet": "assets/characters/monsieur-frais/reference-sheet.jpg",
+          "expression_sheet": "assets/characters/monsieur-frais/expressions.jpg"
+        },
         "identity_locks": [
           "slick dark hair",
           "black suit and shirt",
           "very small deep-burgundy tie accent only"
         ],
-        "approval_required": true
+        "approval_required": false,
+        "production_ready": false
       },
       "voice": {
         "provider": "ElevenLabs",
@@ -91,6 +106,10 @@
         "character_sheet_url": "https://www.magnific.com/app/creation/huelqVYvqL?utm_source=mcp&utm_medium=ai_connector",
         "expression_sheet": "fHBUkM6CDY",
         "expression_sheet_url": "https://www.magnific.com/app/creation/fHBUkM6CDY?utm_source=mcp&utm_medium=ai_connector",
+        "asset_paths": {
+          "character_sheet": "assets/characters/elias/reference-sheet.jpg",
+          "expression_sheet": "assets/characters/elias/expressions.jpg"
+        },
         "identity_locks": [
           "neat short black hair",
           "black rectangular glasses in every shot",
@@ -98,7 +117,8 @@
           "white shirt",
           "orange tie"
         ],
-        "approval_required": true
+        "approval_required": false,
+        "production_ready": false
       },
       "voice": {
         "provider": "ElevenLabs",
@@ -117,6 +137,6 @@
   "production_policy": {
     "secondary_characters_enabled": false,
     "renderer_mode": "single_voice_benjamin",
-    "note": "Do not enable secondary characters or multi-speaker rendering until user approves the generated references and end-to-end voice/face routing tests pass."
+    "note": "Reference sheets are bundled locally. They are not transparent character cutouts or rigged sprites; do not activate them in production until sprite preparation, speaker-aware rendering and end-to-end voice routing pass."
   }
 }
