@@ -28,6 +28,19 @@ class CharacterVisualPolicyTests(unittest.TestCase):
             path=Path(d)/"pose.webp"
             Image.new("RGBA",(1024,1024),(0,0,0,0)).save(path,"WEBP",lossless=True)
             with self.assertRaises(ValueError): validate_pose(path,900,900)
+    def test_official_portrait_dimensions_are_consistent_with_renderer(self):
+        manifest = json.loads((Path(__file__).resolve().parents[1] / "config/character-visuals.json").read_text(encoding="utf-8"))
+        spec = manifest["animation_qa"]
+        self.assertEqual((spec["min_width"], spec["min_height"]), (250, 900))
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "portrait.webp"
+            im = Image.new("RGBA", (351, 941), (0, 0, 0, 0))
+            from PIL import ImageDraw
+            ImageDraw.Draw(im).ellipse((20, 20, 330, 920), fill=(255, 255, 255, 255))
+            im.save(path, "WEBP", lossless=True)
+            result = validate_pose(path, spec["min_width"], spec["min_height"])
+            self.assertEqual(result["size"], [351, 941])
+
     def test_valid_pose_passes(self):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"pose.webp"
