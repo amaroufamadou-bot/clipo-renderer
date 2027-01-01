@@ -38,13 +38,18 @@ jobs:
       - name: Validate brief and compile the only permitted render input
         id: approved
         env:
-          WF_BRIEF_PATH: ${{ github.event_name == 'issues' && github.event.issue.title || inputs.brief_path }}
+          WF_BRIEF_PATH: ${{ steps.approved.outputs.brief_path }}
           WF_INTERNAL_TEST: ${{ github.event_name == 'issues' || inputs.internal_test }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "issues" ]; then
-            WF_BRIEF_PATH="${WF_BRIEF_PATH#\"[WF-RENDER] \"}"
-            echo "WF_BRIEF_PATH=$WF_BRIEF_PATH" >> "$GITHUB_ENV"
+            case "$WF_BRIEF_PATH" in
+              "[WF-RENDER] "*) WF_BRIEF_PATH="${WF_BRIEF_PATH#"[WF-RENDER] "}" ;;
+              *) echo "Issue title is missing the required [WF-RENDER] prefix." >&2; exit 2 ;;
+            esac
           fi
+          echo "WF_BRIEF_PATH=$WF_BRIEF_PATH" >> "$GITHUB_ENV"
+          echo "brief_path=$WF_BRIEF_PATH" >> "$GITHUB_OUTPUT"
+          echo "Validated brief path: $WF_BRIEF_PATH"
           if [ "$WF_INTERNAL_TEST" = "true" ]; then
             python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved --internal-test
           else
@@ -165,7 +170,7 @@ jobs:
       - name: Generate three branded thumbnail concepts for human review
         if: steps.production.outcome == 'success'
         env:
-          WF_BRIEF_PATH: ${{ github.event_name == 'issues' && github.event.issue.title || inputs.brief_path }}
+          WF_BRIEF_PATH: ${{ steps.approved.outputs.brief_path }}
           WF_EPISODE_ID: ${{ steps.approved.outputs.episode_id }}
         run: |
           python - <<'PY'
@@ -212,7 +217,7 @@ jobs:
         if: steps.production.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-          WF_BRIEF_PATH: ${{ github.event_name == 'issues' && github.event.issue.title || inputs.brief_path }}
+          WF_BRIEF_PATH: ${{ steps.approved.outputs.brief_path }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
           ARTIFACT_NAME: wealth-factory-${{ github.run_number }}-${{ github.run_attempt }}
