@@ -23,6 +23,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh label create wealth-factory-app-approved --color 1D76DB --description "Human approved exact Wealth Factory episode for the app library" || gh label edit wealth-factory-app-approved --color 1D76DB --description "Human approved exact Wealth Factory episode for the app library"
+          gh issue comment "${{ github.event.issue.number }}" --body "App-library delivery is now available as a separate approval step. After the full 50-point review, exact MP4 hash check, factuality and rights clearance, apply the label `wealth-factory-app-approved` to add this video to the Wealth Factory app. This creates a PUBLIC GitHub Release because the app's library API reads public release assets; anyone with the release URL can access the MP4. It does not upload to YouTube. Do not apply the label while any review item is unresolved."
 
   publish-reviewed-app-video:
     # Public app-library distribution requires a completed, exact-video human review by the configured approver.
