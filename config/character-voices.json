@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "Wealth Factory",
-  "policy": "Reuse the same ElevenLabs voice_id for every future line. Do not regenerate or clone a voice per episode.",
+  "policy": "Keep one stable voice_id per character for reuse. New character voices are test-only and must never enter production until explicitly approved. Student Hustler production remains on the existing approved Benjamin/VoxCPM2 reference path.",
   "characters": {
     "Student Hustler": {
       "status": "existing_approved",
@@ -16,7 +16,9 @@
       "voice_id": "2mKBTbY0l488i1XZBHuM",
       "flow_id": "RI2Z8iI6uhKmk0usyPGt",
       "generation_id": "reDCNMhJWCvz5NNTOWzw",
-      "reference_text": "Avant de décider, regardons les chiffres. Une bonne décision commence par une information fiable."
+      "reference_text": "Avant de décider, regardons les chiffres. Une bonne décision commence par une information fiable.",
+      "production_enabled": false,
+      "asset_status": "provider_reference_only"
     },
     "Max": {
       "status": "sample_generated",
@@ -25,7 +27,9 @@
       "voice_id": "IcwCKufwWtWEBFbnNWbF",
       "flow_id": "yDy3JJLb2YgCeL4ki7Zl",
       "generation_id": "FOiXgeaHD3tggriPT9iv",
-      "reference_text": "Attends… je dépense vraiment autant chaque mois sans m'en rendre compte ?"
+      "reference_text": "Attends… je dépense vraiment autant chaque mois sans m'en rendre compte ?",
+      "production_enabled": false,
+      "asset_status": "provider_reference_only"
     },
     "Monsieur Frais": {
       "status": "sample_generated",
@@ -34,7 +38,9 @@
       "voice_id": "33ritDQDbehrbmfcJgxF",
       "flow_id": "SgNATt72At4WL2eG4hUA",
       "generation_id": "D4cqsUeAC4pI1gIOgfww",
-      "reference_text": "Tu pensais économiser ? Moi, je préfère les petits prélèvements que tu oublies."
+      "reference_text": "Tu pensais économiser ? Moi, je préfère les petits prélèvements que tu oublies.",
+      "production_enabled": false,
+      "asset_status": "provider_reference_only"
     },
     "Elias": {
       "status": "sample_generated",
@@ -43,7 +49,17 @@
       "voice_id": "MLSP9AmMu35LPluu0Mpu",
       "flow_id": "v6nwsYYMoKS98rQA8syz",
       "generation_id": "b9fRJrvasdXIXBs5IoGs",
-      "reference_text": "Investir, ce n'est pas chercher un gain rapide. C'est comprendre le risque et penser sur la durée."
+      "reference_text": "Investir, ce n'est pas chercher un gain rapide. C'est comprendre le risque et penser sur la durée.",
+      "production_enabled": false,
+      "asset_status": "provider_reference_only"
     }
+  },
+  "voice_portability": {
+    "production_default": "Student Hustler / approved Benjamin reference via existing VoxCPM2 pipeline",
+    "new_character_voices_enabled_for_production": false,
+    "audio_samples_archived_in_repository": false,
+    "voice_model_weights_exported": false,
+    "portability_status": "metadata_only",
+    "note": "ElevenLabs voice_id values are provider-side identifiers, not portable model files. The generated reference MP3s must be downloaded and archived separately. Independent reproduction requires a legally permitted voice model and sufficient clean training audio; short demo samples are not a reliable clone dataset."
   }
 }
