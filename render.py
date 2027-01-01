@@ -862,6 +862,8 @@ def synthesize(text,target,chunks=None):
   raise RuntimeError(f"Approved Benjamin voice reference must be 5–15 seconds and mono; got {reference_info.duration:.2f}s/{reference_info.channels} channels.")
  model=load_voxcpm_model()
  control=("(A single French male narrator, mature adult voice, warm low-mid register, "
+          "smooth, clean and even vocal texture with natural warmth, no grainy, raspy, buzzy or scratchy edge, "
+          "soft controlled consonants and clear but never sharp sibilants, "
           "clear native metropolitan French diction, calm but engaged conversational delivery, "
           "natural audible pauses after each sentence and a longer pause at every ellipsis, "
           "articulate every syllable clearly, deliberate unhurried rhythm around 125 to 140 words per minute, "
@@ -1185,7 +1187,7 @@ def main():
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
- filtergraph=graph+f";[{vprev}]eq=gamma=1.35:brightness=0.01:contrast=1.04:saturation=1.12,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume=0.018[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96[aout]"
+ filtergraph=graph+f";[{vprev}]eq=gamma=1.30:brightness=-0.015:contrast=1.04:saturation=1.08,drawbox=x=0:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=iw-36:y=0:w=36:h=ih:color=0x303F4B:t=fill,drawbox=x=36:y=0:w=24:h=ih:color=0xF5AB52:t=fill,drawbox=x=iw-60:y=0:w=24:h=ih:color=0xF5AB52:t=fill,ass=filename={ass_file},format=yuv420p[vsub];[{len(clips)}:a]{audio},pan=stereo|c0=c0|c1=c0[voice];[{len(clips)+1}:a]volume=0.018[music];[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96[aout]"
  shared_music=os.environ.get("CLIPO_MUSIC_BED","").strip()
  music_path=Path(shared_music) if shared_music and Path(shared_music).is_file() else write_music_bed(work/"original-music-bed.wav",cursor)
  voice_input=["-i",str(full_voice)]
