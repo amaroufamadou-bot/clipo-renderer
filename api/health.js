@@ -12,7 +12,8 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Méthode non autorisée." });
   }
 
-  const base = (process.env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const rawBase = process.env.SUPABASE_URL || "";
+  const base = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY || "";
   const githubToken = process.env.CLIPO_GITHUB_TOKEN || "";
   const issues = [];
