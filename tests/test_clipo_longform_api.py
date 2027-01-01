@@ -12,7 +12,7 @@ class ClipoLongformApiTests(unittest.TestCase):
 
     def test_longform_api_is_workspace_scoped_and_server_dispatched(self):
         source = (ROOT / "api" / "clipo-longform.js").read_text(encoding="utf-8")
-        for marker in ("workspace_members", '["owner", "admin", "editor"].includes(memberships[0].role)', "projects?select=id", "CLIPO_GITHUB_TOKEN",
+        for marker in ("workspace_members", '["owner", "admin", "editor"].includes(memberships[0].role)', "projects?select=id", "checkRenderCapacity", "workspaceActive >= 2", "globalActive >= 12", "workspace_id: workspaceId", "CLIPO_GITHUB_TOKEN",
                        "clipo-longform-render.yml", "script_text", "MAX_SCRIPT_BYTES", "voiceDirection", "visualStyle", "brandName", "brand_name",
                        "words < 450 || words > 1500", "Authorization: \"Bearer \" + githubToken"):
             with self.subTest(marker=marker):
