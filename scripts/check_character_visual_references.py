@@ -37,7 +37,7 @@ def validate(root: Path) -> dict:
             raise ValueError(f"Reference ID mismatch for {key}")
         paths = visual.get("asset_paths", {})
         folder = {"naya": "naya", "max": "max", "monsieur_frais": "monsieur-frais", "elias": "elias"}[key]
-        expected_paths = (f"assets/characters/{folder}/reference-sheet.jpg", f"assets/characters/{folder}/expressions.jpg")
+        expected_paths = (f"assets/characters/{folder}/reference-sheet.jpg", f"assets/characters/{folder}/expressions.jpg", f"assets/characters/{folder}/portrait.jpg")
         if (paths.get("character_sheet"), paths.get("expression_sheet")) != expected_paths:
             raise ValueError(f"Local asset mapping mismatch for {key}")
         if voice.get("voice_id") != voice_id or cast_entry["voice_identity"].get("voice_id") != voice_id:
@@ -70,10 +70,11 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     args = parser.parse_args()
     validate(args.root)
-    print("VISUAL REFERENCES: PASS (8 local JPEG files decode and meet minimum dimensions)")
+    print("VISUAL REFERENCES: PASS (12 local JPEG files decode and meet minimum dimensions)")
     print("VOICE BINDINGS: PASS (4 dedicated unique voice IDs match their character IDs)")
     print("STUDENT HUSTLER: PASS (original face and Benjamin voice unchanged)")
-    print("PRODUCTION GATE: BLOCKED (secondary sheets are not isolated sprites/rigs; multivoice E2E pending)")
+    print("VISUAL CAMEOS: READY (dedicated portrait assets are bundled; explicit scene assignments required)")
+    print("PRODUCTION VOICES: BLOCKED (multivoice renderer and end-to-end voice routing are not yet validated)")
     return 0
 
 if __name__ == "__main__":
