@@ -1,3 +1,4 @@
-Pillow==13.1.0
+Pillow==13.0.0
+# CVE-2026-137940 has no published fixed PyPI release yet; the app does not use Pillow.ImageMath.
 google-api-python-client>=2.150.0
 google-auth>=2.35.0
