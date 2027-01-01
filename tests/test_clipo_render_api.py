@@ -12,6 +12,31 @@ class ClipoRenderApiTests(unittest.TestCase):
         self.assertIn("group: clipo-ci-${{ github.run_id }}", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
 
+    def test_status_api_syntax_and_runtime(self):
+        result = subprocess.run(["node", "--check", "api/clipo-render-status.js"],
+                                cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        runtime = subprocess.run(["node", "tests/clipo_render_status_api_runtime.cjs"],
+                                 cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(runtime.returncode, 0, runtime.stdout + runtime.stderr)
+        self.assertIn("CLIPO_RENDER_STATUS_RUNTIME_OK", runtime.stdout)
+
+    def test_render_api_creates_scoped_upload_grant_and_job_reference(self):
+        source = (ROOT / "api" / "clipo-render.js").read_text(encoding="utf-8")
+        for marker in ("object/upload/sign/artifacts/", "storage_token: uploadGrant.token",
+                       "clipo_job_id: jobId", "storage_path: artifactPath",
+                       'status: "queued"', "crypto.randomUUID"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
+
+    def test_render_status_is_member_scoped_and_checks_private_mp4(self):
+        source = (ROOT / "api" / "clipo-render-status.js").read_text(encoding="utf-8")
+        for marker in ("workspace_members", "projects?select=id",
+                       "actions/workflows/", "object/authenticated/artifacts/",
+                       "object/sign/artifacts/", 'status: "ready"'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
+
     def test_api_javascript_syntax(self):
         node = shutil.which("node")
         if not node:
