@@ -63,7 +63,7 @@ module.exports = async function handler(req, res) {
     if (!Array.isArray(projects.data) || !projects.data.length) return send(res, 404, { error: "Projet introuvable dans cet espace de travail." });
 
     const workflow = WORKFLOWS[format];
-    const expectedTitle = "Clipo Studio " + format + " " + jobId;
+    const expectedTitle = "Clipo Studio " + format + " " + workspaceId + " " + jobId;
     const githubHeaders = {
       Accept: "application/vnd.github+json",
       Authorization: "Bearer " + githubToken,
