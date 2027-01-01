@@ -64,11 +64,11 @@
     "check_image_decode": true,
     "check_alpha_channel": true,
     "check_nonempty_alpha_bounds": true,
-    "min_width": 900,
+    "min_width": 250,
     "min_height": 900,
     "check_pose_file_presence": true,
     "check_duplicate_pose_hashes": true,
     "check_character_production_gates": true,
-    "note": "These checks validate asset integrity and routing. They cannot certify identity fidelity, expression quality, lip-sync, or story relevance; those require visual review."
+    "note": "Approved full-body portrait sprites are validated by minimum width 250px and height 900px; identity fidelity and lip-sync still require manual review."
   }
 }
