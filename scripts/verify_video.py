@@ -151,7 +151,7 @@ def scene_narration_pace_gate(manifest, max_words_per_second=3.1, min_words_per_
 
 
 
-def global_narration_pace_gate(manifest, voice_path, min_wpm=125, max_wpm=150, final_hold_seconds=1.5):
+def global_narration_pace_gate(manifest, voice_path, min_wpm=125, max_wpm=138, final_hold_seconds=1.5, section_pause_seconds=1.5):
     """Measure continuous spoken narration while excluding the intentional silent CTA hold."""
     if not isinstance(manifest, list) or not manifest or not Path(voice_path).is_file():
         return False, "complete narration waveform or scene manifest missing"
@@ -161,6 +161,7 @@ def global_narration_pace_gate(manifest, voice_path, min_wpm=125, max_wpm=150, f
         with wave.open(str(voice_path), "rb") as audio:
             duration = audio.getnframes() / audio.getframerate()
             duration -= float(final_hold_seconds)
+        duration -= max(0, len(manifest) - 1) * float(section_pause_seconds)
     except (OSError, wave.Error, ZeroDivisionError):
         return False, "complete narration waveform could not be measured"
     if words <= 0 or duration <= 0:
