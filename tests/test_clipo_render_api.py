@@ -33,7 +33,8 @@ class ClipoRenderApiTests(unittest.TestCase):
         source = (ROOT / "api" / "clipo-render-status.js").read_text(encoding="utf-8")
         for marker in ("workspace_members", "projects?select=id",
                        "actions/workflows/", "object/authenticated/artifacts/",
-                       "object/sign/artifacts/", 'status: "ready"'):
+                       "object/sign/artifacts/", "/rest/v1/assets?on_conflict=id",
+                       "assetRegistered", 'status: "ready"'):
             with self.subTest(marker=marker):
                 self.assertIn(marker, source)
 
@@ -51,6 +52,7 @@ class ClipoRenderApiTests(unittest.TestCase):
         source = (ROOT / "api" / "clipo-render.js").read_text(encoding="utf-8")
         self.assertIn("/auth/v1/user", source)
         self.assertIn("workspace_members", source)
+        self.assertIn('["owner", "admin", "editor"].includes(memberships[0].role)', source)
         self.assertIn("projects?select=id", source)
         self.assertIn("process.env.CLIPO_GITHUB_TOKEN", source)
         self.assertIn('Authorization: "Bearer " + githubToken', source)
