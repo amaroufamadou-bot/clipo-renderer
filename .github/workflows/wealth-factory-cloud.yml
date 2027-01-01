@@ -160,6 +160,9 @@ jobs:
           PY
 
 
+      - name: Validate approved character visual assets and production gates
+        run: python scripts/check_character_visuals.py --root .
+
       - name: Run cloud preflight
         run: python scripts/preflight.py --root .
 
