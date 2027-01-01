@@ -786,7 +786,7 @@ def adaptive_native_min_tokens(base_min_len, measured_wpm, target_wpm=NATIVE_TAR
  except (TypeError,ValueError,OverflowError): raise ValueError("Cadence values must be numeric.")
  if base<2 or not math.isfinite(rate) or not math.isfinite(target) or rate<=0 or target<=0:
   raise ValueError("Native token adaptation requires positive finite values.")
- factor=min(1.50,max(0.50,rate/target))
+ # Damped proportional control avoids the large cadence oscillation observed in run 53167364194 (158.0 -> 126.9 -> 169.3 -> 121.2 WPM).\n factor=min(1.25,max(0.75,math.sqrt(rate/target)))
  return max(2,math.ceil(base*factor))
 
 def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
@@ -866,7 +866,7 @@ def synthesize(text,target,chunks=None):
           "soft controlled consonants and clear but never sharp sibilants, "
           "clear native metropolitan French diction, calm but engaged conversational delivery, "
           "natural audible pauses after each sentence and a longer pause at every ellipsis, "
-          "articulate every syllable clearly, deliberate unhurried rhythm around 125 to 140 words per minute, "
+          "articulate every syllable clearly, steady conversational rhythm around 140 to 145 words per minute, "
           "never rush any phrase, keep the same natural pace throughout, stable pitch and restrained intonation, "
           "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
