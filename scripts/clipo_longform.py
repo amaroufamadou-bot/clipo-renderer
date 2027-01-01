@@ -224,7 +224,8 @@ def sha256(path: Path) -> str:
 
 
 def render(title: str, script_path: Path, output: Path, music_path: Path | None = None,
-           visual_style: str = "editorial", voice_direction: str = "documentary") -> dict:
+           visual_style: str = "editorial", voice_direction: str = "documentary",
+           brand_name: str = "CLIPO") -> dict:
     if visual_style not in {"editorial", "illustration", "archive", "storytelling", "minimal"}:
         raise ValueError("Unsupported long-form visual style.")
     if voice_direction not in {"documentary", "pedagogical", "dynamic", "neutral"}:
@@ -244,6 +245,18 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
             scenes.append({"chapter": chapter["title"], "chapter_index": chapter_index, "text": chunk})
     if not scenes:
         raise ValueError("No renderable narration scenes were produced.")
+    brand_name = re.sub(r"\\s+", " ", str(brand_name or "CLIPO")).strip()[:48] or "CLIPO"
+    PHOTO_CACHE.clear()
+    PHOTO_USED.clear()
+    photo_dir = work / "photos"
+    chapter_photos: dict[int, dict] = {}
+    for chapter_index, chapter in enumerate(chapters, 1):
+        query = (title + " " + chapter["title"]).strip()
+        photo = fetch_licensed_photo(chapter["title"], photo_dir, chapter_index,
+                                     context=title + " " + chapter["title"],
+                                     visual_prompt=query)
+        if photo:
+            chapter_photos[chapter_index] = photo
     clip_paths: list[Path] = []
     subtitle_cues: list[str] = []
     chapter_records = []
@@ -257,7 +270,9 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
         if not 125 <= wpm <= 150:
             raise RuntimeError(f"Scene {idx} narration outside 125–150 WPM ({wpm:.1f}).")
         image = work / f"scene-{idx:03d}.png"
-        draw_card(image, title, scene["chapter"], scene["text"], idx, len(scenes), visual_style)
+        photo_record = chapter_photos.get(scene["chapter_index"])
+        photo_path = Path(photo_record["path"]) if photo_record else None
+        draw_card(image, title, scene["chapter"], scene["text"], idx, len(scenes), visual_style, photo_path, brand_name)
         clip = work / f"scene-{idx:03d}.mp4"
         vf = f"zoompan=z='min(zoom+0.00012,1.035)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={WIDTH}x{HEIGHT}:fps={FPS},format=yuv420p"
         subprocess.run(["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-i", str(image), "-i", str(wav),
