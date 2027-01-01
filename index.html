@@ -535,8 +535,14 @@ async function activateCloud(user){
  if(!cloudWorkspace)throw new Error("Aucun espace de travail accessible.");
  const hasLocal=state.projects.length||state.videos.length;
  if(hasLocal&&!localStorage.getItem("clipo.local-backup-before-cloud"))localStorage.setItem("clipo.local-backup-before-cloud",JSON.stringify(state));
- const {data:projects,error:projectError}=await cloudClient.from("projects").select("*").eq("workspace_id",cloudWorkspace.id).order("created_at",{ascending:false});
+ let {data:projects,error:projectError}=await cloudClient.from("projects").select("*").eq("workspace_id",cloudWorkspace.id).order("created_at",{ascending:false});
  if(projectError)throw projectError;
+ if(!projects?.length){
+  const firstProject={id:crypto.randomUUID(),workspace_id:cloudWorkspace.id,name:cloudWorkspace.name||"Mon premier projet",description:"Ton premier espace de production vidéo.",color:"violet",created_by:user.id};
+  const {data:createdProject,error:createProjectError}=await cloudClient.from("projects").insert(firstProject).select("*").single();
+  if(createProjectError)throw createProjectError;
+  projects=[createdProject];
+ }
  const projectIds=(projects||[]).map(p=>p.id);
  let videos=[],briefs=[],scenes=[];
  if(projectIds.length){
