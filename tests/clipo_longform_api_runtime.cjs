@@ -15,6 +15,7 @@ global.fetch = async (url, options = {}) => {
   if (String(url).endsWith("/auth/v1/user")) return { ok: true, json: async () => ({ id: "user-123" }) };
   if (String(url).includes("/workspace_members?")) return { ok: true, json: async () => [{ workspace_id: workspaceId, role: "editor" }] };
   if (String(url).includes("/rest/v1/projects?")) return { ok: true, json: async () => [{ id: projectId }] };
+  if (String(url).includes("/actions/runs?branch=")) return { ok: true, json: async () => ({ workflow_runs: [] }) };
   if (String(url).includes("/storage/v1/object/upload/sign/artifacts/")) {
     uploadGrantCalls++;
     return { ok: true, json: async () => ({ token: "scoped-longform-upload-token" }), text: async () => "" };
