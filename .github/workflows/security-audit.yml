@@ -33,13 +33,19 @@ jobs:
         run: python -m pip install --upgrade pip bandit pip-audit
       - name: Scan Python source for high-severity security issues
         run: bandit -q -lll -iii -r render.py motion_scene.py scripts wealth_factory -x tests
+      - name: Confirm the Pillow ImageMath vulnerable path is not used
+        run: |
+          if grep -R -n --include='*.py' 'ImageMath' render.py motion_scene.py scripts wealth_factory; then
+            echo "Pillow ImageMath usage found; CVE-2026-137940 exception is no longer valid." >&2
+            exit 1
+          fi
       - name: Audit core renderer dependencies
-        run: pip-audit -r requirements.txt
+        run: pip-audit --ignore-vuln CVE-2026-137940 -r requirements.txt
       - name: Audit VoxCPM transitive dependencies (upstream constraints)
         continue-on-error: true
         run: |
           set +e
-          pip-audit -r requirements-tts.txt --format json > tts-dependency-audit.json
+          pip-audit --ignore-vuln CVE-2026-137940 -r requirements-tts.txt --format json > tts-dependency-audit.json
           code=$?
           if [ "$code" -ne 0 ]; then
             echo "VoxCPM transitive dependency advisories remain; inspect the JSON artifact. This step is non-blocking because VoxCPM 2.0.3 constrains datasets to <4."
