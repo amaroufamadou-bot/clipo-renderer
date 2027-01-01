@@ -129,6 +129,7 @@ def main():
         "VIDEO_TITLE": payload["title"],
         "CLIPO_BRAND_NAME": payload["brand_name"],
         "CLIPO_USE_WEALTH_FACTORY_MASCOT": "1" if payload["brand_name"].casefold() == "wealth factory" else "0",
+        "CLIPO_GENERIC_VISUALS": "0" if payload["brand_name"].casefold() == "wealth factory" else "1",
         "VIDEO_HOOK": payload["hook"],
         "VIDEO_SCRIPT": payload["script"],
         "VIDEO_CTA": payload["cta"],
