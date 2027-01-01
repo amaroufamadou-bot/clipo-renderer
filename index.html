@@ -179,9 +179,9 @@ async function requestClipoInstall(){
  if(window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true){setInstallStatus("Clipo est déjà installé.");return}
  if(deferredInstallPrompt){
   const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;
-  try{await promptEvent.prompt();const choice=await promptEvent.userChoice;setInstallStatus(choice?.outcome==="accepted"?"Installation acceptée. Clipo sera disponible depuis ton écran d’accueil.":"Installation non confirmée. Tu peux réessayer depuis le menu du navigateur.");}
-  catch(error){setInstallStatus("L’installation n’a pas pu démarrer. Utilise le menu du navigateur.");}
-  updateInstallAvailability();return;
+  try{await promptEvent.prompt();const choice=await promptEvent.userChoice;updateInstallAvailability();setInstallStatus(choice?.outcome==="accepted"?"Installation acceptée. Clipo sera disponible depuis ton écran d’accueil.":"Installation non confirmée. Tu peux réessayer depuis le menu du navigateur.");}
+  catch(error){updateInstallAvailability();setInstallStatus("L’installation n’a pas pu démarrer. Utilise le menu du navigateur.");}
+  return;
  }
  setInstallStatus(isIosInstall?"Sur iPhone/iPad : touche Partager, puis « Sur l’écran d’accueil ».":"Ouvre le menu ⋮ de Chrome/Edge puis choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».");
 }
