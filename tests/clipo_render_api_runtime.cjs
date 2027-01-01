@@ -122,7 +122,7 @@ function makeBrief() {
   const successfulDispatchCount = dispatchCalls;
   activeRuns = [1, 2].map((n) => ({
     status: "in_progress",
-    display_title: "Clipo Studio short " + workspaceId + " " + crypto.randomUUID()
+    display_title: "Clipo Studio short " + workspaceId + " 55555555-5555-4555-8555-555555555555"
   }));
   const limitedRes = makeRes();
   await handler(req, limitedRes);
