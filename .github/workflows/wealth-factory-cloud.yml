@@ -38,7 +38,7 @@ jobs:
       - name: Validate brief and compile the only permitted render input
         id: approved
         env:
-          WF_BRIEF_PATH: ${{ steps.approved.outputs.brief_path }}
+          WF_BRIEF_PATH: ${{ github.event_name == 'issues' && github.event.issue.title || inputs.brief_path }}
           WF_INTERNAL_TEST: ${{ github.event_name == 'issues' || inputs.internal_test }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "issues" ]; then
