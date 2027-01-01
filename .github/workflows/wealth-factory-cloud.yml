@@ -267,6 +267,7 @@ jobs:
           """)
           PY
           gh label create youtube-private-approved --color 0E8A16 --description "Human approved exact Wealth Factory episode for private staging" || gh label edit youtube-private-approved --color 0E8A16 --description "Human approved exact Wealth Factory episode for private staging"
+          gh label create wealth-factory-app-approved --color 1D76DB --description "Human approved exact Wealth Factory episode for the app library" || gh label edit wealth-factory-app-approved --color 1D76DB --description "Human approved exact Wealth Factory episode for the app library"
           python - <<'PY'
           import json, os, subprocess
           from pathlib import Path
