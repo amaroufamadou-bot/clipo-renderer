@@ -62,6 +62,14 @@ function makeBrief() {
     if (target.endsWith("/auth/v1/user")) return response(200, { id: userId });
     if (target.includes("/rest/v1/workspace_members")) return response(200, membership);
     if (target.includes("/rest/v1/projects")) return response(200, [{ id: projectId }]);
+    if (target.includes("/rest/v1/assets?select=")) return response(200, []);
+    if (target.includes("/rest/v1/assets?on_conflict=id")) {
+      assert.equal(options.method, "POST");
+      const asset = JSON.parse(options.body);
+      assert.equal(asset.id, dispatchBody.inputs.clipo_job_id);
+      assert.equal(asset.storage_bucket, "artifacts");
+      return response(201, [{ id: asset.id, name: asset.name, storage_bucket: asset.storage_bucket, storage_path: asset.storage_path, mime_type: asset.mime_type, size_bytes: asset.size_bytes }]);
+    }
     if (target.includes("/storage/v1/object/upload/sign/artifacts/")) {
       uploadGrantCalls++;
       assert.equal(options.method, "POST");
