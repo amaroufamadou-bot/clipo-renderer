@@ -41,6 +41,17 @@ class VoicePacingTests(unittest.TestCase):
                 [{"requestedDuration": 18.0}, {"requestedDuration": 8.0}],
             )
 
+    def test_timeline_keeps_cta_hold_when_only_one_scene_duration_is_overridden(self):
+        actual = resolve_scene_durations(
+            [4.0, 12.0, 9.0, 2.0],
+            [{"requestedDuration": 7.0}],
+        )
+        self.assertEqual(actual[1], 7.0)
+        self.assertEqual(actual[-1], 2.0)
+        self.assertAlmostEqual(sum(actual), 27.0)
+        self.assertGreaterEqual(actual[0], 0.0)
+        self.assertGreaterEqual(actual[2], 0.0)
+
     def test_clipo_scene_plan_preserves_visual_intent_duration_and_transition(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "scenes.json"
