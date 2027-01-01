@@ -101,6 +101,14 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         self.assertIn("minutage SRT non encore éditable ici", source)
         self.assertIn("découpe, déplacement libre", source)
 
+    def test_timeline_supports_drag_and_drop_reordering_with_history(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('draggable="true" class="btn small" data-timeline-scene=', source)
+        self.assertIn('addEventListener("dragstart"', source)
+        self.assertIn('addEventListener("dragover"', source)
+        self.assertIn('addEventListener("drop"', source)
+        self.assertIn('commitEditorChange(v);const moved=v.scenes.splice(from,1)[0];v.scenes.splice(to,0,moved);renderStudio()', source)
+
 
 if __name__ == "__main__":
     unittest.main()
