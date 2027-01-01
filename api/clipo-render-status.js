@@ -36,7 +36,7 @@ module.exports = async function handler(req, res) {
   const githubToken = process.env.CLIPO_GITHUB_TOKEN;
   if (!supabaseUrl || !publishableKey || !githubToken) return send(res, 503, { error: "Le suivi cloud n'est pas configuré côté serveur." });
 
-  const accessToken = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const accessToken = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!accessToken || accessToken.length > 8192) return send(res, 401, { error: "Session Clipo requise." });
   const query = new URL(req.url || "/", "https://clipo.invalid").searchParams;
   const jobId = query.get("jobId");
@@ -48,7 +48,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const base = supabaseUrl.replace(/\\/$/, "");
+    const base = supabaseUrl.replace(/\/$/, "");
     const userResult = await supabaseJson(base + "/auth/v1/user", publishableKey, accessToken);
     if (!userResult.response.ok || !userResult.data || !userResult.data.id) return send(res, 401, { error: "Session Clipo invalide ou expirée." });
     const membershipUrl = base + "/rest/v1/workspace_members?select=workspace_id&user_id=eq." +
