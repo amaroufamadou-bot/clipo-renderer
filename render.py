@@ -786,7 +786,8 @@ def adaptive_native_min_tokens(base_min_len, measured_wpm, target_wpm=NATIVE_TAR
  except (TypeError,ValueError,OverflowError): raise ValueError("Cadence values must be numeric.")
  if base<2 or not math.isfinite(rate) or not math.isfinite(target) or rate<=0 or target<=0:
   raise ValueError("Native token adaptation requires positive finite values.")
- # Damped proportional control avoids the large cadence oscillation observed in run 53167364194 (158.0 -> 126.9 -> 169.3 -> 121.2 WPM).\n factor=min(1.25,max(0.75,math.sqrt(rate/target)))
+ # Damped proportional control avoids the large cadence oscillation observed in run 53167364194 (158.0 -> 126.9 -> 169.3 -> 121.2 WPM).
+ factor=min(1.25,max(0.75,math.sqrt(rate/target)))
  return max(2,math.ceil(base*factor))
 
 def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
