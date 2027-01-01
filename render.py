@@ -1032,19 +1032,16 @@ def append_wave_silence(path,seconds):
  return len(frames)/(params.nchannels*params.sampwidth*params.framerate)+seconds
 
 
-def assemble_crossfaded_master(paths,target,transition=0.24):
+def assemble_crossfaded_master(paths,target,transition=0.0):
+ # Never blend two speakers: concatenate isolated clips at hard boundaries.
  if not paths: raise RuntimeError("Cannot assemble an empty multivoice soundtrack.")
  inputs=sum((["-i",str(path)] for path in paths),[])
  if len(paths)==1:
   graph="[0:a]anull[aout]"
  else:
-  filters=[]; previous="0:a"
-  for index in range(1,len(paths)):
-   output=f"a{index}"
-   filters.append(f"[{previous}][{index}:a]acrossfade=d={transition:.3f}:c1=tri:c2=tri[{output}]")
-   previous=output
-  graph=";".join(filters)+f";[{previous}]anull[aout]"
- run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",graph,"-map","[aout]","-ac","1","-c:a","pcm_s16le",str(target)])
+  joined="".join(f"[{index}:a]" for index in range(len(paths)))
+  graph=f"{joined}concat=n={len(paths)}:v=0:a=1[aout]"
+ run(["ffmpeg","-v","error","-y",*inputs,"-filter_complex",graph,"-map","[aout]","-ac","1","-c:a","pcm_s16le",str(target))
  with wave.open(str(target),"rb") as wav:
   duration=wav.getnframes()/wav.getframerate()
  if not math.isfinite(duration) or duration<=0:
@@ -1085,7 +1082,7 @@ def prepare_multivoice_dialogue(segments,speaker_ids,work,cast_manifest):
  append_wave_silence(output_paths[-1],FINAL_HOLD_SECONDS)
  durations[-1]+=FINAL_HOLD_SECONDS
  mixed_master=Path(work)/"voice-multivoice-master.wav"
- master_duration=assemble_crossfaded_master(output_paths,mixed_master,transition=0.24)
+ master_duration=assemble_crossfaded_master(output_paths,mixed_master,transition=0.0)
  print(f"MULTIVOICE TIMELINE PASS: {len(segments)} explicit speaker turns; Benjamin continuous take {benjamin_duration:.2f}s at {benjamin_wpm:.1f} WPM; final mixed master {master_duration:.2f}s.",flush=True)
  return mixed_master,output_paths,durations,benjamin_wpm,benjamin_duration
 
@@ -1266,12 +1263,13 @@ def main():
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  print(f"TIMING visual_scene_generation_seconds={time.perf_counter()-visual_started:.2f}",flush=True)
  raw=sum(durations)
- final_duration=final_video_duration_from_segments(durations,transition=0.24)
+ transition=0.0 if multi_voice else 0.24
+  final_duration=final_video_duration_from_segments(durations,transition=transition)
  print(f"Scene duration sum={raw:.1f}s; final duration after {len(durations)-1} crossfades={final_duration:.1f}s.",flush=True)
  if final_duration<20: raise SystemExit(f"Voiceover is too short ({final_duration:.1f}s): at least 20 seconds required.")
  if final_duration>MAX_RAW_NARRATION_SECONDS: raise SystemExit(f"Voiceover is too long ({final_duration:.1f}s): short-form limit is {MAX_RAW_NARRATION_SECONDS:.0f} seconds.")
  
- clips=[]; subs=[]; cursor=0.0; audio_cursor=0.0; transition=0.24
+ clips=[]; subs=[]; cursor=0.0; audio_cursor=0.0
  timeline_durations=subtitle_timeline_durations(durations,transition)
  clip_render_started=time.perf_counter()
  for i,((kind,phrase),wp,ip,dur,photo,video_path) in enumerate(zip(segments,wavs,images,durations,photos,footage),1):
@@ -1345,12 +1343,17 @@ def main():
  (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
  # Cinematic scene changes and matching audio crossfades.
  filters=[]; vprev="0:v"; elapsed=durations[0]
- for j in range(1,len(clips)):
-  vnext=f"{j}:v"; vout=f"v{j}"
-  offset=max(0.0,elapsed-transition)
-  effect=["smoothleft","wipeleft","fade","slideup","circleopen"][j%5]
-  filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
-  vprev=vout; elapsed+=durations[j]-transition
+ if transition<=0:
+  joined="".join(f"[{j}:v]" for j in range(len(clips)))
+  filters.append(f"{joined}concat=n={len(clips)}:v=1:a=0[vconcat]")
+  vprev="vconcat"
+ else:
+  for j in range(1,len(clips)):
+   vnext=f"{j}:v"; vout=f"v{j}"
+   offset=max(0.0,elapsed-transition)
+   effect=["smoothleft","wipeleft","fade","slideup","circleopen"][j%5]
+   filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
+   vprev=vout; elapsed+=durations[j]-transition
  graph=";".join(filters)
  audio="volume=0.70"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
