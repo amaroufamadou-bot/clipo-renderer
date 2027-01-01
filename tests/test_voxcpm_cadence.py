@@ -13,7 +13,7 @@ from render import (
 
 
 class VoxCPMCadenceBudgetTests(unittest.TestCase):
-    def test_long_narration_minimum_pace_respects_75_second_budget(self):
+    def test_long_narration_minimum_pace_respects_80_second_budget(self):
         required = minimum_native_wpm_for_duration(172)
         self.assertAlmostEqual(required, 172 * 60 / (80.0 - 1.5), places=3)
         self.assertGreater(required, 130.0)
@@ -25,7 +25,7 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
         self.assertTrue(narration_pace_with_hold_is_acceptable(172, 75.0, 1.5, 80.0))
 
     def test_speech_that_overflows_with_end_card_hold_is_rejected(self):
-        self.assertFalse(narration_pace_with_hold_is_acceptable(172, 75.0, 1.5, 80.0))
+        self.assertFalse(narration_pace_with_hold_is_acceptable(172, 79.0, 1.5, 80.0))
 
     def test_crossfade_overlap_is_removed_before_final_duration_gate(self):
         self.assertAlmostEqual(final_video_duration_from_segments([10.0, 10.0, 10.0], 0.24), 29.52, places=2)
