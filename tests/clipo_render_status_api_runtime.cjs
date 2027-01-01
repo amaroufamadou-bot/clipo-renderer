@@ -25,10 +25,10 @@ function makeRes() {
     json(body) { this.body = body; return this; }
   };
 }
-function request(format = "short") {
+function request(format = "short", runId = "") {
   return {
     method: "GET",
-    url: "/api/clipo-render-status?jobId=" + jobId + "&workspaceId=" + workspaceId + "&projectId=" + projectId + "&format=" + format,
+    url: "/api/clipo-render-status?jobId=" + jobId + "&workspaceId=" + workspaceId + "&projectId=" + projectId + "&format=" + format + (runId ? "&runId=" + runId : ""),
     headers: { authorization: "Bearer user-session-token" }
   };
 }
@@ -38,7 +38,7 @@ function supabase(url) {
   if (url.includes("/rest/v1/projects")) return response(200, [{ id: projectId }]);
 }
 (async () => {
-  let githubRun = { display_title: "Clipo Studio short " + jobId, status: "queued", conclusion: null, html_url: "https://github.com/run/1" };
+  let githubRun = { id: 98765, display_title: "Clipo Studio short " + jobId, status: "queued", conclusion: null, html_url: "https://github.com/run/1" };
   let objectExists = false;
   let signedUrl = "/storage/v1/object/sign/artifacts/" + workspaceId + "/" + projectId + "/" + jobId + "/clipo-video.mp4?token=download-token";
   let calls = [];
@@ -49,6 +49,8 @@ function supabase(url) {
       if (target.includes("/storage/v1/object/sign/artifacts/")) return response(200, { signedURL: signedUrl });
       return supabase(target);
     }
+    if (target.includes("/actions/runs/98765")) return response(200, githubRun);
+    if (target.includes("/actions/runs/")) return response(200, { ...githubRun, display_title: "Not this job" });
     if (target.includes("/actions/workflows/")) return response(200, { workflow_runs: githubRun ? [githubRun] : [] });
     throw new Error("Unexpected URL " + target);
   };
@@ -62,6 +64,7 @@ function supabase(url) {
   const running = makeRes();
   await handler(request(), running);
   assert.equal(running.body.status, "rendering");
+  assert.equal(running.body.runId, 98765);
 
   githubRun.status = "completed";
   githubRun.conclusion = "failure";
@@ -76,7 +79,7 @@ function supabase(url) {
 
   objectExists = true;
   const ready = makeRes();
-  await handler(request(), ready);
+  await handler(request("short", "98765"), ready);
   assert.equal(ready.body.status, "ready");
   assert.equal(ready.body.downloadUrl, "https://project.lovable.cloud" + signedUrl + "&download=clipo-short.mp4");
   assert.equal(ready.body.sizeBytes, 123456);
