@@ -5,8 +5,8 @@ Scope: revue statique ciblée du dépôt `amaroufamadou-bot/clipo-renderer`, du 
 
 ## Résumé exécutif
 
-- Les 8 fichiers de référence visuelle (4 fiches + 4 planches d'expressions) sont désormais versionnés dans `assets/characters/`.
-- Les quatre identifiants vocaux secondaires sont liés à leur `character_id` respectif et vérifiés contre le manifeste.
+- Les 12 fichiers visuels (4 fiches + 4 planches d'expressions + 4 portraits) sont désormais versionnés dans `assets/characters/`.
+- Les quatre identifiants vocaux secondaires sont liés à leur `character_id` respectif et vérifiés contre le manifeste. Le moteur ne les utilise pas encore pour produire de l'audio : aucune parole secondaire n'est générée, donc aucun mélange de voix n'est possible.
 - Student Hustler conserve ses assets HD approuvés et Benjamin / VoxCPM2. Aucune modification de ses fichiers ou de son routage vocal n'a été effectuée.
 - Le moteur de production reste volontairement sur une narration Benjamin continue. Les quatre personnages secondaires ne sont PAS activés en production : les images sont des planches de référence, pas des sprites transparents riggés, et le moteur ne possède pas encore de routage multivoix de bout en bout.
 - Le workflow a été durci contre l'injection par chemin de brief et contre la persistance du jeton GitHub dans le checkout.
@@ -22,7 +22,7 @@ Scope: revue statique ciblée du dépôt `amaroufamadou-bot/clipo-renderer`, du 
 | Monsieur Frais | Fiche + expressions | ElevenLabs, ID dédié | Bloqué |
 | Elias | Fiche + expressions (lunettes conservées) | ElevenLabs, ID dédié | Bloqué |
 
-Les références locales sont des planches multi-vues. Elles ne doivent pas être utilisées comme sprites détourés sans extraction, contrôle de l'alpha, préparation des poses et validation humaine.
+Les fiches et planches restent des références multi-vues. Les quatre portraits séparés sont maintenant utilisés comme caméos silencieux facultatifs dans `motion_scene.py`, sur affectation explicite par scène. Ils ont un fond intégré et ne sont pas des sprites transparents riggés; l'animation articulée et le lip-sync restent à faire.
 
 ## Constatations de sécurité
 
@@ -54,22 +54,22 @@ Les références locales sont des planches multi-vues. Elles ne doivent pas êtr
 ### WF-SEC-05 — Dépendances Python non verrouillées intégralement
 - Sévérité résiduelle: moyenne.
 - Fichiers: `requirements.txt`, `requirements-tts.txt`.
-- Constat: certaines dépendances n'ont pas de version exacte et aucun lockfile/hash global n'est présent.
-- Risque: un rendu peut récupérer une version différente d'un paquet entre deux exécutions; audit de vulnérabilités et reproductibilité moins fiables.
+- Constat: Pillow a été mis à niveau de 11.1.0 vers 13.0.0 après détection d'avis de sécurité; VoxCPM est désormais épinglé à 2.0.3. Les autres dépendances restent partiellement transitives et aucun lockfile/hash global n'est présent.
+- Constat complémentaire: VoxCPM 2.0.3 déclare `datasets>=3,<4`, ce qui empêche de passer directement à la branche corrigée 5.x. La pile TTS doit donc faire l'objet d'un rapport séparé et d'une exception documentée jusqu'à la mise à jour amont ou un fork testé.
 - Recommandation: produire un lockfile avec hashes, exécuter `pip-audit` à chaque PR et mettre à jour les dépendances par lots vérifiés.
 
 ### WF-SEC-06 — Absence de routage vocal multiacteur en production
 - Sévérité fonctionnelle: bloquant pour la fonctionnalité demandée.
-- Constat: `render.py` synthétise encore une seule prise continue Benjamin avec VoxCPM2; le manifeste n'active pas de changement de voix par segment.
-- Risque: afficher Naya/Max/Monsieur Frais/Elias pendant que Benjamin parle créerait une incohérence visage/voix.
-- Mesure de sécurité: les quatre personnages restent désactivés. Chaque segment multiacteur doit déclarer un `character_id` explicite; aucune inférence par ordre de scène n'est permise.
+- Constat: `render.py` synthétise encore une seule prise continue Benjamin avec VoxCPM2. Les caméos visuels peuvent être assignés par scène, mais ils restent muets.
+- Risque: afficher un personnage secondaire comme s'il parlait alors que Benjamin est audible créerait une incohérence visage/voix.
+- Mesure de sécurité: les caméos sont explicitement visuels et silencieux; les quatre voix secondaires restent réservées mais non utilisées. Chaque future réplique devra déclarer un `character_id` explicite; aucune inférence par ordre de scène n'est permise.
 - Dépendance restante: intégration serveur ElevenLabs avec secret stocké dans GitHub Actions, assemblage audio par segment, alignement des sous-titres, contrôle des chevauchements et tests de non-mélange. Aucun secret API n'est écrit dans le dépôt.
 
-### WF-SEC-07 — Références visuelles non encore converties en sprites de production
-- Sévérité fonctionnelle: bloquant pour l'animation des personnages secondaires.
-- Constat: les fichiers intégrés sont des planches JPEG multi-vues avec fond; ce ne sont pas des PNG/WebP transparents, rigs ou ensembles de poses.
-- Risque: un recadrage naïf peut couper le corps, faire varier le visage ou introduire le fond de la planche dans la scène.
-- Recommandation: générer/extraire des poses individuelles sur fond transparent, vérifier les dimensions, l'alpha et les proportions, puis valider chaque personnage sur plusieurs frames.
+### WF-SEC-07 — Références visuelles non encore converties en sprites animables
+- Sévérité fonctionnelle: bloquant pour l'animation articulée des personnages secondaires.
+- Constat: les quatre portraits individuels sont intégrés et peuvent être affichés comme caméos cadrés. Les fiches de référence sont des planches JPEG multi-vues; aucun sprite PNG/WebP transparent, rig ou jeu de poses articulées n'est encore fourni.
+- Risque: tenter un lip-sync ou une animation corporelle directement à partir d'une image fixe peut déformer l'identité ou donner une animation pauvre.
+- Recommandation: générer/extraire des poses individuelles sur fond transparent, vérifier l'alpha et les proportions, puis valider chaque personnage sur plusieurs frames.
 
 ### WF-SEC-08 — Validation visuelle automatique limitée
 - Sévérité résiduelle: faible à moyenne.
@@ -97,4 +97,4 @@ Les références locales sont des planches multi-vues. Elles ne doivent pas êtr
 
 ## Conclusion
 
-L'intégration des références et des garde-fous d'identité est réalisée. L'intégration audiovisuelle complète des personnages secondaires ne l'est pas encore. Le statut correct reste donc **références locales intégrées / multivoix et sprites en attente / production secondaire bloquée**.
+L'intégration des références locales, des portraits de caméo et des garde-fous d'identité est réalisée. Le rendu peut afficher un caméo silencieux explicitement affecté à une scène. L'intégration audiovisuelle multivoix et les sprites animables ne sont pas encore réalisés. Le statut correct reste donc **caméos visuels disponibles / voix secondaires réservées mais bloquées / animation articulée en attente**.
