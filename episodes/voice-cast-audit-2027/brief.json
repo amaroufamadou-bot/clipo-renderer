@@ -111,5 +111,36 @@
   "rights_review": {
     "status": "pending",
     "note": "Rendu de test interne uniquement. Vérifier les droits des voix et des portraits avant diffusion."
+  },
+  "editorial_plan": {
+    "format": "EXPLAINER",
+    "viewer_promise": "Le spectateur comprend comment les cinq voix de démonstration sont attribuées et pourquoi chaque personnage doit conserver une identité vocale distincte.",
+    "distinctive_value": "Ce test interne vérifie explicitement l'association entre chaque réplique et son personnage, avec une attention particulière à la continuité de la voix Benjamin et à l'absence de chevauchement entre locuteurs.",
+    "previous_video_comparison": "Il ne s'agit pas d'un épisode éditorial destiné au public ni d'une nouvelle vidéo de conseils financiers ; c'est un test technique isolé qui complète les contrôles du moteur de rendu et de la distribution des voix.",
+    "visual_storytelling": "Présenter successivement les cinq personnages dans un explainer animé vertical. Conserver strictement le visage, les proportions, les vêtements et la voix d'origine de Student Hustler HD. Montrer un seul personnage parlant à la fois, avec des changements de scène nets et des identifiants visuels cohérents. Utiliser la palette navy, anthracite, blanc et accents orange. Ne pas utiliser de montage en diaporama ni de mélange de voix.",
+    "source_citation_plan": "Les affirmations de contexte budgétaire restent rattachées aux deux ressources officielles Banque de France et EDUCFI citées dans le brief. Ce rendu est un test technique interne ; aucune publication ni diffusion publique n'est autorisée.",
+    "financial_limits_and_risks": "Les formulations financières sont générales et non personnalisées. Ne donner aucun montant universel, aucune promesse de résultat ni recommandation d'investissement. Le brief reste un test interne et nécessite une vérification humaine avant toute diffusion.",
+    "narrative_arc": [
+      "HOOK",
+      "CONTEXT",
+      "EXPLANATION",
+      "EXAMPLE",
+      "CTA"
+    ],
+    "retention_devices": [
+      "OPEN_LOOP",
+      "VISUAL_REVEAL",
+      "PROGRESS_RECAP"
+    ],
+    "voice_and_audio": {
+      "language": "fr-FR",
+      "narrator_direction": "Conserver les voix propres à chaque personnage pendant ce test interne. Student Hustler doit garder exclusivement la voix Benjamin approuvée, sans clonage croisé ni substitution. Articulation claire, niveaux cohérents et prises de parole strictement séquentielles.",
+      "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'introduction et l'appel à l'action.",
+      "continuous_narration_checked": false,
+      "silence_reviewed": false,
+      "music_sfx_rights_reviewed": false,
+      "human_review_required": true,
+      "subtitle_direction": "Sous-titres français synchronisés sur les segments audio réellement mesurés. Identifier correctement chaque locuteur, sans chevauchement de texte ni de voix."
+    }
   }
 }
