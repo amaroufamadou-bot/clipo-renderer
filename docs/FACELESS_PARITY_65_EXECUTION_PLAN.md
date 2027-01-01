@@ -97,16 +97,24 @@ La voie 1 exige tout de même un secret initial confié par le propriétaire du 
 
 ## Définition du seuil 65/100
 
-Le score doit être recalculé après chaque lot avec une grille pondérée stable couvrant :
-- création et génération ;
-- édition et contrôle qualité ;
-- voix, visuels, sous-titres et audio ;
-- projets, séries et collaboration ;
-- bibliothèque et stockage ;
-- distribution et publication ;
-- fiabilité, sécurité et expérience multi-appareil.
+Le score est calculé avec cette grille fixe (100 points) :
 
-Les éléments non implémentés ou non vérifiés valent zéro dans leur sous-capacité. Une capacité partielle reçoit uniquement le crédit correspondant à ses critères passés. La cible 65 n'est déclarée atteinte qu'après audit sur Preview avec preuves et tests. Le rendu cloud ne sera pas crédité tant qu'un MP4 réel n'aura pas été téléchargé et contrôlé (décodage complet, image, audio, durée, dimensions, codec et empreinte).
+| Domaine | Poids |
+|---|---:|
+| Brief, recherche, script et storyboard initial | 15 |
+| Rendu vidéo et chaîne de génération | 15 |
+| Édition : timeline, découpe, pistes, aperçu, undo/redo | 20 |
+| Voix, visuels, sous-titres et audio | 15 |
+| Bibliothèque média et intégrité des assets | 10 |
+| Projets, séries et automatisation éditoriale | 10 |
+| Comptes, workspaces et collaboration | 5 |
+| Publication et distribution multi-plateforme | 5 |
+| Fiabilité, sécurité et expérience multi-appareil | 5 |
+| **Total** | **100** |
+
+Chaque sous-capacité reçoit un niveau : 0 = absente ; 0,25 = prototype local ; 0,5 = fonctionnelle mais limitée ; 0,75 = persistée et testée ; 1 = vérifiée de bout en bout sur Preview. Les poids sont répartis à parts égales entre les sous-capacités définies dans chaque domaine lors de l'audit. Les fonctions annoncées mais non livrées ne reçoivent aucun point.
+
+Les éléments non implémentés ou non vérifiés valent zéro dans leur sous-capacité. Une capacité partielle reçoit uniquement le crédit correspondant à ses critères passés. La cible 65 n'est déclarée atteinte qu'après audit sur Preview avec preuves et tests. Le rendu cloud ne sera pas crédité tant qu'un MP4 réel n'aura pas été téléchargé et contrôlé (décodage complet, image, audio, durée, dimensions, codec et empreinte). Le score historique 57/100 n'est pas automatiquement transposable à cette grille : il faut d'abord reconstituer son détail.
 
 ## Ordre d'exécution retenu
 
