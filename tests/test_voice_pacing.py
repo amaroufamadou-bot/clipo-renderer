@@ -92,7 +92,7 @@ class VoicePacingTests(unittest.TestCase):
             adaptive_native_min_tokens(base, float("nan"))
 
     def test_native_narration_pace_gate_rejects_rushed_or_invalid_candidates(self):
-        self.assertTrue(narration_pace_is_acceptable(145))
+        self.assertFalse(narration_pace_is_acceptable(145))
         self.assertTrue(narration_pace_is_acceptable(135))
         self.assertTrue(narration_pace_is_acceptable(125))
         self.assertFalse(narration_pace_is_acceptable(150))
@@ -103,7 +103,7 @@ class VoicePacingTests(unittest.TestCase):
         self.assertFalse(narration_pace_is_acceptable(124.9))
         self.assertFalse(narration_pace_is_acceptable(float("nan")))
 
-    def test_only_final_cta_hold_extends_the_single_master_waveform(self):
+    def test_section_pauses_and_final_cta_hold_extend_the_single_master_waveform(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = root / "voice.wav"
