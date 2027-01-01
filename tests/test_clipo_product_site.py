@@ -58,6 +58,14 @@ class ClipoProductSiteTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker.lower(), self.html.lower())
 
+    def test_new_workspaces_get_a_first_project_and_render_metrics(self):
+        for marker in ('if(!projects?.length)', 'const firstProject={id:crypto.randomUUID()',
+                       'id="statRenders"', 'id="statReadyRenders"',
+                       'state.renderJobs.filter(job=>job.status==="ready")',
+                       'renderJobs.slice(0,3)'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
     def test_studio_persists_render_history_and_downloads_private_mp4(self):
         for marker in ('id="renderJobsList"', 'id="refreshRenderJobs"',
                        '/api/clipo-render-status?', 'function pollRenderJob(job)',
