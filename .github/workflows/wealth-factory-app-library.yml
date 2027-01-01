@@ -2,7 +2,7 @@ name: Wealth Factory — publish reviewed video to app library
 
 on:
   issues:
-    types: [labeled]
+    types: [opened, edited, labeled]
 
 permissions:
   contents: write
@@ -14,9 +14,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ensure-app-approval-label:
+    if: (github.event.action == 'opened' || github.event.action == 'edited') && startsWith(github.event.issue.title, 'Human review required:')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the app-library approval label
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create wealth-factory-app-approved --color 1D76DB --description "Human approved exact Wealth Factory episode for the app library" || gh label edit wealth-factory-app-approved --color 1D76DB --description "Human approved exact Wealth Factory episode for the app library"
+
   publish-reviewed-app-video:
     # Public app-library distribution requires a completed, exact-video human review by the configured approver.
-    if: github.event.label.name == 'wealth-factory-app-approved' && github.event.issue.state == 'open' && vars.WEALTH_FACTORY_APPROVER != '' && github.event.sender.login == vars.WEALTH_FACTORY_APPROVER
+    if: github.event.action == 'labeled' && github.event.label.name == 'wealth-factory-app-approved' && github.event.issue.state == 'open' && vars.WEALTH_FACTORY_APPROVER != '' && github.event.sender.login == vars.WEALTH_FACTORY_APPROVER
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -27,6 +37,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Test the hash-bound human-review package validator
+        run: python -m unittest discover -s tests -p test_issue_approved_upload.py -v
 
       - name: Verify originating production run and download exact artifact
         env:
