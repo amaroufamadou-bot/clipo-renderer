@@ -28,7 +28,7 @@ class MultiVoiceRendererTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(ids.values()))
 
-    def test_crossfaded_master_duration_matches_visual_transition_budget(self):
+    def test_sequential_master_duration_has_no_speaker_overlap(self):
         with tempfile.TemporaryDirectory() as temp:
             paths=[]
             for index in range(3):
@@ -40,7 +40,7 @@ class MultiVoiceRendererTests(unittest.TestCase):
             append_wave_silence(paths[-1],1.5)
             master=Path(temp)/"master.wav"
             duration=assemble_crossfaded_master(paths,master,transition=0.24)
-            expected=1.0+1.0+2.5-(2*0.24)
+            expected=1.0+1.0+2.5
             self.assertAlmostEqual(duration,expected,delta=0.02)
 
 if __name__ == "__main__":
