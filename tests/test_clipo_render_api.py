@@ -3,7 +3,7 @@ import shutil
 import subprocess
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.pathlib.Path(__file__).resolve().parents[1]
 
 
 class ClipoRenderApiTests(unittest.TestCase):
