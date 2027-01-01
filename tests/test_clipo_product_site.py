@@ -53,8 +53,8 @@ class ClipoProductSiteTests(unittest.TestCase):
 
     def test_product_is_honest_about_unimplemented_saas_services(self):
         for marker in ("facturation", "publication native",
-                       "moteur de rendu non connecté",
-                       "configuration serveur doit être terminée"):
+                       "moteur de rendu indisponible",
+                       "clipo_github_token absent des variables serveur"):
             with self.subTest(marker=marker):
                 self.assertIn(marker.lower(), self.html.lower())
 
