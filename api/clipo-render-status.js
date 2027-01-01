@@ -63,19 +63,29 @@ module.exports = async function handler(req, res) {
     if (!Array.isArray(projects.data) || !projects.data.length) return send(res, 404, { error: "Projet introuvable dans cet espace de travail." });
 
     const workflow = WORKFLOWS[format];
-    const runsUrl = "https://api.github.com/repos/" + REPO + "/actions/workflows/" +
-      encodeURIComponent(workflow) + "/runs?branch=" + encodeURIComponent(BRANCH) + "&event=workflow_dispatch&per_page=100";
-    const runsResponse = await fetch(runsUrl, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: "Bearer " + githubToken,
-        "X-GitHub-Api-Version": "2022-11-28"
-      }
-    });
-    if (!runsResponse.ok) return send(res, 502, { error: "GitHub ne répond pas au suivi du rendu (" + runsResponse.status + ")." });
-    const runsData = await runsResponse.json();
     const expectedTitle = "Clipo Studio " + format + " " + jobId;
-    const run = (runsData.workflow_runs || []).find(item => item.display_title === expectedTitle || item.name === expectedTitle);
+    const githubHeaders = {
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + githubToken,
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+    const requestedRunId = query.get("runId");
+    let run = null;
+    if (requestedRunId) {
+      if (!/^[0-9]{1,20}$/.test(requestedRunId)) return send(res, 400, { error: "Identifiant de workflow invalide." });
+      const runResponse = await fetch("https://api.github.com/repos/" + REPO + "/actions/runs/" + requestedRunId, { headers: githubHeaders });
+      if (runResponse.status === 404) return send(res, 404, { error: "Ce rendu n'existe plus dans l'historique du moteur." });
+      if (!runResponse.ok) return send(res, 502, { error: "GitHub ne répond pas au suivi du rendu (" + runResponse.status + ")." });
+      run = await runResponse.json();
+      if (run.display_title !== expectedTitle && run.name !== expectedTitle) return send(res, 404, { error: "Ce workflow ne correspond pas à ce rendu Clipo." });
+    } else {
+      const runsUrl = "https://api.github.com/repos/" + REPO + "/actions/workflows/" +
+        encodeURIComponent(workflow) + "/runs?branch=" + encodeURIComponent(BRANCH) + "&event=workflow_dispatch&per_page=100";
+      const runsResponse = await fetch(runsUrl, { headers: githubHeaders });
+      if (!runsResponse.ok) return send(res, 502, { error: "GitHub ne répond pas au suivi du rendu (" + runsResponse.status + ")." });
+      const runsData = await runsResponse.json();
+      run = (runsData.workflow_runs || []).find(item => item.display_title === expectedTitle || item.name === expectedTitle);
+    }
     if (!run) return send(res, 200, {
       jobId, format, status: "queued", message: "Rendu transmis. Le runner attend son démarrage.",
       retryAfterSeconds: 8
@@ -83,12 +93,12 @@ module.exports = async function handler(req, res) {
 
     const workflowUrl = run.html_url || ("https://github.com/" + REPO + "/actions/workflows/" + workflow);
     if (run.status !== "completed") return send(res, 200, {
-      jobId, format, status: run.status === "in_progress" ? "rendering" : "queued",
+      jobId, runId: run.id, format, status: run.status === "in_progress" ? "rendering" : "queued",
       message: run.status === "in_progress" ? "Le MP4 est en cours de génération et de contrôle." : "Le rendu est dans la file d'attente.",
       workflowUrl, startedAt: run.run_started_at || run.created_at, retryAfterSeconds: 8
     });
     if (run.conclusion !== "success") return send(res, 200, {
-      jobId, format, status: "failed", conclusion: run.conclusion || "unknown",
+      jobId, runId: run.id, format, status: "failed", conclusion: run.conclusion || "unknown",
       message: "Le rendu a échoué. Consulte le diagnostic du workflow pour connaître l'étape en cause.",
       workflowUrl, completedAt: run.updated_at
     });
@@ -101,7 +111,7 @@ module.exports = async function handler(req, res) {
       headers: { apikey: publishableKey, Authorization: "Bearer " + accessToken }
     });
     if (!objectCheck.ok) return send(res, 200, {
-      jobId, format, status: "artifact_missing",
+      jobId, runId: run.id, format, status: "artifact_missing",
       message: "Le rendu a terminé, mais le MP4 privé n'a pas encore été confirmé dans la bibliothèque.",
       workflowUrl, completedAt: run.updated_at, retryAfterSeconds: 8
     });
@@ -117,7 +127,7 @@ module.exports = async function handler(req, res) {
     }
     downloadUrl.searchParams.set("download", "clipo-" + format + ".mp4");
     return send(res, 200, {
-      jobId, format, status: "ready", message: "MP4 vérifié et disponible dans ton espace privé.",
+      jobId, runId: run.id, format, status: "ready", message: "MP4 vérifié et disponible dans ton espace privé.",
       workflowUrl, downloadUrl: downloadUrl.toString(),
       sizeBytes: Number(objectCheck.headers.get("content-length") || 0) || null,
       completedAt: run.updated_at, expiresInSeconds: 3600
