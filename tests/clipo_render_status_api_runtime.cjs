@@ -38,7 +38,7 @@ function supabase(url) {
   if (url.includes("/rest/v1/projects")) return response(200, [{ id: projectId }]);
 }
 (async () => {
-  let githubRun = { id: 98765, display_title: "Clipo Studio short " + jobId, status: "queued", conclusion: null, html_url: "https://github.com/run/1" };
+  let githubRun = { id: 98765, display_title: "Clipo Studio short " + workspaceId + " " + jobId, status: "queued", conclusion: null, html_url: "https://github.com/run/1" };
   let objectExists = false;
   let signedUrl = "/object/sign/artifacts/" + workspaceId + "/" + projectId + "/" + jobId + "/clipo-video.mp4?token=download-token";
   let calls = [];
