@@ -238,7 +238,7 @@ jobs:
 
           Download the exact artifact from the production run, inspect the complete MP4 at normal speed (including audio), inspect the contact sheet and source dossier, and calculate/confirm the MP4 SHA-256 shown in verification-report.json. Review every claim against the source actually consulted. Do not mark anything PASS unless you verified it.
 
-          Complete the 50-point checklist in RELEASE_REVIEW_CHECKLIST.md. The JSON below is the required structured record. It must include all 50 checklist entries (id 1 through 50, each status PASS, FIX or N/A; every N/A needs a note; items 17, 18, 29, 41, 42, 46, 47, 48, 49 and 50 cannot be N/A). Any FIX blocks the upload.
+          Complete the 50-point checklist in RELEASE_REVIEW_CHECKLIST.md. The JSON below is the required structured record. It must include all 50 checklist entries (id 1 through 50, each status PASS, FIX or N/A; every N/A needs a note; items 17, 18, 29, 41, 42, 46, 47, 48, 49 and 50 cannot be N/A). Any FIX blocks release. After the complete review, apply `wealth-factory-app-approved` to add the exact reviewed MP4 to the Wealth Factory app. This creates a PUBLIC GitHub Release because the app reads public release assets; anyone with the release URL can access the MP4. This action does not upload to YouTube. Apply `youtube-private-approved` separately only if you also authorize private YouTube staging.
 
           The clearance object must contain:
           - fact_check: status=completed, reviewer, timezone-aware reviewed_at, claims_verified=true;
