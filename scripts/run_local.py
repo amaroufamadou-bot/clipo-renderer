@@ -87,7 +87,18 @@ def main() -> int:
     if style != "explainer-2d":
         raise SystemExit("Wealth Factory production is locked to the canonical explainer-2d visual identity.")
     character_assignments = payload.get("character_assignments", [])
+    dialogue_segments = payload.get("dialogue_segments", [])
+    multivoice_test_only = payload.get("multivoice_test_only") is True
     allowed_character_ids = {"naya", "max", "monsieur_frais", "elias"}
+    allowed_speakers = allowed_character_ids | {"student_hustler"}
+    if dialogue_segments:
+        if not isinstance(dialogue_segments, list):
+            raise SystemExit("dialogue_segments must be a JSON array.")
+        for index, segment in enumerate(dialogue_segments, start=1):
+            if not isinstance(segment, dict) or segment.get("character_id") not in allowed_speakers or not isinstance(segment.get("text"), str) or not segment["text"].strip():
+                raise SystemExit(f"Invalid explicit speaker/text mapping in dialogue segment {index}.")
+            if segment["character_id"] != "student_hustler" and not multivoice_test_only:
+                raise SystemExit("Secondary voices are test-only until the full voice/face audit passes.")
     if not isinstance(character_assignments, list):
         raise SystemExit("character_assignments must be a JSON array with one optional character_id per scene.")
     for index, character_id in enumerate(character_assignments, start=1):
@@ -113,6 +124,8 @@ def main() -> int:
         "VIDEO_CTA": cta,
         "VIDEO_STYLE": style,
         "VIDEO_CHARACTER_ASSIGNMENTS": json.dumps(character_assignments, ensure_ascii=False),
+        "VIDEO_DIALOGUE_SEGMENTS": json.dumps(dialogue_segments, ensure_ascii=False) if dialogue_segments else "",
+        "WEALTH_FACTORY_MULTIVOICE_TEST_ONLY": "1" if multivoice_test_only else "0",
         "CLIPO_OUTPUT_DIR": str(work),
         "CLIPO_QA_VIDEO": str(work / "clipo-video.mp4"),
         "CLIPO_QA_SRT": str(work / "subtitles.srt"),
