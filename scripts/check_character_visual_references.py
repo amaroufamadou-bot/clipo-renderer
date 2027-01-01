@@ -36,7 +36,8 @@ def validate(root: Path) -> dict:
         if visual.get("character_sheet") != sheet_id or visual.get("expression_sheet") != expression_id:
             raise ValueError(f"Reference ID mismatch for {key}")
         paths = visual.get("asset_paths", {})
-        expected_paths = (f"assets/characters/{key}/reference-sheet.jpg", f"assets/characters/{key}/expressions.jpg")
+        folder = {"naya": "naya", "max": "max", "monsieur_frais": "monsieur-frais", "elias": "elias"}[key]
+        expected_paths = (f"assets/characters/{folder}/reference-sheet.jpg", f"assets/characters/{folder}/expressions.jpg")
         if (paths.get("character_sheet"), paths.get("expression_sheet")) != expected_paths:
             raise ValueError(f"Local asset mapping mismatch for {key}")
         if voice.get("voice_id") != voice_id or cast_entry["voice_identity"].get("voice_id") != voice_id:
