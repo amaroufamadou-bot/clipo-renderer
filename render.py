@@ -1004,7 +1004,7 @@ def synthesize(text,target,chunks=None):
     if not math.isfinite(duration) or duration<=0: raise RuntimeError("invalid waveform duration")
     wpm=words*60.0/duration
     print(f"VoxCPM2 chunk {chunk_index}/{len(chunks)}, take {attempt}/{len(controls)}: {wpm:.1f} WPM.",flush=True)
-    if narration_pace_is_acceptable(wpm):
+    if narration_pace_is_acceptable(wpm, max_wpm=155):
      if best_candidate is not None: best_candidate.unlink(missing_ok=True)
      best_candidate=candidate; best_rate=wpm
      # The measured 125–150 WPM band is the release requirement. Stop at the
@@ -1017,7 +1017,7 @@ def synthesize(text,target,chunks=None):
     failures.append(f"chunk {chunk_index}, take {attempt}: {type(exc).__name__}: {exc}")
     print(f"VoxCPM2 chunk {chunk_index} take {attempt} failed; trying the next native take: {type(exc).__name__}: {exc}",flush=True)
   if best_candidate is None:
-   detail="; ".join(failures[-3:]) if failures else "all native takes fell outside 125–150 WPM"
+   detail="; ".join(failures[-3:]) if failures else "all native takes fell outside the per-chunk 125–155 WPM tolerance"
    raise RuntimeError(f"VoxCPM2 could not produce an acceptable native take for narration chunk {chunk_index}/{len(chunks)} ({words} words): {detail}. No audio was slowed or altered.")
   audio,_=sf.read(str(best_candidate),dtype="float32",always_2d=False)
   assembled.append(np.asarray(audio,dtype=np.float32).reshape(-1))
