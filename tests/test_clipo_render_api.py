@@ -94,6 +94,22 @@ class ClipoRenderApiTests(unittest.TestCase):
         self.assertIn("group: clipo-studio-export-render-${{ github.run_id }}", source)
         self.assertIn("cancel-in-progress: false", source)
 
+    def test_short_renderer_uses_project_brand_and_prompt_matched_licensed_photos(self):
+        prepare = (ROOT / "scripts" / "prepare_clipo_export.py").read_text(encoding="utf-8")
+        renderer = (ROOT / "render.py").read_text(encoding="utf-8")
+        for marker in ('"Motion design éditorial": "editorial"',
+                       '"Documentaire / archives": "navy-gold"',
+                       '"Minimaliste typographique": "terminal"',
+                       '"CLIPO_BRAND_NAME": payload["brand_name"]',
+                       '"CLIPO_USE_WEALTH_FACTORY_MASCOT"'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, prepare)
+        for marker in ("def brand_name()", "def fetch_licensed_photo(phrase,folder,index,context=\"\",visual_prompt=\"\")",
+                       "minimum_matches=2", "LicenseShortName", "fetch_licensed_photo(phrase,photo_dir,i,visual_context,visual_prompt)",
+                       "Original neutral editorial figures"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, renderer)
+
     def test_short_workflow_uploads_verified_mp4_to_private_storage(self):
         workflow = (ROOT / ".github" / "workflows" / "clipo-studio-export-render.yml").read_text(encoding="utf-8")
         for marker in ("run-name: Clipo Studio short", "Upload verified MP4 to private workspace storage",
