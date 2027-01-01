@@ -87,7 +87,7 @@ jobs:
           seen = set(existing)
           skipped = {"expired_or_non_wf": 0, "no_mp4": 0, "failed_render": 0,
                      "test_or_reference": 0, "duplicate_bytes": 0, "download_error": 0}
-          bad_title = re.compile(r"\\b(test|visual qa|reference|audition|filet de securite|montage|rendu photos)\\b", re.I)
+          bad_title = re.compile(r"\b(test|visual qa|reference|audition|filet de securite|montage|rendu photos)\b", re.I)
 
           for n, artifact in enumerate(sorted(artifacts, key=lambda a: a.get("created_at", "")), 1):
               aid = artifact["id"]
