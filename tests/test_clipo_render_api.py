@@ -92,6 +92,14 @@ class ClipoRenderApiTests(unittest.TestCase):
         self.assertIn("group: clipo-studio-export-render-${{ github.run_id }}", source)
         self.assertIn("cancel-in-progress: false", source)
 
+    def test_short_workflow_uploads_verified_mp4_to_private_storage(self):
+        workflow = (ROOT / ".github" / "workflows" / "clipo-studio-export-render.yml").read_text(encoding="utf-8")
+        for marker in ("run-name: Clipo Studio short", "Upload verified MP4 to private workspace storage",
+                       "output/clipo-video.mp4", "storage_token", "object/upload/sign/artifacts/",
+                       "retention-days: 7"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, workflow)
+
     def test_workflow_downloads_private_audio_without_redirects_and_caps_size(self):
         source = (ROOT / ".github" / "workflows" / "clipo-studio-export-render.yml").read_text(encoding="utf-8")
         self.assertIn("Download private Studio music asset", source)
