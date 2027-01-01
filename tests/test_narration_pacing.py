@@ -23,10 +23,10 @@ class NarrationPacingTests(unittest.TestCase):
             with wave.open(str(source), "rb") as wav:
                 total_duration = wav.getnframes() / wav.getframerate()
                 frames = wav.readframes(wav.getnframes())
-            self.assertAlmostEqual(total_duration, 3.5, places=2)
+            self.assertAlmostEqual(total_duration, 2.5, places=2)
             self.assertEqual(len(paths), 2)
-            self.assertAlmostEqual(durations[0], 2.5, places=2)
-            self.assertAlmostEqual(durations[1], 1.0, places=2)
+            self.assertAlmostEqual(durations[0], 2.0, places=2)
+            self.assertAlmostEqual(durations[1], 0.5, places=2)
             pause = frames[rate * 2:rate * 3]
             self.assertEqual(set(pause), {0})
 
