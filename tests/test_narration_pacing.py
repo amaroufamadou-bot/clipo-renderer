@@ -27,7 +27,7 @@ class NarrationPacingTests(unittest.TestCase):
             self.assertEqual(len(paths), 2)
             self.assertAlmostEqual(durations[0], 2.0, places=2)
             self.assertAlmostEqual(durations[1], 0.5, places=2)
-            pause = frames[rate * 2:rate * 3]
+            pause = frames[rate // 2 * 2:rate * 2 * 2]
             self.assertEqual(set(pause), {0})
 
     def test_renderer_contains_exact_title_header_and_calmer_voice_direction(self):
