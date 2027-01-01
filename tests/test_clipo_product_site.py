@@ -82,6 +82,24 @@ class ClipoProductSiteTests(unittest.TestCase):
         self.assertTrue((ROOT / "sw.js").exists())
         self.assertTrue((ROOT / "assets" / "clipo-icon.svg").exists())
 
+    def test_pwa_install_experience_and_offline_cache(self):
+        manifest = json.loads((ROOT / "manifest.webmanifest").read_text(encoding="utf-8"))
+        icon_sizes = {icon.get("sizes") for icon in manifest.get("icons", [])}
+        self.assertIn("192x192", icon_sizes)
+        self.assertIn("512x512", icon_sizes)
+        self.assertTrue((ROOT / "assets" / "clipo-icon-192.svg").exists())
+        self.assertTrue((ROOT / "assets" / "clipo-icon-512.svg").exists())
+        for marker in ('id="installAppBtn"', 'id="installAppSettingsBtn"',
+                       'id="pwaInstallStatus"', 'beforeinstallprompt',
+                       'appinstalled', 'requestClipoInstall'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+        sw = (ROOT / "sw.js").read_text(encoding="utf-8")
+        for marker in ('clipo-studio-shell-v2', 'request.mode === "navigate"',
+                       'request.pathname', 'caches.match("/")', 'startsWith("/api/")'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, sw)
+
     def test_javascript_syntax(self):
         scripts = re.findall(r"<script>(.*?)</script>", self.html, flags=re.DOTALL)
         self.assertEqual(len(scripts), 1)
