@@ -65,7 +65,7 @@ function supabase(url) {
 
   githubRun.status = "in_progress";
   const running = makeRes();
-  await handler(request("short", "98765"), running);
+  await handler(request(), running);
   assert.equal(running.body.status, "rendering");
   assert.equal(running.body.runId, 98765);
 
