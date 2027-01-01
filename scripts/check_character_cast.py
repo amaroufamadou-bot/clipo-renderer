@@ -5,10 +5,10 @@ import argparse, json
 from pathlib import Path
 
 EXPECTED = {
-    "naya": ("2mKBTbY0l488i1XZBHuM", "assets/characters/naya/reference-sheet.jpg", "assets/characters/naya/expressions.jpg"),
-    "max": ("IcwCKufwWtWEBFbnNWbF", "assets/characters/max/reference-sheet.jpg", "assets/characters/max/expressions.jpg"),
-    "monsieur_frais": ("33ritDQDbehrbmfcJgxF", "assets/characters/monsieur-frais/reference-sheet.jpg", "assets/characters/monsieur-frais/expressions.jpg"),
-    "elias": ("MLSP9AmMu35LPluu0Mpu", "assets/characters/elias/reference-sheet.jpg", "assets/characters/elias/expressions.jpg"),
+    "naya": ("2mKBTbY0l488i1XZBHuM", "assets/characters/naya/reference-sheet.jpg", "assets/characters/naya/expressions.jpg", "assets/characters/naya/portrait.jpg"),
+    "max": ("IcwCKufwWtWEBFbnNWbF", "assets/characters/max/reference-sheet.jpg", "assets/characters/max/expressions.jpg", "assets/characters/max/portrait.jpg"),
+    "monsieur_frais": ("33ritDQDbehrbmfcJgxF", "assets/characters/monsieur-frais/reference-sheet.jpg", "assets/characters/monsieur-frais/expressions.jpg", "assets/characters/monsieur-frais/portrait.jpg"),
+    "elias": ("MLSP9AmMu35LPluu0Mpu", "assets/characters/elias/reference-sheet.jpg", "assets/characters/elias/expressions.jpg", "assets/characters/elias/portrait.jpg"),
 }
 
 def load_cast(path: Path) -> dict:
@@ -30,7 +30,7 @@ def load_cast(path: Path) -> dict:
         raise ValueError("Do not replace Benjamin with a provider-side voice ID")
     root = path.resolve().parents[1]
     seen = set()
-    for key, (voice_id, sheet, expressions) in EXPECTED.items():
+    for key, (voice_id, sheet, expressions, portrait) in EXPECTED.items():
         entry = chars[key]
         visual = entry["visual_identity"]
         voice = entry["voice_identity"]
@@ -41,9 +41,9 @@ def load_cast(path: Path) -> dict:
         seen.add(voice_id)
         if visual.get("asset_status") != "reference_assets_bundled_pending_sprite_rig":
             raise ValueError(f"{key} visual status must remain explicit until sprite rigging")
-        if visual.get("reference_sheet") != sheet or visual.get("expression_sheet") != expressions:
+        if visual.get("reference_sheet") != sheet or visual.get("expression_sheet") != expressions or visual.get("portrait_asset") != portrait:
             raise ValueError(f"Visual file mapping mismatch for {key}")
-        for relative in (sheet, expressions):
+        for relative in (sheet, expressions, portrait):
             candidate = (root / relative).resolve()
             try:
                 candidate.relative_to(root)
@@ -97,7 +97,7 @@ def main() -> int:
     data = load_cast(args.root / "config/character-cast.json")
     print("CAST REGISTRY: PASS (5 explicit character identities)")
     print("STUDENT HUSTLER: PASS (original HD face + Benjamin production voice locked)")
-    print("SECONDARY REFERENCES: PASS (4 local reference sheets + 4 expression sheets; unique voice IDs)")
+    print("SECONDARY REFERENCES: PASS (4 local reference sheets + 4 expression sheets + 4 portrait assets; unique voice IDs)")
     print("SECONDARY PRODUCTION: BLOCKED (reference sheets are not cutout sprites; multivoice renderer not validated)")
     print("CURRENT RENDERER: PASS (single uninterrupted Benjamin narration unchanged)")
     return 0
