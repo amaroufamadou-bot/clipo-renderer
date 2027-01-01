@@ -29,6 +29,18 @@ class ClipoLongformApiTests(unittest.TestCase):
         self.assertIn("group: clipo-longform-${{ github.run_id }}", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
 
+    def test_longform_dispatch_creates_scoped_upload_grant(self):
+        source = (ROOT / "api" / "clipo-longform.js").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github" / "workflows" / "clipo-longform-render.yml").read_text(encoding="utf-8")
+        for marker in ("object/upload/sign/artifacts/", "storage_token: uploadGrant.token",
+                       "clipo_job_id: jobId", "storage_path: artifactPath", 'status: "queued"'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
+        for marker in ("run-name: Clipo Studio long", "Upload verified MP4 to private workspace storage",
+                       "output/longform/clipo-longform.mp4", "storage_token", "object/upload/sign/artifacts/"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, workflow)
+
     def test_workflow_only_uploads_private_review_artifacts(self):
         workflow = (ROOT / ".github" / "workflows" / "clipo-longform-render.yml").read_text(encoding="utf-8")
         for marker in ("workflow_dispatch", "script_text", "clipo_longform.py",
