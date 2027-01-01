@@ -31,7 +31,8 @@
         "expression_sheet_url": "https://www.magnific.com/app/creation/YMifXbaWeC?utm_source=mcp&utm_medium=ai_connector",
         "asset_paths": {
           "character_sheet": "assets/characters/naya/reference-sheet.jpg",
-          "expression_sheet": "assets/characters/naya/expressions.jpg"
+          "expression_sheet": "assets/characters/naya/expressions.jpg",
+          "portrait": "assets/characters/naya/portrait.jpg"
         },
         "identity_locks": [
           "long dark brown hair",
@@ -40,7 +41,9 @@
           "gold earrings"
         ],
         "approval_required": false,
-        "production_ready": false
+        "production_ready": false,
+        "portrait_creation": "VXAFuroMMU",
+        "portrait_url": "https://www.magnific.com/app/creation/VXAFuroMMU?utm_source=mcp&utm_medium=ai_connector"
       },
       "voice": {
         "provider": "ElevenLabs",
@@ -57,7 +60,8 @@
         "expression_sheet_url": "https://www.magnific.com/app/creation/fHBUk6jCDY?utm_source=mcp&utm_medium=ai_connector",
         "asset_paths": {
           "character_sheet": "assets/characters/max/reference-sheet.jpg",
-          "expression_sheet": "assets/characters/max/expressions.jpg"
+          "expression_sheet": "assets/characters/max/expressions.jpg",
+          "portrait": "assets/characters/max/portrait.jpg"
         },
         "identity_locks": [
           "tousled chestnut hair",
@@ -66,7 +70,9 @@
           "orange backpack straps"
         ],
         "approval_required": false,
-        "production_ready": false
+        "production_ready": false,
+        "portrait_creation": "JNjTcoCOq4",
+        "portrait_url": "https://www.magnific.com/app/creation/JNjTcoCOq4?utm_source=mcp&utm_medium=ai_connector"
       },
       "voice": {
         "provider": "ElevenLabs",
@@ -83,7 +89,8 @@
         "expression_sheet_url": "https://www.magnific.com/app/creation/5jfNSYMKxe?utm_source=mcp&utm_medium=ai_connector",
         "asset_paths": {
           "character_sheet": "assets/characters/monsieur-frais/reference-sheet.jpg",
-          "expression_sheet": "assets/characters/monsieur-frais/expressions.jpg"
+          "expression_sheet": "assets/characters/monsieur-frais/expressions.jpg",
+          "portrait": "assets/characters/monsieur-frais/portrait.jpg"
         },
         "identity_locks": [
           "slick dark hair",
@@ -91,7 +98,9 @@
           "very small deep-burgundy tie accent only"
         ],
         "approval_required": false,
-        "production_ready": false
+        "production_ready": false,
+        "portrait_creation": "gOKnGefSXO",
+        "portrait_url": "https://www.magnific.com/app/creation/gOKnGefSXO?utm_source=mcp&utm_medium=ai_connector"
       },
       "voice": {
         "provider": "ElevenLabs",
@@ -108,7 +117,8 @@
         "expression_sheet_url": "https://www.magnific.com/app/creation/fHBUkM6CDY?utm_source=mcp&utm_medium=ai_connector",
         "asset_paths": {
           "character_sheet": "assets/characters/elias/reference-sheet.jpg",
-          "expression_sheet": "assets/characters/elias/expressions.jpg"
+          "expression_sheet": "assets/characters/elias/expressions.jpg",
+          "portrait": "assets/characters/elias/portrait.jpg"
         },
         "identity_locks": [
           "neat short black hair",
@@ -118,7 +128,9 @@
           "orange tie"
         ],
         "approval_required": false,
-        "production_ready": false
+        "production_ready": false,
+        "portrait_creation": "4RgpMvw9Aa",
+        "portrait_url": "https://www.magnific.com/app/creation/4RgpMvw9Aa?utm_source=mcp&utm_medium=ai_connector"
       },
       "voice": {
         "provider": "ElevenLabs",
