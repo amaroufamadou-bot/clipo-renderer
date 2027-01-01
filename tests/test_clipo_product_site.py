@@ -2,6 +2,7 @@ import json
 import re
 import subprocess
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,7 +106,10 @@ class ClipoProductSiteTests(unittest.TestCase):
         self.assertIn("192x192", icon_sizes)
         self.assertIn("512x512", icon_sizes)
         for icon in manifest.get("icons", []):
-            self.assertTrue((ROOT / icon["src"].lstrip("/")).exists())
+            icon_path = ROOT / icon["src"].lstrip("/")
+            self.assertTrue(icon_path.exists())
+            if icon_path.suffix == ".svg":
+                ET.parse(icon_path)
         for marker in ('id="installAppBtn"', 'id="installAppSettingsBtn"',
                        'id="pwaInstallStatus"', 'beforeinstallprompt',
                        'appinstalled', 'requestClipoInstall'):
