@@ -33,6 +33,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Validate brief and compile the only permitted render input
         id: approved
         env:
@@ -45,8 +47,12 @@ jobs:
               *) echo "Issue title is missing the required [WF-RENDER] prefix." >&2; exit 2 ;;
             esac
           fi
-          echo "WF_BRIEF_PATH=$WF_BRIEF_PATH" >> "$GITHUB_ENV"
-          echo "brief_path=$WF_BRIEF_PATH" >> "$GITHUB_OUTPUT"
+          if [[ ! "$WF_BRIEF_PATH" =~ ^episodes/[a-z0-9][a-z0-9-]*/brief\.json$ ]]; then
+            echo "Brief path must match episodes/<safe-episode-id>/brief.json; refusing untrusted path or multiline input." >&2
+            exit 2
+          fi
+          printf 'WF_BRIEF_PATH=%s\n' "$WF_BRIEF_PATH" >> "$GITHUB_ENV"
+          printf 'brief_path=%s\n' "$WF_BRIEF_PATH" >> "$GITHUB_OUTPUT"
           echo "Validated brief path: $WF_BRIEF_PATH"
           if [ "$WF_INTERNAL_TEST" = "true" ]; then
             python scripts/prepare_approved_episode.py --brief "$WF_BRIEF_PATH" --output work/approved --internal-test
@@ -60,6 +66,9 @@ jobs:
           if brief.get("style") != "explainer-2d":
               raise SystemExit(f"Wealth Factory style must be explainer-2d, got {brief.get('style')!r}; refusing a late preflight failure.")
           render_input=Path("work/approved")/brief["episode_id"]/"render-input.json"
+          import re
+          if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", brief["episode_id"]):
+              raise SystemExit("episode_id must be a safe lowercase slug before it can enter workflow outputs.")
           if not render_input.is_file():
               raise SystemExit("Approved render input missing.")
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
@@ -161,7 +170,9 @@ jobs:
         run: python scripts/check_character_visual_references.py --root .
       - name: Render and run mandatory QA
         id: production
-        run: python scripts/run_local.py --input "${{ steps.approved.outputs.render_input }}"
+        env:
+          WF_RENDER_INPUT: ${{ steps.approved.outputs.render_input }}
+        run: python scripts/run_local.py --input "$WF_RENDER_INPUT"
       - name: Generate three branded thumbnail concepts for human review
         if: steps.production.outcome == 'success'
         env:
