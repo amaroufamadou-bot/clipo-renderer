@@ -1365,6 +1365,8 @@ def main():
    "scene":scene_index,
    "scene_id":f"scene-{scene_index:03d}",
    "role":scene_kind,
+   "character_id":speaker_ids[scene_index-1],
+   "voice_id":(cast_manifest["characters"][speaker_ids[scene_index-1]]["voice_identity"].get("voice_id") if multi_voice and speaker_ids[scene_index-1]!="student_hustler" else None),
    "narration":scene_text,
    "narration_sha256":hashlib.sha256(scene_text.encode("utf-8")).hexdigest(),
    "duration_seconds":round(scene_duration,2),
