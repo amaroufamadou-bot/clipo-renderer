@@ -69,6 +69,10 @@ module.exports = async function handler(req, res) {
       Authorization: "Bearer " + githubToken,
       "X-GitHub-Api-Version": "2022-11-28"
     };
+    const runMatches = candidate => {
+      const title = String(candidate.display_title || candidate.name || "");
+      return title === expectedTitle || (title.includes(workspaceId) && title.includes(jobId));
+    };
     const requestedRunId = query.get("runId");
     let run = null;
     if (requestedRunId) {
@@ -77,14 +81,14 @@ module.exports = async function handler(req, res) {
       if (runResponse.status === 404) return send(res, 404, { error: "Ce rendu n'existe plus dans l'historique du moteur." });
       if (!runResponse.ok) return send(res, 502, { error: "GitHub ne répond pas au suivi du rendu (" + runResponse.status + ")." });
       run = await runResponse.json();
-      if (run.display_title !== expectedTitle && run.name !== expectedTitle) return send(res, 404, { error: "Ce workflow ne correspond pas à ce rendu Clipo." });
+      if (!runMatches(run)) return send(res, 404, { error: "Ce workflow ne correspond pas à ce rendu Clipo." });
     } else {
       const runsUrl = "https://api.github.com/repos/" + REPO + "/actions/workflows/" +
         encodeURIComponent(workflow) + "/runs?branch=" + encodeURIComponent(BRANCH) + "&event=workflow_dispatch&per_page=100";
       const runsResponse = await fetch(runsUrl, { headers: githubHeaders });
       if (!runsResponse.ok) return send(res, 502, { error: "GitHub ne répond pas au suivi du rendu (" + runsResponse.status + ")." });
       const runsData = await runsResponse.json();
-      run = (runsData.workflow_runs || []).find(item => item.display_title === expectedTitle || item.name === expectedTitle);
+      run = (runsData.workflow_runs || []).find(runMatches);
     }
     if (!run) return send(res, 200, {
       jobId, format, status: "queued", message: "Rendu transmis. Le runner attend son démarrage.",
