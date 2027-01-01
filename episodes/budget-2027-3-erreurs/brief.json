@@ -99,15 +99,15 @@
     "financial_limits_and_risks": "Aucun montant d'épargne universel, rendement ou promesse de résultat n'est donné. Le contenu reste éducatif et général.",
     "narrative_arc": [
       "HOOK",
-      "ERREUR 1",
-      "ERREUR 2",
-      "ERREUR 3",
+      "CONTEXT",
+      "EXPLANATION",
+      "EXAMPLE",
       "CTA"
     ],
     "retention_devices": [
       "OPEN_LOOP",
-      "CONCRETE_ACTION",
-      "THREE_PART_STRUCTURE"
+      "CONCRETE_EXAMPLE",
+      "VISUAL_REVEAL"
     ],
     "narration_pacing": {
       "target_words_per_minute": 130,
