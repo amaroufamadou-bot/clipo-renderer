@@ -86,6 +86,13 @@ def main() -> int:
     style = style.strip()
     if style != "explainer-2d":
         raise SystemExit("Wealth Factory production is locked to the canonical explainer-2d visual identity.")
+    character_assignments = payload.get("character_assignments", [])
+    allowed_character_ids = {"naya", "max", "monsieur_frais", "elias"}
+    if not isinstance(character_assignments, list):
+        raise SystemExit("character_assignments must be a JSON array with one optional character_id per scene.")
+    for index, character_id in enumerate(character_assignments, start=1):
+        if character_id is not None and (not isinstance(character_id, str) or character_id not in allowed_character_ids):
+            raise SystemExit(f"Invalid visual cameo at assignment {index}: {character_id!r}. Student Hustler is the fixed host.")
     word_count = len(re.findall(r"\b[\w'-]+\b", " ".join((hook, script, cta))))
     if word_count < 30:
         raise SystemExit(f"Script too short: {word_count} words; at least 30 required.")
@@ -105,6 +112,7 @@ def main() -> int:
         "VIDEO_SCRIPT": script,
         "VIDEO_CTA": cta,
         "VIDEO_STYLE": style,
+        "VIDEO_CHARACTER_ASSIGNMENTS": json.dumps(character_assignments, ensure_ascii=False),
         "CLIPO_OUTPUT_DIR": str(work),
         "CLIPO_QA_VIDEO": str(work / "clipo-video.mp4"),
         "CLIPO_QA_SRT": str(work / "subtitles.srt"),
