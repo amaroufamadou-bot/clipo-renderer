@@ -34,7 +34,7 @@ function request(format = "short", runId = "") {
 }
 function supabase(url) {
   if (url.endsWith("/auth/v1/user")) return response(200, { id: userId });
-  if (url.includes("/rest/v1/workspace_members")) return response(200, [{ workspace_id: workspaceId }]);
+  if (url.includes("/rest/v1/workspace_members")) return response(200, [{ workspace_id: workspaceId, role: "editor" }]);
   if (url.includes("/rest/v1/projects")) return response(200, [{ id: projectId }]);
 }
 (async () => {
@@ -46,7 +46,7 @@ function supabase(url) {
     const target = String(url); calls.push({ target, method: options.method || "GET" });
     if (target.startsWith("https://project.lovable.cloud")) {
       if (options.method === "HEAD") return response(objectExists ? 200 : 404, "", { "content-length": "123456" });
-      if (target.includes("/rest/v1/assets?select=")) return response(200, objectExists ? [{ id: jobId, name: "clipo-short-" + jobId.slice(0, 8) + ".mp4", storage_bucket: "artifacts", storage_path: workspaceId + "/" + projectId + "/" + jobId + "/clipo-video.mp4", mime_type: "video/mp4", size_bytes: 123456 }] : []);
+      if (target.includes("/rest/v1/assets?select=")) return response(200, []);
       if (target.includes("/rest/v1/assets?on_conflict=id")) return response(201, [{ id: jobId, name: "clipo-short-" + jobId.slice(0, 8) + ".mp4", storage_bucket: "artifacts", storage_path: workspaceId + "/" + projectId + "/" + jobId + "/clipo-video.mp4", mime_type: "video/mp4", size_bytes: 123456 }]);
       if (target.includes("/storage/v1/object/sign/artifacts/")) return response(200, { signedURL: signedUrl });
       return supabase(target);
@@ -89,6 +89,7 @@ function supabase(url) {
   assert.equal(ready.body.asset.mimeType, "video/mp4");
   assert.equal(ready.body.assetRegistered, true);
   assert.ok(calls.some(call => call.target.includes("/rest/v1/assets?select=")));
+  assert.ok(calls.some(call => call.target.includes("/rest/v1/assets?on_conflict=id")));
   assert.ok(calls.some(call => call.method === "HEAD"));
   assert.ok(calls.some(call => call.method === "POST"));
 
