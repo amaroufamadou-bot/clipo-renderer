@@ -1,5 +1,5 @@
 """Dynamic 2D explainer scene renderer with animated staging and semantic visual beats."""
-from PIL import Image, ImageDraw, ImageFont, ImageEnhance
+from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageOps
 import math, re, subprocess, wave, array, sys, os
 from functools import lru_cache
 from pathlib import Path
@@ -207,14 +207,44 @@ def semantic(phrase, context=""):
         return contextual
     return category
 
-def draw_reference_layout(d, phrase, index, total, kind, category, t, title, context):
+CHARACTER_PORTRAITS = {
+    "naya": ("assets/characters/naya/portrait.jpg", "NAYA"),
+    "max": ("assets/characters/max/portrait.jpg", "MAX"),
+    "monsieur_frais": ("assets/characters/monsieur-frais/portrait.jpg", "MONSIEUR FRAIS"),
+    "elias": ("assets/characters/elias/portrait.jpg", "ELIAS"),
+}
+
+def draw_supporting_character(d, character_id):
+    """Show one silent secondary character portrait; never assign or synthesize speech."""
+    if character_id not in CHARACTER_PORTRAITS:
+        raise ValueError(f"Unknown supporting character_id: {character_id!r}")
+    root = Path(__file__).resolve().parent
+    relative, label = CHARACTER_PORTRAITS[character_id]
+    path = (root / relative).resolve()
+    path.relative_to(root)
+    if not path.is_file():
+        raise RuntimeError(f"Supporting character portrait is missing: {relative}")
+    with Image.open(path) as source:
+        source.load()
+        if source.format != "JPEG" or source.width < 512 or source.height < 512:
+            raise RuntimeError(f"Invalid supporting character portrait: {relative}")
+        portrait = ImageOps.fit(source.convert("RGB"), (156 * DRAW_SCALE, 208 * DRAW_SCALE),
+                                method=Image.Resampling.LANCZOS, centering=(0.5, 0.42))
+    # Silent guest portrait only: no voice is synthesized or routed here.
+    d.rounded_rectangle((354, 610, 526, 844), radius=16, fill=(6, 20, 47),
+                        outline=ORANGE, width=3)
+    d.paste(portrait, (362, 616))
+    text(d, label, (366, 825), 10, ORANGE, True)
+
+
+def draw_reference_layout(d, phrase, index, total, kind, category, t, title, context, character_id=None):
     """Anime-inspired editorial staging based on the user's vertical reference."""
-    ink=(255,255,255); cream=(48,63,75); burgundy=(245,171,82)
-    green=(245,171,82); mustard=(220,190,115); muted=(37,53,62)
+    ink=(255,255,255); cream=(6,20,47); burgundy=(255,151,0)
+    green=(255,151,0); mustard=(36,87,165); muted=(12,31,58)
     d.rectangle((0,0,SW,SH),fill=cream)
     for yy in range(18,SH,34):
         for xx in range(14,SW,34):
-            d.ellipse((xx,yy,xx+2,yy+2),fill=(38,54,70))
+            d.ellipse((xx,yy,xx+2,yy+2),fill=(18,45,82))
     rounded(d,(25,24,208,64),(28,48,62),green,15,2)
     text(d,("THE BIG PICTURE" if "guerre" in context.lower() or "histoire" in context.lower() else "KEY TAKEAWAY"),(39,35),15,green)
     words=phrase.split()
@@ -224,7 +254,7 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
     d.rectangle((27,132,165,139),fill=burgundy)
     text(d,f"{index:02d} / {total:02d}",(450,35),13,(105,98,87))
     rounded(d,(24,174,516,598),(22,35,49),muted,25,3)
-    d.ellipse((355,205,474,324),fill=(217,174,85))
+    d.ellipse((355,205,474,324),fill=(255,151,0))
     d.rectangle((42,500,498,570),fill=(28,42,56))
     for k in range(5):
         d.line((55+k*95,195,55+k*95,560),fill=(38,54,70),width=1)
@@ -242,7 +272,7 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
         for row in range(2):
             for k in range(4):
                 x=88+k*48; y=292+row*75
-                rounded(d,(x,y,x+30,y+48),[MINT,ORANGE,(232,174,164),BLUE][(k+row)%4],ink,5,1)
+                rounded(d,(x,y,x+30,y+48),[MINT,ORANGE,(255,255,255),BLUE][(k+row)%4],ink,5,1)
         text(d,"PRICE",(128,470),16,burgundy)
     elif category in ("bank","growth"):
         chart(d,70,260,260,185,t,down=category=="risk")
@@ -265,7 +295,13 @@ def draw_reference_layout(d, phrase, index, total, kind, category, t, title, con
     text(d,caption,(45,814),15,ink,True)
     d.rectangle((45,875,325,882),fill=(232,226,211))
     d.rectangle((45,875,45+int(280*index/max(total,1)),882),fill=burgundy)
-    person(d,425,660,t,.78,index,BLUE)
+    if character_id is None:
+        person(d,425,660,t,.78,index,BLUE)
+    else:
+        if character_id not in CHARACTER_PORTRAITS:
+            raise ValueError(f"Unknown supporting character_id: {character_id!r}")
+        person(d,210,660,t,.70,index,BLUE)
+        draw_supporting_character(d, character_id)
 def _speech_activity(audio_path, frame_count):
     """Return one voice-activity flag per animation frame from the actual WAV."""
     try:
@@ -331,7 +367,7 @@ def apply_editorial_framing(image: Image.Image, scene_index: int) -> Image.Image
     return scaled.crop((left, top, left + width, top + height))
 
 
-def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""):
+def render_motion_scene(output,audio,phrase,index,total,duration,kind,context="",character_id=None):
     global ACTIVE_EMOTION, ACTIVE_SPEAKING
     out=Path(output); out.parent.mkdir(parents=True,exist_ok=True)
     # Emotion is derived from the current spoken beat, never the entire script.
@@ -369,7 +405,7 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         ACTIVE_SPEAKING=speech_flags[n] if n<len(speech_flags) else False
         t=n/RATE; p=min(1,t/1.1); pulse=1+.06*math.sin(t*7)
         im=Image.new("RGB",(SW*DRAW_SCALE,SH*DRAW_SCALE),BG); d=HiResDraw(im)
-        draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context)
+        draw_reference_layout(d,phrase,index,total,kind,category,t,labels.get(category, 'EN CLAIR'),context,character_id)
         # Continue into the full animated scene compositor; the old early exit
         # skipped every purpose-built background, prop animation and character beat.
         # Six distinct environments replace the repeated city skyline.
