@@ -18,6 +18,14 @@ jobs:
     if: (github.event.action == 'opened' || github.event.action == 'edited') && startsWith(github.event.issue.title, 'Human review required:')
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout release validator
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test hash-bound app release validation
+        run: python -m unittest discover -s tests -p test_issue_approved_upload.py -v
       - name: Create the app-library approval label
         env:
           GH_TOKEN: ${{ github.token }}
