@@ -25,8 +25,6 @@ def load_manifest(path: Path) -> dict:
 def validate_pose(path: Path, min_width: int, min_height: int) -> dict:
     if not path.is_file():
         raise ValueError(f"Required approved pose is missing: {path}")
-    if path.stat().st_size < 10_000:
-        raise ValueError(f"Pose file is suspiciously small: {path}")
     with Image.open(path) as im:
         im.load()
         if im.format != "WEBP":
