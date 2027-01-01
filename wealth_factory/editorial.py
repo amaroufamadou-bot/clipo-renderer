@@ -28,6 +28,15 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
     style = brief.get("style", "explainer-2d")
     if not isinstance(style, str) or style not in {"explainer-2d", "navy-gold", "editorial", "terminal"}:
         errors.append("Unsupported renderer style.")
+    character_assignments = brief.get("character_assignments")
+    if character_assignments is not None:
+        allowed_character_ids = {"naya", "max", "monsieur_frais", "elias"}
+        if not isinstance(character_assignments, list):
+            errors.append("character_assignments must be a JSON array.")
+        else:
+            for index, character_id in enumerate(character_assignments, 1):
+                if character_id is not None and (not isinstance(character_id, str) or character_id not in allowed_character_ids):
+                    errors.append(f"Invalid visual cameo character_id at position {index}.")
     episode_id = brief.get("episode_id", "")
     if isinstance(episode_id, str) and not EPISODE_ID.fullmatch(episode_id):
         errors.append("episode_id must be 3–48 lowercase letters, digits or hyphens.")
@@ -191,6 +200,8 @@ def compile_episode(brief: dict[str, Any], output_root: Path) -> tuple[Path, lis
         "cta": brief["cta"].strip(),
         "style": brief.get("style", "explainer-2d"),
     }
+    if "character_assignments" in brief:
+        renderer_input["character_assignments"] = brief["character_assignments"]
     (destination / "render-input.json").write_text(
         json.dumps(renderer_input, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
