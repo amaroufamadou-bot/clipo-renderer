@@ -83,8 +83,13 @@ def validate_dialogue(data: dict, segments: list[dict], allow_test: bool=False) 
             if voice["voice_name"] != "Benjamin" or visual["face_lock"] != "immutable_approved_original":
                 raise ValueError("Student Hustler voice/face invariant failed")
         else:
-            if not voice.get("voice_id") or visual.get("asset_status") != "approved":
-                raise ValueError(f"{character_id} requires its own approved production sprite and voice route")
+            if not voice.get("voice_id"):
+                raise ValueError(f"{character_id} has no dedicated voice route")
+            if allow_test:
+                if not visual.get("portrait_asset") or visual.get("asset_status") != "reference_assets_bundled_pending_sprite_rig":
+                    raise ValueError(f"{character_id} requires its own bundled portrait for test-only dialogue")
+            elif not character.get("production_enabled") or visual.get("asset_status") != "approved":
+                raise ValueError(f"{character_id} requires an approved production sprite and voice route")
         resolved.append({"character_id": character_id, "voice_provider": voice["provider"],
                          "voice_id": voice.get("voice_id"), "visual_identity": visual})
     return resolved
