@@ -58,6 +58,15 @@ class ClipoProductSiteTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker.lower(), self.html.lower())
 
+    def test_studio_persists_render_history_and_downloads_private_mp4(self):
+        for marker in ('id="renderJobsList"', 'id="refreshRenderJobs"',
+                       '/api/clipo-render-status?', 'function pollRenderJob(job)',
+                       'function refreshRenderJobs(force=false)', 'downloadUrl=result.downloadUrl',
+                       'renderJobs:(state.renderJobs||[]).filter(job=>job.videoId===v.id)',
+                       'state.renderJobs=(briefs||[]).flatMap'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
     def test_longform_mode_uses_private_16x9_render_endpoint(self):
         for marker in ('value="180">3 minutes', 'value="600">10 minutes',
                        'Le moteur long format produit un MP4 16:9',
