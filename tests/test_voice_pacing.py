@@ -44,7 +44,7 @@ class VoicePacingTests(unittest.TestCase):
     def test_timeline_keeps_cta_hold_when_only_one_scene_duration_is_overridden(self):
         actual = resolve_scene_durations(
             [4.0, 12.0, 9.0, 2.0],
-            [{"requestedDuration": 7.0}],
+            [{"requestedDuration": 7.0}, {}],
         )
         self.assertEqual(actual[1], 7.0)
         self.assertEqual(actual[-1], 1.5)
