@@ -126,6 +126,7 @@ La refonte visuelle de Clipo Studio est engagée dans `index.html` sans remplace
 - navigation latérale, barre supérieure, cartes, formulaires, tableaux et composants d'état harmonisés ;
 - nouveau hero de tableau de bord présentant le flux brief → storyboard → export contrôlé ;
 - mise en page adaptative desktop/mobile, réduction des animations selon la préférence système ;
+- dock de navigation mobile à quatre destinations (Accueil, Créer, Studio, Médias), avec état actif synchronisé avec la navigation latérale ;
 - conservation des identifiants DOM et des gestionnaires existants pour ne pas casser l'authentification, les projets, le studio, les médias et les exports.
 
 **Acceptation UI :** tests unitaires de structure, test Chromium desktop/mobile, absence de débordement horizontal sur mobile, vérification des actions principales, et Preview Vercel sur le commit exact. Cette refonte ne donne aucun point de parité fonctionnelle à elle seule : elle améliore l'expérience produit et la qualité d'usage, pas les capacités de génération concurrentielles.
