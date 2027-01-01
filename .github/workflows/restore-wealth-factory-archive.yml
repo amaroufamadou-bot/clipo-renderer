@@ -1,0 +1,244 @@
+name: Restore Wealth Factory archive
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+  actions: read
+
+jobs:
+  restore-archive:
+    if: >-
+      startsWith(github.event.issue.title, '[WF-RESTORE-ARCHIVE]')
+      && github.event.sender.login == 'amaroufamadou-bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install downloader
+        run: python -m pip install requests
+
+      - name: Recover distinct MP4s from unexpired workflow artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python <<'PY'
+          import hashlib, json, os, re, shutil, subprocess, tempfile, time, zipfile
+          from pathlib import Path
+          import requests
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          api = f"https://api.github.com/repos/{repo}"
+          headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                     "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "WF-Archive-Recovery"}
+          session = requests.Session()
+          session.headers.update(headers)
+
+          def gh_json(url):
+              r = session.get(url, timeout=60)
+              r.raise_for_status()
+              return r.json()
+
+          # Read existing public MP4 digests so an already-published file is never added twice.
+          existing = set()
+          page = 1
+          while True:
+              batch = gh_json(f"{api}/releases?per_page=100&page={page}")
+              if not batch:
+                  break
+              for release in batch:
+                  if release.get("draft") or release.get("prerelease"):
+                      continue
+                  for asset in release.get("assets", []):
+                      if asset.get("name", "").lower().endswith(".mp4") and asset.get("digest"):
+                          existing.add(asset["digest"].removeprefix("sha256:").lower())
+              if len(batch) < 100:
+                  break
+              page += 1
+
+          # Collect every non-expired Wealth Factory artifact across all pages.
+          artifacts = []
+          page = 1
+          while True:
+              data = gh_json(f"{api}/actions/artifacts?per_page=100&page={page}")
+              batch = data.get("artifacts", [])
+              artifacts.extend(a for a in batch if not a.get("expired")
+                               and a.get("name", "").startswith("wealth-factory"))
+              if len(batch) < 100:
+                  break
+              page += 1
+
+          out = Path("restore-assets")
+          shutil.rmtree(out, ignore_errors=True)
+          out.mkdir()
+          recovered = []
+          seen = set(existing)
+          skipped = {"expired_or_non_wf": 0, "no_mp4": 0, "failed_render": 0,
+                     "test_or_reference": 0, "duplicate_bytes": 0, "download_error": 0}
+          bad_title = re.compile(r"\\b(test|visual qa|reference|audition|filet de securite|montage|rendu photos)\\b", re.I)
+
+          for n, artifact in enumerate(sorted(artifacts, key=lambda a: a.get("created_at", "")), 1):
+              aid = artifact["id"]
+              try:
+                  response = session.get(f"{api}/actions/artifacts/{aid}/zip", timeout=180)
+                  response.raise_for_status()
+                  with zipfile.ZipFile(__import__("io").BytesIO(response.content)) as z:
+                      names = z.namelist()
+                      failure_name = next((p for p in names if p.endswith("failures.json")), None)
+                      if failure_name:
+                          try:
+                              failures = json.loads(z.read(failure_name).decode("utf-8"))
+                              if failures:
+                                  skipped["failed_render"] += 1
+                                  continue
+                          except Exception:
+                              skipped["failed_render"] += 1
+                              continue
+                      mp4s = [p for p in names if p.lower().endswith(".mp4") and
+                              ("/clipo-video.mp4" in p or p == "clipo-video.mp4")]
+                      if not mp4s:
+                          skipped["no_mp4"] += 1
+                          continue
+                      index = {}
+                      idx_name = next((p for p in names if p.endswith("index.json")), None)
+                      if idx_name:
+                          try:
+                              index = json.loads(z.read(idx_name).decode("utf-8"))
+                          except Exception:
+                              index = {}
+                      for mp4_path in mp4s:
+                          folder = mp4_path.rsplit("/", 1)[0] if "/" in mp4_path else ""
+                          meta_path = f"{folder}/metadata.json" if folder else "metadata.json"
+                          if meta_path not in names:
+                              skipped["no_mp4"] += 1
+                              continue
+                          try:
+                              meta = json.loads(z.read(meta_path).decode("utf-8"))
+                          except Exception:
+                              skipped["no_mp4"] += 1
+                              continue
+                          title = str(meta.get("title") or "").strip()
+                          if not title or bad_title.search(title):
+                              skipped["test_or_reference"] += 1
+                              continue
+                          mp4 = z.read(mp4_path)
+                          digest = hashlib.sha256(mp4).hexdigest()
+                          if digest in seen:
+                              skipped["duplicate_bytes"] += 1
+                              continue
+                          seen.add(digest)
+                          slug = re.sub(r"[^a-z0-9]+", "-", title.lower().encode("ascii", "ignore").decode()).strip("-")[:72]
+                          if not slug:
+                              slug = f"archive-video-{aid}"
+                          base = f"{slug}-{digest[:8]}"
+                          (out / f"{base}.mp4").write_bytes(mp4)
+                          metadata = dict(meta)
+                          metadata["title"] = title
+                          metadata["archive_recovered"] = True
+                          metadata["source_artifact"] = artifact["name"]
+                          metadata["source_artifact_id"] = aid
+                          metadata["source_created_at"] = artifact.get("created_at")
+                          (out / f"{base}.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+                          srt_path = f"{folder}/subtitles.srt" if folder else "subtitles.srt"
+                          thumb_path = f"{folder}/thumbnail.jpg" if folder else "thumbnail.jpg"
+                          if srt_path in names:
+                              (out / f"{base}.srt").write_bytes(z.read(srt_path))
+                          if thumb_path in names:
+                              (out / f"{base}.jpg").write_bytes(z.read(thumb_path))
+                          recovered.append({"title": title, "base": base, "digest": digest,
+                                             "artifact": artifact["name"], "artifact_id": aid})
+              except Exception as exc:
+                  skipped["download_error"] += 1
+                  print(f"WARNING artifact {aid} ({artifact.get('name')}): {exc}")
+
+              if n % 20 == 0:
+                  print(f"Scanned {n}/{len(artifacts)} artifacts; recovered {len(recovered)} videos")
+
+          if not recovered:
+              raise SystemExit("No recoverable distinct MP4s found in unexpired Wealth Factory artifacts.")
+
+          # Keep each batch below GitHub's per-command argument and upload limits.
+          tag = "wealth-factory-archive-restored-2027-01-01"
+          release = subprocess.run(["gh", "release", "create", tag,
+                                    "--title", "Wealth Factory — archives restaurées",
+                                    "--notes", "Restauration des anciennes vidéos distinctes récupérées depuis les artefacts GitHub Actions. Les doublons binaires déjà publiés ont été exclus. Les sidecars JSON/SRT et miniatures disponibles accompagnent chaque MP4."],
+                                   check=False, capture_output=True, text=True)
+          if release.returncode != 0:
+              # Reuse an existing tag only if this exact migration was already started.
+              check = subprocess.run(["gh", "release", "view", tag], capture_output=True, text=True)
+              if check.returncode != 0:
+                  raise SystemExit(release.stderr or release.stdout)
+
+          files = sorted(out.iterdir())
+          for start in range(0, len(files), 40):
+              subprocess.run(["gh", "release", "upload", tag, *map(str, files[start:start+40]), "--clobber"], check=True)
+
+          # Confirm the public release contains every recovered MP4.
+          published = gh_json(f"{api}/releases/tags/{tag}")
+          mp4_count = sum(1 for a in published.get("assets", []) if a.get("name", "").lower().endswith(".mp4"))
+          if mp4_count < len(recovered):
+              raise SystemExit(f"Release verification failed: expected {len(recovered)} MP4s, found {mp4_count}")
+
+          # Verify the live Wealth Factory API exposes the restored release.
+          visible = False
+          for attempt in range(12):
+              try:
+                  r = requests.get("https://wealth-factory-os.vercel.app/api/videos",
+                                   headers={"Cache-Control": "no-cache"}, timeout=30)
+                  r.raise_for_status()
+                  data = r.json()
+                  visible = any(tag in str(v.get("url", "")) for v in data.get("videos", []))
+                  if visible:
+                      break
+              except Exception as exc:
+                  print(f"App API check {attempt+1}/12: {exc}")
+              time.sleep(10)
+          if not visible:
+              raise SystemExit("Release is published, but the live app API did not expose it within the verification window.")
+
+          summary = {
+              "artifact_count_scanned": len(artifacts),
+              "restored_mp4_count": len(recovered),
+              "skipped": skipped,
+              "release_tag": tag,
+              "release_url": published.get("html_url"),
+              "app_api_visible": visible,
+              "videos": recovered
+          }
+          Path("restore-report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps({k:v for k,v in summary.items() if k != "videos"}, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Attach recovery report to issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ -f restore-report.json ]; then
+            gh issue comment "$ISSUE_NUMBER" --body "$(python - <<'PY'
+          import json
+          d=json.load(open('restore-report.json'))
+          print("## Restauration des archives terminée")
+          print(f"- Artefacts examinés : {d['artifact_count_scanned']}")
+          print(f"- MP4 distincts restaurés : {d['restored_mp4_count']}")
+          print(f"- Release : {d['release_url']}")
+          print(f"- Visibilité dans l'API du site : {'confirmée' if d['app_api_visible'] else 'non confirmée'}")
+          print("- Doublons binaires déjà publiés exclus : " + str(d['skipped'].get('duplicate_bytes',0)))
+          PY
+          )"
+          else
+            gh issue comment "$ISSUE_NUMBER" --body "La restauration automatique a échoué avant de produire un rapport. Consulte les journaux du workflow pour le diagnostic."
+          fi
