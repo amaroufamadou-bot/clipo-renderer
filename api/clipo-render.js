@@ -154,6 +154,7 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({ ref: BRANCH, inputs: {
         brief_json: finalBriefJson,
         clipo_job_id: jobId,
+        workspace_id: workspaceId,
         storage_base_url: base,
         storage_path: artifactPath,
         storage_token: uploadGrant.token
