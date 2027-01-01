@@ -116,6 +116,29 @@ module.exports = async function handler(req, res) {
       workflowUrl, completedAt: run.updated_at, retryAfterSeconds: 8
     });
 
+    const assetName = "clipo-" + format + "-" + jobId.slice(0, 8) + ".mp4";
+    const assetResult = await supabaseJson(base + "/rest/v1/assets?on_conflict=id", publishableKey, accessToken, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates,return=representation"
+      },
+      body: JSON.stringify({
+        id: jobId,
+        workspace_id: workspaceId,
+        project_id: projectId,
+        name: assetName,
+        storage_bucket: "artifacts",
+        storage_path: artifactPath,
+        mime_type: "video/mp4",
+        size_bytes: Number(objectCheck.headers.get("content-length") || 0) || 0,
+        kind: "video",
+        metadata: { source: "clipo-render", render_job_id: jobId, render_format: format, qa_status: "verified", workflow_url: workflowUrl },
+        created_by: userResult.data.id
+      })
+    });
+    if (!assetResult.response.ok) return send(res, 502, { error: "Le MP4 est stocké, mais son inscription dans la bibliothèque a échoué (" + assetResult.response.status + ")." });
+
     const signedResponse = await supabaseJson(base + "/storage/v1/object/sign/artifacts/" + encodedPath,
       publishableKey, accessToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 3600 }) });
     if (!signedResponse.response.ok) return send(res, 502, { error: "Le MP4 existe, mais son lien privé de téléchargement n'a pas pu être créé." });
@@ -130,6 +153,7 @@ module.exports = async function handler(req, res) {
       jobId, runId: run.id, format, status: "ready", message: "MP4 vérifié et disponible dans ton espace privé.",
       workflowUrl, downloadUrl: downloadUrl.toString(),
       sizeBytes: Number(objectCheck.headers.get("content-length") || 0) || null,
+      asset: { id: jobId, name: assetName, storageBucket: "artifacts", storagePath: artifactPath, mimeType: "video/mp4" },
       completedAt: run.updated_at, expiresInSeconds: 3600
     });
   } catch (error) {
