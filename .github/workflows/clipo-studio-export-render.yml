@@ -178,7 +178,7 @@ jobs:
             --music-path "$MUSIC_PATH"
 
       - name: Run renderer regression tests
-        run: python -m unittest discover -s tests -p 'test_*.py' -v
+        run: env -u CLIPO_SCENE_PLAN_PATH -u CLIPO_BRAND_NAME -u CLIPO_USE_WEALTH_FACTORY_MASCOT -u CLIPO_GENERIC_VISUALS -u VIDEO_TITLE -u VIDEO_HOOK -u VIDEO_SCRIPT -u VIDEO_CTA -u VIDEO_STYLE -u CLIPO_VOICE_DIRECTION -u CLIPO_MUSIC_GAIN -u CLIPO_SUBTITLE_OVERRIDE_PATH python -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Render MP4 from the Clipo scene plan
         run: |
