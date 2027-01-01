@@ -228,9 +228,13 @@ document.getElementById("researchSources").addEventListener("click",async()=>{
  const status=document.getElementById("researchStatus"),root=document.getElementById("researchResults");
  if(!urls.length){status.textContent="Ajoute au moins une URL HTTPS.";return}
  if(urls.length>3){status.textContent="Limite : 3 sources par analyse.";return}
+ if(!cloudUser||!cloudWorkspace||!cloudClient){status.textContent="Connecte-toi à un espace de travail avant de rechercher des sources.";return}
+ const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
+ const accessToken=sessionData?.session?.access_token;
+ if(sessionError||!accessToken){status.textContent="Session expirée. Reconnecte-toi pour continuer.";return}
  status.textContent="Récupération des pages…";root.replaceChildren();researchSnapshots=[];
  try{
-  const response=await fetch("/api/research",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({urls})});
+  const response=await fetch("/api/research",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({urls,workspaceId:cloudWorkspace.id})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Analyse impossible.");
   researchSnapshots=data.sources||[];
   researchSnapshots.forEach(source=>{
