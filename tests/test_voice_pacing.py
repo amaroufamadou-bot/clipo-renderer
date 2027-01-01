@@ -71,7 +71,7 @@ class VoicePacingTests(unittest.TestCase):
         self.assertEqual(MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE, 1)
         self.assertGreater(native_max_tokens_for_pace(172), native_min_tokens_for_pace(172))
         self.assertTrue(narration_pace_is_acceptable(125))
-        self.assertTrue(narration_pace_is_acceptable(150))
+        self.assertFalse(narration_pace_is_acceptable(150))
         self.assertFalse(narration_pace_is_acceptable(124.9))
         self.assertFalse(narration_pace_is_acceptable(150.1))
 
@@ -83,11 +83,11 @@ class VoicePacingTests(unittest.TestCase):
 
     def test_adaptive_native_token_floor_corrects_only_the_measured_miss(self):
         base = native_min_tokens_for_pace(172)
-        self.assertEqual(adaptive_native_min_tokens(base, 142), base)
+        self.assertEqual(adaptive_native_min_tokens(base, 130), base)
         self.assertGreater(adaptive_native_min_tokens(base, 200), base)
         self.assertLess(adaptive_native_min_tokens(base, 120), base)
-        self.assertEqual(adaptive_native_min_tokens(base, 158), math.ceil(base * math.sqrt(158 / 142)))
-        self.assertEqual(adaptive_native_min_tokens(base, 126.9), math.ceil(base * math.sqrt(126.9 / 142)))
+        self.assertEqual(adaptive_native_min_tokens(base, 158), math.ceil(base * math.sqrt(158 / 130)))
+        self.assertEqual(adaptive_native_min_tokens(base, 126.9), math.ceil(base * math.sqrt(126.9 / 130)))
         with self.assertRaises(ValueError):
             adaptive_native_min_tokens(base, float("nan"))
 
@@ -95,7 +95,7 @@ class VoicePacingTests(unittest.TestCase):
         self.assertTrue(narration_pace_is_acceptable(145))
         self.assertTrue(narration_pace_is_acceptable(135))
         self.assertTrue(narration_pace_is_acceptable(125))
-        self.assertTrue(narration_pace_is_acceptable(150))
+        self.assertFalse(narration_pace_is_acceptable(150))
         self.assertFalse(narration_pace_is_acceptable(150.1))
         self.assertFalse(narration_pace_is_acceptable(175))
         self.assertFalse(narration_pace_is_acceptable(186))
@@ -119,10 +119,10 @@ class VoicePacingTests(unittest.TestCase):
                 frames = result.readframes(result.getnframes())
 
             self.assertEqual(len(paths), 3)
-            self.assertAlmostEqual(effective_duration, 11.3, places=2)
+            self.assertAlmostEqual(effective_duration, 14.3, places=2)
             self.assertAlmostEqual(sum(durations) - 2 * 0.24, effective_duration, places=2)
             self.assertNotEqual(frames[3333 * 2:(3333 + 1300) * 2], b"\x00" * 1300 * 2)
-            final_pause_start = 10000
+            final_pause_start = 13000
             self.assertEqual(
                 frames[final_pause_start * 2:(final_pause_start + 1300) * 2],
                 b"\x00" * 1300 * 2,
