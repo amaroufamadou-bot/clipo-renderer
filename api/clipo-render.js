@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const REPO = "amaroufamadou-bot/clipo-renderer";
 const WORKFLOW = "clipo-studio-export-render.yml";
 const BRANCH = "clipo-saas-shell";
@@ -82,6 +83,20 @@ module.exports = async function handler(req, res) {
     const projects = await supabaseRequest(projectUrl, publishableKey, accessToken);
     if (!Array.isArray(projects) || !projects.length) return send(res, 404, { error: "Projet introuvable dans cet espace de travail." });
 
+    const jobId = crypto.randomUUID();
+    const artifactPath = workspaceId + "/" + projectId + "/" + jobId + "/clipo-video.mp4";
+    const uploadGrantResponse = await fetch(base + "/storage/v1/object/upload/sign/artifacts/" + artifactPath.split("/").map(encodeURIComponent).join("/"), {
+      method: "POST",
+      headers: { apikey: publishableKey, Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ upsert: false })
+    });
+    if (!uploadGrantResponse.ok) {
+      const detail = (await uploadGrantResponse.text()).slice(0, 300);
+      return send(res, 403, { error: "Impossible de préparer le stockage privé du MP4. Vérifie les droits d'ajout sur le bucket artifacts. " + detail });
+    }
+    const uploadGrant = await uploadGrantResponse.json();
+    if (typeof uploadGrant.token !== "string" || !uploadGrant.token) return send(res, 502, { error: "Supabase n'a pas fourni de jeton d'envoi privé pour le MP4." });
+
     if (brief.musicAsset) {
       const storagePath = brief.musicAsset.storagePath.split("/").map(encodeURIComponent).join("/");
       const signedResponse = await fetch(base + "/storage/v1/object/sign/media/" + storagePath, {
@@ -104,13 +119,19 @@ module.exports = async function handler(req, res) {
     const dispatch = await fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
       method: "POST",
       headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + githubToken, "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: BRANCH, inputs: { brief_json: finalBriefJson } })
+      body: JSON.stringify({ ref: BRANCH, inputs: {
+        brief_json: finalBriefJson,
+        clipo_job_id: jobId,
+        storage_base_url: base,
+        storage_path: artifactPath,
+        storage_token: uploadGrant.token
+      } })
     });
     if (dispatch.status !== 204) {
       const detail = (await dispatch.text()).slice(0, 400);
       return send(res, 502, { error: "GitHub n'a pas accepté le rendu (" + dispatch.status + "). " + detail });
     }
-    return send(res, 202, { accepted: true, message: "Rendu lancé. Le MP4 sera disponible dans les artefacts privés GitHub Actions après vérification.", workflowUrl: "https://github.com/" + REPO + "/actions/workflows/" + WORKFLOW });
+    return send(res, 202, { accepted: true, jobId, status: "queued", message: "Rendu lancé. Clipo suivra le workflow et enregistrera le MP4 vérifié dans ta bibliothèque privée.", workflowUrl: "https://github.com/" + REPO + "/actions/workflows/" + WORKFLOW });
   } catch (error) {
     return send(res, 502, { error: error.message || "Impossible de lancer le rendu cloud." });
   }
