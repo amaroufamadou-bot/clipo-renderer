@@ -79,6 +79,12 @@ class IssueApprovedUploadTests(unittest.TestCase):
             self.assertTrue((release / "clipo-video.mp4").is_file())
             self.assertTrue((release / "source-brief.json").is_file())
 
+    def test_app_library_approval_builds_hash_bound_package(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result, root = self.run_helper(Path(temp), label="wealth-factory-app-approved")
+            self.assertEqual(result, 0)
+            self.assertTrue((root / "issue-123" / "clipo-video.mp4").is_file())
+
     def test_wrong_label_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp, self.assertRaises(SystemExit):
             self.run_helper(Path(temp), label="research-approved")
