@@ -72,3 +72,7 @@ class ClipoMediaRightsTests(unittest.TestCase):
         self.assertIn('cloudClient.from("assets").update({metadata}).eq("id",saveKey)', source)
         self.assertIn('asset.metadata=metadata;save()', source)
         self.assertIn('rights:{status,sourceUrl,attribution,updatedAt:new Date().toISOString()}', source)
+
+    def test_workspace_asset_hydration_preserves_rights_metadata(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("metadata:a.metadata||{}", source)
