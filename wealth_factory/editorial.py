@@ -132,6 +132,11 @@ def validate_brief(brief: Any) -> tuple[list[str], list[str]]:
         if not isinstance(beat, dict) or not isinstance(beat.get("narration"), str) or not beat["narration"].strip():
             errors.append(f"Beat #{index} needs non-empty narration.")
             continue
+        speaker_id = beat.get("character_id", "student_hustler")
+        if speaker_id not in {"student_hustler", "naya", "max", "monsieur_frais", "elias"}:
+            errors.append(f"Beat #{index}: unknown character_id '{speaker_id}'.")
+        elif speaker_id != "student_hustler" and brief.get("multivoice_test_only") is not True:
+            errors.append(f"Beat #{index}: secondary-character dialogue is test-only until the full voice/face audit passes.")
         ids = beat.get("claim_ids", [])
         if not isinstance(ids, list):
             errors.append(f"Beat #{index}: claim_ids must be an array.")
@@ -202,6 +207,17 @@ def compile_episode(brief: dict[str, Any], output_root: Path) -> tuple[Path, lis
     }
     if "character_assignments" in brief:
         renderer_input["character_assignments"] = brief["character_assignments"]
+    if any(beat.get("character_id", "student_hustler") != "student_hustler" for beat in brief["beats"]):
+        renderer_input["dialogue_segments"] = [
+            {"kind": "ACCROCHE", "character_id": "student_hustler", "text": brief["hook"].strip()},
+            *[
+                {"kind": "EXPLICATION", "character_id": beat.get("character_id", "student_hustler"),
+                 "text": beat["narration"].strip()}
+                for beat in brief["beats"]
+            ],
+            {"kind": "APPEL À L'ACTION", "character_id": "student_hustler", "text": brief["cta"].strip()},
+        ]
+        renderer_input["multivoice_test_only"] = bool(brief.get("multivoice_test_only") is True)
     (destination / "render-input.json").write_text(
         json.dumps(renderer_input, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
