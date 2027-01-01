@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       batch_json:
-        description: "Lot JSON de 1 à 5 Shorts — laisser vide pour le lot français par défaut"
-        required: false
+        description: "Lot JSON validé de 1 à 5 Shorts, chaque entrée liée à un brief éditorial"
+        required: true
         type: string
 
 permissions:
@@ -27,8 +27,8 @@ jobs:
           ref: ${{ github.ref }}
       - name: Installer FFmpeg et les polices
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng python3-pil
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y ffmpeg fonts-dejavu-core espeak-ng python3-pil
           ffmpeg -version | head -n 1
       - name: Installer les poses officielles de la mascotte
         run: |
@@ -80,7 +80,6 @@ jobs:
           python -m pip install torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements.txt
           python -m pip install -r requirements-tts.txt
-          python -m pip install --force-reinstall --no-deps torch==2.8.0+cpu torchaudio==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
       - name: Vérifier le code et les tests
         run: |
           python -m compileall -q render.py motion_scene.py scripts tests
