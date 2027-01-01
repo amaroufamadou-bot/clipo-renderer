@@ -1,0 +1,149 @@
+{
+  "episode_id": "07-resolutions-2027",
+  "title": "2027 : 5 résolutions pour reprendre le contrôle",
+  "pillar": "personal-growth-and-finance",
+  "audience": "Jeunes adultes qui veulent commencer 2027 avec des objectifs réalistes, mieux gérer leur argent et progresser sans s'épuiser.",
+  "angle": "Remplacer les grandes promesses de nouvelle année par cinq engagements concrets, mesurables et tenables : clarifier sa priorité, suivre son argent, épargner régulièrement, développer une compétence et protéger son énergie.",
+  "hook": "En 2027, arrête de prendre dix résolutions impossibles. Choisis cinq habitudes qui peuvent vraiment changer ton année.",
+  "cta": "Écris ta résolution numéro un en commentaire. Abonne-toi à Wealth Factory pour construire une année solide.",
+  "style": "explainer-2d",
+  "sources": [
+    {
+      "id": "banque-france-budget",
+      "title": "Conseils pratiques pour gérer son budget et épargner",
+      "publisher": "Banque de France",
+      "url": "https://www.banque-france.fr/fr/aide-faq?page=39",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2027-01-01"
+    },
+    {
+      "id": "mesquestionsdargent-epargne",
+      "title": "Une épargne de précaution : pourquoi et comment faire ?",
+      "publisher": "Mes questions d’argent — Banque de France / EDUCFI",
+      "url": "https://www.mesquestionsdargent.fr/epargne-et-placements/epargne-de-precaution",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2027-01-01"
+    }
+  ],
+  "claims": [
+    {
+      "id": "one-priority",
+      "type": "editorial",
+      "text": "Un objectif prioritaire, formulé clairement et associé à une action régulière, est plus facile à suivre qu'une longue liste de résolutions vagues.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "budget-tracking",
+      "type": "general",
+      "text": "Faire le point sur ses revenus et ses dépenses permet de mieux comprendre son budget et de choisir des actions adaptées à ses moyens.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "saving-habit",
+      "type": "general",
+      "text": "Une épargne régulière, même modeste et adaptée à ses ressources, peut aider à constituer progressivement une réserve pour les imprévus.",
+      "source_ids": [
+        "mesquestionsdargent-epargne",
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "skill-practice",
+      "type": "editorial",
+      "text": "Choisir une compétence utile et lui consacrer des séances de pratique régulières transforme une intention d'apprentissage en progression observable.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "energy-and-consistency",
+      "type": "editorial",
+      "text": "Protéger son sommeil, son énergie et son temps de récupération aide à tenir des habitudes sur la durée ; la réussite ne repose pas sur l'épuisement.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "narration": "Première résolution : choisis une priorité. Pas quinze objectifs en même temps. Une priorité claire, un résultat que tu peux mesurer, et une action chaque semaine.",
+      "claim_ids": [
+        "one-priority"
+      ]
+    },
+    {
+      "narration": "Deuxième : reprends le contrôle de ton argent. Note tes revenus, regarde tes dépenses et décide à l'avance où va ton argent. Ce que tu ne suis pas reste flou.",
+      "claim_ids": [
+        "budget-tracking"
+      ]
+    },
+    {
+      "narration": "Troisième : épargne régulièrement. Même une petite somme, si elle respecte ton budget, peut construire une réserve pour les imprévus. Automatise-la quand c'est possible.",
+      "claim_ids": [
+        "saving-habit"
+      ]
+    },
+    {
+      "narration": "Quatrième : développe une compétence qui augmente ta valeur. Apprends, pratique, crée quelque chose. Chaque semaine, produis une preuve concrète de ta progression.",
+      "claim_ids": [
+        "skill-practice"
+      ]
+    },
+    {
+      "narration": "Cinquième : protège ton énergie. Dors suffisamment, bouge, organise ton temps et arrête de confondre être occupé avec avancer. En 2027, vise la régularité, pas la perfection.",
+      "claim_ids": [
+        "energy-and-consistency"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "Conseils pratiques et éditoriaux ; les affirmations relatives au budget et à l'épargne sont rattachées aux ressources officielles Banque de France / EDUCFI. Vérification humaine mot à mot requise avant diffusion."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "Angle de résolutions de nouvelle année structuré autour de cinq habitudes applicables, sans promesse de richesse rapide ni chiffre universel. Vérification humaine de l'originalité requise avant diffusion."
+  },
+  "asset_rights": [],
+  "rights_review": {
+    "status": "pending",
+    "note": "Rendu interne uniquement. Vérifier les licences commerciales de tous les éléments audio et visuels et conserver les preuves avant diffusion."
+  },
+  "editorial_plan": {
+    "format": "EXPLAINER",
+    "viewer_promise": "Le spectateur repart avec cinq résolutions concrètes qu'il peut commencer à appliquer dès cette semaine.",
+    "distinctive_value": "La vidéo remplace les résolutions abstraites par des comportements observables : une priorité, un budget suivi, une épargne soutenable, une compétence pratiquée et une énergie protégée.",
+    "previous_video_comparison": "Différent du Short sur le filet de sécurité, qui se concentre sur l'épargne de précaution. Ici, cinq domaines de vie sont traités dans un parcours de résolutions globales, sans répéter le même déroulé.",
+    "visual_storytelling": "Créer un explainer vertical animé, jamais un diaporama. Student Hustler HD est le seul personnage et conserve strictement ses assets officiels, son visage, ses cheveux et ses proportions. Palette navy/anthracite/blanc avec accents orange/jaune mesurés. Plans variés, parallax, caméra mobile, objets animés et graphiques construits en réaction à la narration. Résolution 1 : tableau de bord avec une seule priorité qui s'allume. Résolution 2 : revenus et dépenses se rangent dans un budget. Résolution 3 : une jauge d'épargne progresse avec de petits versements. Résolution 4 : une compétence se construit par répétitions et projets. Résolution 5 : calendrier équilibré entre travail, sommeil et mouvement. Fin : les cinq habitudes convergent vers une trajectoire 2027 claire. Éviter les poses figées, les cadres répétitifs et les motifs géométriques décoratifs.",
+    "source_citation_plan": "Afficher « Source : Banque de France » sur le passage budget, puis « Source : Mes questions d'argent » sur le passage épargne. Ajouter les liens officiels à la description.",
+    "financial_limits_and_risks": "Contenu éducatif général, pas un conseil financier personnalisé. Ne pas imposer de montant d'épargne ni promettre de résultat financier. Les objectifs doivent être adaptés aux ressources et à la situation de chacun.",
+    "narrative_arc": [
+      "HOOK",
+      "CONTEXT",
+      "EXPLANATION",
+      "EXAMPLE",
+      "CTA"
+    ],
+    "retention_devices": [
+      "OPEN_LOOP",
+      "NUMBERED_COUNTDOWN",
+      "VISUAL_REVEAL"
+    ],
+    "voice_and_audio": {
+      "language": "fr-FR",
+      "narrator_direction": "Voix française professionnelle Benjamin, naturelle, claire, énergique et chaleureuse. Débit natif régulier, articulation nette, respiration naturelle et intention sur les mots-clés. Garder un timbre constant, sans accélération ou ralentissement artificiel.",
+      "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action final.",
+      "continuous_narration_checked": false,
+      "silence_reviewed": false,
+      "music_sfx_rights_reviewed": false,
+      "human_review_required": true,
+      "subtitle_direction": "Sous-titres courts, maximum trois mots par phrase, synchronisés à partir de la durée WAV réellement mesurée de chaque phrase. Aucun carton opaque."
+    }
+  }
+}
