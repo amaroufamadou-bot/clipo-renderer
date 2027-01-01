@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const REPO = "amaroufamadou-bot/clipo-renderer";
 const WORKFLOW = "clipo-longform-render.yml";
 const BRANCH = "clipo-saas-shell";
@@ -61,16 +62,35 @@ module.exports = async function handler(req, res) {
     const projects = await supabaseRequest(projectUrl, publishableKey, accessToken);
     if (!Array.isArray(projects) || !projects.length) return send(res, 404, { error: "Projet introuvable dans cet espace de travail." });
 
+    const jobId = crypto.randomUUID();
+    const artifactPath = workspaceId + "/" + projectId + "/" + jobId + "/clipo-video.mp4";
+    const uploadGrantResponse = await fetch(base + "/storage/v1/object/upload/sign/artifacts/" + artifactPath.split("/").map(encodeURIComponent).join("/"), {
+      method: "POST",
+      headers: { apikey: publishableKey, Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ upsert: false })
+    });
+    if (!uploadGrantResponse.ok) {
+      const detail = (await uploadGrantResponse.text()).slice(0, 300);
+      return send(res, 403, { error: "Impossible de préparer le stockage privé du MP4 long format. Vérifie les droits d'ajout sur le bucket artifacts. " + detail });
+    }
+    const uploadGrant = await uploadGrantResponse.json();
+    if (typeof uploadGrant.token !== "string" || !uploadGrant.token) return send(res, 502, { error: "Supabase n'a pas fourni de jeton d'envoi privé pour le MP4 long format." });
+
     const dispatch = await fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
       method: "POST",
       headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + githubToken, "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: BRANCH, inputs: { title: title.trim(), script_text: script, script_path: "", voice_direction: voiceDirection, visual_style: visualStyle } })
+      body: JSON.stringify({ ref: BRANCH, inputs: {
+        title: title.trim(), script_text: script, script_path: "",
+        voice_direction: voiceDirection, visual_style: visualStyle,
+        clipo_job_id: jobId, storage_base_url: base,
+        storage_path: artifactPath, storage_token: uploadGrant.token
+      } })
     });
     if (dispatch.status !== 204) {
       const detail = (await dispatch.text()).slice(0, 400);
       return send(res, 502, { error: "GitHub n'a pas accepté le rendu long format (" + dispatch.status + "). " + detail });
     }
-    return send(res, 202, { accepted: true, wordCount: words, message: "Rendu long format lancé. Le MP4 16:9 privé sera disponible après vérification.", workflowUrl: "https://github.com/" + REPO + "/actions/workflows/" + WORKFLOW });
+    return send(res, 202, { accepted: true, jobId, status: "queued", wordCount: words, message: "Rendu long format lancé. Clipo suivra le workflow et enregistrera le MP4 16:9 vérifié dans ta bibliothèque privée.", workflowUrl: "https://github.com/" + REPO + "/actions/workflows/" + WORKFLOW });
   } catch (error) {
     return send(res, 502, { error: error.message || "Impossible de lancer le rendu long format." });
   }
