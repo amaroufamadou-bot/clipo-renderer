@@ -48,3 +48,27 @@ class ClipoEditorHistoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ClipoMediaRightsTests(unittest.TestCase):
+    def test_library_exposes_rights_and_attribution_metadata(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        for marker in (
+            "data-rights-status",
+            "data-rights-source",
+            "data-rights-attribution",
+            "data-save-rights",
+            "Licence vérifiée",
+            "Domaine public vérifié",
+            "Autorisation obtenue",
+            "Usage restreint",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
+
+    def test_rights_metadata_is_saved_to_workspace_and_requires_https_source(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('if(u.protocol!=="https:")throw Error()', source)
+        self.assertIn('cloudClient.from("assets").update({metadata}).eq("id",saveKey)', source)
+        self.assertIn('asset.metadata=metadata;save()', source)
+        self.assertIn('rights:{status,sourceUrl,attribution,updatedAt:new Date().toISOString()}', source)
