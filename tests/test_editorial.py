@@ -84,6 +84,24 @@ class EditorialPipelineTests(unittest.TestCase):
             self.assertTrue((path / "research-dossier.md").is_file())
             self.assertTrue(any("fact-check is pending" in item for item in warnings))
 
+    def test_multivoice_beats_compile_to_explicit_speaker_turns(self):
+        brief = sample_brief()
+        brief["multivoice_test_only"] = True
+        brief["beats"][0]["character_id"] = "naya"
+        with tempfile.TemporaryDirectory() as temp:
+            path, _ = compile_episode(brief, Path(temp))
+            payload = json.loads((path / "render-input.json").read_text())
+            self.assertTrue(payload["multivoice_test_only"])
+            self.assertEqual(payload["dialogue_segments"][0]["character_id"], "student_hustler")
+            self.assertEqual(payload["dialogue_segments"][1]["character_id"], "naya")
+            self.assertEqual(payload["dialogue_segments"][-1]["character_id"], "student_hustler")
+
+    def test_secondary_dialogue_is_rejected_outside_test_mode(self):
+        brief = sample_brief()
+        brief["beats"][0]["character_id"] = "naya"
+        with self.assertRaises(ValueError):
+            compile_episode(brief, Path(tempfile.mkdtemp()))
+
     def test_explicit_character_assignments_are_preserved_for_renderer(self):
         brief = sample_brief()
         brief["character_assignments"] = ["naya", None, "max"]
