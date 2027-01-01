@@ -152,7 +152,9 @@ module.exports = async function handler(req, res) {
     if (!signedResponse.response.ok) return send(res, 502, { error: "Le MP4 existe, mais son lien privé de téléchargement n'a pas pu être créé." });
     const signedPath = signedResponse.data && (signedResponse.data.signedURL || signedResponse.data.signedUrl);
     if (typeof signedPath !== "string") return send(res, 502, { error: "Supabase n'a pas retourné de lien de téléchargement." });
-    const downloadUrl = new URL(signedPath, base);
+    let normalizedSignedPath = signedPath;
+    if (signedPath.startsWith("/object/sign/artifacts/")) normalizedSignedPath = "/storage/v1" + signedPath;
+    const downloadUrl = new URL(normalizedSignedPath, base);
     if (downloadUrl.origin !== new URL(base).origin || !downloadUrl.pathname.includes("/storage/v1/object/sign/artifacts/")) {
       return send(res, 502, { error: "Le lien privé du MP4 est invalide." });
     }
