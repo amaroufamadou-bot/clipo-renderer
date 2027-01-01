@@ -1,5 +1,5 @@
 name: Clipo long-form 16:9 render
-run-name: Clipo Studio long ${{ inputs.clipo_job_id || github.run_number }}
+run-name: Clipo Studio long ${{ inputs.workspace_id || 'smoke' }} ${{ inputs.clipo_job_id || github.run_number }}
 
 on:
   push:
@@ -40,6 +40,11 @@ on:
         options: [editorial, illustration, archive, storytelling, minimal]
       clipo_job_id:
         description: "Clipo job correlation ID"
+        required: false
+        default: ""
+        type: string
+      workspace_id:
+        description: "Owning workspace ID for concurrency and artifact scoping"
         required: false
         default: ""
         type: string
@@ -158,6 +163,7 @@ jobs:
           STORAGE_PATH: ${{ inputs.storage_path }}
           STORAGE_TOKEN: ${{ inputs.storage_token }}
           CLIPO_JOB_ID: ${{ inputs.clipo_job_id }}
+          WORKSPACE_ID: ${{ inputs.workspace_id }}
         run: |
           echo "::add-mask::$STORAGE_TOKEN"
           python - <<'PY'
@@ -168,10 +174,11 @@ jobs:
           path = os.environ.get("STORAGE_PATH", "")
           token = os.environ.get("STORAGE_TOKEN", "")
           job_id = os.environ.get("CLIPO_JOB_ID", "")
+          workspace_id = os.environ.get("WORKSPACE_ID", "")
           parsed = urlsplit(base)
           if parsed.scheme != "https" or not parsed.hostname or not (parsed.hostname.endswith(".lovable.cloud") or parsed.hostname.endswith(".supabase.co")):
               raise SystemExit("Rejected untrusted private storage endpoint.")
-          if not re.fullmatch(r"[0-9a-f-]{36}/[0-9a-f-]{36}/" + re.escape(job_id) + r"/clipo-video\.mp4", path, re.I) or not re.fullmatch(r"[0-9a-f-]{36}", job_id, re.I):
+          if not re.fullmatch(r"[0-9a-f-]{36}", workspace_id, re.I) or not path.startswith(workspace_id + "/") or not re.fullmatch(r"[0-9a-f-]{36}/[0-9a-f-]{36}/" + re.escape(job_id) + r"/clipo-video\.mp4", path, re.I) or not re.fullmatch(r"[0-9a-f-]{36}", job_id, re.I):
               raise SystemExit("Rejected MP4 storage path outside the job's workspace/project scope.")
           if not token or len(token) > 4096:
               raise SystemExit("Missing or invalid short-lived storage upload token.")
