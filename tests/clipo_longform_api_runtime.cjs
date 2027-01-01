@@ -13,7 +13,7 @@ let githubCalls = 0;
 let uploadGrantCalls = 0;
 global.fetch = async (url, options = {}) => {
   if (String(url).endsWith("/auth/v1/user")) return { ok: true, json: async () => ({ id: "user-123" }) };
-  if (String(url).includes("/workspace_members?")) return { ok: true, json: async () => [{ workspace_id: workspaceId }] };
+  if (String(url).includes("/workspace_members?")) return { ok: true, json: async () => [{ workspace_id: workspaceId, role: "editor" }] };
   if (String(url).includes("/rest/v1/projects?")) return { ok: true, json: async () => [{ id: projectId }] };
   if (String(url).includes("/storage/v1/object/upload/sign/artifacts/")) {
     uploadGrantCalls++;
