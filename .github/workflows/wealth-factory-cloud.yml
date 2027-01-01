@@ -163,6 +163,9 @@ jobs:
       - name: Run cloud preflight
         run: python scripts/preflight.py --root .
 
+      - name: Verify character voice separation policy
+        run: python scripts/check_character_voice_policy.py
+
       - name: Render and run mandatory QA
         id: production
         run: python scripts/run_local.py --input "${{ steps.approved.outputs.render_input }}"
