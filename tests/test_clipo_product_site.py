@@ -189,5 +189,33 @@ if (denied.code !== 405) process.exit(3);
             with self.subTest(marker=marker):
                 self.assertIn(marker, doc)
 
+
+    def test_global_visual_refresh_has_responsive_product_design_tokens(self):
+        for marker in ("--bg:#0b0d12", "--panel:#11151d", ".dashboardHero",
+                       ".heroAside", ".heroWave", ".heroActions",
+                       "@media(max-width:680px)", "prefers-reduced-motion",
+                       "backdrop-filter:blur(20px)"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
+    def test_dashboard_hero_is_semantic_and_keeps_primary_navigation_actions(self):
+        for marker in ('class="pagehead dashboardHero"', "De l’idée au ",
+                       "Démarrer une production", 'data-go="create"',
+                       'data-go="studio"', 'aria-hidden="true"',
+                       "BRIEF", "STORYBOARD", "EXPORT CONTRÔLÉ"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
+    def test_visual_refresh_preserves_existing_application_entry_points(self):
+        for marker in ('id="page-overview"', 'id="page-create"',
+                       'id="page-studio"', 'id="page-projects"',
+                       'id="page-library"', 'id="page-calendar"',
+                       'id="page-publish"', 'id="page-settings"',
+                       'id="briefForm"', 'id="sceneList"',
+                       'id="renderCloud"', 'id="assetList"',
+                       'id="authOverlay"'):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+
 if __name__ == "__main__":
     unittest.main()
