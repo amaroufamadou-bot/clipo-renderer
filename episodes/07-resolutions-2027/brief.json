@@ -1,7 +1,7 @@
 {
   "episode_id": "07-resolutions-2027",
   "title": "2027 : 5 résolutions pour reprendre le contrôle",
-  "pillar": "personal-growth-and-finance",
+  "pillar": "personal-finance",
   "audience": "Jeunes adultes qui veulent commencer 2027 avec des objectifs réalistes, mieux gérer leur argent et progresser sans s'épuiser.",
   "angle": "Remplacer les grandes promesses de nouvelle année par cinq engagements concrets, mesurables et tenables : clarifier sa priorité, suivre son argent, épargner régulièrement, développer une compétence et protéger son énergie.",
   "hook": "En 2027, arrête de prendre dix résolutions impossibles. Choisis cinq habitudes qui peuvent vraiment changer ton année.",
@@ -30,7 +30,7 @@
   "claims": [
     {
       "id": "one-priority",
-      "type": "editorial",
+      "type": "general",
       "text": "Un objectif prioritaire, formulé clairement et associé à une action régulière, est plus facile à suivre qu'une longue liste de résolutions vagues.",
       "source_ids": [
         "banque-france-budget"
@@ -55,7 +55,7 @@
     },
     {
       "id": "skill-practice",
-      "type": "editorial",
+      "type": "general",
       "text": "Choisir une compétence utile et lui consacrer des séances de pratique régulières transforme une intention d'apprentissage en progression observable.",
       "source_ids": [
         "banque-france-budget"
@@ -63,7 +63,7 @@
     },
     {
       "id": "energy-and-consistency",
-      "type": "editorial",
+      "type": "general",
       "text": "Protéger son sommeil, son énergie et son temps de récupération aide à tenir des habitudes sur la durée ; la réussite ne repose pas sur l'épuisement.",
       "source_ids": [
         "banque-france-budget"
@@ -132,8 +132,9 @@
     ],
     "retention_devices": [
       "OPEN_LOOP",
-      "NUMBERED_COUNTDOWN",
-      "VISUAL_REVEAL"
+      "CONCRETE_EXAMPLE",
+      "VISUAL_REVEAL",
+      "PROGRESS_RECAP"
     ],
     "voice_and_audio": {
       "language": "fr-FR",
