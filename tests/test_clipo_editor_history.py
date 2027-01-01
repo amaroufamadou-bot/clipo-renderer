@@ -46,8 +46,6 @@ class ClipoEditorHistoryTests(unittest.TestCase):
         self.assertIn('target.tagName)||target.isContentEditable', source)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ClipoMediaRightsTests(unittest.TestCase):
@@ -76,3 +74,33 @@ class ClipoMediaRightsTests(unittest.TestCase):
     def test_workspace_asset_hydration_preserves_rights_metadata(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn("metadata:a.metadata||{}", source)
+
+class ClipoTimelineOverviewTests(unittest.TestCase):
+    def test_timeline_has_four_named_tracks_and_duration_scale(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        for marker in (
+            "function renderTimeline(v)",
+            'lane("VIDÉO",visual)',
+            'lane("VOIX",voice)',
+            'lane("MUSIQUE",musicLane)',
+            'lane("SOUS-TITRES",subtitleLane)',
+            "durations.reduce((a,b)=>a+b,0)",
+            "data-timeline-scene",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
+
+    def test_timeline_clips_open_the_corresponding_scene_editor(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('root.innerHTML=renderTimeline(v)+v.scenes.map', source)
+        self.assertIn('const index=e.target.dataset.timelineScene', source)
+        self.assertIn('document.querySelector(\'[data-scene="\'+index+\'"]\')', source)
+
+    def test_timeline_discloses_features_that_are_not_yet_editable(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("minutage SRT non encore éditable ici", source)
+        self.assertIn("découpe, déplacement libre", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
