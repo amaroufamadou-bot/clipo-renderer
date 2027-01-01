@@ -2,7 +2,9 @@ const CACHE = "clipo-studio-shell-v2";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
-  "/assets/clipo-icon.svg"
+  "/assets/clipo-icon.svg",
+  "/assets/clipo-icon-192.svg",
+  "/assets/clipo-icon-512.svg"
 ];
 
 self.addEventListener("install", event => {
