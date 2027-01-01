@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "project": "Wealth Factory",
+  "routing_policy": "One immutable character_id owns exactly one visual identity and one voice route. Never infer the speaker from scene position or narration text. Every multi-character dialogue segment must declare character_id explicitly. Unknown IDs, missing assets, or mismatched routes are hard errors.",
+  "production_mode": "single_voice_benjamin",
+  "multi_character_mode": "test_only_until_visual_assets_and_segment_renderer_are_verified",
+  "characters": {
+    "student_hustler": {
+      "display_name": "Student Hustler",
+      "production_enabled": true,
+      "visual_identity": {
+        "manifest_character": "Student Hustler",
+        "asset_pack": "assets/wealth_factory_mascot_hd (1).zip",
+        "pose_assets": [
+          "assets/student-hustler-standing-hd.webp",
+          "assets/student-hustler-pointing-hd.webp",
+          "assets/student-hustler-presenting-hd.webp"
+        ],
+        "face_lock": "immutable_approved_original"
+      },
+      "voice_identity": {
+        "provider": "VoxCPM2",
+        "voice_name": "Benjamin",
+        "voice_source": "approved_wealth_factory_309_reference",
+        "voice_id": null,
+        "lock": "immutable_approved_original"
+      }
+    },
+    "naya": {
+      "display_name": "Naya",
+      "production_enabled": false,
+      "visual_identity": {
+        "manifest_character": "Naya",
+        "asset_status": "awaiting_original_user_reference",
+        "head_asset": null,
+        "expression_assets": []
+      },
+      "voice_identity": {
+        "provider": "ElevenLabs",
+        "voice_id": "2mKBTbY0l488i1XZBHuM",
+        "flow_id": "RI2Z8iI6uhKmk0usyPGt",
+        "generation_id": "reDCNMhJWCvz5NNTOWzw",
+        "lock": "reserved_for_naya"
+      }
+    },
+    "max": {
+      "display_name": "Max",
+      "production_enabled": false,
+      "visual_identity": {
+        "manifest_character": "Max",
+        "asset_status": "awaiting_original_user_reference",
+        "head_asset": null,
+        "expression_assets": []
+      },
+      "voice_identity": {
+        "provider": "ElevenLabs",
+        "voice_id": "IcwCKufwWtWEBFbnNWbF",
+        "flow_id": "yDy3JJLb2YgCeL4ki7Zl",
+        "generation_id": "FOiXgeaHD3tggriPT9iv",
+        "lock": "reserved_for_max"
+      }
+    },
+    "monsieur_frais": {
+      "display_name": "Monsieur Frais",
+      "production_enabled": false,
+      "visual_identity": {
+        "manifest_character": "Monsieur Frais",
+        "asset_status": "awaiting_original_user_reference",
+        "head_asset": null,
+        "expression_assets": []
+      },
+      "voice_identity": {
+        "provider": "ElevenLabs",
+        "voice_id": "33ritDQDbehrbmfcJgxF",
+        "flow_id": "SgNATt72At4WL2eG4hUA",
+        "generation_id": "D4cqsUeAC4pI1gIOgfww",
+        "lock": "reserved_for_monsieur_frais"
+      }
+    },
+    "elias": {
+      "display_name": "Elias",
+      "production_enabled": false,
+      "visual_identity": {
+        "manifest_character": "Elias",
+        "asset_status": "awaiting_original_user_reference",
+        "head_asset": null,
+        "expression_assets": []
+      },
+      "voice_identity": {
+        "provider": "ElevenLabs",
+        "voice_id": "MLSP9AmMu35LPluu0Mpu",
+        "flow_id": "v6nwsYYMoKS98rQA8syz",
+        "generation_id": "b9fRJrvasdXIXBs5IoGs",
+        "lock": "reserved_for_elias"
+      }
+    }
+  },
+  "current_renderer": {
+    "narration": "one uninterrupted Benjamin VoxCPM2 master take",
+    "speaker_level_voice_switching": false,
+    "note": "Do not change this production path until a separately tested multivoice renderer is approved."
+  }
+}
