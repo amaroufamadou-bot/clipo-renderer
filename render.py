@@ -1244,7 +1244,7 @@ def main():
   full_voice=work/"voice-continuous.wav"
   full_narration=" … ".join(phrase.strip() for _,phrase in segments)
   final_duration=synthesize(full_narration,full_voice)
-  wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.24,final_hold_seconds=FINAL_HOLD_SECONDS)
+  wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.0,final_hold_seconds=FINAL_HOLD_SECONDS)
   durations=list(spoken_durations)
   source_words=sum(count_narration_words(phrase) for _,phrase in segments)
   generated_wpm=source_words*60.0/max(final_duration,0.001)
