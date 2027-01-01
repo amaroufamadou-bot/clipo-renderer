@@ -7,6 +7,28 @@ const MAX_SCRIPT_BYTES = 60000;
 function send(res, status, body) {
   return res.status(status).setHeader("Cache-Control", "no-store").json(body);
 }
+async function checkRenderCapacity(workspaceId, githubToken) {
+  const url = "https://api.github.com/repos/" + REPO + "/actions/runs?branch=" +
+    encodeURIComponent(BRANCH) + "&per_page=100";
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + githubToken,
+      "X-GitHub-Api-Version": "2022-11-28"
+    }
+  });
+  if (!response.ok) throw new Error("Impossible de vérifier la capacité du moteur de rendu (" + response.status + ").");
+  const data = await response.json();
+  const pattern = /^Clipo Studio (?:short|long) [0-9a-f-]{36} [0-9a-f-]{36}$/i;
+  const active = (data.workflow_runs || []).filter(run =>
+    ["queued", "in_progress"].includes(run.status) &&
+    pattern.test(run.display_title || run.name || "")
+  );
+  const workspaceActive = active.filter(run =>
+    (run.display_title || run.name || "").includes(" " + workspaceId + " ")
+  ).length;
+  return { globalActive: active.length, workspaceActive };
+}
 function wordCount(value) {
   const plain = String(value || "").replace(/^\s{0,3}#{1,2}\s+.*$/gm, " ");
   return (plain.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
@@ -64,6 +86,15 @@ module.exports = async function handler(req, res) {
     const projectUrl = base + "/rest/v1/projects?select=id&workspace_id=eq." + encodeURIComponent(workspaceId) + "&id=eq." + encodeURIComponent(projectId);
     const projects = await supabaseRequest(projectUrl, publishableKey, accessToken);
     if (!Array.isArray(projects) || !projects.length) return send(res, 404, { error: "Projet introuvable dans cet espace de travail." });
+
+    const capacity = await checkRenderCapacity(workspaceId, githubToken);
+    if (capacity.workspaceActive >= 2 || capacity.globalActive >= 12) {
+      res.setHeader("Retry-After", "45");
+      return send(res, 429, { error: capacity.workspaceActive >= 2
+        ? "Cet espace a déjà deux rendus en cours. Attends qu'un MP4 soit terminé avant d'en lancer un autre."
+        : "Le moteur Clipo est très sollicité. Ta demande n'a pas été perdue : réessaie dans 45 secondes.",
+        activeInWorkspace: capacity.workspaceActive, activeGlobally: capacity.globalActive, retryAfterSeconds: 45 });
+    }
 
     const jobId = crypto.randomUUID();
     const artifactPath = workspaceId + "/" + projectId + "/" + jobId + "/clipo-video.mp4";
