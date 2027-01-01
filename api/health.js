@@ -66,7 +66,8 @@ module.exports = async function handler(req, res) {
       ready: rendererReady,
       short: cloudReady && shortReady,
       long: cloudReady && longReady,
-      provider: "github-actions"
+      provider: "github-actions",
+      limits: { globalConcurrent: 12, perWorkspaceConcurrent: 2 }
     },
     issues,
     unavailable: ["billing", "native-publishing", "team-invitations"]
