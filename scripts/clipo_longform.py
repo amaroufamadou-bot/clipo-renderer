@@ -337,7 +337,7 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
     credits_lines = [brand_name + " — VISUAL SOURCES"]
     for item in visual_credits:
         credits_lines.append(f"{item.get('title', 'Visuel')} — {item.get('artist', 'auteur non indiqué')} — {item.get('license', 'licence non indiquée')} — {item.get('source', '')}")
-    credits_path.write_text("\\n".join(credits_lines) + "\\n", encoding="utf-8")
+    credits_path.write_text("\n".join(credits_lines) + "\n", encoding="utf-8")
     metadata = {"title": title, "brand_name": brand_name, "format": "long-form", "aspect_ratio": "16:9", "resolution": "1920x1080",
                 "duration_seconds": round(media["duration_seconds"], 3), "word_count": total_words,
                 "chapters": chapter_records, "scenes": len(scenes), "voice": "VoxCPM2 French; native speed; no time-stretch",
