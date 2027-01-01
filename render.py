@@ -626,7 +626,7 @@ def make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
  if not is_history: draw_person(d,850,1220,.38,(226,184,100),index)
  im.convert("RGB").save(path,quality=95,optimize=True)
 
-def make_card(path,text,index,total,title,style,kind,photo_path=None):
+def make_card(path,text,index,total,title,style,kind,photo_path=None,photo_credit=""):
  if style=="explainer-2d":
   if photo_path and Path(photo_path).exists():
    make_documentary_explainer_card(path,text,index,total,title,kind,photo_path)
@@ -673,6 +673,8 @@ def make_card(path,text,index,total,title,style,kind,photo_path=None):
   d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,35),outline=(*accent,210),width=4)
   d.rounded_rectangle((86,250,450,304),radius=18,fill=(3,8,18,190))
   d.text((108,263),"DOCUMENTARY FOOTAGE",font=font(19,True),fill=(*fg,245))
+  if photo_credit:
+   d.text((108,318),"SOURCE : "+photo_credit[:105],font=font(15,True),fill=(*fg,235),stroke_width=2,stroke_fill=(4,9,20,210))
  else:
   d.rounded_rectangle((62,225,1018,1235),radius=48,fill=(4,9,20,105),outline=(*accent,65),width=2)
  if photo_path and Path(photo_path).exists():
@@ -1237,7 +1239,8 @@ def main():
    photo_credits.append({k:v for k,v in photo.items() if k!="path"})
   photos_records.append({k:v for k,v in photo.items() if k!="path"} if photo else None)
   photos.append(photo.get("path") if photo else None)
-  make_card(ip,phrase,i,total,title,style,kind,photos[-1])
+  photo_credit=" · ".join(str(photo.get(key) or "") for key in ("title","artist","license") if photo and photo.get(key))
+  make_card(ip,phrase,i,total,title,style,kind,photos[-1],photo_credit)
  raw=sum(durations)
  if raw<20: raise SystemExit(f"Voiceover is too short ({raw:.1f}s): at least 20 seconds required.")
  if raw>75: raise SystemExit(f"Voiceover is too long ({raw:.1f}s): short-form limit is 75 seconds.")
