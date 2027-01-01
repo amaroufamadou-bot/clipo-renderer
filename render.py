@@ -726,7 +726,7 @@ def count_narration_words(text):
 NATIVE_TARGET_WPM = 130.0
 NATIVE_TOKENS_PER_WORD = 2.36
 NATIVE_MAX_TOKEN_MULTIPLIER = 1.50
-MAX_RAW_NARRATION_SECONDS = 75.0
+MAX_RAW_NARRATION_SECONDS = 80.0
 FINAL_HOLD_SECONDS = 1.5
 
 def final_video_duration_from_segments(durations,transition=0.24):
