@@ -239,6 +239,9 @@ class VoicePacingTests(unittest.TestCase):
         self.assertTrue(narration_pace_is_acceptable(145))
         self.assertTrue(narration_pace_is_acceptable(135))
         self.assertTrue(narration_pace_is_acceptable(150))
+        # Individual native chunks allow a small cadence variance; the final assembled narration remains strictly capped at 150 WPM.
+        self.assertTrue(narration_pace_is_acceptable(153.4, max_wpm=155))
+        self.assertFalse(narration_pace_is_acceptable(155.1, max_wpm=155))
         self.assertFalse(narration_pace_is_acceptable(212.8))
         self.assertFalse(narration_pace_is_acceptable(150.1))
         self.assertFalse(narration_pace_is_acceptable(124.9))
