@@ -575,7 +575,7 @@ async function activateCloud(user){
  const localAssets=state.assets;
  const {data:cloudAssets,error:assetError}=await cloudClient.from("assets").select("*").eq("workspace_id",cloudWorkspace.id).order("created_at",{ascending:false});
  if(assetError)throw assetError;
- state.assets=[...(cloudAssets||[]).map(a=>({id:a.id,name:a.name,type:a.mime_type,size:Number(a.size_bytes),createdAt:a.created_at,storagePath:a.storage_path,storageBucket:a.storage_bucket||"media",cloud:true})),...localAssets.filter(a=>!(cloudAssets||[]).some(c=>c.id===a.id))];
+ state.assets=[...(cloudAssets||[]).map(a=>({id:a.id,name:a.name,type:a.mime_type,size:Number(a.size_bytes),createdAt:a.created_at,storagePath:a.storage_path,storageBucket:a.storage_bucket||"media",metadata:a.metadata||{},cloud:true})),...localAssets.filter(a=>!(cloudAssets||[]).some(c=>c.id===a.id))];
  state.workspaceName=cloudWorkspace.name;
  state.projects=(projects||[]).map(p=>({id:p.id,name:p.name,position:p.description||"Créateur indépendant",updatedAt:p.updated_at}));
  state.videos=videos.map(v=>{
