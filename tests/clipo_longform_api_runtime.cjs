@@ -37,13 +37,13 @@ function response() {
 (async () => {
   const valid = response();
   await handler({ method: "POST", headers: { host: "localhost:3000", origin: "http://localhost:3000", authorization: "Bearer user-session" },
-    body: { workspaceId, projectId, title: "Budget et trésorerie", script, voiceDirection: "dynamic", visualStyle: "archive" } }, valid);
+    body: { workspaceId, projectId, title: "Budget et trésorerie", brandName: "Wealth Factory", script, voiceDirection: "dynamic", visualStyle: "archive" } }, valid);
   if (valid.code !== 202 || valid.body.accepted !== true || valid.body.wordCount !== 450 || !valid.body.jobId) throw new Error("Valid long-form dispatch rejected: " + JSON.stringify(valid));
   if (uploadGrantCalls !== 1 || githubCalls !== 1 || dispatchBody.ref !== "clipo-saas-shell" ||
       dispatchBody.inputs.clipo_job_id !== valid.body.jobId ||
       dispatchBody.inputs.storage_token !== "scoped-longform-upload-token" ||
       !dispatchBody.inputs.storage_path.includes("/" + valid.body.jobId + "/clipo-video.mp4") ||
-      dispatchBody.inputs.title !== "Budget et trésorerie" ||
+      dispatchBody.inputs.title !== "Budget et trésorerie" || dispatchBody.inputs.brand_name !== "Wealth Factory" ||
       dispatchBody.inputs.script_text !== script || dispatchBody.inputs.script_path !== "" || dispatchBody.inputs.voice_direction !== "dynamic" || dispatchBody.inputs.visual_style !== "archive") throw new Error("Long-form dispatch payload is incorrect.");
   if (JSON.stringify(dispatchBody).includes("ghs_server_only_test")) throw new Error("GitHub token leaked into dispatch input.");
 
