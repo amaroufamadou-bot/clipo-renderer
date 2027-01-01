@@ -40,7 +40,7 @@ function supabase(url) {
 (async () => {
   let githubRun = { id: 98765, display_title: "Clipo Studio short " + jobId, status: "queued", conclusion: null, html_url: "https://github.com/run/1" };
   let objectExists = false;
-  let signedUrl = "/storage/v1/object/sign/artifacts/" + workspaceId + "/" + projectId + "/" + jobId + "/clipo-video.mp4?token=download-token";
+  let signedUrl = "/object/sign/artifacts/" + workspaceId + "/" + projectId + "/" + jobId + "/clipo-video.mp4?token=download-token";
   let calls = [];
   global.fetch = async (url, options = {}) => {
     const target = String(url); calls.push({ target, method: options.method || "GET" });
@@ -83,7 +83,7 @@ function supabase(url) {
   const ready = makeRes();
   await handler(request("short", "98765"), ready);
   assert.equal(ready.body.status, "ready");
-  assert.equal(ready.body.downloadUrl, "https://project.lovable.cloud" + signedUrl + "&download=clipo-short.mp4");
+  assert.equal(ready.body.downloadUrl, "https://project.lovable.cloud/storage/v1" + signedUrl + "&download=clipo-short.mp4");
   assert.equal(ready.body.sizeBytes, 123456);
   assert.equal(ready.body.asset.storageBucket, "artifacts");
   assert.equal(ready.body.asset.mimeType, "video/mp4");
