@@ -215,7 +215,7 @@ jobs:
           parsed = urlsplit(base)
           if parsed.scheme != "https" or not parsed.hostname or not (parsed.hostname.endswith(".lovable.cloud") or parsed.hostname.endswith(".supabase.co")):
               raise SystemExit("Rejected untrusted private storage endpoint.")
-          if not re.fullmatch(r"[0-9a-f-]{36}/[0-9a-f-]{36}/" + re.escape(job_id) + r"/clipo-video\.mp4", path, re.I) or not re.fullmatch(r"[0-9a-f-]{36}", job_id, re.I):
+          if not re.fullmatch(r"[0-9a-f-]{36}", workspace_id, re.I) or not path.startswith(workspace_id + "/") or not re.fullmatch(r"[0-9a-f-]{36}/[0-9a-f-]{36}/" + re.escape(job_id) + r"/clipo-video\.mp4", path, re.I) or not re.fullmatch(r"[0-9a-f-]{36}", job_id, re.I):
               raise SystemExit("Rejected MP4 storage path outside the job's workspace/project scope.")
           if not token or len(token) > 4096:
               raise SystemExit("Missing or invalid short-lived storage upload token.")
