@@ -5,11 +5,13 @@ on:
     paths:
       - "index.html"
       - "api/config.js"
+      - "api/health.js"
       - "manifest.webmanifest"
       - "sw.js"
       - "assets/clipo-icon.svg"
       - "docs/CLIPO_PRODUCT_ARCHITECTURE.md"
       - "tests/test_clipo_product_site.py"
+      - "tests/clipo_health_api.cjs"
       - "tests/clipo_studio_browser_test.mjs"
       - ".github/workflows/clipo-studio-ci.yml"
   pull_request:
