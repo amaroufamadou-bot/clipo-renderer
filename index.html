@@ -260,7 +260,7 @@ function renderProjects(){const root=document.getElementById("projectRows");cons
 function renderCalendar(){const root=document.getElementById("calendarRows");root.innerHTML=state.calendar.length?state.calendar.map((c,i)=>'<tr><td>'+esc(c.date)+'</td><td>'+esc(c.title)+'</td><td>'+esc(c.project||"—")+(c.series?' · '+esc(c.series):"")+'</td><td><span class="tag warn">'+(c.status==="PLANNED_NOT_REVIEWED"?"À relire":"Idée")+'</span></td><td><button class="btn small" data-del-calendar="'+i+'">Supprimer</button></td></tr>').join(""):'<tr><td colspan="5" class="muted">Aucune publication planifiée.</td></tr>'}
 function renderStudioSelect(){const s=document.getElementById("studioVideo");const selected=state.activeVideo;s.innerHTML='<option value="">Choisir un brouillon</option>'+state.videos.map(v=>'<option value="'+v.id+'" '+(v.id===selected?"selected":"")+'>'+esc(v.title)+'</option>').join("")}
 function currentVideo(){return state.videos.find(v=>v.id===document.getElementById("studioVideo").value)||state.videos.find(v=>v.id===state.activeVideo)}
-function renderStudio(){renderStudioSelect();renderMusicTrackOptions();restoreMusicPreview();const v=currentVideo();const root=document.getElementById("sceneList");if(!v){root.innerHTML='<div class="empty">Sélectionne un brouillon pour préparer ses scènes.</div>';return}state.activeVideo=v.id;root.innerHTML=v.scenes.map((s,i)=>'<div class="scene" style="grid-template-columns:42px minmax(0,1fr) auto;align-items:start"><div class="sceneindex">'+String(i+1).padStart(2,"0")+'</div><div class="scene-fields"><label>Texte / narration</label><textarea aria-label="Texte de la scène '+(i+1)+'" data-scene="'+i+'" rows="3">'+esc(s.text)+'</textarea><div class="scene-options"><label>Durée (secondes)<input type="number" min="1" max="180" step="1" data-duration="'+i+'" value="'+Math.max(1,Math.min(180,Number(s.duration)||5))+'"></label><label>Intention visuelle<textarea rows="2" maxlength="500" data-visual="'+i+'" placeholder="Décris le plan, le sujet et le mouvement">'+esc(s.visualPrompt||"")+'</textarea></label><label>Transition<select data-transition="'+i+'"><option value="cut" '+((s.transition||"cut")==="cut"?"selected":"")+'>Coupe franche</option><option value="fade" '+(s.transition==="fade"?"selected":"")+'>Fondu</option><option value="dissolve" '+(s.transition==="dissolve"?"selected":"")+'>Fondu enchaîné</option><option value="slide" '+(s.transition==="slide"?"selected":"")+'>Glissement</option></select></label></div></div><div class="toolbar"><button class="btn small" data-up="'+i+'" '+(i===0?"disabled":"")+' title="Monter">↑</button><button class="btn small" data-down="'+i+'" '+(i===v.scenes.length-1?"disabled":"")+' title="Descendre">↓</button><button class="btn small" data-duplicate="'+i+'" title="Dupliquer">＋</button><button class="btn small danger" data-delete="'+i+'" title="Supprimer">×</button></div></div>').join("")}
+function renderStudio(){renderStudioSelect();renderMusicTrackOptions();restoreMusicPreview();renderRenderJobs();if(cloudUser)refreshRenderJobs();const v=currentVideo();const root=document.getElementById("sceneList");if(!v){root.innerHTML='<div class="empty">Sélectionne un brouillon pour préparer ses scènes.</div>';return}state.activeVideo=v.id;root.innerHTML=v.scenes.map((s,i)=>'<div class="scene" style="grid-template-columns:42px minmax(0,1fr) auto;align-items:start"><div class="sceneindex">'+String(i+1).padStart(2,"0")+'</div><div class="scene-fields"><label>Texte / narration</label><textarea aria-label="Texte de la scène '+(i+1)+'" data-scene="'+i+'" rows="3">'+esc(s.text)+'</textarea><div class="scene-options"><label>Durée (secondes)<input type="number" min="1" max="180" step="1" data-duration="'+i+'" value="'+Math.max(1,Math.min(180,Number(s.duration)||5))+'"></label><label>Intention visuelle<textarea rows="2" maxlength="500" data-visual="'+i+'" placeholder="Décris le plan, le sujet et le mouvement">'+esc(s.visualPrompt||"")+'</textarea></label><label>Transition<select data-transition="'+i+'"><option value="cut" '+((s.transition||"cut")==="cut"?"selected":"")+'>Coupe franche</option><option value="fade" '+(s.transition==="fade"?"selected":"")+'>Fondu</option><option value="dissolve" '+(s.transition==="dissolve"?"selected":"")+'>Fondu enchaîné</option><option value="slide" '+(s.transition==="slide"?"selected":"")+'>Glissement</option></select></label></div></div><div class="toolbar"><button class="btn small" data-up="'+i+'" '+(i===0?"disabled":"")+' title="Monter">↑</button><button class="btn small" data-down="'+i+'" '+(i===v.scenes.length-1?"disabled":"")+' title="Descendre">↓</button><button class="btn small" data-duplicate="'+i+'" title="Dupliquer">＋</button><button class="btn small danger" data-delete="'+i+'" title="Supprimer">×</button></div></div>').join("")}
 document.getElementById("studioVideo").addEventListener("change",e=>{state.activeVideo=e.target.value;renderStudio()});
 function renderMusicTrackOptions(){const select=document.getElementById("musicTrack");if(!select)return;const mix=state.audioMix||{musicAssetId:"",musicGain:12};const tracks=state.assets.filter(a=>(a.type||"").startsWith("audio/"));select.innerHTML='<option value="">Aucune musique</option>'+tracks.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join("");select.value=tracks.some(a=>a.id===mix.musicAssetId)?mix.musicAssetId:"";const gain=Math.max(0,Math.min(35,Number(mix.musicGain)||0));document.getElementById("musicGain").value=gain;document.getElementById("musicGainValue").textContent=gain+" %"}
 async function resolveAssetUrl(asset){let url=null;try{const blob=await readBlob(asset.id);if(blob)url=URL.createObjectURL(blob)}catch{}if(!url&&asset.storagePath&&cloudClient&&cloudUser){const {data,error}=await cloudClient.storage.from("media").createSignedUrl(asset.storagePath,600);if(error)throw error;url=data.signedUrl}if(!url)throw Error("Fichier audio indisponible. Réimporte-le si nécessaire.");return url}
@@ -277,6 +277,51 @@ document.getElementById("addScene").addEventListener("click",()=>{const v=curren
 document.getElementById("saveScenes").addEventListener("click",()=>{const v=currentVideo();if(!v)return;document.querySelectorAll("[data-scene]").forEach(i=>v.scenes[Number(i.dataset.scene)].text=i.value);document.querySelectorAll("[data-duration]").forEach(i=>v.scenes[Number(i.dataset.duration)].duration=Math.max(1,Math.min(180,Number(i.value)||5)));document.querySelectorAll("[data-visual]").forEach(i=>v.scenes[Number(i.dataset.visual)].visualPrompt=i.value.trim());document.querySelectorAll("[data-transition]").forEach(i=>v.scenes[Number(i.dataset.transition)].transition=i.value);save();renderStudio();alert(cloudUser?"Storyboard enregistré et synchronisé dans le cloud.":"Storyboard enregistré dans cet espace local.")});
 function download(name,data,type){const blob=new Blob([data],{type});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);state.exports++;save()}
 let renderEngineReady=false;
+const renderStatusLabels={queued:"En attente",rendering:"Génération en cours",artifact_missing:"Vérification du MP4",ready:"MP4 prêt",failed:"Échec"};
+function renderRenderJobs(){
+ const root=document.getElementById("renderJobsList");if(!root)return;
+ const jobs=(state.renderJobs||[]).slice().sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))).slice(0,20);
+ if(!jobs.length){root.innerHTML='<div class="empty">Aucun rendu lancé pour le moment.</div>';return}
+ root.innerHTML=jobs.map(job=>{
+  const label=renderStatusLabels[job.status]||"Statut inconnu";
+  const tag=job.status==="ready"?"good":job.status==="failed"?"warn":"";
+  const link=job.downloadUrl?'<a class="btn primary small" href="'+esc(job.downloadUrl)+'" download="clipo-'+(job.format==="long"?"long":"short")+'.mp4" target="_blank" rel="noopener noreferrer">Télécharger le MP4</a>':job.workflowUrl?'<a class="btn small" href="'+esc(job.workflowUrl)+'" target="_blank" rel="noopener noreferrer">Diagnostic</a>':"";
+  return '<div class="activityrow"><div class="fileicon">MP4</div><div class="grow"><strong>'+esc(job.title||"Vidéo sans titre")+'</strong><small>'+(job.format==="long"?"Long format 16:9":"Short 9:16")+' · '+esc(new Date(job.createdAt||Date.now()).toLocaleString("fr-FR"))+'</small><small>'+esc(job.message||"Suivi du rendu disponible.")+'</small></div><span class="tag '+tag+'">'+label+'</span>'+link+'</div>';
+ }).join("");
+}
+function persistRenderJobs(syncCloud=false){
+ state.renderJobs=(state.renderJobs||[]).slice(0,50);
+ localStorage.setItem(KEY,JSON.stringify(state));
+ renderRenderJobs();
+ if(syncCloud&&cloudUser)syncCloudState();
+}
+async function pollRenderJob(job){
+ if(!cloudClient||!cloudUser||!cloudWorkspace)return;
+ const {data,error}=await cloudClient.auth.getSession();
+ if(error||!data.session?.access_token)return;
+ const params=new URLSearchParams({jobId:job.jobId,workspaceId:job.workspaceId,projectId:job.projectId,format:job.format});
+ if(job.runId)params.set("runId",String(job.runId));
+ const response=await fetch("/api/clipo-render-status?"+params.toString(),{headers:{Authorization:"Bearer "+data.session.access_token,Accept:"application/json"},cache:"no-store"});
+ const result=await response.json().catch(()=>({error:"Réponse de suivi illisible."}));
+ if(!response.ok)throw new Error(result.error||"Impossible de suivre ce rendu.");
+ const previousStatus=job.status,previousRunId=job.runId;
+ job.status=result.status||job.status;job.runId=result.runId||job.runId||null;
+ job.message=result.message||job.message;job.workflowUrl=result.workflowUrl||job.workflowUrl||null;
+ if(result.status==="ready")job.downloadUrl=result.downloadUrl;
+ else delete job.downloadUrl;
+ job.updatedAt=new Date().toISOString();
+ persistRenderJobs(previousStatus!==job.status||previousRunId!==job.runId);
+}
+async function refreshRenderJobs(force=false){
+ if(!cloudUser||!cloudWorkspace||!cloudClient)return;
+ const jobs=(state.renderJobs||[]).filter(job=>job.workspaceId===cloudWorkspace.id).slice(0,20);
+ for(const job of jobs){
+  if(!force&&["ready","failed"].includes(job.status))continue;
+  try{await pollRenderJob(job)}catch(error){job.message=error.message;persistRenderJobs(false)}
+ }
+}
+document.getElementById("refreshRenderJobs")?.addEventListener("click",()=>refreshRenderJobs(true));
+setInterval(()=>{if(document.visibilityState==="visible"&&cloudUser)refreshRenderJobs(false)},12000);
 async function refreshServiceStatus(){
  const label=document.getElementById("serviceStatusText"),button=document.getElementById("renderCloud");
  if(label)label.textContent="Vérification des services…";
@@ -285,7 +330,7 @@ async function refreshServiceStatus(){
   if(!response.ok)throw new Error("État serveur indisponible.");
   const data=await response.json();
   renderEngineReady=Boolean(data.rendering&&data.rendering.ready);
-  if(label)label.textContent=(data.cloud?.ready?"Cloud configuré. ":"Cloud non configuré. ")+(renderEngineReady?"Moteurs de rendu Short et Long disponibles.":"Moteur de rendu non connecté : la configuration serveur doit être terminée avant de lancer un MP4.")+" Facturation et publication native désactivées.";
+  if(label)label.textContent=(data.cloud?.ready?"Cloud vérifié. ":"Cloud non configuré. ")+(renderEngineReady?"Workflows Short et Long connectés.":"Moteur de rendu indisponible. "+(data.issues||[]).join(" "))+" Facturation et publication native désactivées.";
   if(button)button.disabled=!renderEngineReady;
  }catch(error){
   renderEngineReady=false;
@@ -322,10 +367,14 @@ document.getElementById("renderCloud").addEventListener("click",async()=>{
   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(requestBody)});
   const result=await response.json().catch(()=>({error:"Réponse serveur illisible."}));
   if(!response.ok)throw new Error(result.error||"Le rendu n'a pas pu être lancé.");
-  status.textContent=isLong?"Rendu long format accepté. Le MP4 16:9 privé sera disponible après vérification.":"Rendu accepté. Le MP4 privé sera disponible après vérification.";
-  const link=document.createElement("a");link.href=result.workflowUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Ouvrir le suivi GitHub Actions";link.className="small";status.append(" ",link);
+  if(!result.jobId)throw new Error("Le moteur n'a pas retourné d'identifiant de rendu.");
+  const job={jobId:result.jobId,runId:null,workspaceId:cloudWorkspace.id,projectId,videoId:v.id,format:isLong?"long":"short",title:v.title||"Vidéo sans titre",status:"queued",message:result.message||"Rendu accepté et en attente.",workflowUrl:result.workflowUrl||null,createdAt:new Date().toISOString()};
+  state.renderJobs=[job,...(state.renderJobs||[]).filter(existing=>existing.jobId!==job.jobId)].slice(0,50);
+  persistRenderJobs(true);
+  status.textContent="Rendu enregistré dans l’historique. Clipo suit maintenant la génération et le transfert du MP4.";
+  await pollRenderJob(job);
  }catch(error){status.textContent=error.message}
- finally{button.disabled=false}
+ finally{button.disabled=!renderEngineReady}
 });
 document.getElementById("exportProject").addEventListener("click",async()=>{const v=currentVideo();if(!v){alert("Choisis un brief.");return}const mix=state.audioMix||{musicAssetId:"",musicGain:12},asset=state.assets.find(a=>a.id===mix.musicAssetId),payload={...v,clipoExportVersion:1,audioMix:{musicAssetId:mix.musicAssetId||"",musicGain:Math.max(0,Math.min(35,Number(mix.musicGain)||0))},musicAsset:asset?{id:asset.id,name:asset.name,mimeType:asset.type,size:asset.size,storagePath:asset.storagePath||null}:null,subtitles:state.subtitles||"",exportedAt:new Date().toISOString(),exportNotice:"Le brief et les médias associés sont exportés séparément. Le rendu cloud Clipo n'est pas encore connecté."};download("clipo-brief-"+v.id+".json",JSON.stringify(payload,null,2),"application/json");if(asset){try{let blob=await readBlob(asset.id);if(!blob&&asset.storagePath&&cloudClient&&cloudUser){const url=await resolveAssetUrl(asset);const response=await fetch(url);if(!response.ok)throw Error("Téléchargement du média refusé.");blob=await response.blob()}if(!blob)throw Error("Média audio introuvable.");const safeName=asset.name.replace(/[^\p{L}\p{N}._-]+/gu,"_");download(safeName,blob,asset.type||"application/octet-stream")}catch(error){alert("Le brief est exporté, mais la musique doit être récupérée séparément : "+error.message)}}});
 document.getElementById("projectForm").addEventListener("submit",e=>{e.preventDefault();const name=document.getElementById("projectName").value.trim();const status=document.getElementById("projectFormStatus");if(!name){status.textContent="Le nom du projet est obligatoire.";return}if(state.projects.some(p=>p.name.toLocaleLowerCase("fr")===name.toLocaleLowerCase("fr"))){status.textContent="Un projet porte déjà ce nom.";return}state.projects.push({id:id(),name,position:document.getElementById("projectPosition").value.trim(),platform:document.getElementById("projectPlatform").value,audience:document.getElementById("projectAudience").value.trim(),description:document.getElementById("projectDescription").value.trim(),updatedAt:new Date().toISOString(),status:"ACTIVE"});e.target.reset();status.textContent="Projet créé et enregistré.";save()});
