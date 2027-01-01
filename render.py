@@ -359,10 +359,14 @@ def make_explainer_card(path,text,index,total,title,kind):
  d.ellipse((-330,1050,390,1770),fill=(*mint,18))
  d.text((62,54),"WEALTH FACTORY",font=font(25,True),fill=cream)
  d.text((760,60),f"{index:02d} / {total:02d}",font=font(22,True),fill=orange)
+  # The exact episode title is always displayed at the top, never the source title.
+  title_font=font(34,True); title_lines=fit_lines(d,title.upper(),title_font,930)
+  for title_line,title_y in zip(title_lines[:2],(158,202)):
+   d.text((62,title_y),title_line,font=title_font,fill=orange,stroke_width=0)
  d.rounded_rectangle((62,112,1018,124),radius=6,fill=(255,255,255,35))
  d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),124),radius=6,fill=orange)
  # Large headline with a restrained orange emphasis on numeric claims.
- f=font(72,True); lines=[]; line=""
+ f=font(64,True); lines=[]; line=""
  for word in text.upper().split():
   candidate=(line+" "+word).strip()
   if d.textbbox((0,0),candidate,font=f)[2] <= 940: line=candidate
@@ -370,10 +374,10 @@ def make_explainer_card(path,text,index,total,title,kind):
    if line: lines.append(line)
    line=word
  if line: lines.append(line)
- y=190
+ y=286
  for s in lines[:3]:
   d.text((62,y),s,font=f,fill=cream,stroke_width=0)
-  y+=88
+  y+=76
  # Scene illustration panel.
  d.rounded_rectangle((62,520,1018,1320),radius=44,fill=navy_light,outline=(255,255,255,28),width=2)
  d.ellipse((650,620,960,930),fill=(*orange,32))
@@ -719,7 +723,7 @@ def count_narration_words(text):
  # Python's Unicode-aware word class includes French accents and apostrophes.
  return len(re.findall(r"\b[\wÀ-ÿ'-]+\b", str(text or "")))
 
-NATIVE_TARGET_WPM = 142.0
+NATIVE_TARGET_WPM = 130.0
 NATIVE_TOKENS_PER_WORD = 2.36
 NATIVE_MAX_TOKEN_MULTIPLIER = 1.50
 MAX_RAW_NARRATION_SECONDS = 75.0
@@ -790,7 +794,7 @@ def adaptive_native_min_tokens(base_min_len, measured_wpm, target_wpm=NATIVE_TAR
  factor=min(1.25,max(0.75,math.sqrt(rate/target)))
  return max(2,math.ceil(base*factor))
 
-def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=150):
+def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=138):
  # This is a hard acceptance check on the native waveform; it never alters audio.
  try:
   value=float(wpm)
@@ -867,7 +871,7 @@ def synthesize(text,target,chunks=None):
           "soft controlled consonants and clear but never sharp sibilants, "
           "clear native metropolitan French diction, calm but engaged conversational delivery, "
           "natural audible pauses after each sentence and a longer pause at every ellipsis, "
-          "articulate every syllable clearly, steady conversational rhythm around 140 to 145 words per minute, "
+          "articulate every syllable clearly, steady conversational rhythm around 128 to 132 words per minute, "
           "never rush any phrase, keep the same natural pace throughout, stable pitch and restrained intonation, "
           "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
  base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
@@ -927,9 +931,9 @@ def synthesize(text,target,chunks=None):
  print(f"Accepted one continuous native VoxCPM2 Benjamin narration at {measured:.1f} WPM; no time-stretch, pitch shift, sentence restarts or inserted gaps.",flush=True)
  return duration
 
-def split_continuous_voice(source,segments,work,transition=0.24,final_hold_seconds=FINAL_HOLD_SECONDS):
- # Preserve one continuous TTS take. Scene boundaries are visual-only: never add gaps between beats.
- # Reserve silence for one deliberate end-card hold after the final CTA; keep narration timing unchanged.
+def split_continuous_voice(source,segments,work,transition=0.0,final_hold_seconds=FINAL_HOLD_SECONDS,pause_seconds=1.5):
+ # Preserve one native Benjamin take, then insert measured digital silence between editorial sections.
+ # Pauses are added after synthesis, so voice identity, pitch and pronunciation remain unchanged.
  paths=[]; durations=[]
  with wave.open(str(source),"rb") as src:
   params=src.getparams(); frames=src.readframes(src.getnframes())
@@ -939,6 +943,8 @@ def split_continuous_voice(source,segments,work,transition=0.24,final_hold_secon
  if not segments: raise RuntimeError("No narration segments were supplied.")
  if not math.isfinite(final_hold_seconds) or final_hold_seconds<0 or final_hold_seconds>3:
   raise ValueError("Final CTA hold must be between 0 and 3 seconds.")
+ if not math.isfinite(pause_seconds) or pause_seconds<1.5 or pause_seconds>2.0:
+  raise ValueError("Editorial section pauses must be between 1.5 and 2.0 seconds.")
  counts=[max(1,len(re.findall(r"\b[\wÀ-ÿ'-]+\b",phrase))) for _,phrase in segments]
  total=sum(counts); rate=params.framerate
  overlap=max(0,int(round(transition*rate/2)))
@@ -948,15 +954,20 @@ def split_continuous_voice(source,segments,work,transition=0.24,final_hold_secon
  original_boundaries.append(frame_count)
  silence_frames=int(round(final_hold_seconds*rate))
  silence=bytes(silence_frames*bytes_per_frame)
+ pause_frames=int(round(pause_seconds*rate))
+ section_pause=bytes(pause_frames*bytes_per_frame)
  expanded=bytearray(); boundaries=[0]
  for i in range(len(segments)):
   start=original_boundaries[i]; end=original_boundaries[i+1]
   expanded.extend(frames[start*bytes_per_frame:end*bytes_per_frame])
-  # Only the final CTA receives a silent visual hold; speech stays continuous.
+  # Insert short digital silence between editorial sections, never between words.
+  if i<len(segments)-1 and section_pause:
+   expanded.extend(section_pause)
+  # Keep a separate final CTA end-card hold.
   if i==len(segments)-1 and silence:
    expanded.extend(silence)
   boundaries.append(len(expanded)//bytes_per_frame)
- # The master waveform contains no scene-boundary gaps and one final CTA hold;
+ # The master waveform contains measured section pauses and one final CTA hold;
  # video, subtitles and audio-coverage checks share this exact timeline.
  with wave.open(str(source),"wb") as dst:
   dst.setparams(params._replace(nframes=0)); dst.writeframes(bytes(expanded))
@@ -1263,7 +1274,7 @@ def main():
   make_card(ip,phrase,i,total,title,style,kind,photos[-1])
  print(f"TIMING visual_scene_generation_seconds={time.perf_counter()-visual_started:.2f}",flush=True)
  raw=sum(durations)
- transition=0.0 if multi_voice else 0.24
+ transition=0.0
  final_duration=final_video_duration_from_segments(durations,transition=transition)
  print(f"Scene duration sum={raw:.1f}s; final duration after {len(durations)-1} crossfades={final_duration:.1f}s.",flush=True)
  if final_duration<20: raise SystemExit(f"Voiceover is too short ({final_duration:.1f}s): at least 20 seconds required.")
