@@ -61,6 +61,7 @@ def ffmpeg_font_path():
 def font(size,bold=False):
  return ImageFont.truetype(str(font_path(bold)),size)
 def clean(s): return re.sub(r"\s+"," ",s or "").strip()
+def brand_name(): return clean(os.environ.get("CLIPO_BRAND_NAME") or "WEALTH FACTORY")[:48]
 def load_clipo_scene_plan():
  path=os.environ.get("CLIPO_SCENE_PLAN_PATH","").strip()
  if not path: return []
@@ -235,7 +236,22 @@ def fit_lines(draw,text,fnt,max_width):
  if line: lines.append(line)
  return lines
 def draw_person(d,cx,cy,scale,accent,pose=0):
- # Use only the approved Student Hustler HD pose; never draw a procedural substitute.
+ if os.environ.get("CLIPO_BRAND_NAME") and os.environ.get("CLIPO_USE_WEALTH_FACTORY_MASCOT","0") != "1":
+  skin=(238,198,164,255); suit=tuple(accent[:3])+(245,); dark=(24,31,43,255)
+  head=max(18,int(58*scale)); torso_w=max(48,int(150*scale)); torso_h=max(80,int(220*scale))
+  d.ellipse((cx-head,cy-390*scale-head,cx+head,cy-390*scale+head),fill=skin,outline=dark,width=max(2,int(5*scale)))
+  d.rounded_rectangle((cx-torso_w/2,cy-300*scale,cx+torso_w/2,cy-300*scale+torso_h),radius=max(12,int(30*scale)),fill=suit,outline=dark,width=max(2,int(5*scale)))
+  arm_y=cy-270*scale
+  if int(pose)%2:
+   d.line((cx-torso_w/2,arm_y,cx-torso_w*0.9,cy-420*scale,cx-torso_w*0.95,cy-520*scale),fill=skin,width=max(12,int(34*scale)),joint="curve")
+   d.line((cx+torso_w/2,arm_y,cx+torso_w*0.9,cy-130*scale),fill=skin,width=max(12,int(34*scale)),joint="curve")
+  else:
+   d.line((cx-torso_w/2,arm_y,cx-torso_w*0.9,cy-120*scale),fill=skin,width=max(12,int(34*scale)),joint="curve")
+   d.line((cx+torso_w/2,arm_y,cx+torso_w*0.9,cy-120*scale),fill=skin,width=max(12,int(34*scale)),joint="curve")
+  d.line((cx-torso_w*0.22,cy-80*scale,cx-torso_w*0.32,cy+110*scale),fill=dark,width=max(14,int(40*scale)))
+  d.line((cx+torso_w*0.22,cy-80*scale,cx+torso_w*0.32,cy+110*scale),fill=dark,width=max(14,int(40*scale)))
+  return
+ # Wealth Factory renders retain the approved Student Hustler HD mascot only.
  pose_name={0:"standing",1:"pointing",2:"presenting"}.get(int(pose)%3,"standing")
  asset=ROOT/"assets"/f"student-hustler-{pose_name}-hd.webp"
  try:
