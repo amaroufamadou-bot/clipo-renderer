@@ -39,7 +39,7 @@ module.exports = async function handler(req, res) {
   const voiceDirection = body.voiceDirection || "documentary";
   const visualStyle = body.visualStyle || "editorial";
   const brandName = typeof body.brandName === "string" ? body.brandName.trim() : "CLIPO";
-  if (!brandName || brandName.length > 48 || /[\\r\\n\\0]/.test(brandName)) return send(res, 400, { error: "Le nom de marque doit contenir 1 à 48 caractères sur une seule ligne." });
+  if (!brandName || brandName.length > 48 || [...brandName].some(ch => ch.charCodeAt(0) < 32)) return send(res, 400, { error: "Le nom de marque doit contenir 1 à 48 caractères sur une seule ligne." });
   if (!["documentary", "pedagogical", "dynamic", "neutral"].includes(voiceDirection)) return send(res, 400, { error: "Style de narration non autorisé." });
   if (!["editorial", "illustration", "archive", "storytelling", "minimal"].includes(visualStyle)) return send(res, 400, { error: "Direction visuelle non autorisée." });
   if (typeof workspaceId !== "string" || !/^[0-9a-f-]{36}$/i.test(workspaceId) ||
