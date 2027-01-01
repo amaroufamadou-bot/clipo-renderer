@@ -28,12 +28,22 @@
       "reference_text": "Attends… je dépense vraiment autant chaque mois sans m'en rendre compte ?"
     },
     "Monsieur Frais": {
-      "status": "pending",
-      "voice_id": null
+      "status": "sample_generated",
+      "provider": "ElevenLabs",
+      "account": "K0",
+      "voice_id": "33ritDQDbehrbmfcJgxF",
+      "flow_id": "SgNATt72At4WL2eG4hUA",
+      "generation_id": "D4cqsUeAC4pI1gIOgfww",
+      "reference_text": "Tu pensais économiser ? Moi, je préfère les petits prélèvements que tu oublies."
     },
     "Elias": {
-      "status": "pending",
-      "voice_id": null
+      "status": "sample_generated",
+      "provider": "ElevenLabs",
+      "account": "ElevenLabs",
+      "voice_id": "MLSP9AmMu35LPluu0Mpu",
+      "flow_id": "v6nwsYYMoKS98rQA8syz",
+      "generation_id": "b9fRJrvasdXIXBs5IoGs",
+      "reference_text": "Investir, ce n'est pas chercher un gain rapide. C'est comprendre le risque et penser sur la durée."
     }
   }
 }
