@@ -21,6 +21,19 @@ class WealthFactoryVisualIdentityTests(unittest.TestCase):
                 brief = json.loads((ROOT / relative_path).read_text(encoding="utf-8"))
                 self.assertEqual(brief.get("style"), "explainer-2d")
 
+    def test_motion_scene_uses_canonical_wealth_factory_palette(self):
+        source = (ROOT / "motion_scene.py").read_text(encoding="utf-8")
+        self.assertIn("BG=(6,20,47)", source)
+        self.assertIn("ORANGE=(255,151,0)", source)
+        self.assertIn("MINT=(36,87,165)", source)
+        self.assertIn("((6,20,47),(12,31,58),(255,151,0))", source)
+
+    def test_cloud_workflow_rejects_untrusted_paths_and_does_not_persist_checkout_token(self):
+        workflow = (ROOT / ".github/workflows/wealth-factory-cloud.yml").read_text(encoding="utf-8")
+        self.assertIn("persist-credentials: false", workflow)
+        self.assertIn(r"^episodes/[a-z0-9][a-z0-9-]*/brief\\.json$", workflow)
+        self.assertIn('python scripts/run_local.py --input "$WF_RENDER_INPUT"', workflow)
+
     def test_cloud_production_is_not_triggered_by_code_pushes(self):
         workflow = (ROOT / ".github/workflows/wealth-factory-cloud.yml").read_text(encoding="utf-8")
         triggers = workflow.split("permissions:", 1)[0]
