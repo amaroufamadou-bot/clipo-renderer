@@ -17,8 +17,24 @@ class ClipoResearchApiTests(unittest.TestCase):
         script = r"""
 const assert = require('node:assert/strict');
 const handler = require('./api/research.js');
+process.env.SUPABASE_URL = 'https://project.lovable.cloud';
+process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
+const workspaceId = '11111111-1111-4111-8111-111111111111';
+const userId = '22222222-2222-4222-8222-222222222222';
 const html = '<html><head><title>Statistiques INSEE</title><meta property="og:site_name" content="INSEE"><meta name="description" content="Publication statistique officielle et données détaillées."></head><body><main>' + 'Données publiques et méthodologie. '.repeat(30) + '<script>secret()</script></main></body></html>';
-global.fetch = async (url, options) => {
+function apiResponse(status, data) {
+  return { ok: status >= 200 && status < 300, status,
+    async text() { return typeof data === 'string' ? data : JSON.stringify(data); } };
+}
+global.fetch = async (url, options = {}) => {
+  if (String(url).endsWith('/auth/v1/user')) {
+    assert.equal(options.headers.Authorization, 'Bearer session-token');
+    return apiResponse(200, { id: userId });
+  }
+  if (String(url).includes('/rest/v1/workspace_members')) {
+    assert.ok(String(url).includes('workspace_id=eq.' + workspaceId));
+    return apiResponse(200, [{ workspace_id: workspaceId }]);
+  }
   assert.equal(url, 'https://www.insee.fr/fr/statistiques/test');
   assert.equal(options.redirect, 'manual');
   const bytes = new TextEncoder().encode(html);
@@ -32,19 +48,36 @@ function response() {
   return { headers: {}, setHeader(k,v){this.headers[k]=v;}, end(body){this.body=JSON.parse(body);} };
 }
 (async () => {
+  const request = { method:'POST', headers:{authorization:'Bearer session-token'},
+    body:{workspaceId, urls:['https://www.insee.fr/fr/statistiques/test']} };
   const good = response();
-  await handler({method:'POST', body:{urls:['https://www.insee.fr/fr/statistiques/test']}}, good);
+  await handler(request, good);
   assert.equal(good.statusCode, 200);
   assert.equal(good.body.sources.length, 1);
   assert.equal(good.body.sources[0].title, 'Statistiques INSEE');
   assert.equal(good.body.sources[0].publisher, 'INSEE');
   assert.equal(good.body.sources[0].status, 'SOURCE_RETRIEVED_NOT_FACT_CHECKED');
   assert.ok(!good.body.sources[0].excerpt.includes('secret()'));
+
+  const noSession = response();
+  await handler({method:'POST',headers:{},body:request.body}, noSession);
+  assert.equal(noSession.statusCode, 401);
+
+  const noWorkspace = response();
+  global.fetch = async url => String(url).endsWith('/auth/v1/user')
+    ? apiResponse(200,{id:userId}) : apiResponse(200,[]);
+  await handler(request, noWorkspace);
+  assert.equal(noWorkspace.statusCode, 403);
+
   const blocked = response();
-  await handler({method:'POST', body:{urls:['https://127.0.0.1/private']}}, blocked);
+  global.fetch = async url => String(url).endsWith('/auth/v1/user')
+    ? apiResponse(200,{id:userId}) : String(url).includes('/workspace_members')
+      ? apiResponse(200,[{workspace_id:workspaceId}]) : apiResponse(500,{});
+  await handler({...request,body:{workspaceId,urls:['https://127.0.0.1/private']}}, blocked);
   assert.equal(blocked.statusCode, 422);
+
   const wrongMethod = response();
-  await handler({method:'GET'}, wrongMethod);
+  await handler({method:'GET',headers:{}}, wrongMethod);
   assert.equal(wrongMethod.statusCode, 405);
 })().catch(error => { console.error(error); process.exit(1); });
 """
