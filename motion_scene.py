@@ -435,10 +435,31 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
         d.rectangle((0,760,SW,SH),fill=wall)
         # Story beats get their own visual grammar: opening, explanation, consequence and close.
         if kind=="ACCROCHE":
-            d.ellipse((145,225,395,475),fill=(24,34,48),outline=ORANGE,width=8)
-            text(d,"?",(215,230),190,ORANGE)
-            person(d,270,565,t,1.35,index,BLUE)
-            tag(d,"LA QUESTION CLÉ",145,720,t,ORANGE)
+            hook_variant=(index-1)%3
+            if hook_variant==0:
+                d.ellipse((145,225,395,475),fill=(24,34,48),outline=ORANGE,width=8)
+                text(d,"?",(215,230),190,ORANGE)
+                person(d,270,565,t,1.35,index,BLUE)
+                tag(d,"LA QUESTION CLÉ",145,720,t,ORANGE)
+            elif hook_variant==1:
+                person(d,145,610,t,1.05,index,BLUE)
+                for k,(label,col) in enumerate((("ARGENT",GREEN),("TEMPS",ORANGE),("ÉNERGIE",BLUE))):
+                    yy=275+k*125
+                    rounded(d,(265,yy,500,yy+88),(24,34,48),col,16,3)
+                    text(d,label,(292,yy+25),22,INK)
+                d.line((220,330,265,330),fill=ORANGE,width=8)
+                d.line((220,455,265,455),fill=GREEN,width=8)
+                d.line((220,580,265,580),fill=BLUE,width=8)
+                tag(d,"TROIS LEVIERS",285,690,t,ORANGE)
+            else:
+                rounded(d,(55,245,485,610),(24,34,48),ORANGE,18,4)
+                text(d,"2027",(150,275),92,INK)
+                for k,label in enumerate(("UNE PRIORITÉ","UN PLAN","UN RYTHME")):
+                    yy=405+k*58
+                    d.ellipse((95,yy,130,yy+35),fill=(GREEN,ORANGE,BLUE)[k],outline=INK,width=2)
+                    text(d,label,(155,yy+5),21,INK)
+                person(d,405,650,t,.82,index,GREEN)
+                tag(d,"REPRENDRE LE CONTRÔLE",85,700,t,ORANGE)
         elif kind=="APPEL À L'ACTION":
             # A clean end card with a strong focal point and a clear brand signature.
             for rr in (190,150,110):
@@ -532,16 +553,158 @@ def render_motion_scene(output,audio,phrase,index,total,duration,kind,context=""
                     text(d,lab,(150,yy+5),18,INK)
                 tag(d,"GARDER LE BON RÉFLEXE",105,680,t,ORANGE)
         elif category=="budget":
-            variant=(index-1)%4
-            rounded(d,(45,260,495,615),(28,48,62),INK,20,3)
-            text(d,"REVENUS  /  DÉPENSES",(80,285),24,INK)
-            rows=(("REVENUS",GREEN),("CHARGES FIXES",BLUE),("DÉPENSES VARIABLES",ORANGE),("RESTE À VIVRE",RED))
-            for k,(lab,col) in enumerate(rows):
-                yy=365+k*58
-                text(d,lab,(75,yy),16,INK)
-                d.rounded_rectangle((270,yy,435,yy+25),radius=8,fill=(55,72,88),outline=col,width=2)
-                d.rounded_rectangle((270,yy,270+int((70+((k+variant)%4)*22)*p),yy+25),radius=8,fill=col)
-            tag(d,"VOIR CLAIR AVANT D'AGIR",90,680,t,ORANGE)
+            # Seventeen genuinely different budget visual metaphors: never recycle
+            # the same four-row dashboard under new subtitles.
+            variant=(index-1)%17
+            if variant==0:
+                rounded(d,(45,260,495,615),(28,48,62),INK,20,3)
+                text(d,"REVENUS / DÉPENSES",(80,285),24,INK)
+                for k,(lab,col) in enumerate((("REVENUS",GREEN),("CHARGES FIXES",BLUE),("VARIABLES",ORANGE),("RESTE À VIVRE",RED))):
+                    yy=365+k*58
+                    text(d,lab,(75,yy),16,INK)
+                    d.rounded_rectangle((270,yy,435,yy+25),radius=8,fill=(55,72,88),outline=col,width=2)
+                    d.rounded_rectangle((270,yy,270+int((70+((k+variant)%4)*22)*p),yy+25),radius=8,fill=col)
+                tag(d,"TABLEAU DE BORD",90,680,t,ORANGE)
+            elif variant==1:
+                for x,label,col,width in ((35,"ENTRÉES",GREEN,185),(285,"SORTIES",RED,155)):
+                    rounded(d,(x,285,x+220,570),(28,48,62),col,18,4)
+                    text(d,label,(x+35,320),22,INK)
+                    d.rounded_rectangle((x+25,410,x+195,450),radius=12,fill=(55,72,88),outline=col,width=2)
+                    d.rounded_rectangle((x+25,410,x+25+int(width*p),450),radius=12,fill=col)
+                    text(d,"€",(x+90,490),48,INK)
+                d.line((255,425,285,425),fill=ORANGE,width=9)
+                tag(d,"ÉQUILIBRER LES FLUX",100,650,t,ORANGE)
+            elif variant==2:
+                cx,cy=270,440
+                for a,b,col in ((0,130,GREEN),(130,235,BLUE),(235,300,ORANGE),(300,360,RED)):
+                    d.pieslice((cx-155,cy-155,cx+155,cy+155),a+int(t*8),b+int(t*8),fill=col,outline=INK,width=3)
+                d.ellipse((cx-68,cy-68,cx+68,cy+68),fill=(24,34,48),outline=INK,width=3)
+                text(d,"100 €",(215,420),30,INK)
+                for k,(lab,col) in enumerate((("FIXES",BLUE),("COURSES",GREEN),("LOISIRS",ORANGE),("ÉPARGNE",RED))):
+                    yy=620+k*30
+                    d.ellipse((70,yy,88,yy+18),fill=col)
+                    text(d,lab,(105,yy),15,INK)
+                tag(d,"RÉPARTIR CHAQUE EURO",115,760,t,ORANGE)
+            elif variant==3:
+                rounded(d,(45,255,495,625),(28,48,62),INK,18,3)
+                text(d,"CALENDRIER DU MOIS",(90,280),25,INK)
+                for k in range(28):
+                    x=78+(k%7)*61; y=350+(k//7)*62
+                    col=GREEN if k%4==0 else (ORANGE if k%5==0 else (55,72,88))
+                    rounded(d,(x,y,x+46,y+42),col,INK,6,1)
+                    text(d,str(k+1),(x+13,y+10),15,INK)
+                tag(d,"ANTICIPER LES ÉCHÉANCES",80,700,t,BLUE)
+            elif variant==4:
+                for k,(lab,col) in enumerate((("LOGEMENT",BLUE),("COURSES",GREEN),("PROJETS",ORANGE))):
+                    x=38+k*172
+                    rounded(d,(x,310,x+150,575),(28,48,62),col,18,3)
+                    d.ellipse((x+40,355,x+110,425),fill=col,outline=INK,width=4)
+                    text(d,lab,(x+15,470),17,INK)
+                    text(d,"€",(x+52,515),35,INK)
+                person(d,270,660,t,.72,index,BLUE)
+                tag(d,"DONNER UN RÔLE À L'ARGENT",60,730,t,ORANGE)
+            elif variant==5:
+                d.polygon([(65,300),(475,300),(365,610),(175,610)],fill=(28,48,62),outline=ORANGE)
+                for k,(lab,col) in enumerate((("REVENUS",GREEN),("DÉPENSES",RED),("SOLDE",BLUE))):
+                    yy=340+k*95
+                    rounded(d,(115,yy,425,yy+62),col,INK,12,2)
+                    text(d,lab,(155,yy+18),22,INK)
+                d.line((270,610,270,665),fill=ORANGE,width=8)
+                tag(d,"SUIVRE LE SOLDE",145,700,t,ORANGE)
+            elif variant==6:
+                rounded(d,(45,275,495,615),(28,48,62),INK,20,3)
+                text(d,"POSTES DE DÉPENSES",(85,300),23,INK)
+                for k,(lab,col) in enumerate((("LOGEMENT",BLUE),("ALIMENTATION",GREEN),("TRANSPORT",ORANGE),("ABONNEMENTS",RED))):
+                    yy=375+k*58
+                    text(d,lab,(72,yy),15,INK)
+                    d.rounded_rectangle((255,yy,455,yy+25),radius=8,fill=(55,72,88))
+                    d.rounded_rectangle((255,yy,255+int((45+k*33)*p),yy+25),radius=8,fill=col)
+                tag(d,"REPÉRER LES PRIORITÉS",90,690,t,GREEN)
+            elif variant==7:
+                person(d,120,620,t,1.02,index,BLUE)
+                d.arc((260,275,505,520),180,360,fill=(55,72,88),width=30)
+                d.arc((260,275,505,520),180,180+int(180*p),fill=GREEN,width=30)
+                text(d,f"{int(100*p)} %",(330,380),58,INK)
+                text(d,"OBJECTIF DU MOIS",(280,555),19,INK)
+                tag(d,"MESURER SA PROGRESSION",80,700,t,ORANGE)
+            elif variant==8:
+                d.rectangle((95,250,445,650),fill=(238,235,220),outline=INK,width=5)
+                text(d,"REÇU DU MOIS",(165,275),25,(28,48,62))
+                for k,(lab,val) in enumerate((("LOYER","650 €"),("COURSES","180 €"),("TRANSPORT","55 €"),("LOISIRS","40 €"))):
+                    yy=350+k*58
+                    text(d,lab,(125,yy),17,(28,48,62))
+                    text(d,val,(320,yy),18,RED if k==3 else (28,48,62))
+                    d.line((120,yy+32,420,yy+32),fill=(125,135,140),width=2)
+                tag(d,"LIRE SES DÉPENSES",125,700,t,ORANGE)
+            elif variant==9:
+                for x,label,col in ((35,"BESOINS",GREEN),(285,"ENVIES",ORANGE)):
+                    rounded(d,(x,285,x+220,590),(28,48,62),col,18,3)
+                    text(d,label,(x+40,315),23,INK)
+                    for k in range(3):
+                        yy=390+k*55
+                        d.ellipse((x+28,yy,x+52,yy+24),fill=col)
+                        d.line((x+75,yy+12,x+185,yy+12),fill=INK,width=4)
+                person(d,270,650,t,.7,index,BLUE)
+                tag(d,"DISTINGUER L'ESSENTIEL",105,730,t,GREEN)
+            elif variant==10:
+                d.line((65,590,485,590),fill=INK,width=6)
+                d.line((65,310,65,590),fill=INK,width=6)
+                points=[]
+                for k in range(8):
+                    x=75+k*56; y=540-int((65+35*math.sin(k*.8+t))*p)
+                    points.append((x,y))
+                d.line(points,fill=GREEN,width=9,joint="curve")
+                for x,y in points: d.ellipse((x-8,y-8,x+8,y+8),fill=ORANGE,outline=INK,width=2)
+                text(d,"SUIVI HEBDOMADAIRE",(90,265),23,INK)
+                tag(d,"AJUSTER CHAQUE SEMAINE",100,660,t,ORANGE)
+            elif variant==11:
+                person(d,125,630,t,1.0,index,BLUE)
+                rounded(d,(245,280,505,620),(28,48,62),GREEN,18,3)
+                text(d,"PLAN DU MOIS",(275,310),22,INK)
+                for k,label in enumerate(("PRÉVOIR","SUIVRE","AJUSTER","ÉPARGNER")):
+                    yy=375+k*55
+                    d.ellipse((270,yy,300,yy+30),fill=(GREEN,BLUE,ORANGE,RED)[k])
+                    text(d,label,(320,yy+5),17,INK)
+                tag(d,"UN PLAN RÉALISTE",100,710,t,GREEN)
+            elif variant==12:
+                d.polygon([(270,255),(465,365),(465,555),(270,665),(75,555),(75,365)],fill=(28,48,62),outline=ORANGE)
+                text(d,"BUDGET",(170,400),38,INK)
+                text(d,"= PLAN",(180,470),31,GREEN)
+                person(d,270,680,t,.72,index,BLUE)
+                tag(d,"CHOISIR AVANT DE DÉPENSER",70,750,t,ORANGE)
+            elif variant==13:
+                for k in range(5):
+                    x=55+k*95
+                    h=95+int(220*(k+1)/5*p)
+                    d.rounded_rectangle((x,610-h,x+58,610),radius=8,fill=(BLUE,GREEN,ORANGE,RED,GREEN)[k],outline=INK,width=2)
+                d.line((35,610,515,610),fill=INK,width=6)
+                text(d,"RÉPARTITION DES SOMMES",(70,280),22,INK)
+                tag(d,"VISUALISER LES POSTES",115,680,t,BLUE)
+            elif variant==14:
+                rounded(d,(55,275,485,620),(28,48,62),INK,20,3)
+                text(d,"OBJECTIF D'ÉPARGNE",(90,305),24,INK)
+                for k in range(4):
+                    x=105+k*85
+                    d.ellipse((x,405,x+55,460),fill=(GREEN,BLUE,ORANGE,RED)[k],outline=INK,width=2)
+                    text(d,"€",(x+15,413),24,INK)
+                d.line((105,520,430,520),fill=GREEN,width=8)
+                tag(d,"MÊME PETIT MONTANT",105,680,t,GREEN)
+            elif variant==15:
+                d.rectangle((55,290,485,600),fill=(28,48,62),outline=INK,width=4)
+                for k in range(4):
+                    yy=330+k*62
+                    d.line((95,yy,445,yy),fill=(58,78,96),width=3)
+                    d.ellipse((115,yy-14,143,yy+14),fill=(GREEN,BLUE,ORANGE,RED)[k])
+                    text(d,("FIXE","VARIABLE","PROJET","MARGE")[k],(175,yy-10),19,INK)
+                tag(d,"GARDER UNE MARGE",130,670,t,ORANGE)
+            else:
+                person(d,390,620,t,.92,index,BLUE)
+                d.polygon([(55,580),(210,320),(365,580)],fill=(28,48,62),outline=GREEN)
+                for k in range(3):
+                    x=105+k*75
+                    d.rectangle((x,500-k*60,x+48,560),fill=(BLUE,ORANGE,GREEN)[k],outline=INK,width=2)
+                text(d,"PROGRESSION",(85,270),23,INK)
+                tag(d,"CONSTRUIRE DANS LA DURÉE",75,700,t,GREEN)
         elif category=="subscription":
             # Six topic-specific shots: subscription, annualisation, accumulation,
             # bank statement, trial terms and a keep/review decision.
