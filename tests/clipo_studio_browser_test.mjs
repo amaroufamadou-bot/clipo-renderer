@@ -73,14 +73,22 @@ try {
   assert.equal(await page.locator(".heroAside").isVisible(), true, "Desktop hero visual should be visible");
   const desktopAccent = await page.locator(".dashboardHero h1 span").evaluate(el => getComputedStyle(el).color);
   assert.notEqual(desktopAccent, "rgba(0, 0, 0, 0)", "Hero accent text should have a rendered color");
-  await page.setViewportSize({ width: 390, height: 844 });
-  assert.equal(await page.locator(".heroAside").isVisible(), false, "Decorative hero visual should be hidden on narrow screens");
-  const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.ok(mobileOverflow <= 1, "Mobile layout should not overflow horizontally: " + mobileOverflow + "px");
   await page.locator(".heroActions [data-go=create]").click();
   await page.waitForSelector("#page-create:not(.hidden)");
-  await page.setViewportSize({ width: 1280, height: 800 });
   await page.locator('.nav[data-page="overview"]').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.locator(".heroAside").isVisible(), false, "Decorative hero visual should be hidden on narrow screens");
+  assert.equal(await page.locator(".mobileDock").isVisible(), true, "Primary mobile navigation dock should be visible");
+  const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(mobileOverflow <= 1, "Mobile layout should not overflow horizontally: " + mobileOverflow + "px");
+  await page.locator('.mobileDock [data-go="create"]').click();
+  await page.waitForSelector("#page-create:not(.hidden)");
+  assert.equal(await page.locator('.mobileDock [data-go="create"]').evaluate(el => el.classList.contains("active")), true);
+  await page.locator('.mobileDock [data-go="library"]').click();
+  await page.waitForSelector("#page-library:not(.hidden)");
+  await page.locator('.mobileDock [data-go="overview"]').click();
+  await page.waitForSelector("#page-overview:not(.hidden)");
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.evaluate(() => {
     cloudUser = { id: "22222222-2222-4222-8222-222222222222", email: "e2e@clipo.test" };
