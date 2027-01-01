@@ -56,7 +56,7 @@ function makeBrief() {
   let dispatchBody = null;
   let storageCalls = 0;
   let uploadGrantCalls = 0;
-  let membership = [{ workspace_id: workspaceId }];
+  let membership = [{ workspace_id: workspaceId, role: "editor" }];
   global.fetch = async (url, options = {}) => {
     const target = String(url);
     if (target.endsWith("/auth/v1/user")) return response(200, { id: userId });
