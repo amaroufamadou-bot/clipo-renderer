@@ -1355,7 +1355,7 @@ def main():
    filters.append(f"[{vprev}][{vnext}]xfade=transition={effect}:duration={transition}:offset={offset:.3f}[{vout}]")
    vprev=vout; elapsed+=durations[j]-transition
  graph=";".join(filters)
- audio="volume=0.70"
+ audio="volume=0.80"
  all_inputs=sum((["-i",str(p)] for p in clips),[])
  ass_file=OUT/'subtitles.ass'
  write_ass_subtitles(subs,ass_file)
