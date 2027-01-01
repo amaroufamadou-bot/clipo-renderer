@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a private-upload package only from a fully cleared 50-point review."""
+"""Build a release package only from a fully cleared 50-point human review."""
 from __future__ import annotations
 import argparse, datetime as dt, hashlib, json, re, shutil, sys
 from pathlib import Path
@@ -34,7 +34,7 @@ def main() -> int:
     a = p.parse_args()
     event = json.loads(a.event.read_text(encoding="utf-8"))
     issue, label = event.get("issue", {}), event.get("label", {})
-    if label.get("name") != "youtube-private-approved": raise SystemExit("BLOCKED: required approval label missing.")
+    if label.get("name") not in {"youtube-private-approved", "wealth-factory-app-approved"}: raise SystemExit("BLOCKED: required human approval label missing.")
     if issue.get("state") != "open" or not str(issue.get("title", "")).startswith("Human review required:"): raise SystemExit("BLOCKED: not an open Wealth Factory review issue.")
     sender = event.get("sender", {})
     if sender.get("type") == "Bot" or sender.get("login") != a.reviewer or not a.reviewer.strip(): raise SystemExit("BLOCKED: approval must be applied by the named human reviewer.")
