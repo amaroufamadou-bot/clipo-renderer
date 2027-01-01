@@ -143,6 +143,9 @@ def draw_card(path: Path, title: str, chapter: str, text: str, index: int, total
     small = ImageFont.truetype(str(font_path(True)), 28)
     draw.text((220, 205), brand_name[:24].upper() + "  /  LONG-FORM", font=small, fill=accent)
     draw.text((220, 275), title[:70], font=bold, fill=foreground)
+    if photo_path and photo_path.is_file():
+        draw.rounded_rectangle((WIDTH - 620, HEIGHT - 178, WIDTH - 150, HEIGHT - 118), radius=18, fill=(5, 12, 22, 185))
+        draw.text((WIDTH - 590, HEIGHT - 162), "WIKIMEDIA COMMONS", font=small, fill=accent)
     draw.text((220, 395), chapter[:90], font=small, fill=highlight)
     excerpt = textwrap.wrap(text, width=52)[:5]
     y = 500
@@ -245,7 +248,7 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
             scenes.append({"chapter": chapter["title"], "chapter_index": chapter_index, "text": chunk})
     if not scenes:
         raise ValueError("No renderable narration scenes were produced.")
-    brand_name = re.sub(r"\\s+", " ", str(brand_name or "CLIPO")).strip()[:48] or "CLIPO"
+    brand_name = " ".join(str(brand_name or "CLIPO").split())[:48] or "CLIPO"
     PHOTO_CACHE.clear()
     PHOTO_USED.clear()
     photo_dir = work / "photos"
@@ -329,14 +332,23 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
     contact_sheet = output / "verification-contact-sheet.jpg"
     scene_images = [work / f"scene-{idx:03d}.png" for idx in range(1, len(scenes) + 1)]
     create_contact_sheet(scene_images, contact_sheet, title)
-    metadata = {"title": title, "format": "long-form", "aspect_ratio": "16:9", "resolution": "1920x1080",
+    visual_credits = [{key: value for key, value in item.items() if key != "path"} for item in chapter_photos.values()]
+    credits_path = output / "credits.txt"
+    credits_lines = [brand_name + " — VISUAL SOURCES"]
+    for item in visual_credits:
+        credits_lines.append(f"{item.get('title', 'Visuel')} — {item.get('artist', 'auteur non indiqué')} — {item.get('license', 'licence non indiquée')} — {item.get('source', '')}")
+    credits_path.write_text("\\n".join(credits_lines) + "\\n", encoding="utf-8")
+    metadata = {"title": title, "brand_name": brand_name, "format": "long-form", "aspect_ratio": "16:9", "resolution": "1920x1080",
                 "duration_seconds": round(media["duration_seconds"], 3), "word_count": total_words,
                 "chapters": chapter_records, "scenes": len(scenes), "voice": "VoxCPM2 French; native speed; no time-stretch",
                 "voice_direction": voice_direction, "visual_style": visual_style,
                 "subtitle_cues": subtitle_cue_count, "chapters_file": chapters_file.name,
                 "contact_sheet": contact_sheet.name,
                 "voice_wpm_range": "125–150", "subtitles": "SRT burned in and delivered separately",
-                "music": "user-supplied licensed file" if music_path else "none", "upload_status": "NOT_UPLOADED",
+                "music": "user-supplied licensed file" if music_path else "none",
+                "visuals": "Licensed Wikimedia Commons chapter imagery where relevant and licence checks pass; original editorial cards otherwise",
+                "visual_credits": visual_credits, "visual_source_count": len(visual_credits),
+                "credits_file": credits_path.name, "upload_status": "NOT_UPLOADED",
                 "human_review_required": True, **media}
     metadata_path = output / "metadata.json"
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -363,13 +375,14 @@ def render(title: str, script_path: Path, output: Path, music_path: Path | None 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--title", required=True)
+    parser.add_argument("--brand-name", default=os.environ.get("CLIPO_BRAND_NAME", "CLIPO"))
     parser.add_argument("--script", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=ROOT / "longform-output")
     parser.add_argument("--music", type=Path)
     parser.add_argument("--style", choices=("editorial", "illustration", "archive", "storytelling", "minimal"), default="editorial")
     parser.add_argument("--voice-direction", choices=("documentary", "pedagogical", "dynamic", "neutral"), default="documentary")
     args = parser.parse_args()
-    render(args.title, args.script, args.output, args.music, args.style, args.voice_direction)
+    render(args.title, args.script, args.output, args.music, args.style, args.voice_direction, args.brand_name)
 
 
 if __name__ == "__main__":
