@@ -102,7 +102,8 @@ class ClipoProductSiteTests(unittest.TestCase):
     def test_pwa_install_experience_and_offline_cache(self):
         manifest = json.loads((ROOT / "manifest.webmanifest").read_text(encoding="utf-8"))
         icon_sizes = {icon.get("sizes") for icon in manifest.get("icons", [])}
-        self.assertIn("any", icon_sizes)
+        self.assertIn("192x192", icon_sizes)
+        self.assertIn("512x512", icon_sizes)
         for icon in manifest.get("icons", []):
             self.assertTrue((ROOT / icon["src"].lstrip("/")).exists())
         for marker in ('id="installAppBtn"', 'id="installAppSettingsBtn"',
