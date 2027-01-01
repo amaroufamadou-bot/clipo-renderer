@@ -1,0 +1,115 @@
+{
+  "episode_id": "voice-cast-audit-2027",
+  "title": "Wealth Factory — test de dialogue des cinq personnages",
+  "pillar": "financial-literacy",
+  "audience": "Public francophone de Wealth Factory.",
+  "angle": "Test technique de dialogue multi-personnages : un tour de parole explicite par identité, sans changement du visage ou de la voix de Student Hustler.",
+  "domain": "finance",
+  "hook": "Bienvenue dans Wealth Factory. Aujourd'hui, chaque membre de l'équipe prend la parole avec sa propre voix. Écoutons-les.",
+  "cta": "C'était notre équipe. Dis-nous quel personnage tu veux retrouver dans le prochain épisode. Abonne-toi à Wealth Factory.",
+  "style": "explainer-2d",
+  "multivoice_test_only": true,
+  "sources": [
+    {
+      "id": "banque-france-budget",
+      "title": "Conseils pratiques pour gérer son budget",
+      "publisher": "Banque de France",
+      "url": "https://www.banque-france.fr/fr/aide-faq?page=39",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2027-01-01"
+    },
+    {
+      "id": "mesquestionsdargent-epargne",
+      "title": "Une épargne de précaution : pourquoi et comment faire ?",
+      "publisher": "Mes questions d’argent — Banque de France / EDUCFI",
+      "url": "https://www.mesquestionsdargent.fr/epargne-et-placements/epargne-de-precaution",
+      "source_type": "official",
+      "primary": true,
+      "accessed_at": "2027-01-01"
+    }
+  ],
+  "claims": [
+    {
+      "id": "clear-priority",
+      "type": "general",
+      "text": "Une priorité claire aide à organiser ses actions et à suivre ses progrès.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "budget-tracking",
+      "type": "general",
+      "text": "Suivre ses revenus et ses dépenses aide à comprendre son budget.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "hidden-costs",
+      "type": "general",
+      "text": "Les frais récurrents méritent d’être vérifiés régulièrement dans son budget.",
+      "source_ids": [
+        "banque-france-budget"
+      ]
+    },
+    {
+      "id": "emergency-savings",
+      "type": "general",
+      "text": "Une épargne de précaution doit être adaptée aux ressources de chacun.",
+      "source_ids": [
+        "mesquestionsdargent-epargne"
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "character_id": "naya",
+      "narration": "Naya, l'analyste : commençons par une priorité claire. Un objectif mesurable aide à décider et à suivre ses progrès.",
+      "claim_ids": [
+        "clear-priority"
+      ]
+    },
+    {
+      "character_id": "max",
+      "narration": "Max : je croyais que gagner plus suffisait. Mais si je ne regarde pas mes dépenses, je ne sais pas où part mon argent.",
+      "claim_ids": [
+        "budget-tracking"
+      ]
+    },
+    {
+      "character_id": "monsieur_frais",
+      "narration": "Monsieur Frais : pendant ce temps, les petits prélèvements récurrents passent inaperçus. Vérifie-les avant qu'ils s'accumulent.",
+      "claim_ids": [
+        "hidden-costs"
+      ]
+    },
+    {
+      "character_id": "elias",
+      "narration": "Elias : une réserve d'urgence se construit progressivement, selon ses moyens. Pas besoin de prendre des risques inutiles.",
+      "claim_ids": [
+        "emergency-savings"
+      ]
+    },
+    {
+      "character_id": "student_hustler",
+      "narration": "Et moi, Student Hustler : choisis une action simple, puis répète-la chaque semaine. La régularité compte davantage que la perfection.",
+      "claim_ids": [
+        "clear-priority"
+      ]
+    }
+  ],
+  "fact_check": {
+    "status": "pending",
+    "note": "Épisode de validation technique interne. Vérification humaine et droits audio/visuels requis avant toute diffusion."
+  },
+  "originality_review": {
+    "status": "pending",
+    "note": "Démonstration technique originale des cinq personnages, non destinée à publication."
+  },
+  "rights_review": {
+    "status": "pending",
+    "note": "Rendu de test interne uniquement. Vérifier les droits des voix et des portraits avant diffusion."
+  }
+}
