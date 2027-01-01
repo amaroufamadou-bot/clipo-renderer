@@ -1065,6 +1065,25 @@ def main():
  if style!="explainer-2d" and not is_history and not is_savings_topic: make_curve_sequence(curve_dir,seed=len(script))
  beats=split_script(script)
  segments=[("ACCROCHE",hook)]+[(story_role(x,j,len(beats)),x) for j,x in enumerate(beats)]+[("APPEL À L'ACTION",cta)]
+ # Optional visual-only guest cameos are explicit per scene. They never change the Benjamin audio route.
+ raw_assignments=os.environ.get("VIDEO_CHARACTER_ASSIGNMENTS","[]")
+ try:
+  character_assignments=json.loads(raw_assignments)
+ except json.JSONDecodeError as exc:
+  raise SystemExit("VIDEO_CHARACTER_ASSIGNMENTS must be a valid JSON array.") from exc
+ allowed_characters={"naya","max","monsieur_frais","elias"}
+ if not isinstance(character_assignments,list) or len(character_assignments)!=len(segments):
+  if character_assignments:
+   raise SystemExit(f"Character cameo assignments must contain exactly {len(segments)} entries, one per scene.")
+  character_assignments=[None]*len(segments)
+ for scene_number,character_id in enumerate(character_assignments,1):
+  if character_id is not None and character_id not in allowed_characters:
+   raise SystemExit(f"Invalid visual cameo in scene {scene_number}: {character_id!r}. Student Hustler is already the fixed host.")
+  if character_id is not None:
+   folder={"naya":"naya","max":"max","monsieur_frais":"monsieur-frais","elias":"elias"}[character_id]
+   portrait=ROOT/"assets"/"characters"/folder/"portrait.jpg"
+   if not portrait.is_file():
+    raise SystemExit(f"Visual cameo portrait missing for {character_id}: {portrait}")
  # Generate one continuous Benjamin narration exactly like the approved 309 production.
  # Scene boundaries are cut from this master waveform; no sentence-level voice restarts.
  full_voice=work/"voice-continuous.wav"
@@ -1138,7 +1157,7 @@ def main():
   audio_cursor+=timeline_durations[i-1]
   if should_use_motion_scene(style,is_savings_topic,video_path):
    from motion_scene import render_motion_scene
-   render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script)
+   render_motion_scene(clip,wp,phrase,i,total,dur,kind,title+" "+hook+" "+script,character_id=character_assignments[i-1])
    clips.append(clip); cursor+=dur-transition
    continue
   # Explanatory scenes get a growing chart bar, animated by FFmpeg at render time.
