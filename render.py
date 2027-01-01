@@ -687,7 +687,7 @@ def ensure_curve_sequence(folder, seed=1):
 
 
 _VOXCPM_MODEL = None
-MAX_NATIVE_TAKES = 2
+MAX_NATIVE_TAKES = 4
 MAX_MODEL_GENERATIONS_PER_NATIVE_TAKE = 1
 
 def load_voxcpm_model():
@@ -762,7 +762,7 @@ def minimum_native_wpm_for_duration(word_count,max_total_seconds=MAX_RAW_NARRATI
 def native_min_tokens_for_pace(word_count):
  # Run 53024506139 measured 127.2 WPM at min_len=453 for 172 words.
  # The adaptive correction to target 142 WPM is 406 tokens; use that as the
- # first-take floor so the next run avoids an expensive known-bad first take.
+ # first-take floor so the run avoids an expensive known-bad first take.
  # VoxCPM2 min_len is native audio tokens, not a time-stretch.
  words=int(word_count)
  if words<=0:
@@ -779,7 +779,7 @@ def native_max_tokens_for_pace(word_count):
 
 def adaptive_native_min_tokens(base_min_len, measured_wpm, target_wpm=NATIVE_TARGET_WPM):
  # If the first native take misses cadence, adjust the stop floor proportionally
- # for the single permitted retry. Keep the adjustment bounded to avoid runaway
+ # for each bounded retry. Keep the adjustment bounded to avoid runaway
  # durations; the waveform WPM gate remains authoritative.
  base=int(base_min_len)
  try: rate=float(measured_wpm); target=float(target_wpm)
@@ -879,7 +879,7 @@ def synthesize(text,target,chunks=None):
  max_native_tokens=native_max_tokens_for_pace(total_words)
  print(f"VoxCPM2 native length budget: min={base_min_len}, hard max={max_native_tokens} tokens for {total_words} words; target {target_wpm:.1f} WPM; minimum accepted {minimum_wpm:.1f} WPM.",flush=True)
  # One valid native take is sufficient. The stop-head floor targets the cadence
- # before synthesis; one bounded adaptive retry is reserved for a measured miss.
+ # before synthesis; up to three bounded adaptive retries are reserved for measured misses.
  for attempt in range(1,MAX_NATIVE_TAKES+1):
   attempt_min_len=base_min_len if last_wpm is None else adaptive_native_min_tokens(base_min_len,last_wpm,target_wpm=target_wpm)
   if attempt_min_len > max_native_tokens:
