@@ -5,7 +5,7 @@ Clipo is the product layer for a French-first faceless-video studio. The root en
 - **Open the app**: root route (PWA-ready local-first alpha).
 - **Product architecture and nomenclature**: [docs/CLIPO_PRODUCT_ARCHITECTURE.md](docs/CLIPO_PRODUCT_ARCHITECTURE.md).
 - **Product requirements and commercial gates**: [docs/COMMERCIAL_PRODUCT_REQUIREMENTS.md](docs/COMMERCIAL_PRODUCT_REQUIREMENTS.md).
-- **Current feature parity audit**: [FACeless_PARITY_AUDIT.md](FACeless_PARITY_AUDIT.md).
+- **Current feature parity audit**: [FACELESS_PARITY_65_EXECUTION_PLAN.md](docs/FACELESS_PARITY_65_EXECUTION_PLAN.md).
 - **Product foundation pull request**: https://github.com/amaroufamadou-bot/clipo-renderer/pull/95
 
 ## Product status — M1 cloud foundation (branch under review)
