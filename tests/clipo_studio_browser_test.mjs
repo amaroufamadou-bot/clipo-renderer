@@ -51,17 +51,28 @@ try {
   await page.route("**/api/config", route => route.fulfill({
     status: 503, contentType: "application/json", body: JSON.stringify({ error: "Local E2E mode" })
   }));
-  await page.route("**/api/research", route => route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({ sources: [{
-      title: "Publication de démonstration INSEE", publisher: "INSEE",
-      url: "https://www.insee.fr/fr/statistiques/e2e",
-      excerpt: "Extrait de démonstration destiné à vérifier le flux de recherche, sans donnée statistique réelle. ".repeat(5),
-      status: "SOURCE_RETRIEVED_NOT_FACT_CHECKED"
-    }], errors: [], notice: "E2E stub" })
-  }));
+  await page.route("**/api/research", route => {
+    const headers = route.request().headers();
+    const body = JSON.parse(route.request().postData() || "{}");
+    assert.equal(headers.authorization, "Bearer test-session-token");
+    assert.equal(body.workspaceId, "11111111-1111-4111-8111-111111111111");
+    return route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ sources: [{
+        title: "Publication de démonstration INSEE", publisher: "INSEE",
+        url: "https://www.insee.fr/fr/statistiques/e2e",
+        excerpt: "Extrait de démonstration destiné à vérifier le flux de recherche, sans donnée statistique réelle. ".repeat(5),
+        status: "SOURCE_RETRIEVED_NOT_FACT_CHECKED"
+      }], errors: [], notice: "E2E stub" })
+    });
+  });
 
   await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    cloudUser = { id: "22222222-2222-4222-8222-222222222222", email: "e2e@clipo.test" };
+    cloudWorkspace = { id: "11111111-1111-4111-8111-111111111111", name: "E2E Studio" };
+    cloudClient = { auth: { getSession: async () => ({ data: { session: { access_token: "test-session-token" } }, error: null }) } };
+  });
   await page.evaluate(() => {
     const event = new Event("beforeinstallprompt", { cancelable: true });
     event.prompt = async () => {};
