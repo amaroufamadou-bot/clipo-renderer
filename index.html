@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101116"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="Clipo Studio — espace de création, montage et gestion de vidéos faceless.">
+<meta name="theme-color" content="#101116"><link rel="apple-touch-icon" href="/assets/clipo-icon-192.svg"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="Clipo Studio — espace de création, montage et gestion de vidéos faceless.">
 <title>Clipo Studio — Espace créateur</title>
 <style>
 :root{color-scheme:dark;--bg:#101116;--panel:#171920;--panel2:#1d2029;--line:#2b2e39;--muted:#969baa;--text:#f2f3f6;--accent:#b8f36b;--accent2:#d5ff9b;--red:#ff7777;--blue:#8daeff;--radius:16px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -33,7 +33,7 @@
  <div class="sidebottom"><div class="statusline"><i class="dot" id="connectionDot"></i> <span id="connectionState">Espace local actif</span></div><p class="footerhint" id="storageHint">Clipo Studio · espace de travail<br>Connexion cloud disponible après identification.</p></div>
 </aside>
 <main class="main">
- <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn ghost mobilemenu" id="menuBtn">☰</button><span class="crumb">Clipo <span style="color:#565b68">/</span> <b id="crumb">Vue d'ensemble</b></span></div><div class="topright"><span class="pill" id="cloudBadge"><i class="dot"></i> Mode local</span><button class="btn small" id="accountBtn">Se connecter</button><div class="avatar" id="accountAvatar">CL</div></div></header>
+ <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn ghost mobilemenu" id="menuBtn">☰</button><span class="crumb">Clipo <span style="color:#565b68">/</span> <b id="crumb">Vue d'ensemble</b></span></div><div class="topright"><span class="pill" id="cloudBadge"><i class="dot"></i> Mode local</span><button class="btn small" id="installAppBtn" type="button">Installer</button><button class="btn small" id="accountBtn">Se connecter</button><div class="avatar" id="accountAvatar">CL</div></div></header>
  <div class="content">
   <section class="page" id="page-overview">
    <div class="pagehead"><div><div class="eyebrow">TABLEAU DE BORD</div><h1>Ton espace de création.</h1><p>Prépare, organise et révise tes vidéos depuis un seul endroit.</p></div><button class="btn primary" data-go="create">＋ Nouvelle vidéo</button></div>
@@ -126,7 +126,7 @@
   </section>
   <section class="page hidden" id="page-settings">
    <div class="pagehead"><div><div class="eyebrow">CONFIGURATION</div><h1>Paramètres</h1><p>Préférences de l'espace et gestion des données.</p></div></div>
-   <div class="grid two"><div class="card"><h2 class="sectiontitle">Préférences du studio</h2><div class="formgrid"><div class="field"><label>Nom de l'espace</label><input id="workspaceName" value="Mon studio"></div><div class="field"><label>Langue par défaut</label><select><option>Français</option><option>English</option></select></div></div><button class="btn primary" id="saveSettings" style="margin-top:15px">Enregistrer</button></div><div class="card"><h2 class="sectiontitle">Données et confidentialité</h2><p class="muted smalltext">Les briefs, projets, calendrier et préférences sont conservés dans le stockage local de ce navigateur. Les médias sont enregistrés dans IndexedDB lorsqu'il est disponible.</p><div class="toolbar"><button class="btn" id="backupData">Exporter mes données</button><button class="btn" id="clearData" style="color:var(--red)">Effacer les données locales</button></div><div class="divider"></div><span class="tag warn">Pas encore un compte SaaS</span></div></div>
+   <div class="grid two"><div class="card"><h2 class="sectiontitle">Préférences du studio</h2><div class="formgrid"><div class="field"><label>Nom de l'espace</label><input id="workspaceName" value="Mon studio"></div><div class="field"><label>Langue par défaut</label><select><option>Français</option><option>English</option></select></div></div><button class="btn primary" id="saveSettings" style="margin-top:15px">Enregistrer</button></div><div class="card"><h2 class="sectiontitle">Installer Clipo</h2><p class="muted smalltext">Ajoute Clipo à ton écran d’accueil pour l’ouvrir comme une application, sans passer par un onglet classique. Les mises à jour se chargent automatiquement lorsque tu es en ligne.</p><div class="toolbar"><button class="btn primary" id="installAppSettingsBtn" type="button">Installer Clipo</button><span class="hint" id="pwaInstallStatus" role="status" aria-live="polite">Vérification des possibilités d’installation…</span></div></div><div class="card"><h2 class="sectiontitle">Données et confidentialité</h2><p class="muted smalltext">Les briefs, projets, calendrier et préférences sont conservés dans le stockage local de ce navigateur. Les médias sont enregistrés dans IndexedDB lorsqu'il est disponible.</p><div class="toolbar"><button class="btn" id="backupData">Exporter mes données</button><button class="btn" id="clearData" style="color:var(--red)">Effacer les données locales</button></div><div class="divider"></div><span class="tag warn">Pas encore un compte SaaS</span></div></div>
   </section>
  </div>
 </main>
@@ -163,6 +163,33 @@ function go(page){document.querySelectorAll(".page").forEach(x=>x.classList.add(
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 document.getElementById("menuBtn").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
+
+let deferredInstallPrompt=null;
+const installButtons=[document.getElementById("installAppBtn"),document.getElementById("installAppSettingsBtn")].filter(Boolean);
+const installStatus=document.getElementById("pwaInstallStatus");
+const isIosInstall=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+function setInstallStatus(message){if(installStatus)installStatus.textContent=message}
+function updateInstallAvailability(){
+ const installed=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ installButtons.forEach(button=>{button.hidden=installed});
+ if(installed){setInstallStatus("Clipo est installé sur cet appareil.");return}
+ setInstallStatus(isIosInstall?"Sur iPhone/iPad : ouvre le menu Partager puis « Sur l’écran d’accueil ».":deferredInstallPrompt?"Installation disponible sur cet appareil.":"Utilise le menu de ton navigateur puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».");
+}
+async function requestClipoInstall(){
+ if(window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true){setInstallStatus("Clipo est déjà installé.");return}
+ if(deferredInstallPrompt){
+  const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;
+  try{await promptEvent.prompt();const choice=await promptEvent.userChoice;setInstallStatus(choice?.outcome==="accepted"?"Installation acceptée. Clipo sera disponible depuis ton écran d’accueil.":"Installation non confirmée. Tu peux réessayer depuis le menu du navigateur.");}
+  catch(error){setInstallStatus("L’installation n’a pas pu démarrer. Utilise le menu du navigateur.");}
+  updateInstallAvailability();return;
+ }
+ setInstallStatus(isIosInstall?"Sur iPhone/iPad : touche Partager, puis « Sur l’écran d’accueil ».":"Ouvre le menu ⋮ de Chrome/Edge puis choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».");
+}
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredInstallPrompt=event;updateInstallAvailability()});
+window.addEventListener("appinstalled",()=>{deferredInstallPrompt=null;updateInstallAvailability();setInstallStatus("Clipo a été installé avec succès.")});
+installButtons.forEach(button=>button.addEventListener("click",requestClipoInstall));
+updateInstallAvailability();
+
 const formatControl=document.getElementById("format"),durationControl=document.getElementById("duration");function syncDurationOptions(){const allowed=formatControl.value==="long"?["180","300","600"]:["30","45","60"];[...durationControl.options].forEach(option=>{option.hidden=!allowed.includes(option.value)});if(!allowed.includes(durationControl.value))durationControl.value=allowed[0]}formatControl.addEventListener("change",syncDurationOptions);syncDurationOptions();
 function renderBriefProjectOptions(){const select=document.getElementById("briefProject");if(!select)return;const previous=select.value;select.innerHTML='<option value="">Choisir un projet…</option>'+state.projects.filter(p=>p.status!=="ARCHIVED").map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");if(state.projects.some(p=>p.id===previous&&p.status!=="ARCHIVED"))select.value=previous;else if(state.projects.length)select.value=state.projects[0].id}
 document.getElementById("briefProject").addEventListener("focus",renderBriefProjectOptions);
