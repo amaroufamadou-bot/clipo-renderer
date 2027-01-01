@@ -97,7 +97,7 @@ function response() {
             'id="reviewedClaims"', 'id="generateScript"',
             'fetch("/api/research"', "parseReviewedClaims", "scriptDraft",
             'constraints_text:JSON.stringify', 'workspaceId:cloudWorkspace.id',
-            'Authorization:"Bearer "+accessToken',
+            '"Authorization":"Bearer "+accessToken',
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html)
