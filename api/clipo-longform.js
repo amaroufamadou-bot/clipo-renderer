@@ -38,6 +38,8 @@ module.exports = async function handler(req, res) {
   const { workspaceId, projectId, title, script } = body;
   const voiceDirection = body.voiceDirection || "documentary";
   const visualStyle = body.visualStyle || "editorial";
+  const brandName = typeof body.brandName === "string" ? body.brandName.trim() : "CLIPO";
+  if (!brandName || brandName.length > 48 || /[\\r\\n\\0]/.test(brandName)) return send(res, 400, { error: "Le nom de marque doit contenir 1 à 48 caractères sur une seule ligne." });
   if (!["documentary", "pedagogical", "dynamic", "neutral"].includes(voiceDirection)) return send(res, 400, { error: "Style de narration non autorisé." });
   if (!["editorial", "illustration", "archive", "storytelling", "minimal"].includes(visualStyle)) return send(res, 400, { error: "Direction visuelle non autorisée." });
   if (typeof workspaceId !== "string" || !/^[0-9a-f-]{36}$/i.test(workspaceId) ||
@@ -82,7 +84,7 @@ module.exports = async function handler(req, res) {
       headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + githubToken, "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
       body: JSON.stringify({ ref: BRANCH, inputs: {
         title: title.trim(), script_text: script, script_path: "",
-        voice_direction: voiceDirection, visual_style: visualStyle,
+        voice_direction: voiceDirection, visual_style: visualStyle, brand_name: brandName,
         clipo_job_id: jobId, storage_base_url: base,
         storage_path: artifactPath, storage_token: uploadGrant.token
       } })
