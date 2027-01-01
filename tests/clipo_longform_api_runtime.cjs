@@ -43,7 +43,7 @@ function response() {
       dispatchBody.inputs.clipo_job_id !== valid.body.jobId ||
       dispatchBody.inputs.storage_token !== "scoped-longform-upload-token" ||
       !dispatchBody.inputs.storage_path.includes("/" + valid.body.jobId + "/clipo-video.mp4") ||
-      dispatchBody.inputs.title !== "Budget et trésorerie" || dispatchBody.inputs.brand_name !== "Wealth Factory" ||
+      dispatchBody.inputs.title !== "Budget et trésorerie" || dispatchBody.inputs.brand_name !== "Wealth Factory" || dispatchBody.inputs.workspace_id !== workspaceId ||
       dispatchBody.inputs.script_text !== script || dispatchBody.inputs.script_path !== "" || dispatchBody.inputs.voice_direction !== "dynamic" || dispatchBody.inputs.visual_style !== "archive") throw new Error("Long-form dispatch payload is incorrect.");
   if (JSON.stringify(dispatchBody).includes("ghs_server_only_test")) throw new Error("GitHub token leaked into dispatch input.");
 
