@@ -1,10 +1,12 @@
-# Clipo — plan d'exécution vers 65 % de parité Faceless
+# Clipo — plan d'exécution au-delà de 68 % de couverture Faceless
 
 Date de référence : 2 janvier 2027  
 Branche : `clipo-saas-shell`  
-Objectif : atteindre au moins 65/100 sur une grille de capacités vérifiées, sans compter les maquettes, les fonctions documentées mais non déployées, ni les workflows qui n'ont pas livré un MP4 contrôlé.
+Objectif : consolider au moins 68/100 puis dépasser ce niveau sur une grille de capacités vérifiées, sans compter les maquettes, les fonctions documentées mais non déployées, ni les workflows qui n'ont pas livré un MP4 contrôlé.
 
 ## Point de départ et règle de mesure
+
+Le propriétaire du produit indique que Clipo a atteint 68/100 au dernier comparatif. Ce niveau devient la baseline de pilotage et le minimum à préserver. Il reste à rattacher chaque point à une preuve reproductible sur Preview avant de le qualifier de score certifié ; aucune fonctionnalité ne sera créditée uniquement parce qu'elle est annoncée.
 
 L'architecture Clipo conserve une ancienne estimation de portefeuille de 57/100. Ce chiffre n'est pas une certification du SaaS et ne doit pas être repris comme score actuel sans réaudit de chaque capacité sur l'application déployée. Le seuil 65/100 est une cible de couverture fonctionnelle, pas une affirmation de qualité équivalente.
 
@@ -49,7 +51,7 @@ Les fonctionnalités annoncées par Faceless sont prises comme référence de p�
 | Distribution | Checklist de validation et préparation de packages | OAuth et publication native non activés |
 | Comptes | Authentification et workspace cloud de base | Invitations, rôles UI et gestion multi-workspace non terminés |
 
-## Chantiers pour franchir le seuil 65
+## Chantiers pour dépasser durablement le seuil 68
 
 ### P0 — Éditeur de production réellement utilisable
 - Timeline visuelle avec pistes séparées : vidéo/scènes, voix, musique et sous-titres.
@@ -95,7 +97,7 @@ Options sûres :
 
 La voie 1 exige tout de même un secret initial confié par le propriétaire du dépôt. Aucune architecture sérieuse ne peut créer un droit GitHub privilégié à partir de la seule clé publique Supabase.
 
-## Définition du seuil 65/100
+## Définition du seuil de référence 68/100 et de progression
 
 Le score est calculé avec cette grille fixe (100 points) :
 
@@ -114,7 +116,19 @@ Le score est calculé avec cette grille fixe (100 points) :
 
 Chaque sous-capacité reçoit un niveau : 0 = absente ; 0,25 = prototype local ; 0,5 = fonctionnelle mais limitée ; 0,75 = persistée et testée ; 1 = vérifiée de bout en bout sur Preview. Les poids sont répartis à parts égales entre les sous-capacités définies dans chaque domaine lors de l'audit. Les fonctions annoncées mais non livrées ne reçoivent aucun point.
 
-Les éléments non implémentés ou non vérifiés valent zéro dans leur sous-capacité. Une capacité partielle reçoit uniquement le crédit correspondant à ses critères passés. La cible 65 n'est déclarée atteinte qu'après audit sur Preview avec preuves et tests. Le rendu cloud ne sera pas crédité tant qu'un MP4 réel n'aura pas été téléchargé et contrôlé (décodage complet, image, audio, durée, dimensions, codec et empreinte). Le score historique 57/100 n'est pas automatiquement transposable à cette grille : il faut d'abord reconstituer son détail.
+Les éléments non implémentés ou non vérifiés valent zéro dans leur sous-capacité. Une capacité partielle reçoit uniquement le crédit correspondant à ses critères passés. Le niveau 68 est conservé comme baseline déclarée ; toute hausse officielle est confirmée après audit sur Preview avec preuves et tests. Le rendu cloud ne sera pas crédité tant qu'un MP4 réel n'aura pas été téléchargé et contrôlé (décodage complet, image, audio, durée, dimensions, codec et empreinte). Le score historique 57/100 n'est pas automatiquement transposable à cette grille : il faut d'abord reconstituer son détail.
+
+
+## Refonte produit globale — chantier UI/UX actif
+
+La refonte visuelle de Clipo Studio est engagée dans `index.html` sans remplacer les workflows métier existants :
+- nouvelle direction artistique sombre, sobre et premium, avec contraste renforcé et accent sauge ;
+- navigation latérale, barre supérieure, cartes, formulaires, tableaux et composants d'état harmonisés ;
+- nouveau hero de tableau de bord présentant le flux brief → storyboard → export contrôlé ;
+- mise en page adaptative desktop/mobile, réduction des animations selon la préférence système ;
+- conservation des identifiants DOM et des gestionnaires existants pour ne pas casser l'authentification, les projets, le studio, les médias et les exports.
+
+**Acceptation UI :** tests unitaires de structure, test Chromium desktop/mobile, absence de débordement horizontal sur mobile, vérification des actions principales, et Preview Vercel sur le commit exact. Cette refonte ne donne aucun point de parité fonctionnelle à elle seule : elle améliore l'expérience produit et la qualité d'usage, pas les capacités de génération concurrentielles.
 
 ## Ordre d'exécution retenu
 
