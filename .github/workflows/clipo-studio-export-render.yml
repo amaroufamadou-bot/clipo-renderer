@@ -1,5 +1,5 @@
 name: Clipo Studio export to MP4
-run-name: Clipo Studio short ${{ inputs.clipo_job_id || github.run_number }}
+run-name: Clipo Studio short ${{ inputs.workspace_id || 'smoke' }} ${{ inputs.clipo_job_id || github.run_number }}
 
 on:
   push:
@@ -30,6 +30,11 @@ on:
         type: string
       clipo_job_id:
         description: "Clipo job correlation ID"
+        required: false
+        default: ""
+        type: string
+      workspace_id:
+        description: "Owning workspace ID for concurrency and artifact scoping"
         required: false
         default: ""
         type: string
@@ -195,6 +200,7 @@ jobs:
           STORAGE_PATH: ${{ inputs.storage_path }}
           STORAGE_TOKEN: ${{ inputs.storage_token }}
           CLIPO_JOB_ID: ${{ inputs.clipo_job_id }}
+          WORKSPACE_ID: ${{ inputs.workspace_id }}
         run: |
           echo "::add-mask::$STORAGE_TOKEN"
           python - <<'PY'
@@ -205,6 +211,7 @@ jobs:
           path = os.environ.get("STORAGE_PATH", "")
           token = os.environ.get("STORAGE_TOKEN", "")
           job_id = os.environ.get("CLIPO_JOB_ID", "")
+          workspace_id = os.environ.get("WORKSPACE_ID", "")
           parsed = urlsplit(base)
           if parsed.scheme != "https" or not parsed.hostname or not (parsed.hostname.endswith(".lovable.cloud") or parsed.hostname.endswith(".supabase.co")):
               raise SystemExit("Rejected untrusted private storage endpoint.")
