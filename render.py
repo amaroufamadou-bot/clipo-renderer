@@ -1252,7 +1252,7 @@ def main():
   generated_wpm=source_words*60.0/max(final_duration,0.001)
   minimum_wpm=minimum_native_wpm_for_duration(source_words)
   if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=138):
-   raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected {minimum_wpm:.1f}–150.")
+   raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected {minimum_wpm:.1f}–138.")
  scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,durations,min_wpm=65,max_wpm=186)
  if not scene_pace_ok: raise RuntimeError("Pre-render scene pace gate blocked visual rendering: "+scene_pace_detail)
  print(("Multivoice" if multi_voice else "Continuous Benjamin")+" narration: "+scene_pace_detail,flush=True)
