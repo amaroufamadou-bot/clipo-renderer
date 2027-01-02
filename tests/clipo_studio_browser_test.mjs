@@ -234,7 +234,7 @@ try {
   assert.equal(await page.locator('[data-cue-text="0"]').inputValue(), "Bonjour Clipo");
   await page.locator('[data-cue-text="0"]').fill("Bonjour Clipo modifié");
   await page.locator('[data-cue-start="0"]').fill("500");
-  const editedSrt = "1\\n00:00:00,500 --> 00:00:01,000\\nBonjour Clipo modifié\\n";
+  const editedSrt = "1\n00:00:00,500 --> 00:00:01,000\nBonjour Clipo modifié\n";
   await page.waitForFunction(expected => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles === expected, editedSrt);
   await page.locator("#addSubtitleCue").click();
   assert.equal(await page.locator("[data-cue-text]").count(), 2);
@@ -267,7 +267,7 @@ try {
   assert.equal(await readFile(file, "utf8"), editedSrt);
 
   await page.locator("#srtInput").setInputFiles({
-    name: "clipo-test.vtt", mimeType: "text/vtt", buffer: Buffer.from("WEBVTT\\n\\n00:01.000 --> 00:02.500\\nFormat WebVTT court\\n")
+    name: "clipo-test.vtt", mimeType: "text/vtt", buffer: Buffer.from("WEBVTT\n\n00:01.000 --> 00:02.500\nFormat WebVTT court\n")
   });
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles.includes("00:00:01,000 --> 00:00:02,500"));
   assert.equal(await page.locator('[data-cue-text="0"]').inputValue(), "Format WebVTT court");
