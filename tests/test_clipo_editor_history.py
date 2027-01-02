@@ -99,7 +99,7 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
     def test_timeline_discloses_features_that_are_not_yet_editable(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn("minutage SRT non encore éditable ici", source)
-        self.assertIn("découpe, déplacement libre", source)
+        self.assertIn("La découpe, le déplacement libre et le minutage audio/SRT restent à développer.", source)
 
     def test_timeline_supports_drag_and_drop_reordering_with_history(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
