@@ -152,3 +152,10 @@ Le Studio accepte désormais l'import SRT et WebVTT, valide les timecodes et con
 - export SRT et inclusion du SRT édité dans le brief de rendu.
 
 **Limites explicites :** l'éditeur n'offre pas encore de synchronisation de lecture avec une prévisualisation vidéo, de déplacement visuel des cues sur une règle temporelle, ni de contrôle de chevauchement entre cues. Ces éléments restent nécessaires avant d'attribuer le niveau end-to-end au sous-système sous-titres.
+
+
+### Mise à jour — visualisation des cues dans la timeline
+
+La piste SOUS-TITRES affiche maintenant chaque cue à sa position temporelle, calculée depuis ses timecodes de début et de fin par rapport à la durée estimée de la vidéo. La visualisation est rafraîchie après import, modification, ajout ou suppression d'un cue.
+
+Cette livraison améliore la représentation temporelle mais ne fournit toujours pas le déplacement des cues à la souris, la lecture synchronisée, ni le contrôle des chevauchements. Elle ne constitue pas un éditeur vidéo multipiste complet.
