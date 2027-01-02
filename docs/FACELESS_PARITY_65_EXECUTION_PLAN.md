@@ -141,3 +141,14 @@ La refonte visuelle de Clipo Studio est engagée dans `index.html` sans remplace
 6. Distribution : OAuth et publication après approbation explicite.
 
 Ne pas fusionner dans la branche de production tant que les tests, les contrôles RLS, le parcours d'inscription et un rendu MP4 réel ne sont pas validés.
+
+
+## Édition des sous-titres temporisés — première livraison
+
+Le Studio accepte désormais l'import SRT et WebVTT, valide les timecodes et convertit les cues acceptés en SRT normalisé. Les cues sont éditables individuellement :
+- modification du début et de la fin en millisecondes ;
+- édition du texte, ajout et suppression d'un cue ;
+- rejet des cues dont le timecode est invalide ou dont la fin ne suit pas le début ;
+- export SRT et inclusion du SRT édité dans le brief de rendu.
+
+**Limites explicites :** l'éditeur n'offre pas encore de synchronisation de lecture avec une prévisualisation vidéo, de déplacement visuel des cues sur une règle temporelle, ni de contrôle de chevauchement entre cues. Ces éléments restent nécessaires avant d'attribuer le niveau end-to-end au sous-système sous-titres.
