@@ -165,6 +165,9 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         self.assertIn("WEBVTT", source)
         self.assertIn("function parseSubtitleTime(value)", source)
         self.assertIn('class="timeline-subtitle-cue"', source)
+        self.assertIn('draggable="true" role="button" tabindex="0" data-cue-index=', source)
+        self.assertIn('e.target.closest("[data-subtitle-track]")', source)
+        self.assertIn("timelineCueDragIndex", source)
         self.assertIn("function refreshTimelinePreview()", source)
 
 
