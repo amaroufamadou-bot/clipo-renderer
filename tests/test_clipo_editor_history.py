@@ -163,6 +163,8 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         self.assertIn('e.target.id==="addSubtitleCue"', source)
         self.assertIn("WEBVTT", source)
         self.assertIn("function parseSubtitleTime(value)", source)
+        self.assertIn('class="timeline-subtitle-cue"', source)
+        self.assertIn("function refreshTimelinePreview()", source)
 
 
 
