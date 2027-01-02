@@ -109,6 +109,20 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         self.assertIn('addEventListener("drop"', source)
         self.assertIn('commitEditorChange(v);const moved=v.scenes.splice(from,1)[0];v.scenes.splice(to,0,moved);renderStudio()', source)
 
+    def test_timeline_has_interactive_playhead_and_active_scene_feedback(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        for marker in (
+            'id="timelinePlayhead"',
+            'id="timelinePlayheadLabel"',
+            "timelinePlayheadByVideo",
+            'e.target.id!=="timelinePlayhead"',
+            'Scène "+(active+1)+"/"+durations.length',
+            "node.style.outline=Number(node.dataset.timelineScene)===active",
+            "ne constitue pas encore une prévisualisation vidéo synchronisée",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
+
 
 if __name__ == "__main__":
     unittest.main()
