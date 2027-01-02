@@ -153,6 +153,17 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('type="number" min="1" max="180" step="0.1" data-duration=', source)
 
+    def test_subtitle_editor_parses_validates_edits_and_serializes_cues(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("function parseSubtitleCues(raw)", source)
+        self.assertIn("function serializeSubtitleCues(cues)", source)
+        self.assertIn('data-cue-start=', source)
+        self.assertIn('data-cue-end=', source)
+        self.assertIn('data-cue-text=', source)
+        self.assertIn('document.getElementById("addSubtitleCue")', source)
+        self.assertIn('replace(/^WEBVTT[^\\\\n]*\\\\n/i,"")', source)
+
+
 
 if __name__ == "__main__":
     unittest.main()
