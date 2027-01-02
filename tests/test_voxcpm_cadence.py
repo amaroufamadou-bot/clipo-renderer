@@ -16,7 +16,7 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
     def test_long_narration_minimum_pace_respects_110_second_budget(self):
         required = minimum_native_wpm_for_duration(172)
         self.assertEqual(required, 100.0)
-        self.assertGreater(172 * 60 / (110.0 - 1.5), 100.0)
+        self.assertLess(172 * 60 / (110.0 - 1.5), 100.0)
 
     def test_short_narration_allows_natural_slow_delivery_within_duration_budget(self):
         self.assertEqual(minimum_native_wpm_for_duration(100), 100.0)
