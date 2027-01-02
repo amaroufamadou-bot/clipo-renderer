@@ -232,12 +232,14 @@ try {
   });
   await page.waitForFunction(() => document.getElementById("subtitleStatus").textContent.includes("sous-titres validés"));
   assert.equal(await page.locator('[data-cue-text="0"]').inputValue(), "Bonjour Clipo");
+  assert.equal(await page.locator(".timeline-subtitle-cue").count(), 1);
   await page.locator('[data-cue-text="0"]').fill("Bonjour Clipo modifié");
   await page.locator('[data-cue-start="0"]').fill("500");
   await page.locator('[data-cue-start="0"]').dispatchEvent("change");
   const editedSrt = "1\n00:00:00,500 --> 00:00:01,000\nBonjour Clipo modifié\n";
   await page.waitForFunction(expected => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles === expected, editedSrt);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles), editedSrt);
+  assert.match(await page.locator(".timeline-subtitle-cue").getAttribute("title"), /00:00:00,500/);
   await page.locator("#addSubtitleCue").click();
   assert.equal(await page.locator("[data-cue-text]").count(), 2);
   await page.locator('[data-cue-delete="1"]').click();
