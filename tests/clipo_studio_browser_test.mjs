@@ -171,6 +171,18 @@ try {
   assert.equal(scene.visualPrompt, "Plan rapproché sur un carnet de budget, mouvement lent de caméra.");
   assert.equal(scene.transition, "fade");
 
+  const beforeSplitCount = await page.locator("[data-scene]").count();
+  await page.locator("#timelinePlayhead").fill("2.5");
+  await page.locator('[data-split="0"]').click();
+  assert.equal(await page.locator("[data-scene]").count(), beforeSplitCount + 1);
+  const splitState = await page.evaluate(() => JSON.parse(localStorage.getItem("clipo.studio.v1")));
+  assert.equal(splitState.videos[0].scenes[0].duration, 2.5);
+  assert.equal(splitState.videos[0].scenes[1].duration, 6.5);
+  assert.ok(splitState.videos[0].scenes[0].text.length > 0);
+  assert.ok(splitState.videos[0].scenes[1].text.length > 0);
+  await page.locator("#undoScenes").click();
+  assert.equal(await page.locator("[data-scene]").count(), beforeSplitCount);
+
   await page.locator("#addScene").click();
   assert.equal(await page.locator("[data-scene]").count(), 5);
   await page.locator('[data-duplicate="0"]').click();
