@@ -234,7 +234,6 @@ try {
   assert.equal(await page.locator('[data-cue-text="0"]').inputValue(), "Bonjour Clipo");
   await page.locator('[data-cue-text="0"]').fill("Bonjour Clipo modifié");
   await page.locator('[data-cue-start="0"]').fill("500");
-  await page.locator('[data-cue-start="0"]').dispatchEvent("change");
   const editedSrt = "1\n00:00:00,500 --> 00:00:01,000\nBonjour Clipo modifié\n";
   await page.waitForFunction(() => document.getElementById("subtitleStatus").textContent.includes("modifications enregistrées"));
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles), editedSrt);
