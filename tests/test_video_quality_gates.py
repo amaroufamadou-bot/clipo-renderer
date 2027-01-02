@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.verify_video import accepted_license_label, brightness_gate, determine_status, pale_palette_gate, scene_narration_pace_gate, score_visual_relevance
+from scripts.verify_video import accepted_license_label, brightness_gate, determine_status, pale_palette_gate, scene_narration_pace_gate, global_narration_pace_gate, score_visual_relevance
 
 
 class PostRenderQualityGateTests(unittest.TestCase):
@@ -302,6 +302,36 @@ class PostRenderQualityGateTests(unittest.TestCase):
             self.assertIn("repeated layouts", detail)
 
 
+
+    def test_global_narration_pace_accepts_natural_105_wpm_delivery(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import wave
+        with TemporaryDirectory() as folder:
+            voice = Path(folder) / "voice.wav"
+            with wave.open(str(voice), "wb") as audio:
+                audio.setnchannels(1)
+                audio.setsampwidth(2)
+                audio.setframerate(1000)
+                audio.writeframes(b"\\0\\0" * 56080)
+            manifest = [{"narration": " ".join(["budget"] * 95)}]
+            ok, detail = global_narration_pace_gate(manifest, voice, final_hold_seconds=2.0, section_pause_seconds=0.0)
+            self.assertTrue(ok, detail)
+
+    def test_global_narration_pace_rejects_delivery_below_100_wpm(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import wave
+        with TemporaryDirectory() as folder:
+            voice = Path(folder) / "voice.wav"
+            with wave.open(str(voice), "wb") as audio:
+                audio.setnchannels(1)
+                audio.setsampwidth(2)
+                audio.setframerate(1000)
+                audio.writeframes(b"\\0\\0" * 60000)
+            manifest = [{"narration": " ".join(["budget"] * 95)}]
+            ok, detail = global_narration_pace_gate(manifest, voice, final_hold_seconds=2.0, section_pause_seconds=0.0)
+            self.assertFalse(ok, detail)
 
 if __name__ == "__main__":
     unittest.main()
