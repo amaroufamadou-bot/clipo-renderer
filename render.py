@@ -360,8 +360,10 @@ def make_explainer_card(path,text,index,total,title,kind):
  d.text((62,54),"WEALTH FACTORY",font=font(25,True),fill=cream)
  d.text((760,60),f"{index:02d} / {total:02d}",font=font(22,True),fill=orange)
  # The exact episode title is always displayed at the top, never the source title.
- title_font=font(34,True); title_lines=fit_lines(d,title.upper(),title_font,930)
- for title_line,title_y in zip(title_lines[:2],(158,202)):
+ title_font=font(48,True); title_lines=fit_lines(d,title.upper(),title_font,930)
+ if len(title_lines)>2:
+  title_font=font(42,True); title_lines=fit_lines(d,title.upper(),title_font,930)
+ for title_line,title_y in zip(title_lines[:2],(145,205)):
   d.text((62,title_y),title_line,font=title_font,fill=orange,stroke_width=0)
  d.rounded_rectangle((62,112,1018,124),radius=6,fill=(255,255,255,35))
  d.rounded_rectangle((62,112,62+int(956*index/max(total,1)),124),radius=6,fill=orange)
@@ -874,7 +876,7 @@ def synthesize(text,target,chunks=None):
           "articulate every syllable clearly, steady conversational rhythm around 128 to 132 words per minute, "
           "never rush any phrase, keep the same natural pace throughout, stable pitch and restrained intonation, "
           "no sudden accelerations, no exaggerated slow motion, no theatrical emphasis, no announcer style.) ")
- base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20261230"))
+ base_seed=int(os.environ.get("CLIPO_VOICE_SEED","20270102"))
  sample_rate=int(model.tts_model.sample_rate)
  best=None; best_rate=None; attempts=[]
  base_min_len=native_min_tokens_for_pace(total_words)
