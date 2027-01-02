@@ -230,7 +230,16 @@ try {
   await page.locator("#srtInput").setInputFiles({
     name: "clipo-test.srt", mimeType: "text/plain", buffer: Buffer.from(srt)
   });
-  await page.waitForFunction(() => document.getElementById("subtitleStatus").textContent.includes("blocs détectés"));
+  await page.waitForFunction(() => document.getElementById("subtitleStatus").textContent.includes("sous-titres validés"));
+  assert.equal(await page.locator('[data-cue-text="0"]').inputValue(), "Bonjour Clipo");
+  await page.locator('[data-cue-text="0"]').fill("Bonjour Clipo modifié");
+  await page.locator('[data-cue-start="0"]').fill("500");
+  const editedSrt = "1\\n00:00:00,500 --> 00:00:01,000\\nBonjour Clipo modifié\\n";
+  await page.waitForFunction(expected => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles === expected, editedSrt);
+  await page.locator("#addSubtitleCue").click();
+  assert.equal(await page.locator("[data-cue-text]").count(), 2);
+  await page.locator('[data-cue-delete="1"]').click();
+  assert.equal(await page.locator("[data-cue-text]").count(), 1);
   const downloads = [];
   page.on("download", item => downloads.push(item));
   await page.locator("#exportProject").click();
@@ -247,7 +256,7 @@ try {
   assert.equal(exportedBrief.audioMix.musicAssetId, audioId);
   assert.equal(exportedBrief.audioMix.musicGain, 22);
   assert.equal(exportedBrief.musicAsset.name, "clipo-test-music.wav");
-  assert.equal(exportedBrief.subtitles, srt);
+  assert.equal(exportedBrief.subtitles, editedSrt);
   assert.equal(exportedBrief.scenes[0].visualPrompt, "Plan rapproché sur un carnet de budget, mouvement lent de caméra.");
   assert.equal(musicDownload.suggestedFilename(), "clipo-test-music.wav");
 
@@ -255,9 +264,15 @@ try {
   await page.locator("#exportSrt").click();
   const download = await downloadPromise;
   const file = await download.path();
-  assert.equal(await readFile(file, "utf8"), srt);
+  assert.equal(await readFile(file, "utf8"), editedSrt);
 
-  console.log("CLIPO_BROWSER_E2E_OK: source research UI, 3 hook variants, brief save, scene edit/duplicate/delete, music preview/gain persistence and full brief+audio export, SRT import/export");
+  await page.locator("#srtInput").setInputFiles({
+    name: "clipo-test.vtt", mimeType: "text/vtt", buffer: Buffer.from("WEBVTT\\n\\n00:01.000 --> 00:02.500\\nFormat WebVTT court\\n")
+  });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles.includes("00:00:01,000 --> 00:00:02,500"));
+  assert.equal(await page.locator('[data-cue-text="0"]').inputValue(), "Format WebVTT court");
+
+  console.log("CLIPO_BROWSER_E2E_OK: source research UI, 3 hook variants, brief save, scene edit/duplicate/delete, music preview/gain persistence, timed subtitle cue editing/add/delete, SRT/VTT import and SRT export"); source research UI, 3 hook variants, brief save, scene edit/duplicate/delete, music preview/gain persistence and full brief+audio export, SRT import/export");
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
