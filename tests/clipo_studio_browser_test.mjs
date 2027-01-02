@@ -243,6 +243,20 @@ try {
   await page.locator(".timeline-subtitle-cue").click();
   assert.equal(await page.locator("#timelinePlayhead").inputValue(), "0.5");
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.cueStart), "0");
+  await page.evaluate(() => {
+    const cue = document.querySelector(".timeline-subtitle-cue");
+    const track = document.querySelector("[data-subtitle-track]");
+    const transfer = new DataTransfer();
+    cue.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: transfer }));
+    const rect = track.getBoundingClientRect();
+    const x = rect.left + rect.width * 0.4;
+    track.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: x }));
+    track.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: x }));
+  });
+  await page.waitForFunction(() => /00:00:0[23],/.test(JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles));
+  assert.match(await page.locator(".timeline-subtitle-cue").getAttribute("title"), /00:00:0[23],/);
+  assert.equal(await page.locator('[data-cue-start="0"]').inputValue(), String(Math.round((await page.locator("#timelinePlayhead").getAttribute("max")) * 400)));
+
   await page.locator("#addSubtitleCue").click();
   assert.equal(await page.locator("[data-cue-text]").count(), 2);
   await page.locator('[data-cue-delete="1"]').click();
