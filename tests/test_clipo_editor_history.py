@@ -124,5 +124,11 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
                 self.assertIn(marker, source)
 
 
+    def test_scene_duration_changes_update_timeline_and_persist_with_undo_history(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('addEventListener("change",e=>{const field=e.target.closest("[data-duration]")', source)
+        self.assertIn("commitEditorChange(v);v.scenes[index].duration=duration;field.value=duration;save();renderStudio()", source)
+
+
 if __name__ == "__main__":
     unittest.main()
