@@ -135,6 +135,7 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         self.assertIn("data-split=\"'+i+'\"", source)
         self.assertIn("function timelineSceneRange(v,index)", source)
         self.assertIn("function timelineSceneCanSplit(v,index)", source)
+        self.assertIn('node.disabled=!timelineSceneCanSplit(v,Number(node.dataset.split))', source)
         self.assertIn("v.scenes.splice(index,1,{...original,text:words.slice(0,firstCount).join", source)
         self.assertIn("transition:\"cut\"", source)
 
