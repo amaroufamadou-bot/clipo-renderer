@@ -172,7 +172,7 @@ try {
   assert.equal(scene.transition, "fade");
 
   const beforeSplitCount = await page.locator("[data-scene]").count();
-  await page.locator("#timelinePlayhead").fill("2.5");
+  await page.locator("#timelinePlayhead").evaluate(el => { el.value = "2.5"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator('[data-split="0"]').click();
   assert.equal(await page.locator("[data-scene]").count(), beforeSplitCount + 1);
   const splitState = await page.evaluate(() => JSON.parse(localStorage.getItem("clipo.studio.v1")));
