@@ -244,13 +244,11 @@ try {
   await page.locator(".timeline-subtitle-cue").click();
   assert.equal(await page.locator("#timelinePlayhead").inputValue(), "0.5");
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.cueStart), "0");
-  const cueBox = await page.locator(".timeline-subtitle-cue").boundingBox();
   const trackBox = await page.locator("[data-subtitle-track]").boundingBox();
-  assert.ok(cueBox && trackBox, "Subtitle cue and track must be visible for drag-and-drop");
-  await page.mouse.move(cueBox.x + cueBox.width / 2, cueBox.y + cueBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(trackBox.x + trackBox.width * 0.4, trackBox.y + trackBox.height / 2, { steps: 8 });
-  await page.mouse.up();
+  assert.ok(trackBox && trackBox.width > 100, "Subtitle track must be visible for drag-and-drop");
+  await page.locator(".timeline-subtitle-cue").dragTo(page.locator("[data-subtitle-track]"), {
+    targetPosition: { x: Math.round(trackBox.width * 0.4), y: Math.round(trackBox.height / 2) },
+  });
   const expectedMovedStart = String(Math.round(Number(await page.locator("#timelinePlayhead").getAttribute("max")) * 400));
   await page.waitForFunction(expected => document.querySelector('[data-cue-start="0"]')?.value === expected, expectedMovedStart);
   assert.equal(await page.locator('[data-cue-start="0"]').inputValue(), expectedMovedStart);
