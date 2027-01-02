@@ -140,5 +140,13 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         self.assertIn("transition:\"cut\"", source)
 
 
+    def test_duration_autosave_preserves_unsaved_scene_text_visuals_and_transitions(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        marker = 'commitEditorChange(v);document.querySelectorAll("[data-scene]").forEach(node=>v.scenes[Number(node.dataset.scene)].text=node.value);'
+        self.assertIn(marker, source)
+        self.assertIn('document.querySelectorAll("[data-visual]").forEach(node=>v.scenes[Number(node.dataset.visual)].visualPrompt=node.value.trim())', source)
+        self.assertIn('document.querySelectorAll("[data-transition]").forEach(node=>v.scenes[Number(node.dataset.transition)].transition=node.value)', source)
+
+
 if __name__ == "__main__":
     unittest.main()
