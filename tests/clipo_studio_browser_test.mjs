@@ -235,8 +235,7 @@ try {
   assert.equal(await page.locator(".timeline-subtitle-cue").count(), 1);
   assert.ok(await page.locator("[data-subtitle-track]").evaluate(el => el.getBoundingClientRect().width > 100));
   await page.locator('[data-cue-text="0"]').fill("Bonjour Clipo modifié");
-  await page.locator('[data-cue-start="0"]').fill("500");
-  await page.locator('[data-cue-start="0"]').dispatchEvent("change");
+  await page.locator('[data-cue-start="0"]').evaluate(el => { el.value = "500"; el.dispatchEvent(new Event("change", { bubbles: true })); });
   const editedSrt = "1\n00:00:00,500 --> 00:00:01,000\nBonjour Clipo modifié\n";
   await page.waitForFunction(expected => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles === expected, editedSrt);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles), editedSrt);
