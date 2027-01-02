@@ -241,6 +241,9 @@ try {
   await page.waitForFunction(expected => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles === expected, editedSrt);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles), editedSrt);
   assert.match(await page.locator(".timeline-subtitle-cue").getAttribute("title"), /00:00:00,500/);
+  await page.locator(".timeline-subtitle-cue").click();
+  assert.equal(await page.locator("#timelinePlayhead").inputValue(), "0.5");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.cueStart), "0");
   await page.locator("#addSubtitleCue").click();
   assert.equal(await page.locator("[data-cue-text]").count(), 2);
   await page.locator('[data-cue-delete="1"]').click();
