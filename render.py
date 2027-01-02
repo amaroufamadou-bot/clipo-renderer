@@ -763,7 +763,7 @@ def minimum_native_wpm_for_duration(word_count,max_total_seconds=MAX_RAW_NARRATI
  available=total-hold
  if words<=0 or not math.isfinite(total) or not math.isfinite(hold) or total<=0 or hold<0 or available<=0:
   raise ValueError("Narration duration budget is invalid.")
- return max(125.0,words*60.0/available)
+ return max(100.0,words*60.0/available)
 
 def native_min_tokens_for_pace(word_count):
  # Run 53024506139 measured 127.2 WPM at min_len=453 for 172 words.
