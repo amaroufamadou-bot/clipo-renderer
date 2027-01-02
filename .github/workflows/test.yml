@@ -22,9 +22,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Install FFmpeg and fonts
+        timeout-minutes: 4
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          for attempt in 1 2 3; do
+            if timeout 90s sudo apt-get update; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "apt-get update failed after 3 bounded attempts" >&2
+              exit 1
+            fi
+            sleep 5
+          done
+          timeout 150s sudo apt-get install -y ffmpeg fonts-dejavu-core
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
