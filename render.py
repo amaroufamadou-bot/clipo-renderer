@@ -728,7 +728,7 @@ def count_narration_words(text):
 NATIVE_TARGET_WPM = 130.0
 NATIVE_TOKENS_PER_WORD = 2.36
 NATIVE_MAX_TOKEN_MULTIPLIER = 1.50
-MAX_RAW_NARRATION_SECONDS = 80.0
+MAX_RAW_NARRATION_SECONDS = 110.0
 FINAL_HOLD_SECONDS = 1.5
 
 def final_video_duration_from_segments(durations,transition=0.24):
@@ -907,7 +907,7 @@ def synthesize(text,target,chunks=None):
    wpm=total_words*60.0/duration
    attempts.append(f"take {attempt}: {wpm:.1f} WPM; min_len={attempt_min_len}; max_len={max_native_tokens}; inference={inference_seconds:.1f}s")
    print(f"Continuous VoxCPM2 take {attempt}/{MAX_NATIVE_TAKES}: {wpm:.1f} WPM; min_len={attempt_min_len}; max_len={max_native_tokens}; inference {inference_seconds:.1f}s.",flush=True)
-   if narration_pace_is_acceptable(wpm,min_wpm=minimum_wpm,max_wpm=150):
+   if narration_pace_is_acceptable(wpm,min_wpm=minimum_wpm,max_wpm=138):
     best=candidate; best_rate=wpm
     break
    else:
@@ -923,13 +923,13 @@ def synthesize(text,target,chunks=None):
    ) from exc
  if best is None:
   detail="; ".join(attempts[-3:]) if attempts else "no valid native take was produced"
-  raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside {minimum_wpm:.1f}–150 WPM after {MAX_NATIVE_TAKES} native attempts: {detail}. No audio was slowed, altered or replaced.")
+  raise RuntimeError(f"VoxCPM2 could not produce one continuous Benjamin take inside {minimum_wpm:.1f}–138 WPM after {MAX_NATIVE_TAKES} native attempts: {detail}. No audio was slowed, altered or replaced.")
  os.replace(best,target)
  duration=float(sf.info(str(target)).duration)
  measured=total_words*60.0/duration
- if not narration_pace_is_acceptable(measured,min_wpm=minimum_wpm,max_wpm=150):
+ if not narration_pace_is_acceptable(measured,min_wpm=minimum_wpm,max_wpm=138):
   Path(target).unlink(missing_ok=True)
-  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM; required at least {minimum_wpm:.1f} WPM for the 75-second output budget.")
+  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM; required at least {minimum_wpm:.1f} WPM for the 110-second output budget.")
  print(f"Accepted one continuous native VoxCPM2 Benjamin narration at {measured:.1f} WPM; no time-stretch, pitch shift, sentence restarts or inserted gaps.",flush=True)
  return duration
 
@@ -1240,7 +1240,7 @@ def main():
   full_voice,wavs,durations,generated_wpm,final_duration=prepare_multivoice_dialogue(segments,speaker_ids,work,cast_manifest)
   source_words=sum(count_narration_words(phrase) for (_kind,phrase),speaker in zip(segments,speaker_ids) if speaker=="student_hustler")
   minimum_wpm=minimum_native_wpm_for_duration(source_words)
-  if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=150):
+  if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=138):
    raise RuntimeError(f"Benjamin continuous take failed cadence gate at {generated_wpm:.1f} WPM.")
  else:
   full_voice=work/"voice-continuous.wav"
@@ -1251,7 +1251,7 @@ def main():
   source_words=sum(count_narration_words(phrase) for _,phrase in segments)
   generated_wpm=source_words*60.0/max(final_duration,0.001)
   minimum_wpm=minimum_native_wpm_for_duration(source_words)
-  if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=150):
+  if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=138):
    raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected {minimum_wpm:.1f}–150.")
  scene_pace_ok,scene_pace_detail=scene_narration_pace_is_acceptable(segments,durations,min_wpm=65,max_wpm=186)
  if not scene_pace_ok: raise RuntimeError("Pre-render scene pace gate blocked visual rendering: "+scene_pace_detail)
