@@ -313,7 +313,7 @@ class PostRenderQualityGateTests(unittest.TestCase):
                 audio.setnchannels(1)
                 audio.setsampwidth(2)
                 audio.setframerate(1000)
-                audio.writeframes(b"\\0\\0" * 56080)
+                audio.writeframes(b"\0\0" * 56080)
             manifest = [{"narration": " ".join(["budget"] * 95)}]
             ok, detail = global_narration_pace_gate(manifest, voice, final_hold_seconds=2.0, section_pause_seconds=0.0)
             self.assertTrue(ok, detail)
@@ -328,7 +328,7 @@ class PostRenderQualityGateTests(unittest.TestCase):
                 audio.setnchannels(1)
                 audio.setsampwidth(2)
                 audio.setframerate(1000)
-                audio.writeframes(b"\\0\\0" * 60000)
+                audio.writeframes(b"\0\0" * 60000)
             manifest = [{"narration": " ".join(["budget"] * 95)}]
             ok, detail = global_narration_pace_gate(manifest, voice, final_hold_seconds=2.0, section_pause_seconds=0.0)
             self.assertFalse(ok, detail)
