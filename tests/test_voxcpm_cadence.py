@@ -18,8 +18,10 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
         self.assertAlmostEqual(required, 172 * 60 / (80.0 - 1.5), places=3)
         self.assertGreater(required, 130.0)
 
-    def test_shorter_narration_keeps_the_existing_minimum_pace(self):
-        self.assertEqual(minimum_native_wpm_for_duration(100), 125.0)
+    def test_short_narration_allows_natural_slow_delivery_within_duration_budget(self):
+        self.assertEqual(minimum_native_wpm_for_duration(100), 100.0)
+        self.assertTrue(narration_pace_with_hold_is_acceptable(100, 105.0, 1.5, 80.0))
+        self.assertFalse(narration_pace_with_hold_is_acceptable(100, 95.0, 1.5, 80.0))
 
     def test_valid_speech_and_end_card_hold_fit_the_budget(self):
         self.assertTrue(narration_pace_with_hold_is_acceptable(172, 75.0, 1.5, 80.0))
