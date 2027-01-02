@@ -127,7 +127,8 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
     def test_scene_duration_changes_update_timeline_and_persist_with_undo_history(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('addEventListener("change",e=>{const field=e.target.closest("[data-duration]")', source)
-        self.assertIn("commitEditorChange(v);v.scenes[index].duration=duration;field.value=duration;save();renderStudio()", source)
+        self.assertIn('commitEditorChange(v);document.querySelectorAll("[data-scene]").forEach(node=>v.scenes[Number(node.dataset.scene)].text=node.value);', source)
+        self.assertIn("v.scenes[index].duration=duration;field.value=duration;save();renderStudio()", source)
 
 
     def test_timeline_can_split_a_scene_at_playhead_and_record_history(self):
