@@ -933,7 +933,7 @@ def synthesize(text,target,chunks=None):
  measured=total_words*60.0/duration
  if not narration_pace_is_acceptable(measured,min_wpm=minimum_wpm,max_wpm=138):
   Path(target).unlink(missing_ok=True)
-  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM; required at least {minimum_wpm:.1f} WPM for the 110-second output budget.")
+  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM; required at least {minimum_wpm:.1f} WPM for the 80-second short-form budget.")
  print(f"Accepted one continuous native VoxCPM2 Benjamin narration at {measured:.1f} WPM; no time-stretch, pitch shift, sentence restarts or inserted gaps.",flush=True)
  return duration
 
@@ -1247,15 +1247,17 @@ def main():
   if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=138):
    raise RuntimeError(f"Benjamin continuous take failed cadence gate at {generated_wpm:.1f} WPM.")
  else:
+  source_words=sum(count_narration_words(phrase) for _,phrase in segments)
+  pause_count=editorial_section_pause_count(segments)
+  minimum_wpm=minimum_native_wpm_for_duration(source_words,section_pause_count=pause_count)
+  if minimum_wpm>138:
+   raise RuntimeError(f"Short-form brief is too long before voice synthesis: {source_words} words require {minimum_wpm:.1f} WPM after {pause_count} editorial pauses; maximum is 138 WPM.")
   full_voice=work/"voice-continuous.wav"
   full_narration=" … ".join(phrase.strip() for _,phrase in segments)
   final_duration=synthesize(full_narration,full_voice)
   wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.0,final_hold_seconds=FINAL_HOLD_SECONDS)
   durations=list(spoken_durations)
-  source_words=sum(count_narration_words(phrase) for _,phrase in segments)
   generated_wpm=source_words*60.0/max(final_duration,0.001)
-  pause_count=editorial_section_pause_count(segments)
-  minimum_wpm=minimum_native_wpm_for_duration(source_words,section_pause_count=pause_count)
   if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=138):
    raise RuntimeError(f"Continuous Benjamin narration failed pre-render short-form duration/cadence gate at {generated_wpm:.1f} WPM; expected {minimum_wpm:.1f}–138 with {pause_count} editorial pauses.")
  # Phrase-level cadence naturally varies inside one continuous native take.
