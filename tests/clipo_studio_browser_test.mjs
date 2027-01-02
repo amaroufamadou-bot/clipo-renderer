@@ -233,6 +233,7 @@ try {
   await page.waitForFunction(() => document.getElementById("subtitleStatus").textContent.includes("sous-titres validés"));
   assert.equal(await page.locator('[data-cue-text="0"]').inputValue(), "Bonjour Clipo");
   assert.equal(await page.locator(".timeline-subtitle-cue").count(), 1);
+  assert.ok(await page.locator("[data-subtitle-track]").evaluate(el => el.getBoundingClientRect().width > 100));
   await page.locator('[data-cue-text="0"]').fill("Bonjour Clipo modifié");
   await page.locator('[data-cue-start="0"]').fill("500");
   await page.locator('[data-cue-start="0"]').dispatchEvent("change");
