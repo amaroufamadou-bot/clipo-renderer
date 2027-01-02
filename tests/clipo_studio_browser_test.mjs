@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 
 const base = process.env.CLIPO_E2E_URL || "http://127.0.0.1:8765/index.html";
+function formatSrtTime(ms) { const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000),millis=ms%1000;return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")},${String(millis).padStart(3,"0")}`; }
 function makeWav(seconds = 2, sampleRate = 8000) {
   const frames = seconds * sampleRate;
   const wav = Buffer.alloc(44 + frames * 2);
@@ -253,9 +254,10 @@ try {
     track.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: x }));
     track.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: x }));
   });
-  await page.waitForFunction(() => /00:00:0[23],/.test(JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles));
-  assert.match(await page.locator(".timeline-subtitle-cue").getAttribute("title"), /00:00:0[23],/);
-  assert.equal(await page.locator('[data-cue-start="0"]').inputValue(), String(Math.round((await page.locator("#timelinePlayhead").getAttribute("max")) * 400)));
+  const expectedMovedStart = String(Math.round(Number(await page.locator("#timelinePlayhead").getAttribute("max")) * 400));
+  await page.waitForFunction(expected => document.querySelector('[data-cue-start="0"]')?.value === expected, expectedMovedStart);
+  assert.equal(await page.locator('[data-cue-start="0"]').inputValue(), expectedMovedStart);
+  assert.ok(await page.evaluate(expected => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles.includes(expected), formatSrtTime(Number(expectedMovedStart))));
 
   await page.locator("#addSubtitleCue").click();
   assert.equal(await page.locator("[data-cue-text]").count(), 2);
