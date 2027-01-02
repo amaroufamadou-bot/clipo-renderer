@@ -22,6 +22,7 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
         segments = [("HOOK", "one two"), ("CONTEXT", "three four"), ("CONTEXT", "five six"), ("CTA", "seven eight")]
         self.assertEqual(editorial_section_pause_count(segments), 2)
         self.assertAlmostEqual(minimum_native_wpm_for_duration(137, section_pause_count=2), 108.9, places=1)
+        self.assertTrue(narration_pace_with_hold_is_acceptable(137, 137*60/130, 1.5, 80.0, 6))
         self.assertGreater(minimum_native_wpm_for_duration(172, section_pause_count=6), 138.0)
 
     def test_continuous_voice_adds_pauses_only_between_editorial_roles(self):
