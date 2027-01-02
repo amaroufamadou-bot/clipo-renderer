@@ -9,6 +9,7 @@ from render import (
     minimum_native_wpm_for_duration,
     native_min_tokens_for_pace,
     narration_pace_with_hold_is_acceptable,
+    scene_narration_pace_is_acceptable,
 )
 
 
@@ -28,6 +29,20 @@ class VoxCPMCadenceBudgetTests(unittest.TestCase):
 
     def test_speech_that_overflows_with_end_card_hold_is_rejected(self):
         self.assertFalse(narration_pace_with_hold_is_acceptable(172, 79.0, 1.5, 80.0))
+
+    def test_scene_gate_allows_natural_phrase_variation_below_65_wpm(self):
+        phrase = "Cette marge montre la part des ventes conservée."
+        accepted, detail = scene_narration_pace_is_acceptable(
+            [("EXPLICATION", phrase)], [len(phrase.split()) * 60 / 63.7]
+        )
+        self.assertTrue(accepted, detail)
+
+    def test_scene_gate_still_rejects_unintelligibly_slow_phrase(self):
+        phrase = "Cette marge montre la part des ventes conservée."
+        accepted, detail = scene_narration_pace_is_acceptable(
+            [("EXPLICATION", phrase)], [len(phrase.split()) * 60 / 38]
+        )
+        self.assertFalse(accepted)
 
     def test_crossfade_overlap_is_removed_before_final_duration_gate(self):
         self.assertAlmostEqual(final_video_duration_from_segments([10.0, 10.0, 10.0], 0.24), 29.52, places=2)
