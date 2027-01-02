@@ -130,5 +130,14 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         self.assertIn("commitEditorChange(v);v.scenes[index].duration=duration;field.value=duration;save();renderStudio()", source)
 
 
+    def test_timeline_can_split_a_scene_at_playhead_and_record_history(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-split="'+i+'"', source)
+        self.assertIn("function timelineSceneRange(v,index)", source)
+        self.assertIn("function timelineSceneCanSplit(v,index)", source)
+        self.assertIn("v.scenes.splice(index,1,{...original,text:words.slice(0,firstCount).join", source)
+        self.assertIn("transition:\"cut\"", source)
+
+
 if __name__ == "__main__":
     unittest.main()
