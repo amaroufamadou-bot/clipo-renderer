@@ -160,7 +160,7 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         self.assertIn('data-cue-start=', source)
         self.assertIn('data-cue-end=', source)
         self.assertIn('data-cue-text=', source)
-        self.assertIn('document.getElementById("addSubtitleCue")', source)
+        self.assertIn('e.target.id==="addSubtitleCue"', source)
         self.assertIn('replace(/^WEBVTT[^\\\\n]*\\\\n/i,"")', source)
 
 
