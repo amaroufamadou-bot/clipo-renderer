@@ -728,7 +728,7 @@ def count_narration_words(text):
 NATIVE_TARGET_WPM = 130.0
 NATIVE_TOKENS_PER_WORD = 2.36
 NATIVE_MAX_TOKEN_MULTIPLIER = 1.50
-MAX_RAW_NARRATION_SECONDS = 110.0
+MAX_RAW_NARRATION_SECONDS = 80.0
 FINAL_HOLD_SECONDS = 1.5
 
 def final_video_duration_from_segments(durations,transition=0.24):
@@ -756,12 +756,17 @@ def subtitle_timeline_durations(clip_durations, transition=0.24):
   raise ValueError("Scene duration is too short after removing crossfade overlap.")
  return timeline
 
-def minimum_native_wpm_for_duration(word_count,max_total_seconds=MAX_RAW_NARRATION_SECONDS,hold_seconds=FINAL_HOLD_SECONDS):
+def editorial_section_pause_count(segments):
+ if not isinstance(segments,(list,tuple)) or not segments:
+  raise ValueError("Editorial pause count requires narration segments.")
+ return sum(1 for current,following in zip(segments,segments[1:]) if current[0] != following[0])
+
+def minimum_native_wpm_for_duration(word_count,max_total_seconds=MAX_RAW_NARRATION_SECONDS,hold_seconds=FINAL_HOLD_SECONDS,section_pause_count=0,pause_seconds=1.5):
  words=int(word_count)
- try: total=float(max_total_seconds); hold=float(hold_seconds)
+ try: total=float(max_total_seconds); hold=float(hold_seconds); pauses=int(section_pause_count); pause=float(pause_seconds)
  except (TypeError,ValueError,OverflowError): raise ValueError("Narration duration limits must be numeric.")
- available=total-hold
- if words<=0 or not math.isfinite(total) or not math.isfinite(hold) or total<=0 or hold<0 or available<=0:
+ available=total-hold-pauses*pause
+ if words<=0 or not math.isfinite(total) or not math.isfinite(hold) or not math.isfinite(pause) or total<=0 or hold<0 or pauses<0 or pause<0 or available<=0:
   raise ValueError("Narration duration budget is invalid.")
  return max(100.0,words*60.0/available)
 
@@ -804,17 +809,16 @@ def narration_pace_is_acceptable(wpm, min_wpm=125, max_wpm=138):
   return False
  return math.isfinite(value) and min_wpm <= value <= max_wpm
 
-def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=FINAL_HOLD_SECONDS,max_total_seconds=MAX_RAW_NARRATION_SECONDS):
- # Validate spoken cadence only. A deliberate silent end-card hold is not speech
- # and must never make a correct narration fail its WPM gate.
+def narration_pace_with_hold_is_acceptable(word_count,duration,hold_seconds=FINAL_HOLD_SECONDS,max_total_seconds=MAX_RAW_NARRATION_SECONDS,section_pause_count=0,pause_seconds=1.5):
+ # Validate speech plus deliberate section pauses and the final end-card hold.
  try:
-  words=int(word_count); seconds=float(duration); hold=float(hold_seconds); total=float(max_total_seconds)
+  words=int(word_count); seconds=float(duration); hold=float(hold_seconds); total=float(max_total_seconds); pauses=int(section_pause_count); pause=float(pause_seconds)
  except (TypeError,ValueError,OverflowError):
   return False
- if words<=0 or not math.isfinite(seconds) or not math.isfinite(hold) or not math.isfinite(total) or seconds<=0 or hold<0 or total<=0:
+ if words<=0 or not math.isfinite(seconds) or not math.isfinite(hold) or not math.isfinite(total) or not math.isfinite(pause) or seconds<=0 or hold<0 or total<=0 or pauses<0 or pause<0:
   return False
- if seconds+hold>total: return False
- return narration_pace_is_acceptable(words*60.0/seconds,min_wpm=minimum_native_wpm_for_duration(words,total,hold))
+ if seconds+hold+pauses*pause>total: return False
+ return narration_pace_is_acceptable(words*60.0/seconds,min_wpm=minimum_native_wpm_for_duration(words,total,hold,pauses,pause))
 
 def scene_narration_pace_is_acceptable(segments,durations,min_wpm=39,max_wpm=186):
  if not isinstance(segments,(list,tuple)) or not segments or len(segments)!=len(durations):
@@ -929,7 +933,7 @@ def synthesize(text,target,chunks=None):
  measured=total_words*60.0/duration
  if not narration_pace_is_acceptable(measured,min_wpm=minimum_wpm,max_wpm=138):
   Path(target).unlink(missing_ok=True)
-  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM; required at least {minimum_wpm:.1f} WPM for the 110-second output budget.")
+  raise RuntimeError(f"Final continuous narration failed cadence validation: {measured:.1f} WPM; required at least {minimum_wpm:.1f} WPM for the 80-second short-form budget.")
  print(f"Accepted one continuous native VoxCPM2 Benjamin narration at {measured:.1f} WPM; no time-stretch, pitch shift, sentence restarts or inserted gaps.",flush=True)
  return duration
 
@@ -962,8 +966,8 @@ def split_continuous_voice(source,segments,work,transition=0.0,final_hold_second
  for i in range(len(segments)):
   start=original_boundaries[i]; end=original_boundaries[i+1]
   expanded.extend(frames[start*bytes_per_frame:end*bytes_per_frame])
-  # Insert short digital silence between editorial sections, never between words.
-  if i<len(segments)-1 and section_pause:
+  # Insert silence only when the editorial role changes, never between scenes in one section.
+  if i<len(segments)-1 and segments[i][0] != segments[i+1][0] and section_pause:
    expanded.extend(section_pause)
   # Keep a separate final CTA end-card hold.
   if i==len(segments)-1 and silence:
@@ -1243,16 +1247,19 @@ def main():
   if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=138):
    raise RuntimeError(f"Benjamin continuous take failed cadence gate at {generated_wpm:.1f} WPM.")
  else:
+  source_words=sum(count_narration_words(phrase) for _,phrase in segments)
+  pause_count=editorial_section_pause_count(segments)
+  minimum_wpm=minimum_native_wpm_for_duration(source_words,section_pause_count=pause_count)
+  if minimum_wpm>138:
+   raise RuntimeError(f"Short-form brief is too long before voice synthesis: {source_words} words require {minimum_wpm:.1f} WPM after {pause_count} editorial pauses; maximum is 138 WPM.")
   full_voice=work/"voice-continuous.wav"
   full_narration=" … ".join(phrase.strip() for _,phrase in segments)
   final_duration=synthesize(full_narration,full_voice)
   wavs,spoken_durations=split_continuous_voice(full_voice,segments,work,transition=0.0,final_hold_seconds=FINAL_HOLD_SECONDS)
   durations=list(spoken_durations)
-  source_words=sum(count_narration_words(phrase) for _,phrase in segments)
   generated_wpm=source_words*60.0/max(final_duration,0.001)
-  minimum_wpm=minimum_native_wpm_for_duration(source_words)
   if not narration_pace_is_acceptable(generated_wpm,min_wpm=minimum_wpm,max_wpm=138):
-   raise RuntimeError(f"Continuous Benjamin narration failed pre-render cadence gate at {generated_wpm:.1f} WPM; expected {minimum_wpm:.1f}–138.")
+   raise RuntimeError(f"Continuous Benjamin narration failed pre-render short-form duration/cadence gate at {generated_wpm:.1f} WPM; expected {minimum_wpm:.1f}–138 with {pause_count} editorial pauses.")
  # Phrase-level cadence naturally varies inside one continuous native take.
  # Keep a broad local intelligibility floor; the strict 100–138 WPM gate
  # remains enforced on the complete Benjamin narration above.

@@ -5,8 +5,8 @@
   "domain": "finance",
   "audience": "Jeunes adultes et débutants qui veulent mieux organiser leur argent, réduire le stress financier et construire des habitudes durables.",
   "angle": "Apprendre à lire le chiffre d'affaires, la marge bénéficiaire et le PER sans les confondre avec des signaux d'achat automatiques.",
-  "hook": "Avant d’acheter une action, ne regarde pas seulement son prix. Trois indicateurs peuvent t’aider à comprendre l’entreprise.",
-  "cta": "Les marchés exigent de l’analyse, pas des suppositions. Abonne-toi à Wealth Factory.",
+  "hook": "Avant d’acheter une action, regarde au-delà du prix : trois indicateurs éclairent l’entreprise.",
+  "cta": "Analyse avant d’agir. Abonne-toi à Wealth Factory.",
   "style": "explainer-2d",
   "sources": [
     {
@@ -56,25 +56,25 @@
   ],
   "beats": [
     {
-      "narration": "Premier indicateur : le chiffre d'affaires. Il mesure les ventes réalisées. Observe son évolution sur plusieurs années : une croissance régulière peut signaler une activité qui se développe, mais elle ne garantit pas la rentabilité.",
+      "narration": "Le chiffre d’affaires mesure les ventes. Observe son évolution sur plusieurs années : une hausse régulière peut signaler une activité qui progresse, sans garantir sa rentabilité.",
       "claim_ids": [
         "revenue"
       ]
     },
     {
-      "narration": "Deuxième indicateur : la marge bénéficiaire. Elle montre quelle part des ventes reste en bénéfice. Deux entreprises qui réalisent le même chiffre d'affaires peuvent avoir des profits très différents.",
+      "narration": "La marge bénéficiaire indique la part des ventes transformée en bénéfice. À chiffre d’affaires égal, deux entreprises peuvent donc afficher des profits très différents.",
       "claim_ids": [
         "margin"
       ]
     },
     {
-      "narration": "Troisième indicateur : le PER, le rapport entre le prix de l'action et le bénéfice par action. Il aide à situer la valorisation, mais il doit être comparé à des entreprises similaires et replacé dans le contexte du secteur. Un PER bas n'est pas automatiquement une bonne affaire.",
+      "narration": "Le PER compare le prix de l’action au bénéfice par action. Il situe la valorisation, mais compare-le à des entreprises du même secteur. Un PER bas n’est pas automatiquement une bonne affaire.",
       "claim_ids": [
         "per"
       ]
     },
     {
-      "narration": "Le vrai réflexe : comprendre le modèle économique, examiner les chiffres dans la durée et mesurer les risques avant toute décision. Les marchés ne récompensent pas les suppositions. Ils exigent de l'analyse.",
+      "narration": "Avant de décider, comprends le modèle économique, étudie les résultats dans la durée et mesure les risques. Aucun indicateur ne suffit seul : investir comporte un risque de perte en capital.",
       "claim_ids": [
         "revenue",
         "margin",
@@ -101,13 +101,12 @@
     "distinctive_value": "Une explication simple mais nuancée du chiffre d'affaires, de la marge et du PER, avec les erreurs d'interprétation à éviter.",
     "previous_video_comparison": "Sujet marchés financiers, différent des épisodes de budget et d'épargne de précaution.",
     "visual_storytelling": "Explainer 2D vertical fidèle à la référence Wealth Factory : Student Hustler HD, fond bleu ardoise/acier, cadre orange, barre supérieure jaune, cercle lumineux derrière la mascotte, panneaux bleu profond, texte blanc et accents jaunes. Graphiques animés montrant ventes, marge et PER ; chaque indicateur se construit en synchronisation avec la narration.",
-    "source_citation_plan": "Afficher « Source : Mes questions d'argent — Banque de France » sur les scènes budget et épargne, puis « Source : AMF » sur la scène investissement. Inclure les liens officiels des quatre ressources dans la description et dans le dossier de recherche.",
+    "source_citation_plan": "Afficher « Source : Ministère de l’Économie » pour le chiffre d’affaires et la marge bénéficiaire, puis « Source : AMF » pour le PER. Inclure les liens officiels des deux ressources dans la description et dans le dossier de recherche.",
     "financial_limits_and_risks": "Contenu éducatif général, pas une recommandation d'achat. Aucun indicateur isolé ne permet de décider d'acheter une action. Les actions comportent un risque de perte en capital.",
     "narrative_arc": [
       "HOOK",
       "CONTEXT",
-      "EXPLANATION",
-      "FIVE_RESOLUTIONS",
+      "THREE_INDICATORS",
       "RECAP",
       "CTA"
     ],
@@ -119,7 +118,7 @@
     ],
     "voice_and_audio": {
       "language": "fr-FR",
-      "narrator_direction": "Voix française professionnelle, naturelle, énergique et chaleureuse. Débit régulier, articulation nette, respirations courtes et accentuation expressive des cinq résolutions. Conserver un timbre et une énergie homogènes sur toute la narration.",
+      "narrator_direction": "Voix française professionnelle, naturelle, énergique et chaleureuse. Débit régulier, articulation nette, respirations courtes et énergie homogène sur toute la narration.",
       "brand_pronunciation": "Prononcer « Wealth Factory » clairement et de manière constante dans l'appel à l'action final.",
       "continuous_narration_checked": false,
       "silence_reviewed": false,
