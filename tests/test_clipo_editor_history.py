@@ -93,13 +93,14 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
     def test_timeline_clips_open_the_corresponding_scene_editor(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('root.innerHTML=renderTimeline(v)+v.scenes.map', source)
-        self.assertIn('const index=e.target.dataset.timelineScene', source)
+        self.assertIn('const clip=e.target.closest("[data-timeline-scene]")', source)
+        self.assertIn("const index=clip.dataset.timelineScene", source)
         self.assertIn('document.querySelector(\'[data-scene="\'+index+\'"]\')', source)
 
     def test_timeline_discloses_features_that_are_not_yet_editable(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn("minutage SRT non encore éditable ici", source)
-        self.assertIn("Le déplacement indépendant des clips et le minutage audio/SRT restent à développer. Le découpage de scène au repère est disponible.", source)
+        self.assertIn("Les cues SRT sont positionnés sur la piste selon leurs timecodes.", source)
+        self.assertIn("Le déplacement indépendant des clips, la synchronisation audio et la prévisualisation vidéo restent à développer. Le découpage de scène au repère est disponible.", source)
 
     def test_timeline_supports_drag_and_drop_reordering_with_history(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
