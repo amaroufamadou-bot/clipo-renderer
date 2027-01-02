@@ -162,3 +162,9 @@ Cette livraison améliore la représentation temporelle mais ne fournit toujours
 
 
 Un clic sur un cue dans la piste positionne également le repère de lecture sur son début et ouvre le champ de timecode correspondant dans l'éditeur.
+
+### Interaction de déplacement des cues SRT
+
+Les cues de la piste SOUS-TITRES sont maintenant déplaçables par glisser-déposer. Le déplacement recalcule le timecode de début à partir de la position horizontale sur la piste, conserve la durée du cue, borne le déplacement à la durée estimée de la vidéo, puis enregistre le SRT et actualise l'éditeur. Le navigateur vérifie la persistance du nouveau timecode après le drop.
+
+Cette interaction ne fournit pas encore le redimensionnement de la durée du cue, les poignées de trim, le snapping, le diagnostic de chevauchement ni une lecture synchronisée. Les pistes vidéo et voix restent pour l'instant un séquencement de scènes, pas des clips indépendants.
