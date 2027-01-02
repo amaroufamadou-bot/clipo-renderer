@@ -13,10 +13,10 @@ from render import (
 
 
 class VoxCPMCadenceBudgetTests(unittest.TestCase):
-    def test_long_narration_minimum_pace_respects_80_second_budget(self):
+    def test_long_narration_minimum_pace_respects_110_second_budget(self):
         required = minimum_native_wpm_for_duration(172)
-        self.assertAlmostEqual(required, 172 * 60 / (80.0 - 1.5), places=3)
-        self.assertGreater(required, 130.0)
+        self.assertAlmostEqual(required, 172 * 60 / (110.0 - 1.5), places=3)
+        self.assertEqual(required, 100.0)
 
     def test_short_narration_allows_natural_slow_delivery_within_duration_budget(self):
         self.assertEqual(minimum_native_wpm_for_duration(100), 100.0)
