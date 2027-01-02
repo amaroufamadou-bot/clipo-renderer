@@ -149,5 +149,10 @@ class ClipoTimelineOverviewTests(unittest.TestCase):
         self.assertIn('document.querySelectorAll("[data-transition]").forEach(node=>v.scenes[Number(node.dataset.transition)].transition=node.value)', source)
 
 
+    def test_scene_duration_input_supports_tenth_second_precision(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('type="number" min="1" max="180" step="0.1" data-duration=', source)
+
+
 if __name__ == "__main__":
     unittest.main()
