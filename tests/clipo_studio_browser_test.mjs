@@ -272,7 +272,7 @@ try {
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("clipo.studio.v1")).subtitles.includes("00:00:01,000 --> 00:00:02,500"));
   assert.equal(await page.locator('[data-cue-text="0"]').inputValue(), "Format WebVTT court");
 
-  console.log("CLIPO_BROWSER_E2E_OK: source research UI, 3 hook variants, brief save, scene edit/duplicate/delete, music preview/gain persistence, timed subtitle cue editing/add/delete, SRT/VTT import and SRT export"); source research UI, 3 hook variants, brief save, scene edit/duplicate/delete, music preview/gain persistence and full brief+audio export, SRT import/export");
+  console.log("CLIPO_BROWSER_E2E_OK: source research UI, 3 hook variants, brief save, scene edit/duplicate/delete, music preview/gain persistence, timed subtitle cue editing/add/delete, SRT/VTT import and SRT export");
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
